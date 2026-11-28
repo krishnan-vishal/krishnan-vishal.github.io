@@ -3602,3 +3602,12 @@ authoritative review evidence within the deployed LangGraph architecture.
 Four country citations and their FX reuse have been prepared within the
 existing surfaces. Owner review, release and live verification remain open.
 See [production receipts and rollback](M44-AGENTIC-INTELLIGENCE.md#adaptive-acquisition-and-evidence-reuse--28-november-2026).
+
+## 2026-11-29 — M44 policy-rate delivery and recovery reconciliation
+
+The live historical repository reached 6,519 records after 24 new BIS
+policy-rate observations for Australia, Japan and Brazil. OFAC validated
+five date-only notices and two snapshots. The relay had zero qualifying
+publications. M21 PR #321 was closed with the candidate queue retained.
+Contentful authenticated readback covered a different snapshot from
+the live Pages edition. See [production receipts and the reviewed recovery target](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).

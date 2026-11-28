@@ -6,10 +6,29 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { readJSON } = require('../../scripts/m41/read-json.cjs');
-const { materialize } = require('../../scripts/m41/payload-site.cjs');
+const { materialize, requireLivePayloadSnapshot } = require('../../scripts/m41/payload-site.cjs');
 const site = require('../../scripts/m41/site-content.cjs');
 const endpoint = 'https://cms.example/api/editorial-metadata';
 const noDelay = { delay: async () => {} };
+
+test('recovery targets only the reviewed, currently served Payload edition', async () => {
+    const snapshot = 'a'.repeat(64);
+    const stale = 'b'.repeat(64);
+    const lock = { source: 'payload', snapshot };
+    const live = async (url, options) => {
+        assert.equal(url, 'https://fintechoisis.com/assets/data/cms-source.json');
+        assert.equal(options.redirect, 'error');
+        return Response.json(lock);
+    };
+    assert.equal(await requireLivePayloadSnapshot(undefined, live, lock), snapshot);
+    assert.equal(await requireLivePayloadSnapshot(snapshot, live, lock), snapshot);
+    const unexpectedRequest = async () => assert.fail('Invalid reviewed target must fail before fetching');
+    await assert.rejects(requireLivePayloadSnapshot(stale, unexpectedRequest, lock), /reviewed source lock/);
+    await assert.rejects(requireLivePayloadSnapshot('', unexpectedRequest, lock), /reviewed source lock/);
+    await assert.rejects(requireLivePayloadSnapshot(snapshot, async () => Response.json({
+        source: 'payload', snapshot: stale
+    }), lock), /live Pages edition/);
+});
 
 test('the extended Payload export deadline leaves ordinary request deadlines unchanged', async t => {
     const deadlines = [];

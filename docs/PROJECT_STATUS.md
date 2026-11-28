@@ -1,5 +1,13 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 authoritative reference growth and BCP target
+
+Live history reached 6,519 records after 24 approved BIS observations.
+M21 PR #321 is closed and its candidate branch is retained. Contentful
+verified 1,409 records for a separate snapshot. Recovery for the Pages
+edition requires a corresponding receipt.
+See [production evidence and open recovery](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).
+
 ## 2026-11-28 — M44 adaptive acquisition and evidence reuse
 
 Production history reached 6,654 records after two verified technical
