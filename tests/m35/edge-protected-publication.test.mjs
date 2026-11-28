@@ -5,7 +5,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { createProtectedPublicationHandler } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
-import { requestProtectedPublication } from '../../assets/js/gpir-protected-publication.mjs';
+import { requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
+import { resolveSubscriberAccess } from '../../supabase/functions/_shared/gpir-reader-entitlement.mjs';
 
 const require = createRequire(import.meta.url);
 const { adaptPublication } = require('../../scripts/m35/contentful-publication-adapter');
@@ -281,4 +282,173 @@ test('Payload primary content is fetched only after the existing Supabase entitl
     return url.includes('/auth/v1/user') ? Response.json({ id: userId }) : Response.json([{ decision: 'DENY' }]);
   };
   assert.equal((await createProtectedPublicationHandler({ env: selected, fetchImpl: deniedFetch })(edgeRequest())).status, 403);
+});
+
+test('server admin confirmation accepts confirmed_at in both protected and reader authorization paths', async () => {
+  const requested = [];
+  const fetchImpl = async (url) => {
+    requested.push(String(url));
+    if (String(url).includes('/auth/v1/user'))
+      return Response.json({ id: userId, confirmed_at: '2026-11-28T00:00:00Z',
+        app_metadata: { gpir_admin_reader: true } });
+    throw Error('confirmed admin must not need a paid subscription lookup');
+  };
+  const result = await resolveSubscriberAccess({
+    fetchImpl, supabaseUrl: env.SUPABASE_URL, serviceKey: env.GPIR_SUPABASE_SECRET_KEY,
+    accessToken: 'signed-session', adminReaderId: userId
+  });
+  assert.equal(result.decision, 'ALLOW');
+  assert.equal(requested.length, 1);
+});
+
+test('unconfirmed users cannot gain admin access from metadata alone', async () => {
+  const fetchImpl = async url => String(url).includes('/auth/v1/user')
+    ? Response.json({ id: userId, app_metadata: { gpir_admin_reader: true } })
+    : Response.json([]);
+  const result = await resolveSubscriberAccess({
+    fetchImpl, supabaseUrl: env.SUPABASE_URL, serviceKey: env.GPIR_SUPABASE_SECRET_KEY,
+    accessToken: 'signed-session', adminReaderId: userId
+  });
+  assert.equal(result.decision, 'DENY');
+});
+
+
+test('approved Payload dashboard media resolves by verified ID only after entitlement ALLOW', async () => {
+  const hash = 'a'.repeat(64);
+  const mediaId = '44444444-4444-4444-8444-444444444444';
+  const worker = 'https://cms.example';
+  const src = worker + '/api/media/file/' + hash + '.png';
+  const selected = { ...env, GPIR_EDITORIAL_SOURCE: 'payload',
+    PAYLOAD_PUBLIC_SERVER_URL: worker, PAYLOAD_RELEASE_API_KEY: 'fixture-api-key' };
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push(String(url));
+    if (url.includes('/auth/v1/user')) return Response.json({ id: userId });
+    if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
+    assert.equal(init.headers.authorization, 'users API-Key fixture-api-key');
+    if (url === worker + '/api/release/editorial-entries') return Response.json({
+      items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+    });
+    assert.equal(url, worker + '/api/media/' + mediaId + '?depth=0');
+    return Response.json({ id: mediaId, sourceSha256: hash, sourceUrl: src,
+      sourceFilename: 'approved-dashboard.png', alt: 'Approved intelligence dashboard',
+      width: 1200, height: 800 });
+  };
+  const result = await createProtectedPublicationHandler({ env: selected, fetchImpl })(edgeRequest());
+  assert.equal(result.status, 200);
+  const body = await result.json();
+  assert.equal(body.publication.primaryDashboard.src, src);
+  assert.equal(body.publication.primaryDashboard.width, 1200);
+  assert.equal(calls.length, 4);
+  const denied = await createProtectedPublicationHandler({ env: selected,
+    fetchImpl: async url => {
+      assert.ok(!String(url).includes('/api/media/'), 'no media before entitlement ALLOW');
+      return String(url).includes('/auth/v1/user') ? Response.json({ id: userId }) :
+        Response.json([{ decision: 'DENY' }]);
+    } })(edgeRequest());
+  assert.equal(denied.status, 403);
+  const bcpSrc = '//images.ctfassets.net/zym0dk277ju5/1QWh5s8fkW18vLB5m2ZgyR/ad902f4cd0d04323a635c7d8235b0fed/approved.jpeg';
+  const bcp = await createProtectedPublicationHandler({ env: selected, fetchImpl: async url => {
+    if (url.includes('/auth/v1/user')) return Response.json({ id: userId });
+    if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
+    if (url.includes('/api/release/editorial-entries')) return Response.json({
+      items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+    });
+    return Response.json({ id: mediaId, sourceSha256: hash, sourceUrl: bcpSrc, alt: 'Bespoke approved dashboard' });
+  } })(edgeRequest());
+  // Two previously approved publications use a Contentful asset identity,
+  // not the Payload UUID, so their metadata requires an exact indexed lookup.
+  const contentfulId = '1QWh5s8fkW18vLB5m2ZgyR';
+  const indexed = await createProtectedPublicationHandler({ env: selected, fetchImpl: async url => {
+    if (url.includes('/auth/v1/user')) return Response.json({ id: userId });
+    if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
+    if (url.includes('/api/release/editorial-entries')) return Response.json({
+      items: [contentfulEntry({ dashboardAsset: { sys: { id: contentfulId } } })]
+    });
+    assert.ok(url.includes('/api/media?'), 'use existing indexed Payload media lookup');
+    assert.ok(url.includes('contentfulAssetId'), 'search exact original media identity');
+    return Response.json({ docs: [{ id: mediaId, contentfulAssetId: contentfulId,
+      sourceSha256: hash, sourceUrl: bcpSrc, alt: 'Approved BCP image' }] });
+  } })(edgeRequest());
+  assert.equal(indexed.status, 200);
+  assert.equal((await indexed.json()).publication.primaryDashboard.src, 'https:' + bcpSrc);
+  assert.equal(bcp.status, 200);
+  assert.equal((await bcp.json()).publication.primaryDashboard.src, 'https:' + bcpSrc);
+  for (const badSrc of ['https://drive.google.com/file/d/secret',
+    worker + '/api/media/file/' + 'b'.repeat(64) + '.png']) {
+    const bad = await createProtectedPublicationHandler({ env: selected, fetchImpl: async url => {
+      if (url.includes('/auth/v1/user')) return Response.json({ id: userId });
+      if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
+      if (url.includes('/api/release/editorial-entries')) return Response.json({
+        items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+      });
+      return Response.json({ id: mediaId, sourceSha256: hash, sourceUrl: badSrc, alt: 'Dashboard' });
+    } })(edgeRequest());
+    assert.equal(bad.status, 503);
+    assert.equal((await bad.json()).reason, 'MEDIA_INTEGRITY_ERROR');
+  }
+});
+
+test('authorized image bytes stream only after full GPIR policy and content identity checks', async () => {
+  const bytes = new TextEncoder().encode('approved-test-image-bytes');
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map(value => value.toString(16).padStart(2, '0')).join('');
+  const mediaId = '44444444-4444-4444-8444-444444444444';
+  const worker = 'https://cms.example';
+  const url = worker + '/api/media/file/' + hash + '.png';
+  const selected = { ...env, GPIR_EDITORIAL_SOURCE: 'payload',
+    PAYLOAD_PUBLIC_SERVER_URL: worker, PAYLOAD_RELEASE_API_KEY: 'fixture-api-key' };
+  const requests = [];
+  const provider = async (target) => {
+    requests.push(String(target));
+    if (target.includes('/auth/v1/user')) return Response.json({ id: userId });
+    if (target.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
+    if (target.includes('/api/release/editorial-entries')) return Response.json({
+      items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+    });
+    if (target.includes('/api/media/' + mediaId)) return Response.json({
+      id: mediaId, sourceSha256: hash, sourceUrl: url, alt: 'Approved media'
+    });
+    assert.equal(target, url);
+    return new Response(bytes, { headers: { 'content-type': 'image/png' } });
+  };
+  const allowed = await createProtectedPublicationHandler({ env: selected, fetchImpl: provider })(
+    edgeRequest({ body: { action: 'media', publicationId, supabaseRecordId } }));
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('content-type'), 'image/png');
+  assert.equal(allowed.headers.get('cache-control').includes('no-store'), true);
+  assert.deepEqual(new Uint8Array(await allowed.arrayBuffer()), bytes);
+  assert.equal(requests.length, 5);
+  const denied = await createProtectedPublicationHandler({ env: selected, fetchImpl: async target => {
+    assert.ok(!String(target).includes('/api/media'), 'a denied session cannot request source media');
+    return target.includes('/auth/v1/user') ? Response.json({ id: userId }) : Response.json([{ decision: 'DENY' }]);
+  } })(edgeRequest({body: {action:'media', publicationId, supabaseRecordId}}));
+  assert.equal(denied.status, 403);
+  const tampered = await createProtectedPublicationHandler({ env: selected, fetchImpl: async target => {
+    const result = await provider(target);
+    if (target === url) return new Response('altered', {headers: {'content-type':'image/png'}});
+    return result;
+  } })(edgeRequest({body: {action:'media', publicationId, supabaseRecordId}}));
+  assert.equal(tampered.status, 503);
+  assert.equal((await tampered.json()).reason, 'MEDIA_INTEGRITY_ERROR');
+});
+
+test('browser obtains protected dashboard blob with session bearer, not public media URL', async () => {
+  const session = { user: {id:userId}, expires_at: 2000000000, access_token: 'session-secret' };
+  const supabase = {auth:{getSession: async () => ({data:{session},error:null})}};
+  const body = new Blob([new Uint8Array([1,2,3])], {type:'image/png'});
+  let received;
+  const url = await requestProtectedMedia({supabase,
+    endpoint:'https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-protected-publication',
+    publicationId, supabaseRecordId, nowSeconds: 1000000000,
+    fetchImpl:async (endpoint, init) => {
+      received = {endpoint,init};
+      return new Response(body, {headers:{'content-type':'image/png'}});
+    },
+    createObjectURL: blob => blob.size === 3 ? 'blob:https://fintechoisis.com/test-guid' : null
+  });
+  assert.equal(url,'blob:https://fintechoisis.com/test-guid');
+  assert.equal(received.init.headers.authorization,'Bearer session-secret');
+  assert.deepEqual(JSON.parse(received.init.body),
+    {action:'media',publicationId,supabaseRecordId});
 });

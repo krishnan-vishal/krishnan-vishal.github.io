@@ -1,5 +1,44 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-28 — M44 adaptive acquisition and evidence reuse
+
+Production history reached 6,654 records after two verified technical
+additions. The adaptive acquisition release candidate extends the existing
+LangGraph publisher using persistent ingestion-run checkpoints. Four new
+country citations, FX context and technical ASK retrieval await governed
+release. Contentful recovery proceeds independently.
+See [evidence and release scope](M44-AGENTIC-INTELLIGENCE.md#adaptive-acquisition-and-evidence-reuse--28-november-2026).
+
+## 2026-11-28 — M44 source-tier release and exact-snapshot BCP recovery
+
+PR #748's Pages release is live. The active module formats the
+governed tier and keeps the existing reader access boundary.
+The Contentful recovery receipt for the live 43-record edition is
+pending. The follow-up retains the same workflow and adds a guarded
+recovery mode that skips the already published Pages edition.
+See [production receipts](M44-AGENTIC-INTELLIGENCE.md#pr-748-pages-release-and-matching-edition-recovery--28-november-2026).
+
+## 2026-11-28 — M44 Payload edition live and branch reconciliation
+
+The owner-approved Payload edition from PR #754 is live at all 43
+canonical URLs. The existing Contentful workflow is recovering the
+same signed snapshot after an HTTP 500. PR #748 preserves the general
+chapter reuse already merged in PR #749 and retains the separate
+exact Stablecoins safeguard. The Smart Intelligence source-tier
+label is wired into the dashboard's active renderer on the branch.
+See [live edition receipts](M44-AGENTIC-INTELLIGENCE.md#live-43-record-payload-edition--28-november-2026).
+
+## 2026-11-28 — M44 PR #746 live and existing chapter reconciliation
+
+Pages run `46121161680` and public intelligence v30 served the reviewed
+release. Repeat request samples measured 69–71 ms for ASK and
+120–1,145 ms for history. The first responses were slower. Five official
+country citations and both Smart Card assets were verified on Pages.
+The approved Stablecoins mapping points to the existing root canonical
+chapter. The corrective PR is required before the signed Payload batch can
+finish and emit its own Contentful recovery receipt. See
+[production evidence](M44-AGENTIC-INTELLIGENCE.md#production-release-after-pr-746--28-november-2026).
+
 ## 2026-11-28 — M44 authoritative source and responsiveness follow-up
 
 Applied the reviewed production RBA authority URL correction from

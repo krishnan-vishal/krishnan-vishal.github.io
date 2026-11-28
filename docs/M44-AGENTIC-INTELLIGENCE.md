@@ -365,3 +365,141 @@ The relay reads its own live projection and evaluates lifecycle time
 independently. The branch also surfaces the separate archive provenance
 inside the FX Card brief and source tier on Smart Intelligence evidence.
 These code changes require controlled release and live measurement.
+
+## Production release after PR #746 — 28 November 2026
+
+Owner-merged PR #746 commit `503076c07465440c09e38e32a3cf6554d9ec73b4`
+released through [Pages run 46121161680](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46121161680).
+Supabase activated public intelligence v30 at 13:00:23 IST with its existing
+gateway setting. Bundle digest
+`e969f978bd90a3e6bb9e55e1b31972c1b8af65d641e3910acdb16c634c96ec43`.
+The preceding v29 bundle is the Edge recovery point.
+
+Matched direct requests from the same client on either side of the Edge
+release returned the same ASK result count (16), leading citation and
+history total (6,652). The first ASK response took 4,363 ms before and
+5,219 ms after. The next two took 1,324–1,486 ms before and 69–71 ms
+after. The first history call took 9,821 ms before and 11,034 ms after.
+The next two took 5,336–5,502 ms before and 120–1,145 ms after. These are
+three requests per route per version. They verify repeat-response gains
+in this sample. The first responses were slower.
+
+The live Pages assets matched the approved country dataset and country,
+FX and Smart Intelligence browser modules. Five citations were served for
+Australia, Japan, Brazil and Nigeria. Ranked ASK retained the guest preview
+and private response header. The signed-out browser reached the reader
+gate. The protected reader endpoint returned 401, and unsigned Payload
+intake returned 403. Authenticated card rendering remains unverified.
+
+## Payload Stablecoins chapter reconciliation — 28 November 2026
+
+The approved two-level Stablecoins mapping names the slug used by the
+existing CMS chapter `chapter:VK-GPIR-P-000000000018-2`. The CMS row and
+[public canonical route](https://fintechoisis.com/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/)
+use the root publication URL. The legacy short chapter page points to
+that root URL. Intake had derived a different `/pages/chapters/…html`
+URL for the approved slug. The narrowly scoped correction requires the
+existing chapter's exact canonical identity, slug and root URL. Missing
+or ambiguous results retain the existing rejection path. Media reuse and
+publication signing stay on their existing paths.
+
+Exact approved source-hash readback found 37 CMS research rows marked
+published, CURRENT, PASS and ENTITLED, each with a media relationship.
+Creation times place them inside the previously failed retry. Four
+sampled canonical candidate URLs returned HTTP 404. The run stopped
+before producing an immutable edition or paired Contentful receipt.
+The correction requires an owner-approved Worker release before the
+existing authorized batch can resume.
+
+## Live 43-record Payload edition — 28 November 2026
+
+PR #749's Worker release `46122848956` preserved migrated chapter
+canonical URLs. The approved intake brought the batch to 43 published,
+validated, subscriber-entitled Payload records. Exact source-hash and
+creation-time readback confirmed the original 37 and six additional
+records. The signed manifest retained all 43 in snapshot
+`a23e522a6597ce41b1a64b4e29d42a178aaed0c4e3caba08e6ba2214abc37e1c`.
+Owner-merged [PR #754](https://github.com/krishnan-vishal/krishnan-vishal.github.io/pull/754)
+and [Pages run 46136146634](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46136146634)
+served the matching snapshot. All 43 public routes returned HTTP 200
+with the expected canonical URL and GPIR publication ID.
+
+[Contentful BCP run 46134860271](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46134860271)
+verified at least 40 new or revised recovery records before a Contentful
+HTTP 500 on the first attempt. The exact deployed snapshot was submitted
+again through the existing recovery-safe workflow. Completion requires
+that attempt's verified recovery receipt.
+
+PR #748 resolves against main while retaining PR #749's general
+legacy chapter reuse. The approved two-level Stablecoins mapping keeps
+its exact identity and root URL check. The existing Smart Intelligence
+source-tier label now flows through the in-use timeline, lead card and
+selected-alert rendering. These branch changes await owner release.
+
+## PR #748 Pages release and matching edition recovery — 28 November 2026
+
+Owner-merged PR #748 released through
+[Pages run 46144960926](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46144960926).
+The live Smart Intelligence page requested the new versioned module.
+Both matched the reviewed bytes. The active timeline code rendered a
+real governed record as `PYMNTS · Source tier T3 · Global`. The
+authenticated browser view remains a separate acceptance check.
+
+The existing Atlas and FinTech News Singapore acquisition mechanisms
+covered the next bounded interval after 22 November 03:40:42 UTC
+through 28 November 00:00 UTC. HTTP receipts `10859` and `10860`
+returned 200. They found 1 and 16 links respectively, with zero
+unseen links and zero new raw rows.
+
+The four edition-specific BCP attempts did not complete. Attempt 3
+verified 220 recovery deltas against the immutable baseline before
+Contentful returned HTTP 500. Attempt 4 reached editorial export and
+hit three 60-second read deadlines before Contentful writes.
+The follow-up branch adds recovery mode to the same guarded workflow.
+It verifies the requested snapshot against the reviewed source lock
+and served Pages marker, skips reconstruction and publication, and
+allows up to 120 seconds per existing editorial-export read.
+Content-addressed Contentful objects and the complete recovery
+readback remain required. The recovery change awaits controlled release.
+
+## Adaptive acquisition and evidence reuse — 28 November 2026
+
+Existing production acquisition receipt `10875` added two official
+Hyperswitch records from the 9–28 November window, [release v1.131.0](https://github.com/juspay/hyperswitch/releases/tag/v1.131.0)
+and [connector change 35ed24332854](https://github.com/juspay/hyperswitch/commit/35ed24332854f3473249aef7074b516b14198850).
+The [public technical archive](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&collection=technical&limit=3)
+returned both canonical IDs, 163 total technical references and a sampled
+1,746 ms response. The [full historical repository](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&limit=1)
+returned 6,654 records, up from 6,652, with a sampled 7,096 ms response.
+Neither record entered the announcement or Global Alerts classes.
+
+MAS `10871` failed DNS resolution for its registered feed and FinTech
+Futures `10872` received upstream HTTP 403. FinTech News Singapore `10873`
+found 59 known links in September 2026 and no unseen articles. Mojaloop
+`10874` had zero additions. BIS `10877` returned no matching policy-rate
+data for the requested window and country filter. These runs added zero
+announcement publications. They used existing project resources and made
+no purchases or new service commitments. Account billing was unavailable.
+
+The release candidate uses the existing LangGraph invocation and ingestion
+claims, runs and canonical deduplication. It selects due registry-approved
+sources by oldest attempt, observes a source backoff and continues after an
+empty result or failure. It resumes uncovered historical intervals and
+subdivides capped intervals. Independent T1 matches become review evidence
+only. The existing publication gates, precise timestamps and alert window
+remain authoritative, and transient archive failures can be retried.
+
+Four verified citations for Australia, Japan, Brazil and Nigeria extend
+the existing country evidence dataset. The FX brief reuses those references
+for the selected currency jurisdictions after rendering rates and history.
+ASK requests for technical releases and changes can use the canonical
+technical archive under the existing entitlement check. Payload edition
+distribution and Contentful recovery remain on their governed paths.
+The code and country citations await owner-approved Pages and Edge release.
+Rollback uses the preceding three Edge bundles and a reviewed Pages revert.
+The production technical records retain their canonical archive identities.
+
+
+## Owner revocation of Hyperswitch as an intelligence source — 28 November 2026
+
+The owner rejected `HYPERSWITCH-OSS-001` because GitHub repository commits and software discussions are not validated GPIR global payments intelligence. The existing Supabase production source registry was changed from `GREEN` to `DISABLED`; historical raw ingestion rows (165 at the review checkpoint) remain intact for audit and deduplication, not editorial readership. The public archive must no longer count them as qualifying intelligence. The M44 corrective release removes the source from autonomous rotation, denies direct intake, prevents public historical projection even if a registry entry is re-enabled, and removes new registration and technical ASK prioritization. Mojaloop, other approved sources, the 95% alert threshold, 12-hour lifecycle, 134 FX pairs, M43 and CMS controls remain unchanged. The Hyperswitch open-source *software* may still be independently evaluated later for a separate M45 payment-orchestration product, but not treated as an intelligence authority. No historical audit rows are deleted. Live readback and CI are required after deployment.
