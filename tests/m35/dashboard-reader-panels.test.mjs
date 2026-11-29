@@ -84,3 +84,19 @@ test('rendered 43-edition template only marks an existing visual media relations
   assert.match(template, /publication\.primaryDashboard/);
   assert.match(template, /internal\?\.asset\?\.state === 'RESOLVED'/);
 });
+
+test('compact approved dashboard typography and responsive intelligence rail are scoped to protected reader', () => {
+  const css = fs.readFileSync(new URL('../../assets/css/contentful-publication.css', import.meta.url), 'utf8');
+  assert.match(css, /gpir-dashboard-intelligence-rail/);
+  assert.match(css, /gpir-dashboard-workspace--with-summary/);
+  assert.match(css, /#gpir-protected-content\[data-gpir-auth-state="allowed"\]/);
+  assert.match(css, /font-size:\s*clamp\(1\.45rem,\s*2\.05vw,\s*2\.12rem\)/);
+});
+
+test('source chips move to intelligence rail only when a published summary exists', () => {
+  const renderer = fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs', import.meta.url), 'utf8');
+  assert.match(renderer, /if \(summarySection\) \{/);
+  assert.match(renderer, /rail\.append\(summarySection\)/);
+  assert.match(renderer, /if \(sources\) rail\.append\(sources\)/);
+  assert.match(renderer, /workspace\.append\(rail\)/);
+});
