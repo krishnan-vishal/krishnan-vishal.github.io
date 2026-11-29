@@ -150,8 +150,8 @@ export function unsupportedNumericClaims(analysis, review, research = []) {
 
 export function editorialWordCount(draft) {
   return (draft?.claims || []).reduce((n, claim) =>
-    n + String(claim.text || '').trim().split(/\\s+/).filter(Boolean).length +
-    String(claim.caveat || '').trim().split(/\\s+/).filter(Boolean).length, 0)
+    n + String(claim.text || '').trim().split(/\s+/).filter(Boolean).length +
+    String(claim.caveat || '').trim().split(/\s+/).filter(Boolean).length, 0)
 }
 
 const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes, words) => [
