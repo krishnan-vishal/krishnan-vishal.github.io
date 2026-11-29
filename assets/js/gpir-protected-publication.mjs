@@ -224,6 +224,26 @@ export function showReaderProvenance(publication) {
     publication?.provenance?.validationSummary || publication?.provenance?.legacySourceUrl);
 }
 
+// Keep legitimate research text. The original Drive importer sometimes wrote
+// only two administrative metadata lines as its editorial body; those are not
+// executive intelligence and belong to existing governed CMS records.
+export function isImportOnlyEditorialBody(publication) {
+  if (!publication?.primaryDashboard && !publication?.hasProtectedDashboard) return false;
+  const paragraphs = [];
+  const visit = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.nodeType === 'paragraph' && Array.isArray(node.content)) {
+      const text = node.content.filter(child => child?.nodeType === 'text')
+        .map(child => child.value || '').join('').trim();
+      if (text) paragraphs.push(text);
+    }
+    for (const child of node.content || []) visit(child);
+  };
+  visit(publication.body);
+  return paragraphs.length > 0 && paragraphs.length <= 3 && paragraphs.every(text =>
+    /^(?:Repository reference|Approved placement):\\s+/i.test(text));
+}
+
 export function renderProtectedPublication({ document, container, publication }) {
   if (!document || !container || !publication) return false;
   const fragment = document.createDocumentFragment();
@@ -238,9 +258,10 @@ export function renderProtectedPublication({ document, container, publication })
   }
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
     ? publication.researchModules : modulesFromRichText(publication.body);
-  if (!appendModules(document, fragment, modules)) {
+  if (!appendModules(document, fragment, modules) && !isImportOnlyEditorialBody(publication)) {
     const body = document.createElement('article'); body.className = 'gpir-publication-body';
-    appendRichText(document, body, publication.body); fragment.append(body);
+    appendRichText(document, body, publication.body);
+    if (body.childNodes.length) fragment.append(body);
   }
   if (Array.isArray(publication.historicalEditions) && publication.historicalEditions.length) {
     const historical = document.createElement('section'); historical.className = 'gpir-historical-editions';
