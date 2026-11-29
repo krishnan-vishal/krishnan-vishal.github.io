@@ -1,5 +1,28 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 signed reader and source network acceptance
+
+The authenticated browser verified the approved Stablecoins C2C
+dashboard, FX brief, source tier and Japan citations. The canonical
+Stablecoins chapter still requires owner review. A single release
+candidate corrects legacy reader startup, BIS reference retrieval and
+catalog labels. Pages and the public intelligence Edge release remain
+pending. See the
+[reader and source network receipts](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026).
+
+## 2026-11-29 — M44 live Contentful edition verified
+
+The protected recovery workflow verified the exact signed live Payload
+snapshot in Contentful. The authenticated readback covers 1,453 records
+and 878 managed files. See the
+[production receipt](MASTER_PROJECT_LOG.md#2026-11-29--m44-exact-live-contentful-recovery).
+
+## 2026-11-29 — M44 Priority 1 production acquisition
+
+Live history reached 6,549 after 30 official BIS observations.
+The UN Security Council intake validated a date-only current list
+snapshot. See [production evidence](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
+
 ## 2026-11-29 — M44 authoritative reference growth and BCP target
 
 Live history reached 6,519 records after 24 approved BIS observations.

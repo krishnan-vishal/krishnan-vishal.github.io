@@ -60,6 +60,48 @@ test('technical research questions request the canonical technical archive via r
   assert.deepEqual(results, [{ id: 'release' }]);
 });
 
+test('BIS policy-rate questions read the statistical collection with explicit country matching', async () => {
+  const records = await retrieveGovernedEvidence('https://example.supabase.co',
+    'Bank for International Settlements central bank policy rates Japan', {
+      fetchImpl: async url => {
+        const params = new URL(url).searchParams;
+        assert.equal(params.get('collection'), 'statistics');
+        assert.equal(params.get('category'), 'Monetary policy');
+        assert.deepEqual(params.getAll('geo'), ['JP']);
+        assert.deepEqual(params.getAll('term'), ['policy']);
+        return { ok: true, json: async () => ({ status: 'OK', access: 'full',
+          match: 'ranked', collection: 'statistics', records: [{ id: 'bis-jp' }] }) };
+      }
+    });
+  assert.deepEqual(records, [{ id: 'bis-jp' }]);
+});
+
+test('statistical ASK limits the preview before matching jurisdiction and keeps the relay separate', async () => {
+  const { createPublicIntelligenceHandler } = await import('../../supabase/functions/gpir-public-intelligence/handler.mjs');
+  const source = { source_id: 'BIS-GLOBAL-001', source_name: 'Bank for International Settlements',
+    source_status: 'GREEN', official_url: 'https://data.bis.org/' };
+  const rows = Array.from({ length: 10 }, (_, index) => {
+    const country = index === 0 ? 'JP' : 'US';
+    const date = `2026-11-${index + 10}`;
+    return { id: date, source_id: source.source_id, raw_title: 'Central bank policy rates',
+      ingestion_status: 'PROCESSED', metadata: { provider: 'BIS', data_class: 'STATISTICAL_REFERENCE',
+        observation_date: date, observation_period: date, value: 1, country_code: country,
+        topic: 'Monetary policy', publication_eligible: false, alert_eligible: false,
+        source_url: 'https://stats.bis.org/example' } };
+  });
+  const handler = createPublicIntelligenceHandler({ env: {}, now: () => Date.parse('2026-11-20T00:00:00Z'),
+    entitlement: async ({ accessToken }) => ({ decision: accessToken === 'allowed' ? 'ALLOW' : 'DENY' }),
+    loadRows: async () => ({ sources: [source], statisticalObservations: rows }) });
+  const url = 'https://example.test/?view=ask&match=ranked&collection=statistics&geo=JP';
+  const preview = await (await handler(new Request(url))).json();
+  const full = await (await handler(new Request(url, { headers: { authorization: 'Bearer allowed' } }))).json();
+  assert.equal(preview.total, 0);
+  assert.equal(full.total, 1);
+  assert.equal(full.records[0].tickerEligible, false);
+  const relay = await (await handler(new Request('https://example.test/?view=relay'))).json();
+  assert.equal(relay.total, 0);
+});
+
 test('revoked Hyperswitch requests are not auto-promoted to technical intelligence', async () => {
   await retrieveGovernedEvidence('https://example.supabase.co', 'Hyperswitch release', {
     fetchImpl: async url => {

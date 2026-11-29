@@ -504,9 +504,14 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
     throw new Error('EVIDENCE_PAGE_LIMIT');
   }
   const technical = collection === 'technical';
+  const statistics = collection === 'statistics';
+  const referencesOnly = technical || statistics;
+  const referenceIds = statistics ? [BIS_SOURCE_ID, RPW_SOURCE_ID]
+    : technical ? Object.keys(TECHNICAL_SOURCES).filter(id => id !== HYPERSWITCH_SOURCE_ID)
+    : REFERENCE_SOURCE_IDS;
   const [announcements, sources, topics, developments, topicSources, statisticalObservations, regulatoryDocuments] =
     await Promise.all([
-      technical ? [] : allRows('global_announcements', {
+      referencesOnly ? [] : allRows('global_announcements', {
         select: 'id,source_id,title,summary_narration,canonical_url,published_at,ticker_eligible,topic_headers,publication_status',
         publication_status: 'eq.approved',
         ...(history ? {} : { published_at: `gte.${new Date(requestNow - PUBLIC_REPOSITORY_WINDOW_MS).toISOString()}` }),
@@ -516,22 +521,22 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
         select: 'source_id,source_name,official_url,source_status,country,region_tags,category,trust_tier',
         source_status: 'eq.GREEN', order: 'source_id.asc'
       }),
-      technical ? [] : allRows('gpir_intelligence_topics', {
+      referencesOnly ? [] : allRows('gpir_intelligence_topics', {
         select: 'id,announcement_id,keywords,outcome_status,geography', order: 'id.asc'
       }),
-      technical ? [] : allRows('gpir_intelligence_developments', {
+      referencesOnly ? [] : allRows('gpir_intelligence_developments', {
         select: 'id,topic_id,event_type,effective_date,summary,outcome_status', order: 'id.asc'
       }),
-      technical ? [] : allRows('gpir_intelligence_topic_sources', {
+      referencesOnly ? [] : allRows('gpir_intelligence_topic_sources', {
         select: 'topic_id,development_id,source_id,canonical_url,source_published_at',
         order: 'topic_id.asc,development_id.asc,source_id.asc,canonical_url.asc'
       }),
       history && collection !== 'announcements' ? allRows('intelligence_raw_ingestion', {
         select: 'id,source_id,raw_title,canonical_url,source_published_at,ingestion_status,metadata',
-        source_id: `in.(${(technical ? Object.keys(TECHNICAL_SOURCES).filter(id => id !== HYPERSWITCH_SOURCE_ID) : REFERENCE_SOURCE_IDS).join(',')})`,
+        source_id: `in.(${referenceIds.join(',')})`,
         ingestion_status: 'eq.PROCESSED', order: 'discovered_at.desc,id.asc'
       }) : [],
-      history && !technical && (askView || !collection) ? allRows('gpir_regulatory_documents', {
+      history && !referencesOnly && (askView || !collection) ? allRows('gpir_regulatory_documents', {
         select: 'id,source_id,canonical_url,document_kind,publication_date,published_at,publication_precision,content_sha256,validation_state,metadata',
         validation_state: 'eq.VALIDATED', 'metadata->>reader_reference': 'eq.true',
         publication_precision: 'eq.DATE_ONLY', order: 'publication_date.desc,id.asc'
@@ -587,8 +592,8 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     if (askView && topicContext) return response(400, { status: 'ERROR', code: 'INVALID_ASK_CONTEXT' }, origin, env, { private: true });
     const history = askView || requestUrl.searchParams.get('scope') === 'history' || Boolean(topicContext);
     const requestedCollection = requestUrl.searchParams.get('collection');
-    const collection = askView && requestedCollection !== 'technical' ? 'announcements' : requestedCollection;
-    if (collection && (!history || !['announcements', 'technical'].includes(collection)))
+    const collection = askView && !requestedCollection ? 'announcements' : requestedCollection;
+    if (collection && (!history || !['announcements', 'technical', 'statistics'].includes(collection)))
       return response(400, { status: 'ERROR', code: 'INVALID_COLLECTION' }, origin, env);
     const date = requestUrl.searchParams.get('date');
     const year = requestUrl.searchParams.get('year');
@@ -740,7 +745,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       else if (relayView) rows = await loadLiveRelayRows({ fetchImpl, config, now: requestNow });
       else {
         const load = () => loadRepositoryEvidence({ fetchImpl, config, requestNow, history, collection, askView });
-        const knownCollection = ['', 'announcements', 'technical'].includes(collection || '');
+        const knownCollection = ['', 'announcements', 'technical', 'statistics'].includes(collection || '');
         rows = history && knownCollection
           ? await coalesceHistory(askView && collection === 'announcements' ? 'ask' : collection || 'archive', load)
           : await load();
@@ -766,6 +771,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       if (collection === 'announcements') records = records.filter(record =>
         !record.dataClass || (askView && record.dataClass === 'REGULATORY_REFERENCE'));
       if (collection === 'technical') records = records.filter(record => record.dataClass === 'TECHNICAL_REFERENCE');
+      if (collection === 'statistics') records = records.filter(record => record.dataClass === 'STATISTICAL_REFERENCE');
       if (askView && !askFullAccess) {
         // Choose a deterministic subset before filters or pagination so queries
         // cannot expose different private records by changing their parameters.

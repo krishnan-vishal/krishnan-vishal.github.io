@@ -3611,3 +3611,40 @@ five date-only notices and two snapshots. The relay had zero qualifying
 publications. M21 PR #321 was closed with the candidate queue retained.
 Contentful authenticated readback covered a different snapshot from
 the live Pages edition. See [production receipts and the reviewed recovery target](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).
+
+## 2026-11-29 — M44 Priority 1 authoritative production additions
+
+BIS receipts `11024` and `11026` added 30 verified statistical references.
+The public history total reached 6,549. Receipt `11027` validated the
+current UN Security Council list. It remains date-only regulatory
+evidence. See [production source and readback receipts](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
+
+## 2026-11-29 — M44 exact live Contentful recovery
+
+Protected [RECOVER run 46206719953](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46206719953)
+verified signed live snapshot
+`a23e522a6597ce41b1a64b4e29d42a178aaed0c4e3caba08e6ba2214abc37e1c`
+at 06:09:49 IST. The authenticated
+[BCP readback artifact 15288596432](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46206719953/artifacts/15288596432)
+reports `BCP_READBACK_VERIFIED`, 1,453 records and 878 managed files.
+It verified 259 new or revised records and reused 1,194 unchanged baseline
+records. It modified and deleted zero existing Contentful entries.
+The immutable recovery digest is
+`355d229ddd830430815a1416fc466bebc52b16db1ccbc747923d6907e832b5af`.
+Pages staging and the release proposal steps were skipped in recovery.
+
+## 2026-11-29 — M44 authenticated reader and source network
+
+Live browser acceptance verified the approved Stablecoins C2C dashboard
+and protected image, the USD/JPY editorial brief and FX observations,
+the Smart Intelligence source-tier label and two Bank of Japan country
+citations. The canonical Stablecoins chapter remains in owner review.
+The signed-in reader repository and ASK GPIR did not surface the archived
+BIS policy-rate observations. Production receipt `11039` processed and
+published zero candidates. The reviewed FinTech Australia endpoint in
+PR #518 was applied to the one matching production registry row.
+
+The [reader evidence and release scope](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026)
+records the directory and registry counts, access policy and corrections.
+Reader corrections require a governed Pages release and matching public
+intelligence Edge deployment.

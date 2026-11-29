@@ -1240,7 +1240,8 @@ export async function initializeSmartIntelligence({ global = window,
           if(typeof url==='string'&&/^https:\/\//i.test(url)){link.href=url;link.target='_blank';link.rel='noopener noreferrer';}
           link.textContent=record.title||'Verified intelligence record';
           const context=document.createElement('p');
-          context.textContent=[record.category,record.publishedAt||record.published_at,record.sourceName].filter(Boolean).join(' · ');
+          context.textContent=[record.category,record.observationPeriod||record.publishedAt||record.published_at,
+            record.source?.name||record.sourceName,record.dataClass==='STATISTICAL_REFERENCE'&&record.summary].filter(Boolean).join(' · ');
           article.append(link,context);askResults.append(article);
         }
         if(!intelligence.length)askResults.append(document.createTextNode('No approved historical intelligence matches this topic.'));

@@ -229,11 +229,35 @@ export function renderProtectedPublication({ document, container, publication })
   return true;
 }
 
+async function loadPublicationReader(document) {
+  if (globalThis.GPIRReaderAuth || globalThis.GPIR_SUPABASE_CLIENT) return;
+  const dependencies = [
+    ['/assets/js/gpir-supabase-public-config.js', () => globalThis.GPIR_SUPABASE_PUBLIC_CONFIG],
+    ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js', () => globalThis.supabase],
+    ['/scripts/m34/supabase-browser-client.js', () => globalThis.GPIR_M34?.createSupabaseBrowserClient],
+    ['/assets/js/gpir-reader-auth.js', () => globalThis.GPIRReaderAuth]
+  ];
+  for (const [source, isReady] of dependencies) {
+    if (isReady()) continue;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = source;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  }
+}
+
 export async function hydrateProtectedPublication({ document = globalThis.document,
   config = globalThis.GPIR_PROTECTED_PUBLICATION_CONFIG } = {}) {
   const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
   const container = document?.querySelector?.('#gpir-protected-content');
   if (!main || !container) return false;
+  if (!config) {
+    try { await loadPublicationReader(document); }
+    catch { return false; }
+  }
   // Reader auth initializes the shared Supabase client asynchronously. Wait
   // for the existing session handoff before deciding a signed-in reader is
   // unauthorized; never manufacture an ALLOW decision in the browser.

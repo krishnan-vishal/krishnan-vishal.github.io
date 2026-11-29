@@ -122,3 +122,26 @@ Australia, Japan and Brazil policy-rate observations. Public archival
 readback reached 6,519 total records and retained the statistical reference
 classification. The BIS release source and acquisition receipts remain
 attached. See [production evidence](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).
+
+**PA-008 additional policy-rate archive checkpoint | 2026-11-29:**
+The live repository reached 6,549 after 30 deduplicated official BIS
+observations for Japan and the United States. The public filtered
+readback retained their statistical classification and source links.
+See [production source receipts](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
+
+**PA-008 live Contentful recovery checkpoint | 2026-11-29:**
+Protected RECOVER run `46206719953` authenticated the signed live Payload
+snapshot and verified 1,453 Contentful records. It read back 259 new or
+revised records and reused 1,194 baseline records. Existing Contentful
+entries required zero modifications or deletions. The authenticated
+artifact and recovery digest are recorded in the
+[master log](MASTER_PROJECT_LOG.md#2026-11-29--m44-exact-live-contentful-recovery).
+
+**PA-008 signed reader evidence | 2026-11-29:** The live entitled
+Stablecoins C2C dashboard, USD/JPY cited brief, Smart Intelligence source
+tier and Japan Bank of Japan citations rendered in the authenticated
+browser. The separate canonical Stablecoins chapter retains its
+`OWNER_REVIEW` policy. The existing governed production record for
+FinTech Australia's official endpoint was corrected without changing
+its classification. See the
+[M44 live reader receipt](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026).
