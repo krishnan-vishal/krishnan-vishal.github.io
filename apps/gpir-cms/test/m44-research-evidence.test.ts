@@ -22,7 +22,11 @@ const env={GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
  GPIR_CORE_SUPABASE_SECRET_KEY:'test-key'}
 test('release rechecks original approved archive and GREEN source registry records',async()=>{
  const calls:string[]=[]
- const fetchMock=async (url:any)=>{
+ const fetchMock=async (url:any, options:any)=>{
+   assert.equal(options.method, 'GET')
+   assert.ok(options.headers instanceof Headers)
+   assert.equal(options.headers.get('apikey'), 'test-key')
+   assert.equal(options.headers.get('authorization'), 'Bearer test-key')
    const v=String(url);calls.push(v)
    const params=new URL(v).searchParams
    if(v.includes('source_registry?'))return new Response(JSON.stringify([{
@@ -44,4 +48,19 @@ test('release rejects a source with injected changes, duplicates or a single pub
  assert.equal(await verifyM44PublishedResearch([dashboard,a.evidence,
    {...b.evidence,sourceSha256:'b'.repeat(64)}],env,
    async()=>new Response('[]')),false)
+})
+
+test('modern Supabase secret keys use apikey only within the existing Worker release client',async()=>{
+  const modernEnv={...env,GPIR_CORE_SUPABASE_SECRET_KEY:'sb_secret_example'}
+  let seen=0
+  const fetchMock=async (_url:any, options:any)=>{
+    assert.ok(options.headers instanceof Headers)
+    assert.equal(options.headers.get('apikey'),'sb_secret_example')
+    assert.equal(options.headers.has('authorization'),false)
+    seen++
+    return new Response('[]',{status:200})
+  }
+  assert.equal(await verifyM44PublishedResearch(
+    [dashboard,a.evidence,b.evidence],modernEnv,fetchMock as any),false)
+  assert.equal(seen,1)
 })
