@@ -7,7 +7,7 @@ function validSession(session, nowSeconds = Math.floor(Date.now() / 1000)) {
 }
 
 export async function requestProtectedPublication({ supabase, endpoint, publicationId,
-  supabaseRecordId, fetchImpl = fetch, nowSeconds } = {}) {
+  supabaseRecordId, fetchImpl = fetch, nowSeconds, onDecision } = {}) {
   if (!supabase?.auth || typeof supabase.auth.getSession !== 'function' ||
       typeof endpoint !== 'string' || !endpoint.startsWith('https://')) return null;
   let sessionResponse;
@@ -23,11 +23,18 @@ export async function requestProtectedPublication({ supabase, endpoint, publicat
         'content-type': 'application/json' },
       body: JSON.stringify({ publicationId, supabaseRecordId }) });
   } catch { return null; }
-  if (!response.ok) return null;
   let result;
   try { result = await response.json(); }
   catch { return null; }
-  if (result?.status !== 'ALLOW' || result.publication?.identity !== publicationId ||
+  // The server remains the sole entitlement authority. This callback updates
+  // the public access message only; it must never unlock protected content.
+  if (typeof onDecision === 'function') {
+    onDecision({ status: result?.status === 'DENY' ? 'DENY' :
+      result?.status === 'ALLOW' && response.ok ? 'ALLOW' : 'ERROR',
+      reason: typeof result?.reason === 'string' ? result.reason : null });
+  }
+  if (!response.ok || result?.status !== 'ALLOW' ||
+      result.publication?.identity !== publicationId ||
       result.publication?.supabaseRecordId !== supabaseRecordId) return null;
   return result.publication;
 }
@@ -249,6 +256,24 @@ async function loadPublicationReader(document) {
   }
 }
 
+// Static HTML contains a safe discovery preview for anonymous visitors.
+// If a session exists but the server does not authorize this publication,
+// replace only the misleading account instructions, never the preview or gate.
+function showAuthenticatedAccessState(container, decision) {
+  if (!container || container.dataset.gpirAuthState === 'allowed') return;
+  const title = container.querySelector('h2');
+  const message = container.querySelector(':scope > p');
+  const actions = container.querySelector('.gpir-reader-entry-actions');
+  const signIn = actions?.querySelector('a[href*="/reader/sign-in/"]');
+  if (signIn) signIn.remove();
+  if (title) title.textContent = 'Your GPIR account is signed in.';
+  if (message) message.textContent = decision?.status === 'DENY' &&
+    decision.reason === 'SUBSCRIPTION_REQUIRED'
+    ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
+    : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
+  container.dataset.gpirAuthState = 'denied';
+}
+
 export async function hydrateProtectedPublication({ document = globalThis.document,
   config = globalThis.GPIR_PROTECTED_PUBLICATION_CONFIG } = {}) {
   const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
@@ -266,10 +291,17 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   }
   const runtime = config || { supabase: globalThis.GPIR_SUPABASE_CLIENT,
     endpoint: main.dataset.gpirEdgeEndpoint };
+  let decision = null;
   const publication = await requestProtectedPublication({ supabase: runtime.supabase,
     endpoint: runtime.endpoint, publicationId: main.dataset.gpirPublicationId,
-    supabaseRecordId: main.dataset.gpirSupabaseRecordId });
-  if (!publication) return false;
+    supabaseRecordId: main.dataset.gpirSupabaseRecordId,
+    onDecision: value => { decision = value; } });
+  if (!publication) {
+    let session = null;
+    try { session = (await runtime.supabase?.auth?.getSession())?.data?.session; } catch {}
+    if (validSession(session)) showAuthenticatedAccessState(container, decision);
+    return false;
+  }
   let verified = publication;
   if (publication.primaryDashboard) {
     const objectUrl = await requestProtectedMedia({
