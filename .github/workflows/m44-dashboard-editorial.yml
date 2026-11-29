@@ -1,0 +1,120 @@
+name: M44 approved dashboard executive intelligence
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/gpir-cms/src/release/m44-editorial-endpoint.ts
+      - apps/gpir-cms/src/release/m44-editorial.ts
+      - apps/gpir-cms/src/payload.config.ts
+      - scripts/m44/editorial-agent.mjs
+      - .github/workflows/m44-dashboard-editorial.yml
+  schedule:
+    - cron: '13 0,6,12,18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gpir-m44-governed-editorial
+  cancel-in-progress: false
+jobs:
+  deploy-existing-payload-worker:
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: npm
+          cache-dependency-path: apps/gpir-cms/package-lock.json
+      - name: Preserve existing Payload config and gated deployment
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const c=JSON.parse(fs.readFileSync('apps/gpir-cms/wrangler.jsonc','utf8'));
+          if(c.name!=='gpir-payload-cms'||c.hyperdrive?.length!==1||
+             c.hyperdrive[0].binding!=='HYPERDRIVE'||c.hyperdrive[0].remote!==true)
+            throw Error('Existing production Worker binding changed');
+          const p=fs.readFileSync('apps/gpir-cms/src/payload.config.ts','utf8');
+          if(!p.includes('m44EditorialEndpoint')) throw Error('Governed editorial endpoint unavailable');
+          NODE
+      - name: Locked CMS validation
+        working-directory: apps/gpir-cms
+        run: |
+          npm ci
+          npm test
+          npx --no-install tsc --noEmit
+      - name: Build existing Payload Worker
+        working-directory: apps/gpir-cms
+        env:
+          PAYLOAD_DATABASE_URI: postgresql://build_only:build_only@localhost:5432/postgres
+          PAYLOAD_SECRET: build-only-placeholder-not-a-production-secret
+          PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
+        run: npm run build:worker
+      - name: Deploy authorized Worker
+        working-directory: apps/gpir-cms
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx wrangler deploy --config wrangler.jsonc
+      - name: Verify protected editorial endpoint
+        env:
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${PAYLOAD_PUBLIC_SERVER_URL%/}/api/release/m44-editorial" -H 'content-type: application/json' -d '{}')
+          test "$status" = 403 || { echo "M44_AUTH_GATE_NOT_DEPLOYED"; exit 1; }
+  editorial:
+    needs: [deploy-existing-payload-worker]
+    if: >-
+      always() &&
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      (github.event_name != 'push' || needs.deploy-existing-payload-worker.result == 'success')
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Test bounded M44 evidence pipeline
+        run: node --test tests/m44-editorial-agent.test.mjs
+      - name: Existing authorized Drive WIF access
+        id: drive_auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GPIR_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GPIR_GCP_DRIVE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Generate, independently challenge, validate and publish authorized dashboard summaries
+        env:
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+          GPIR_DRIVE_WIF_ACCESS_TOKEN: ${{ steps.drive_auth.outputs.access_token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GPIR_M44_EDITORIAL_MODEL: gemini-2.5-flash
+          GPIR_M44_EDITORIAL_APPLY: 'true'
+          GPIR_M44_EDITORIAL_BATCH: '4'
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
+      - name: Upload bounded status receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-m44-editorial-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m44-editorial-results.json
+          retention-days: 60
+          if-no-files-found: warn
