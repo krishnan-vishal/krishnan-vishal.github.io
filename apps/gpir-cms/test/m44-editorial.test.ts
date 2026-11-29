@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { eligibleM44EditorialBatch, validateM44Editorial } from '../src/release/m44-editorial'
+import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch } from '../src/release/m44-editorial'
 
 const id = 'VK-GPIR-P-000000000062-0'
 const a = 'a'.repeat(64)
@@ -21,11 +21,17 @@ const evidence = [{
   excerpt: 'Official evidence covering settlement networks and intermediaries.'
 }]
 const sentence = 'The illustration depicts a network of participants and interconnected settlement routes. Its arrangement suggests a useful framework for examining intermediary responsibilities, payment initiation, routing dependencies, and final delivery, while avoiding unsupported claims about actual processed transaction volumes or future system performance.'
+const themes = [
+  'Settlement routing', 'Correspondent arrangements', 'Receiving institutions',
+  'Originating institutions', 'Payment initiation', 'Transfer completion',
+  'Market infrastructure', 'Reconciliation', 'Institutional cooperation',
+  'Settlement finality', 'Operational reliability', 'Risk oversight'
+]
 const draft = {
   publicationId: id, dashboardSha256: a, reconciliationHash: b,
   modelId: 'approved-adapter-fixture',
-  claims: Array.from({ length: 12 }, (_, i) => ({
-    text: sentence,
+  claims: themes.map(theme => ({
+    text: theme + ': ' + sentence,
     kind: 'OBSERVED' as const,
     evidenceIds: ['official-1']
   }))
@@ -83,4 +89,24 @@ test('withhold absent rights, mismatched image hash and pending editorial review
   assert.equal(validateM44Editorial({ publication, policy: {
     ...policy, review_state: 'OWNER_REVIEW'
   }, draft, evidence }).status, 'WITHHELD')
+})
+
+test('model repetition is not accepted as a substantive executive narrative', () => {
+  const repeated = { ...draft, claims: draft.claims.map(claim => ({
+    ...claim, text: sentence
+  })) }
+  assert.deepEqual(validateM44Editorial({ publication, policy,
+    draft: repeated, evidence }), { status: 'WITHHELD', reason: 'DUPLICATED_ANALYSIS' })
+})
+
+test('preparation for existing Payload is non-mutating and only accepts validated drafts', () => {
+  const value = validateM44Editorial({ publication, policy, draft, evidence })
+  assert.equal(value.status, 'VALIDATED_DRAFT')
+  if (value.status !== 'VALIDATED_DRAFT') return
+  const patch = prepareM44PayloadEditorialPatch(publication, value)
+  assert.match(patch.executiveSummary, /\[official-1\]/)
+  assert.equal(patch.sourceLineage.m44Editorial.state, 'VALIDATED_DRAFT')
+  assert.equal(publication.sourceLineage.m44Editorial, undefined)
+  assert.throws(() => prepareM44PayloadEditorialPatch(publication,
+    { status: 'WITHHELD', reason: 'NO_EVIDENCE' }))
 })
