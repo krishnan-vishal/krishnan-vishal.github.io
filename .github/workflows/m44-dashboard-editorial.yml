@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: '24.22.1'
       - name: Test bounded M44 evidence pipeline
-        run: node --test tests/m44-editorial-agent.test.mjs
+        run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs
       - name: Existing authorized Drive WIF access
         id: drive_auth
         uses: google-github-actions/auth@v3
@@ -106,6 +106,8 @@ jobs:
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
           GPIR_DRIVE_WIF_ACCESS_TOKEN: ${{ steps.drive_auth.outputs.access_token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GPIR_CORE_SUPABASE_URL: ${{ vars.GPIR_CORE_SUPABASE_URL || vars.SUPABASE_URL }}
+          GPIR_CORE_SUPABASE_SECRET_KEY: ${{ secrets.GPIR_CORE_SUPABASE_SECRET_KEY || secrets.GPIR_SUPABASE_SECRET_KEY }}
           GPIR_M44_EDITORIAL_MODEL: gemini-2.5-flash
           GPIR_M44_EDITORIAL_APPLY: 'true'
           GPIR_M44_EDITORIAL_BATCH: '4'

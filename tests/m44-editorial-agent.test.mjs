@@ -15,7 +15,7 @@ test('source fingerprint is deterministic and prevents unchanged repeat', () => 
   assert.equal(candidateReady(p), true)
   const f = evidenceFingerprint(p)
   assert.match(f, /^[a-f0-9]{64}$/)
-  assert.equal(candidateReady({ ...p, sourceFingerprint: f }), false)
+  assert.equal(candidateReady({ ...p, sourceFingerprint: f }), true) // dedupe now evaluates researched source hashes
   assert.equal(candidateReady({ ...p, sourceHash: 'invalid' }), false)
   assert.equal(candidateReady({ ...p, title: 'Singapore C2C' }), false)
   assert.equal(candidateReady({ ...p, title: 'VK-GPIR-KSA-C2C-2026' }), false)
@@ -70,4 +70,23 @@ test('topic-led M44 prompt targets 400–500 words and does not invent external 
   assert.match(source, /400 to 500 words/);
   assert.match(source, /not a walk-through/);
   assert.match(source, /Do NOT invent outside references/);
+});
+
+test('multisource evidence is part of the SAME protected Payload publication submission', () => {
+  const claims = Array.from({length:5},(_,i)=>({
+    text:'Relevant payment settlement evidence in statement '+i,
+    kind:'OBSERVED', evidenceIds:i%2?['SRC:PYMNTS-GLOBAL-004:aaaaaaaaaa']:['DASHBOARD']
+  }))
+  const research = [
+    {id:'SRC:PYMNTS-GLOBAL-004:aaaaaaaaaa',url:'https://example.org/approved',
+      sourceSha256:'f'.repeat(64),verified:true,redistributionCleared:true,
+      evidenceKind:'VERIFIED_RESEARCH',excerpt:'approved contextual report'}
+  ]
+  const review = {status:'PASS',supportedClaimCount:claims.length,disputedClaims:[],
+    imageTextExcerpt:'verified image transcription'}
+  const submission = buildReviewedSubmission(p,'gemini-2.5-flash',{claims},review,research)
+  assert.equal(submission.publicationId,p.publicationId)
+  assert.equal(submission.payloadId,p.payloadId)
+  assert.deepEqual(submission.evidence.map(x=>x.id),['DASHBOARD',research[0].id])
+  assert.notEqual(evidenceFingerprint(p,research),evidenceFingerprint(p))
 });

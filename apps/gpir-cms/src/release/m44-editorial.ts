@@ -78,7 +78,11 @@ export function prepareM44PayloadEditorialPatch(
   if (result.status !== 'VALIDATED_DRAFT')
     throw new Error('M44_EDITORIAL_NOT_APPROVED_FOR_PREPARATION')
   return {
-    executiveSummary: result.text,
+    // Reader-facing summary is clean prose. Source IDs and claim bindings are
+    // retained inside this same CMS publication for validation and BCP.
+    executiveSummary: result.claims.map(claim =>
+      (claim.text.trim() + (claim.caveat ? ' ' + claim.caveat.trim() : ''))
+    ).join('\n\n'),
     sourceLineage: {
       ...(publication.sourceLineage || {}),
       m44Editorial: {
@@ -86,6 +90,9 @@ export function prepareM44PayloadEditorialPatch(
         wordCount: result.words,
         state: 'VALIDATED_DRAFT',
         gate: 'm44-evidence-v1',
+        claimEvidence: result.claims.map(claim => ({
+          kind: claim.kind, evidenceIds: [...claim.evidenceIds]
+        })),
       }
     }
   }
