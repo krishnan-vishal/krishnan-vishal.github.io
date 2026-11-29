@@ -115,3 +115,10 @@ receipt `10875` added two deduplicated official Hyperswitch references.
 Both canonical records were returned by the technical archive and the
 full repository total reached 6,654. They retain their technical-only
 classification. See [production receipts](M44-AGENTIC-INTELLIGENCE.md#adaptive-acquisition-and-evidence-reuse--28-november-2026).
+
+**PA-008 BIS country observations checkpoint | 2026-11-29:**
+Supabase receipts `11017`, `11018` and `11020` added 24 sourced
+Australia, Japan and Brazil policy-rate observations. Public archival
+readback reached 6,519 total records and retained the statistical reference
+classification. The BIS release source and acquisition receipts remain
+attached. See [production evidence](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).

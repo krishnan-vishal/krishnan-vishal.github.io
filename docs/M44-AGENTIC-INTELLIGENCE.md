@@ -503,3 +503,38 @@ The production technical records retain their canonical archive identities.
 ## Owner revocation of Hyperswitch as an intelligence source — 28 November 2026
 
 The owner rejected `HYPERSWITCH-OSS-001` because GitHub repository commits and software discussions are not validated GPIR global payments intelligence. The existing Supabase production source registry was changed from `GREEN` to `DISABLED`; historical raw ingestion rows (165 at the review checkpoint) remain intact for audit and deduplication, not editorial readership. The public archive must no longer count them as qualifying intelligence. The M44 corrective release removes the source from autonomous rotation, denies direct intake, prevents public historical projection even if a registry entry is re-enabled, and removes new registration and technical ASK prioritization. Mojaloop, other approved sources, the 95% alert threshold, 12-hour lifecycle, 134 FX pairs, M43 and CMS controls remain unchanged. The Hyperswitch open-source *software* may still be independently evaluated later for a separate M45 payment-orchestration product, but not treated as an intelligence authority. No historical audit rows are deleted. Live readback and CI are required after deployment.
+
+## Authoritative reference growth and recovery target — 29 November 2026
+
+The [live repository](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&limit=3)
+increased from 6,495 to 6,519 after the approved BIS policy-rate adapter
+added eight observations each for Australia, Japan and Brazil. Supabase
+receipts `11017`, `11018` and `11020` recorded 24 inserts and zero
+duplicates. The [Monetary policy collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&category=Monetary%20policy&limit=30)
+returned 165 records and included the new country series in a 574 ms
+sample. The full repository response measured 8,117 ms.
+
+OFAC receipt `11019` validated two snapshots and five dated recent
+actions. The notices lacked exact publication times. The public relay
+had zero eligible entries at 05:24 IST. Unattended adaptive receipt
+`11010` recorded another DNS failure on the approved MAS feed and zero
+publications. Statistical observations and date-only regulatory evidence
+remain distinct from alerts and approved CMS editions.
+
+The old Contentful HTTP 500 was followed by authenticated
+[readback for 1,409 records](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46193959759/artifacts/15283830633)
+on snapshot `f8f9a19b12292fb4395220076f4d87264b0fe7d70c02cd89b7f7d1b5330e5837`.
+Pages and the reviewed source lock agreed on
+`a23e522a6597ce41b1a64b4e29d42a178aaed0c4e3caba08e6ba2214abc37e1c`.
+The scheduled BCP correction checks that source lock against live Pages
+before recovering through the existing signed Payload and immutable
+Contentful checkpoint. Recovery for the live edition awaits controlled
+execution and authenticated readback.
+
+The superseded [M21 PR #321](https://github.com/krishnan-vishal/krishnan-vishal.github.io/pull/321)
+was closed. Its [fallback proposal branch](https://github.com/krishnan-vishal/krishnan-vishal.github.io/tree/automation/intelligence-candidates)
+remains available at `66f39a23ff336d075441f8e4a5a323e5992bf58a`. The
+workflow correction retains discovery, validation, branch updates and
+owner-reviewed fallback delivery, and removes automated PR management.
+Production LangGraph publication continues separately. The correction
+requires the normal owner merge. Rollback is a reviewed workflow revert.

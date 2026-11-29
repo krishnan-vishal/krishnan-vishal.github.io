@@ -4,6 +4,20 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const site = require('./site-content.cjs');
 const { readJSON } = require('./read-json.cjs');
+async function requireLivePayloadSnapshot(requested, fetchImpl = fetch,
+    lock = JSON.parse(fs.readFileSync(path.join(__dirname, '../../gpir-content-source.json'), 'utf8'))) {
+    const snapshot = requested ?? lock.snapshot;
+    if (!/^[a-f0-9]{64}$/.test(snapshot || '') || lock.source !== 'payload' || lock.snapshot !== snapshot)
+        throw new Error('Recovery snapshot differs from the reviewed source lock.');
+    const response = await fetchImpl('https://fintechoisis.com/assets/data/cms-source.json', {
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('Live Pages source marker is unavailable.');
+    const live = await response.json();
+    if (live.source !== 'payload' || live.snapshot !== snapshot)
+        throw new Error('Recovery snapshot differs from the live Pages edition.');
+    return snapshot;
+}
 function configuration(env) {
     const origin = new URL(env.PAYLOAD_PUBLIC_SERVER_URL || 'https://invalid.invalid');
     if (origin.protocol !== 'https:' || origin.username || origin.password || origin.search || origin.hash || origin.pathname !== '/' ||
@@ -156,5 +170,5 @@ async function materialize(outputRoot, env = process.env, fetchImpl = fetch) {
     fs.writeFileSync(path.join(outputRoot, 'assets/data/cms-source.json'), JSON.stringify(marker) + '\n');
     return marker;
 }
-module.exports = { client, materialize, configuration };
+module.exports = { client, materialize, configuration, requireLivePayloadSnapshot };
 
