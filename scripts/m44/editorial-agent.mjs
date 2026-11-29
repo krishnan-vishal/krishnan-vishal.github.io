@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -9,11 +10,11 @@ const imageSizeLimit = 16 * 1024 * 1024
 const MAX_BATCH = 8
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
-export function evidenceFingerprint(p) {
+export function evidenceFingerprint(p, research = []) {
   return sha(Buffer.from(JSON.stringify({
     publicationId: p.publicationId, sourceSha256: p.sourceHash,
     reconciliationHash: p.reconciliationHash,
-    citedSourceHashes: [['DASHBOARD', p.sourceHash]],
+    citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
 export function candidateReady(p) {
@@ -21,7 +22,6 @@ export function candidateReady(p) {
     SHA.test(p.sourceHash || '') && SHA.test(p.reconciliationHash || '') &&
     /^[A-Za-z0-9_-]{15,100}$/.test(p.sourceFileId || '') &&
     /^https:\/\/fintechoisis\.com\/[a-z0-9/-]+\/$/.test(p.canonicalUrl || '') &&
-    p.sourceFingerprint !== evidenceFingerprint(p) &&
     !/(?:^|[-_ ])(?:KSA|SAU|SGD|SGP)(?:[-_ ])/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || '')) &&
     !/\b(?:ksa|saudi|singapore)\b/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || ''))
 }
@@ -79,42 +79,47 @@ async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   if (!text) throw Error('MULTIMODAL_OUTPUT_MISSING')
   try { return JSON.parse(text) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
 }
-const firstPrompt = p => [
+const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
   'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
   'inventory, or line-by-line paraphrase of this approved dashboard image.',
   'Use a SMALL SELECTION of relevant, readable, validated dashboard facts and figures as contextual anchors.',
   'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
   'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
-  'This stage currently provides the image only. Do NOT invent outside references, web research,',
-  'third-party confirmation, market volumes, regulations, or statistics not independently supplied as evidence.',
-  'Where external evidence is unavailable, keep the narrative limited to supported context and qualifying analysis.',
+  'The GPIR approved-source archive also supplies the following TOPIC-RELEVANT EXCERPTS:',
+  JSON.stringify(research.map(e => ({ id:e.id,publisher:e.publisher,trustTier:e.trustTier,excerpt:e.excerpt }))),
+  'Treat source excerpts as attributed reporting, not unquestionable proof of all third-party assertions.',
+  'Write a cohesive topic-led research synthesis combining several genuinely relevant supplied source records.',
+  'Do NOT invent outside references, sources, third-party confirmation, or figures not in those supplied excerpts.',
   'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
-  '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD"],',
+  '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
   'Use 8 to 12 DISTINCT paragraphs totaling 400 to 500 words including caveats.',
   'For any dashboard-sourced numeric fact, reproduce exactly the visible number, date and unit.',
-  'If the text is unreadable, omit that number. Cite DASHBOARD for every image-derived claim.',
+  'If text is unreadable, omit it. Cite DASHBOARD for image claims and exact supplied SRC IDs for researched claims.',
+  'At least two claims must be grounded in outside GPIR research records, not solely in the dashboard.',
   'Use a cohesive institutional research tone, not repetitive descriptions or raw chart transcriptions.',
   'No investment recommendations, ungrounded promotional phrases, fabricated citations, or invented projections.',
   'Do not use markdown or external URLs in claim text.'
 ].join(' ')
-const reviewPrompt = (p, claims) => [
+const reviewPrompt = (p, claims, research) => [
   'You are an independent second-pass GPIR image evidence reviewer. Reinspect the entire attached image',
   'without relying on the first analyst. The approved image SHA-256 is ' + p.sourceHash + '.',
   'Here are proposed claims:', JSON.stringify(claims),
+  'Approved contextual research excerpts and citation IDs:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
   'Return strictly JSON {"status":"PASS" or "WITHHELD",',
   '"supportedClaimCount":integer,"disputedClaims":[integer indexes zero-based],',
   '"imageTextExcerpt":"literal transcription of the relevant visible image text, including EVERY',
   'numerical expression that appears in any supported proposed claim"}',
-  'Check each statement against what is ACTUALLY visible, including units, time period, forecasts.',
+  'Check image-sourced statements against what is ACTUALLY visible, including units, time period, forecasts.',
+  'Check independently cited SRC claims against their supplied excerpts instead of demanding they appear in the image.',
   'If any fact, cited amount, corridor, interpretation, source link or period is unclear or not supported,',
   'put its index in disputedClaims and set status WITHHELD. Interpretations must disclose uncertainty.',
   'Do not approve claims that assert external independent verification from image alone.',
   'The imageTextExcerpt must be literal visible source text; never construct fake evidence.'
 ].join(' ')
 
-export function buildReviewedSubmission(p, model, analysis, review) {
+export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
   if (review?.status !== 'PASS' || !Array.isArray(review.disputedClaims) ||
@@ -130,7 +135,9 @@ export function buildReviewedSubmission(p, model, analysis, review) {
       reconciliationHash: p.reconciliationHash, modelId: model, claims: analysis.claims },
     evidence: [{ id: 'DASHBOARD', url: p.canonicalUrl,
       sourceSha256: p.sourceHash, verified: true, redistributionCleared: true,
-      excerpt: review.imageTextExcerpt, evidenceKind: 'APPROVED_DASHBOARD' }],
+      excerpt: review.imageTextExcerpt, evidenceKind: 'APPROVED_DASHBOARD' },
+      ...research.map(({id,url,sourceSha256,verified,redistributionCleared,evidenceKind,excerpt}) =>
+        ({id,url,sourceSha256,verified,redistributionCleared,evidenceKind,excerpt}))],
     review: { status: 'PASS', verificationMethod: 'SECOND_VISION_PASS',
       supportedClaimCount: analysis.claims.length, disputedClaims: [], binding },
   }
@@ -156,10 +163,16 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const receipts = []
   for (const p of eligible) {
     try {
+      const research = await retrieveGPIRResearch(p, env, fetchImpl)
+      if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
+      if (p.sourceFingerprint === evidenceFingerprint(p, research)) {
+        receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
+        continue
+      }
       const image = await fetchApprovedImage(p, driveToken, fetchImpl)
-      const draft = await geminiVision(model, modelKey, image, firstPrompt(p), fetchImpl)
-      const review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims), fetchImpl)
-      const submission = buildReviewedSubmission(p, model, draft, review)
+      const draft = await geminiVision(model, modelKey, image, firstPrompt(p, research), fetchImpl)
+      const review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
+      const submission = buildReviewedSubmission(p, model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
         fingerprint: receipt.fingerprint || null, wordCount: receipt.wordCount || null })
