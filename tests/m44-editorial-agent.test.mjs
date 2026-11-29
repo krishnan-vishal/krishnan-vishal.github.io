@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, geminiVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -125,3 +125,32 @@ test('M44 prompts target first-pass 440–460 words without expanding the govern
   assert.match(content,/Prefer sourced qualitative analysis/);
   assert.match(content,/independent visual review/);
 });
+
+test('transient 503 is retried only once and does not touch publication controls', async () => {
+  const calls=[]
+  const out=await geminiVision('gemini-3.5-flash-lite','secret',
+    {mime:'image/jpeg',data:'AAAA'},'approved topic prompt',async(url,opts)=>{
+      calls.push({url,opts})
+      return calls.length===1 ? new Response('unavailable',{status:503}) :
+        new Response(JSON.stringify({candidates:[{content:{parts:[{text:'{"claims":[]}'}]}}]}),{status:200})
+    })
+  assert.deepEqual(out,{claims:[]})
+  assert.equal(calls.length,2)
+  assert.ok(calls.every(x=>x.opts.method==='POST'))
+})
+test('M44 never retries invalid credentials, quota errors or persistent provider failures', async () => {
+  for(const code of [403,429,400]) {
+    let count=0
+    await assert.rejects(
+      geminiVision('gemini-3.5-flash-lite','secret',{mime:'image/jpeg',data:'AAAA'},'x',
+        async()=>{count++;return new Response('blocked',{status:code})}),
+      new RegExp('MULTIMODAL_PROVIDER_'+code))
+    assert.equal(count,1)
+  }
+  let count=0
+  await assert.rejects(
+    geminiVision('gemini-3.5-flash-lite','secret',{mime:'image/jpeg',data:'AAAA'},'x',
+      async()=>{count++;return new Response('service offline',{status:503})}),
+    /MULTIMODAL_PROVIDER_503/)
+  assert.equal(count,2)
+})
