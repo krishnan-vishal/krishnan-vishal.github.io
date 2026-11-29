@@ -1680,3 +1680,40 @@ body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gp
   line-height: 1.65;
   white-space: pre-line;
 }
+
+/* Reader-facing GPIR footer: high contrast and consistent left alignment.
+   Scoped to generated research publication shells; do not recolor the global
+   homepage footer, change legal links, or affect reader entitlements. */
+body.gpir-publication-page footer#footer.gpir-publication-footer {
+  color: #111111;
+  background: #faf8f3;
+  padding: 1.1rem 0 1.25rem;
+  text-align: left;
+}
+body.gpir-publication-page footer#footer.gpir-publication-footer > .container {
+  width: calc(100% - 2 * clamp(14px, 2.8vw, 52px));
+  max-width: none;
+  margin-inline: clamp(14px, 2.8vw, 52px);
+  text-align: left;
+  display: block;
+}
+body.gpir-publication-page footer#footer.gpir-publication-footer strong {
+  color: #101010;
+  font-weight: 700;
+}
+body.gpir-publication-page footer#footer.gpir-publication-footer p,
+body.gpir-publication-page footer#footer.gpir-publication-footer nav,
+body.gpir-publication-page footer#footer.gpir-publication-footer a {
+  color: #262626;
+  opacity: 1;
+  text-align: left;
+}
+body.gpir-publication-page footer#footer.gpir-publication-footer a:focus-visible {
+  outline: 2px solid #926b0e;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  body.gpir-publication-page footer#footer.gpir-publication-footer > .container {
+    width: calc(100% - 28px);
+  }
+}
