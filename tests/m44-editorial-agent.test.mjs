@@ -41,12 +41,15 @@ test('second image pass must approve exactly all claims; withheld never submitte
   const claims = [
     { text:'The dashboard depicts a conditional operating arrangement.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
     { text:'It includes regional comparisons.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The diagram describes participants.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The dashboard labels payment types.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The visual shows a settlement process.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
   ]
   assert.throws(() => buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
     { status:'WITHHELD', supportedClaimCount:1, disputedClaims:[1], imageTextExcerpt:'regional comparison' }),
     /CLAIM_VERIFICATION_WITHHELD/)
   const draft = buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
-    { status:'PASS', supportedClaimCount:2, disputedClaims:[], imageTextExcerpt:'regional comparison' })
+    { status:'PASS', supportedClaimCount:claims.length, disputedClaims:[], imageTextExcerpt:'regional comparison' })
   assert.equal(draft.draft.dashboardSha256, hash)
   assert.equal(draft.review.verificationMethod, 'SECOND_VISION_PASS')
   assert.equal(draft.review.disputedClaims.length, 0)

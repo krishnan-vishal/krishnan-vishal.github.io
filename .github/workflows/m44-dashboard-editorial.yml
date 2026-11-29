@@ -7,6 +7,7 @@ on:
       - apps/gpir-cms/src/release/m44-editorial.ts
       - apps/gpir-cms/src/payload.config.ts
       - scripts/m44/editorial-agent.mjs
+      - tests/m44-editorial-agent.test.mjs
       - .github/workflows/m44-dashboard-editorial.yml
   schedule:
     - cron: '13 0,6,12,18 * * *'
