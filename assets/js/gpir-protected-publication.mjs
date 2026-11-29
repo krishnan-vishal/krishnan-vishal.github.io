@@ -251,12 +251,9 @@ export function publishedDashboardSources(publication) {
   if (publication?.identity !== 'VK-GPIR-P-000000000099-2' ||
       !(publication?.primaryDashboard || publication?.hasProtectedDashboard)) return [];
   return [
-    { label: 'CoinGecko · 2025 stablecoin market capitalization',
-      url: 'https://www.coingecko.com/research/publications/2025-annual-crypto-report/' },
-    { label: 'Artemis · Stablecoin payment volume methodology',
-      url: 'https://www.stablecoin.fyi/' },
-    { label: 'FATF · Virtual asset regulatory implementation (2026)',
-      url: 'https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-updated-virtualassets-vasps-2026.html' }
+    'CoinGecko (2025 Annual Crypto Report)',
+    'Artemis (stablecoin payments research)',
+    'FATF (2026 virtual-assets assessment)'
   ];
 }
 
@@ -291,25 +288,11 @@ export function renderProtectedPublication({ document, container, publication })
   }
   const sources = publishedDashboardSources(publication);
   if (sources.length) {
-    const section = document.createElement('section');
-    section.className = 'gpir-publication-research-sources';
-    const heading = document.createElement('h2');
-    heading.textContent = 'Research sources';
-    const intro = document.createElement('p');
-    intro.textContent = 'Supporting research and regulatory references. Dashboard estimates and projections retain their stated methodology and limitations.';
-    const list = document.createElement('ul');
-    for (const source of sources) {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = source.url;
-      link.textContent = source.label;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      item.append(link);
-      list.append(item);
-    }
-    section.append(heading, intro, list);
-    fragment.append(section);
+    const credit = document.createElement('p');
+    credit.className = 'gpir-publication-source-credit';
+    credit.textContent = 'Sources: ' + sources.join(' · ') +
+      '. Dashboard estimates and projections retain their stated limitations.';
+    fragment.append(credit);
   }
   if (showReaderProvenance(publication)) {
     const provenance = document.createElement('aside'); provenance.className = 'gpir-publication-provenance';
