@@ -99,6 +99,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Generate, independently challenge, validate and publish authorized dashboard summaries
+        id: publish
         env:
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
@@ -110,6 +111,18 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
+      - name: Synchronize newly approved Payload editorial updates to existing passive Contentful BCP
+        if: steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0'
+        env:
+          GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+          GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
+          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID || secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
+          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+          GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
+        run: node scripts/m41/sync-site-bcp.cjs
       - name: Upload bounded status receipts
         if: always()
         uses: actions/upload-artifact@v4
