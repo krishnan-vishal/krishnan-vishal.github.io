@@ -32,14 +32,14 @@ test('legacy research without dashboard retains useful provenance and substantiv
   assert.equal(showReaderProvenance(publication), true);
 });
 
-test('Stablecoins C2C links approved research sources only after authorized dashboard content', () => {
+test('Stablecoins C2C shows plain-text source names only for authorized dashboard content', () => {
   const eligible = {
     identity: 'VK-GPIR-P-000000000099-2',
     hasProtectedDashboard: true
   };
   const sources = publishedDashboardSources(eligible);
   assert.equal(sources.length, 3);
-  for (const source of sources) assert.match(source.url, /^https:\/\//);
+  for (const source of sources) { assert.equal(typeof source, 'string'); assert.ok(!source.includes('https://')); }
   assert.equal(publishedDashboardSources({ ...eligible, identity: 'VK-GPIR-P-000000000018-2' }).length, 0);
   assert.equal(publishedDashboardSources({ identity: eligible.identity }).length, 0);
 });
