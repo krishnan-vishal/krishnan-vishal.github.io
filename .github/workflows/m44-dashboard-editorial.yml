@@ -130,6 +130,7 @@ jobs:
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
           GPIR_DRIVE_WIF_ACCESS_TOKEN: ${{ steps.drive_auth.outputs.access_token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GPIR_CORE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           GPIR_CORE_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GPIR_M44_EDITORIAL_MODEL: gemini-3.5-flash-lite
