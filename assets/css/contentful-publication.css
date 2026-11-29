@@ -1432,3 +1432,127 @@ body.gpir-publication-page .header .brand-logo {
  .gpir-publication .gpir-source-chips { flex-direction: column; }
  .gpir-publication .gpir-source-chip { width: 100%; }
 }
+
+/* GPIR M44 presentation: the verified image and approved narrative share one
+   institutional research canvas; no duplicate gold card framing. */
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero {
+  padding-block: .8rem 1rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+  padding-block: .65rem 1.5rem;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] {
+  max-width: none;
+  border: 0;
+  border-left: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.gpir-publication .gpir-dashboard-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.9rem, 1.7vw, 1.55rem);
+  width: 100%;
+  margin: 0;
+}
+.gpir-publication .gpir-dashboard-workspace--with-summary {
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .85fr);
+}
+.gpir-publication .gpir-dashboard-workspace > .gpir-primary-dashboard,
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace > .gpir-primary-dashboard {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-link {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.gpir-publication .gpir-dashboard-workspace > .gpir-publication-summary,
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace > .gpir-publication-summary {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid #e3e8ef;
+  border-left: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary h2 {
+  font-family: var(--gpir-font-heading, Georgia, serif);
+  color: #102b4b;
+  font-size: clamp(1.18rem, 1.65vw, 1.5rem);
+  line-height: 1.25;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary p {
+  font-family: var(--gpir-font-body, Arial, sans-serif);
+  line-height: 1.7;
+  color: #34475f;
+  font-size: clamp(.94rem, 1vw, 1.06rem);
+}
+.gpir-publication .gpir-media-loading {
+  min-height: 32rem;
+}
+.gpir-publication .gpir-media-loading-label {
+  color: #334862;
+  font: 600 .96rem/1.5 var(--gpir-font-body, Arial, sans-serif);
+  margin: .25rem 0 .8rem;
+}
+.gpir-publication .gpir-media-loading-skeleton {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  min-height: 16rem;
+  background: linear-gradient(105deg,#eef2f7 25%,#e0e7ef 40%,#eef2f7 55%);
+  background-size: 230% 100%;
+  animation: gpir-research-loading 1.6s ease-in-out infinite;
+  border-radius: 5px;
+}
+@keyframes gpir-research-loading {
+  to { background-position-x: -230%; }
+}
+/* Do not show a stale anonymous sign-in prompt to an already signed-in
+   reader while server authorization is being resolved. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"] {
+  position: relative;
+  min-height: 10rem;
+  max-width: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"] > * {
+  display: none;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"]::before {
+  content: "Verifying GPIR reader access…";
+  display: block;
+  padding: 1.2rem 0;
+  font: 600 1rem/1.5 var(--gpir-font-body, Arial, sans-serif);
+  color: #34475f;
+}
+@media (max-width: 1080px) {
+  .gpir-publication .gpir-dashboard-workspace--with-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .gpir-publication .gpir-media-loading { min-height: 18rem; }
+  .gpir-publication .gpir-dashboard-workspace > .gpir-publication-summary { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpir-publication .gpir-media-loading-skeleton { animation: none; }
+}
