@@ -123,7 +123,8 @@ test('M44 prompts target first-pass 440–460 words without expanding the govern
   assert.match(content,/EXACTLY TEN distinctive evidence-backed paragraphs/);
   assert.match(content,/Target 440 to 460 words/);
   assert.match(content,/Prefer sourced qualitative analysis/);
-  assert.match(content,/independent visual review/);
+  // Assert the actual fresh-review call, not an incidental comment phrase.
+  assert.match(content,/verify\(reviewPrompt\(p, corrected\?\.claims, research\)\)/);
 });
 
 test('transient 503 is retried only once and does not touch publication controls', async () => {
