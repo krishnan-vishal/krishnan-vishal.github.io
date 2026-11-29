@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: '24.22.1'
       - name: Test bounded M44 evidence pipeline
-        run: node --test tests/m44-editorial-agent.test.mjs
+        run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs
       - name: Existing authorized Drive WIF access
         id: drive_auth
         uses: google-github-actions/auth@v3
