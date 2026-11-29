@@ -122,3 +122,9 @@ Australia, Japan and Brazil policy-rate observations. Public archival
 readback reached 6,519 total records and retained the statistical reference
 classification. The BIS release source and acquisition receipts remain
 attached. See [production evidence](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).
+
+**PA-008 additional policy-rate archive checkpoint | 2026-11-29:**
+The live repository reached 6,549 after 30 deduplicated official BIS
+observations for Japan and the United States. The public filtered
+readback retained their statistical classification and source links.
+See [production source receipts](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).

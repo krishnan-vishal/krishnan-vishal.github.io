@@ -538,3 +538,19 @@ workflow correction retains discovery, validation, branch updates and
 owner-reviewed fallback delivery, and removes automated PR management.
 Production LangGraph publication continues separately. The correction
 requires the normal owner merge. Rollback is a reviewed workflow revert.
+
+## Priority 1 production acquisition — 29 November 2026
+
+The [live history](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&limit=4)
+increased from 6,519 to 6,549. BIS receipts `11024` and `11026` added
+24 monthly Japan observations for 2024–25 and six daily US observations
+through 24 November 2026, with zero duplicates. The live
+[Japan 2024 collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&year=2024&category=Monetary%20policy&q=Japan&limit=15)
+returned 12 records in 240 ms. The [US collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&category=Monetary%20policy&q=United%20States&limit=8)
+returned six in 370 ms. The full archive sample took 9,823 ms.
+These are statistical references and retain BIS provenance.
+
+Receipt `11027` wrote a validated 29 November UN Security Council
+consolidated-list snapshot with date-only precision. FATF receipt `11025`
+recorded upstream HTTP 403. No publication gate was changed. The new
+reference records do not count as announcement publications or live alerts.

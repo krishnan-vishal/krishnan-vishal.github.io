@@ -1,5 +1,11 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 Priority 1 production acquisition
+
+Live history reached 6,549 after 30 official BIS observations.
+The UN Security Council intake validated a date-only current list
+snapshot. See [production evidence](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
+
 ## 2026-11-29 — M44 authoritative reference growth and BCP target
 
 Live history reached 6,519 records after 24 approved BIS observations.

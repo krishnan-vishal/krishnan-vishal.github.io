@@ -3611,3 +3611,10 @@ five date-only notices and two snapshots. The relay had zero qualifying
 publications. M21 PR #321 was closed with the candidate queue retained.
 Contentful authenticated readback covered a different snapshot from
 the live Pages edition. See [production receipts and the reviewed recovery target](M44-AGENTIC-INTELLIGENCE.md#authoritative-reference-growth-and-recovery-target--29-november-2026).
+
+## 2026-11-29 — M44 Priority 1 authoritative production additions
+
+BIS receipts `11024` and `11026` added 30 verified statistical references.
+The public history total reached 6,549. Receipt `11027` validated the
+current UN Security Council list. It remains date-only regulatory
+evidence. See [production source and readback receipts](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
