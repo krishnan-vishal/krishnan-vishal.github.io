@@ -39,7 +39,12 @@ test('Stablecoins C2C shows plain-text source names only for authorized dashboar
   };
   const sources = publishedDashboardSources(eligible);
   assert.equal(sources.length, 3);
-  for (const source of sources) { assert.equal(typeof source, 'string'); assert.ok(!source.includes('https://')); }
+  assert.deepEqual(sources.map(source => source.category), ['market','payments','regulatory']);
+  for (const source of sources) {
+    assert.equal(typeof source.name, 'string');
+    assert.equal(typeof source.context, 'string');
+    assert.ok(!JSON.stringify(source).includes('https://'));
+  }
   assert.equal(publishedDashboardSources({ ...eligible, identity: 'VK-GPIR-P-000000000018-2' }).length, 0);
   assert.equal(publishedDashboardSources({ identity: eligible.identity }).length, 0);
 });
