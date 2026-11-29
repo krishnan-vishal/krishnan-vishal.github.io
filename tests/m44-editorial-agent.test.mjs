@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, recoverEditorialLength, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -185,4 +185,89 @@ test('M44 disallows open-weight fallback on authentication or governance errors'
       return new Response('unauthorized',{status:403})
     }),/MULTIMODAL_PROVIDER_403/)
   assert.equal(other,0)
+})
+
+const wordsDraft = (wordsPerClaim) => ({
+  claims: Array.from({length:10}, (_,i)=>({
+    text:Array.from({length:wordsPerClaim},(_,j)=>j===0?'Topic'+i:'payments').join(' '),
+    kind:'OBSERVED', evidenceIds:['DASHBOARD']
+  }))
+})
+const passedReview = draft => ({
+  status:'PASS', supportedClaimCount:draft.claims.length,
+  disputedClaims:[], imageTextExcerpt:'Approved dashboard supports qualitative payments discussion'
+})
+test('M44 second bounded correction repairs repeated short output and re-reviews every revision',async()=>{
+  const first=wordsDraft(20), short=wordsDraft(30), valid=wordsDraft(44)
+  const responses=[short,valid]
+  let revisions=0, reviews=0
+  const result=await recoverEditorialLength({
+    p,draft:first,review:passedReview(first),research:[],
+    revise:async prompt=>{
+      assert.match(prompt,/governed acceptance range is 400–500 words/)
+      revisions++
+      return responses.shift()
+    },
+    verify:async prompt=>{
+      reviews++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      return passedReview(revisions===1?short:valid)
+    }
+  })
+  assert.equal(revisions,2)
+  assert.equal(reviews,2)
+  assert.equal(editorialWordCount(result.draft),440)
+  assert.equal(result.review.status,'PASS')
+})
+test('M44 never retries a withheld review, even if article is too short',async()=>{
+  let calls=0
+  const result=await recoverEditorialLength({
+    p,draft:wordsDraft(20),
+    review:{...passedReview(wordsDraft(20)),status:'WITHHELD',disputedClaims:[0]},
+    research:[],
+    revise:async()=>{calls++;throw Error('must not revise withheld source')},
+    verify:async()=>{calls++;throw Error('must not review again')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.review.status,'WITHHELD')
+})
+test('M44 never exceeds two revisions; overlong final draft remains blocked',async()=>{
+  let revisions=0,reviews=0
+  const tooLong=wordsDraft(60)
+  const result=await recoverEditorialLength({
+    p,draft:tooLong,review:passedReview(tooLong),research:[],
+    revise:async()=>{revisions++;return tooLong},
+    verify:async()=>{reviews++;return passedReview(tooLong)}
+  })
+  assert.equal(revisions,2)
+  assert.equal(reviews,2)
+  assert.ok(editorialWordCount(result.draft)>500)
+  assert.throws(()=>{
+    if(editorialWordCount(result.draft)<400 || editorialWordCount(result.draft)>500)
+      throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
+  },/EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT/)
+})
+test('M44 must independently review a revised draft before accepting it',async()=>{
+  let reviews=0
+  const first=wordsDraft(20), valid=wordsDraft(44)
+  const result=await recoverEditorialLength({
+    p,draft:first,review:passedReview(first),research:[],
+    revise:async()=>valid,
+    verify:async()=>{reviews++;return {...passedReview(valid),status:'WITHHELD',disputedClaims:[1]}}
+  })
+  assert.equal(reviews,1)
+  assert.equal(editorialWordCount(result.draft),440)
+  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,[]),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('M44 valid first-pass evidence requires no additional model calls',async()=>{
+  let calls=0
+  const valid=wordsDraft(44)
+  const result=await recoverEditorialLength({
+    p,draft:valid,review:passedReview(valid),research:[],
+    revise:async()=>{calls++;throw Error('unexpected revision')},
+    verify:async()=>{calls++;throw Error('unexpected review')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,valid)
 })
