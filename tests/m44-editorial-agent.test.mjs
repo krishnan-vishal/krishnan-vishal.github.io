@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createHash } from 'node:crypto'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, run } from '../scripts/m44/editorial-agent.mjs'
+
+const source = Buffer.from('confirmed-image-bytes')
+const hash = createHash('sha256').update(source).digest('hex')
+const p = {
+  publicationId: 'VK-GPIR-P-000000000099-2', payloadId: 'version-123',
+  title: 'Stablecoin C2C', canonicalUrl: 'https://fintechoisis.com/vk-gpir-stbl-c2c-2026-001/',
+  sourceFileId: '1i23yvRW4x4VBbzCMRFjkKsqzrl3WJCp8', sourceFileName:'stablecoin.jpg',
+  sourceHash: hash, reconciliationHash: 'b'.repeat(64), updatedAt: '2026-11-29T03:00:00Z'
+}
+test('source fingerprint is deterministic and prevents unchanged repeat', () => {
+  assert.equal(candidateReady(p), true)
+  const f = evidenceFingerprint(p)
+  assert.match(f, /^[a-f0-9]{64}$/)
+  assert.equal(candidateReady({ ...p, sourceFingerprint: f }), false)
+  assert.equal(candidateReady({ ...p, sourceHash: 'invalid' }), false)
+  assert.equal(candidateReady({ ...p, title: 'Singapore C2C' }), false)
+  assert.equal(candidateReady({ ...p, title: 'VK-GPIR-KSA-C2C-2026' }), false)
+})
+test('approved image bytes require exact SHA-256 before multimodal processing', async () => {
+  let calls = 0
+  const good = async (url, options) => {
+    calls++
+    assert.match(url, /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\//)
+    assert.match(options.headers.authorization, /^Bearer /)
+    return new Response(source, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+  }
+  const image = await fetchApprovedImage(p, 'fake-token', good)
+  assert.equal(calls, 1)
+  assert.equal(image.mime, 'image/jpeg')
+  assert.equal(Buffer.from(image.data, 'base64').toString(), source.toString())
+  await assert.rejects(fetchApprovedImage({ ...p, sourceHash:'a'.repeat(64) },
+    'fake-token', good), /APPROVED_IMAGE_SHA256_MISMATCH/)
+  await assert.rejects(fetchApprovedImage(p, 'fake-token',
+    async () => new Response(source, {status:200, headers:{'content-type':'text/plain'}})), /INVALID_IMAGE_MIME/)
+})
+test('second image pass must approve exactly all claims; withheld never submitted', () => {
+  const claims = [
+    { text:'The dashboard depicts a conditional operating arrangement.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'It includes regional comparisons.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+  ]
+  assert.throws(() => buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
+    { status:'WITHHELD', supportedClaimCount:1, disputedClaims:[1], imageTextExcerpt:'regional comparison' }),
+    /CLAIM_VERIFICATION_WITHHELD/)
+  const draft = buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
+    { status:'PASS', supportedClaimCount:2, disputedClaims:[], imageTextExcerpt:'regional comparison' })
+  assert.equal(draft.draft.dashboardSha256, hash)
+  assert.equal(draft.review.verificationMethod, 'SECOND_VISION_PASS')
+  assert.equal(draft.review.disputedClaims.length, 0)
+  assert.equal(draft.evidence[0].sourceSha256, hash)
+  assert.equal(draft.evidence[0].url, p.canonicalUrl)
+})
+test('missing production authority prevents any external inference request', async () => {
+  let calls=0
+  await assert.rejects(run({ PAYLOAD_PUBLIC_SERVER_URL:'https://payload.invalid',
+    GPIR_M44_EDITORIAL_APPLY:'false' }, async ()=>{ calls++; throw Error('should not call') }),
+    /GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED/)
+  assert.equal(calls, 0)
+})
