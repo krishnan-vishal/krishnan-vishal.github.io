@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasSubstantiveExecutiveSummary, showReaderProvenance }
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody }
   from '../../assets/js/gpir-protected-publication.mjs';
 
 const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
@@ -30,4 +30,34 @@ test('legacy research without dashboard retains useful provenance and substantiv
   };
   assert.equal(hasSubstantiveExecutiveSummary(publication), true);
   assert.equal(showReaderProvenance(publication), true);
+});
+
+test('generic B2B/C2C summaries are recognized even with extra whitespace or a trailing period', () => {
+  for (const category of ['B2B', 'C2C', 'B2C', 'C2B']) {
+    assert.equal(hasSubstantiveExecutiveSummary({
+      summary: 'Approved GPIR research dashboard covering  ' + category + '.',
+      primaryDashboard: dashboard
+    }), false);
+  }
+});
+test('progressive authorized rendering does not reveal placeholder text or audit receipts before media arrives', () => {
+  const publication = {
+    summary: 'Approved GPIR research dashboard covering C2C.',
+    hasProtectedDashboard: true,
+    primaryDashboard: null,
+    provenance: { validationSummary: 'SHA-256 internal release evidence' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), false);
+  assert.equal(showReaderProvenance(publication), false);
+});
+
+test('suppress import-only editorial metadata while retaining real research prose', () => {
+  const paragraph = value => ({ nodeType: 'paragraph', content: [{ nodeType: 'text', value }] });
+  const source = { primaryDashboard: dashboard, body: { nodeType: 'document', content: [
+    paragraph('Repository reference: VK-GPI-GLB-BNK-2026-001_example.png'),
+    paragraph('Approved placement: Money Movement Ecosystem / Global Correspondent Banking')
+  ] } };
+  assert.equal(isImportOnlyEditorialBody(source), true);
+  source.body.content.push(paragraph('An evidence-backed explanation of interbank settlement.'));
+  assert.equal(isImportOnlyEditorialBody(source), false);
 });
