@@ -197,10 +197,10 @@ function appendModules(document, fragment, modules) {
 // Preserve the immutable publication identity and original CMS title.
 export function readableDashboardHeading(raw) {
   const value = String(raw || '').trim();
-  const match = /^(VK-GPI(?:R)?-[A-Z0-9-]+-\\d{4}-\\d{3})[_\\s]+(.+)$/i.exec(value);
+  const match = /^(VK-GPI(?:R)?-[A-Z0-9-]+-\d{4}-\d{3})[_\s]+(.+)$/i.exec(value);
   if (!match || !match[2].includes('_')) return null;
-  const title = match[2].replace(/_+/g, ' ').replace(/\\bHighRes\\b/gi, '')
-    .replace(/\\bCross Border\\b/gi, 'Cross-Border').replace(/\\s+/g, ' ').trim();
+  const title = match[2].replace(/_+/g, ' ').replace(/\bHighRes\b/gi, '')
+    .replace(/\bCross Border\b/gi, 'Cross-Border').replace(/\s+/g, ' ').trim();
   return title ? { reference: match[1], title } : null;
 }
 
