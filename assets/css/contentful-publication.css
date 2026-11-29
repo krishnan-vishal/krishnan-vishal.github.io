@@ -1386,26 +1386,11 @@ body.gpir-publication-page .header .brand-logo {
     }
 }
 
-/* Reader-facing citation links: only editorial research references, not release receipts. */
-.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-research-sources {
-  width:100%;
-  padding:clamp(1rem, 2vw, 1.6rem);
-  margin:1.25rem 0;
-  background:var(--gpir-surface, #fff);
-  border:1px solid #dce3ec;
-  border-radius:14px;
-}
-.gpir-publication .gpir-publication-research-sources h2 {
-  margin:0 0 .5rem;
-  font-size:clamp(1.15rem, 1.55vw, 1.5rem);
-}
-.gpir-publication .gpir-publication-research-sources ul {
-  margin:.75rem 0 0;
-  padding-left:1.2rem;
-  display:grid;
-  gap:.5rem;
-}
-.gpir-publication .gpir-publication-research-sources a {
-  overflow-wrap:anywhere;
-  text-underline-offset:3px;
+/* Compact research source credit: names only, not technical validation receipts. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-source-credit {
+  margin:1rem 0;
+  padding:.35rem .15rem;
+  color:#526174;
+  font-size:.9rem;
+  line-height:1.6;
 }
