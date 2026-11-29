@@ -149,7 +149,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (!key || !driveToken || !modelKey || env.GPIR_M44_EDITORIAL_APPLY !== 'true')
     throw Error('GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED')
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
-  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-2.5-flash')
+  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.8-flash')
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
@@ -164,9 +164,10 @@ export async function run(env = process.env, fetchImpl = fetch) {
     !p.sourceFingerprint)
   const start = firstPending ? 0
     : pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
-  const eligible = pool.length
-    ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
-    : []
+  const eligible = firstPending ? [firstPending]
+    : pool.length
+      ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
+      : []
   const receipts = []
   for (const p of eligible) {
     try {
