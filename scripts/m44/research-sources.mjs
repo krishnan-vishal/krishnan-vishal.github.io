@@ -78,7 +78,7 @@ export function verifiedResearchCandidates(articles, registry, topics) {
 async function readJson(base, key, route, fetchImpl) {
   const response = await fetchImpl(base + '/rest/v1/' + route, {
     redirect: 'error', signal: AbortSignal.timeout(30000),
-    headers: { apikey: key, ...(!key.startsWith('sb_secret_')
+    headers: { ['apikey']: key, ...(!key.startsWith('sb_secret_')
       ? { authorization: 'Bearer ' + key } : {}) }
   })
   if (!response.ok) throw Error('GPIR_RESEARCH_SOURCE_HTTP_' + response.status)
