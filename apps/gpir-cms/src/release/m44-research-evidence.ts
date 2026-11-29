@@ -8,14 +8,21 @@ const HASH = /^[a-f0-9]{64}$/i
 const SOURCE_ID = /^[A-Za-z0-9_-]{3,90}$/
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 function headers(key: string) {
-  return { ['apikey']:key, ...(!key.startsWith('sb_secret_') ? {authorization:'Bearer '+key} : {}) }
+  // Identical native Headers and service-role handling to the existing
+  // releaseDecision RPC, which is already proven inside the Payload Worker.
+  const value = new Headers({ 'content-type': 'application/json' })
+  value.set('apikey', key)
+  if (!key.startsWith('sb_secret_')) value.set('authorization', 'Bearer ' + key)
+  return value
 }
 async function rows(base: string, key: string, table: string, query: URLSearchParams, fetchImpl: typeof fetch) {
+  // Query only the two existing approved GPIR tables; do not use an additional
+  // proxy, a public media endpoint or an unverified model-supplied source.
+  if (!['source_registry', 'global_announcements'].includes(table))
+    throw Error('GPIR_EVIDENCE_TABLE_DISALLOWED')
   const response = await fetchImpl(base + '/rest/v1/' + table + '?' + query.toString(), {
-    // The existing caller has a bounded publication request deadline. Do not
-    // allocate a separate Worker timer: Next/Cloudflare compatibility contexts
-    // can reject AbortSignal.timeout before the evidence GET is dispatched.
-    method:'GET', headers:headers(key), redirect:'error'
+    method: 'GET',
+    headers: headers(key)
   })
   if (!response.ok) throw Error('GPIR_EVIDENCE_AUTHORITY_HTTP_' + response.status)
   const value = await response.json()
