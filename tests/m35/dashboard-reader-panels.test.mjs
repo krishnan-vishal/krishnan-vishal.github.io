@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources }
   from '../../assets/js/gpir-protected-publication.mjs';
 
@@ -64,4 +66,21 @@ test('generic import metadata and placeholder summary stay off published dashboa
   assert.equal(hasSubstantiveExecutiveSummary(edition), false);
   assert.equal(isImportOnlyEditorialBody(edition), true);
   assert.equal(showReaderProvenance(edition), false);
+});
+
+test('approved visual shell explicitly opts into independently authorized parallel media', () => {
+  const shell = fs.readFileSync(new URL('../../vk-gpir-stbl-c2c-2026-001/index.html', import.meta.url), 'utf8');
+  assert.match(shell, /data-gpir-dashboard-edition="true"/);
+  assert.match(shell, /data-gpir-entitlement="gpir-publication"/);
+  assert.doesNotMatch(shell, /src="https:\/\/[^"]*api\/media\/file\//);
+});
+
+test('rendered 43-edition template only marks an existing visual media relationship', () => {
+  const require = createRequire(import.meta.url);
+  const { renderPublicationPage } = require('../../scripts/m35/contentful-publication-renderer.js');
+  assert.equal(typeof renderPublicationPage, 'function');
+  const template = fs.readFileSync(new URL('../../scripts/m35/contentful-publication-renderer.js', import.meta.url), 'utf8');
+  assert.match(template, /data-gpir-dashboard-edition/);
+  assert.match(template, /publication\.primaryDashboard/);
+  assert.match(template, /internal\?\.asset\?\.state === 'RESOLVED'/);
 });
