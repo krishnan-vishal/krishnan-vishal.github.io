@@ -133,6 +133,40 @@ const reviewPrompt = (p, claims, research) => [
   'The imageTextExcerpt must be literal visible source text; never construct fake evidence.'
 ].join(' ')
 
+// Mirror the established CMS numeric-evidence rule before any publication
+// request. Evidence IDs must bind the exact numeral to an approved excerpt.
+// Neither the model nor the runner may manufacture corroborating source text.
+export function unsupportedNumericClaims(analysis, review, research = []) {
+  const sources = new Map([
+    ['DASHBOARD', String(review?.imageTextExcerpt || '')],
+    ...research.map(source => [source.id, String(source.excerpt || '')])
+  ])
+  return (analysis?.claims || []).flatMap((claim, index) => {
+    const excerpt = (claim.evidenceIds || []).map(id => sources.get(id) || '').join(' ')
+    const quantities = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,.]*%?/g) || []
+    return quantities.some(number => !excerpt.includes(number)) ? [index] : []
+  })
+}
+
+const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes) => [
+  'GPIR EDITORIAL CORRECTION: the previous topic-led summary failed deterministic evidence validation.',
+  'Rewrite the COMPLETE Executive Intelligence analysis as 400 to 500 words, preserving only verified facts.',
+  'The approved dashboard publication is ' + p.publicationId + ', topic ' + p.title + '.',
+  'Do not copy the dashboard line by line. Compose original, fluent global payments research.',
+  'The following claim indexes contained numerals missing from their cited evidence:', JSON.stringify(rejectedIndexes),
+  'Earlier proposed claims:', JSON.stringify(analysis.claims),
+  'Actual image text independently transcribed by visual reviewer:', String(review.imageTextExcerpt || ''),
+  'Independent GPIR approved-source records:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
+  'A numeric expression may remain ONLY if its EXACT characters occur in the excerpt of a cited source.',
+  'If a numeric fact is unverified, remove the statistic AND the associated unsupported conclusion.',
+  'Do not change or manufacture citations. Use exact provided SRC IDs or DASHBOARD for image-based statements.',
+  'No invented percentages, dates, corridor amounts, rankings or period references.',
+  'Return strictly JSON with {"claims":[{"text":"paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
+  '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"12+ character limitation for non-observed claims"}]}.',
+  'Use 8 to 12 distinctive claims, with genuine market and compliance analysis and clear uncertainty.',
+  'Preserve two or more publisher perspectives; do not introduce sources beyond the supplied excerpts.'
+].join(' ')
+
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
@@ -193,8 +227,21 @@ export async function run(env = process.env, fetchImpl = fetch) {
       }
       const image = await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
-      const draft = await geminiVision(model, modelKey, image, firstPrompt(p, research), fetchImpl)
-      const review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
+      let draft = await geminiVision(model, modelKey, image, firstPrompt(p, research), fetchImpl)
+      let review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
+      // Only one bounded offline repair is permitted. It is followed by a
+      // fresh independent visual review and the unchanged Payload evidence gate.
+      const missing = review?.status === 'PASS' && Array.isArray(review.disputedClaims) &&
+        review.disputedClaims.length === 0
+        ? unsupportedNumericClaims(draft, review, research) : []
+      if (missing.length) {
+        draft = await geminiVision(model, modelKey, image,
+          numericRefinementPrompt(p, draft, review, research, missing), fetchImpl)
+        review = await geminiVision(model, modelKey, image,
+          reviewPrompt(p, draft.claims, research), fetchImpl)
+      }
+      const remaining = unsupportedNumericClaims(draft, review, research)
+      if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
       const submission = buildReviewedSubmission(p, model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
