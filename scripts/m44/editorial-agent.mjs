@@ -77,14 +77,14 @@ export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch, optio
 async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   if (!/^[a-z0-9.-]{5,60}$/.test(model)) throw Error('MODEL_UNAPPROVED')
   const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(180000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [
         { text: prompt },
         { inline_data: { mime_type: image.mime, data: image.data } },
       ] }],
-      generationConfig: { temperature: .15, maxOutputTokens: 4500, responseMimeType: 'application/json' },
+      generationConfig: { temperature: .15, maxOutputTokens: 3500, responseMimeType: 'application/json' },
     })
   })
   if (!response.ok) throw Error('MULTIMODAL_PROVIDER_' + response.status)
@@ -163,7 +163,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (!key || !driveToken || !modelKey || env.GPIR_M44_EDITORIAL_APPLY !== 'true')
     throw Error('GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED')
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
-  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.8-flash')
+  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.5-flash-lite')
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
