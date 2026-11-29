@@ -193,6 +193,17 @@ function appendModules(document, fragment, modules) {
   nav.append(navHeading, list); wrapper.prepend(nav); fragment.append(wrapper); return true;
 }
 
+// Convert legacy filename-style dashboard headings only in the browser.
+// Preserve the immutable publication identity and original CMS title.
+export function readableDashboardHeading(raw) {
+  const value = String(raw || '').trim();
+  const match = /^(VK-GPI(?:R)?-[A-Z0-9-]+-\d{4}-\d{3})[_\s]+(.+)$/i.exec(value);
+  if (!match || !match[2].includes('_')) return null;
+  const title = match[2].replace(/_+/g, ' ').replace(/\bHighRes\b/gi, '')
+    .replace(/\bCross Border\b/gi, 'Cross-Border').replace(/\s+/g, ' ').trim();
+  return title ? { reference: match[1], title } : null;
+}
+
 export function renderProtectedPublication({ document, container, publication }) {
   if (!document || !container || !publication) return false;
   const fragment = document.createDocumentFragment();
@@ -200,8 +211,10 @@ export function renderProtectedPublication({ document, container, publication })
   summary.className = 'gpir-publication-summary';
   const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
   const paragraph = document.createElement('p'); paragraph.textContent = publication.summary || '';
-  summary.append(heading, paragraph); fragment.append(summary);
-  appendDashboard(document, fragment, publication.primaryDashboard);
+  summary.append(heading, paragraph);
+  // Give visual research priority when a verified protected image is available.
+  if (publication.primaryDashboard) appendDashboard(document, fragment, publication.primaryDashboard);
+  fragment.append(summary);
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
     ? publication.researchModules : modulesFromRichText(publication.body);
   if (!appendModules(document, fragment, modules)) {
@@ -232,6 +245,17 @@ export function renderProtectedPublication({ document, container, publication })
     fragment.append(provenance);
   }
   container.replaceChildren(fragment);
+  const heroTitle = document.querySelector('.gpir-publication-hero h1');
+  const formatted = readableDashboardHeading(heroTitle?.textContent);
+  if (formatted && heroTitle) {
+    heroTitle.textContent = formatted.title;
+    if (!heroTitle.parentNode.querySelector('.gpir-dashboard-reference-code')) {
+      const ref = document.createElement('span');
+      ref.className = 'gpir-dashboard-reference-code';
+      ref.textContent = 'GPIR research reference: ' + formatted.reference;
+      heroTitle.parentNode.insertBefore(ref, heroTitle);
+    }
+  }
   container.dataset.gpirAuthState = 'allowed';
   return true;
 }

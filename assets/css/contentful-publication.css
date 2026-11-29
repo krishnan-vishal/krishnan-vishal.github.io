@@ -1335,3 +1335,53 @@ body.gpir-publication-page .header .brand-logo {
         font-size:clamp(1.6rem, 6vw, 2.15rem) !important;
     }
 }
+
+/* GPIR protected research: media-first, readable full-width reader canvas.
+   Layout only; does not alter any server-side entitlement or preview rule. */
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container,
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+    width:min(1480px, calc(100% - 48px));
+    max-width:1480px;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+    max-width:55ch;
+    overflow-wrap:anywhere;
+    font-size:clamp(1.8rem, 2.4vw, 2.9rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] {
+    width:100%;
+    min-width:0;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-primary-dashboard {
+    width:100%;
+    margin-bottom:1rem;
+    padding:clamp(.75rem, 1.6vw, 1.4rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-summary {
+    width:100%;
+    max-width:none;
+    padding:clamp(.75rem, 1.4vw, 1.2rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-link img {
+    width:100%;
+    height:auto;
+    aspect-ratio:auto;
+    object-fit:contain;
+}
+.gpir-publication .gpir-dashboard-reference-code {
+    display:block;
+    margin:.5rem 0 .15rem;
+    color:#526174;
+    font:700 .8rem/1.4 var(--gpir-font-body);
+    letter-spacing:.025em;
+}
+@media(max-width:700px) {
+    .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container,
+    .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+        width:calc(100% - 24px);
+    }
+    .gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-heading {
+        flex-wrap:wrap;
+        align-items:flex-start;
+    }
+}
