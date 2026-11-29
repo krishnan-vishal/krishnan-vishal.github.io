@@ -80,20 +80,23 @@ async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   try { return JSON.parse(text) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
 }
 const firstPrompt = p => [
-  'Act as a GPIR global payments research analyst. Examine THIS exact approved dashboard image.',
-  'Prepare a substantive, original, accessible Executive Intelligence narrative for the dashboard',
-  'publication ' + p.publicationId + ', title: ' + p.title + '.',
-  'The image is an approved editorial primary source, but it is not independently verified external market data.',
-  'Do not use unseen background statistics, make up numerical values, assert third-party verification,',
-  'or extrapolate point estimates to market totals. Treat illustrative assumptions and projections as such.',
-  'Return strictly JSON: {"claims":[{"text":"40 to 65 words of factual or analytical interpretation",',
+  'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
+  'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
+  'inventory, or line-by-line paraphrase of this approved dashboard image.',
+  'Use a SMALL SELECTION of relevant, readable, validated dashboard facts and figures as contextual anchors.',
+  'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
+  'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
+  'This stage currently provides the image only. Do NOT invent outside references, web research,',
+  'third-party confirmation, market volumes, regulations, or statistics not independently supplied as evidence.',
+  'Where external evidence is unavailable, keep the narrative limited to supported context and qualifying analysis.',
+  'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD"],',
-  '"caveat":"12+ character clear limitation for every non-observed claim"}]}.',
-  'Use 9 to 14 DISTINCT claims totaling 450 to 550 words including caveats.',
-  'For each numeric fact, reproduce the exact number, dates and unit as VISIBLY printed in the image;',
-  'if tiny text is unreadable, omit the number. Every claim must cite DASHBOARD.',
-  'Describe payment corridor dynamics, relevant infrastructure and compliance only when depicted.',
-  'Use neutral analytical language; no investment recommendations, no hyperbole, no empty platitudes.',
+  '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
+  'Use 8 to 12 DISTINCT paragraphs totaling 400 to 500 words including caveats.',
+  'For any dashboard-sourced numeric fact, reproduce exactly the visible number, date and unit.',
+  'If the text is unreadable, omit that number. Cite DASHBOARD for every image-derived claim.',
+  'Use a cohesive institutional research tone, not repetitive descriptions or raw chart transcriptions.',
+  'No investment recommendations, ungrounded promotional phrases, fabricated citations, or invented projections.',
   'Do not use markdown or external URLs in claim text.'
 ].join(' ')
 const reviewPrompt = (p, claims) => [

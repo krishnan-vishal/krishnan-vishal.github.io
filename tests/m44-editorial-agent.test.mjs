@@ -63,3 +63,11 @@ test('missing production authority prevents any external inference request', asy
     /GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED/)
   assert.equal(calls, 0)
 })
+
+test('topic-led M44 prompt targets 400–500 words and does not invent external citations', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8');
+  assert.match(source, /400 to 500 words/);
+  assert.match(source, /not a walk-through/);
+  assert.match(source, /Do NOT invent outside references/);
+});
