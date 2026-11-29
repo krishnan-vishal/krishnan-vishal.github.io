@@ -148,9 +148,17 @@ export function unsupportedNumericClaims(analysis, review, research = []) {
   })
 }
 
-const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes) => [
+export function editorialWordCount(draft) {
+  return (draft?.claims || []).reduce((n, claim) =>
+    n + String(claim.text || '').trim().split(/\s+/).filter(Boolean).length +
+    String(claim.caveat || '').trim().split(/\s+/).filter(Boolean).length, 0)
+}
+
+const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes, words) => [
   'GPIR EDITORIAL CORRECTION: the previous topic-led summary failed deterministic evidence validation.',
-  'Rewrite the COMPLETE Executive Intelligence analysis as 400 to 500 words, preserving only verified facts.',
+  'Rewrite the COMPLETE Executive Intelligence analysis in EXACTLY 440 to 470 words, including caveats.',
+  'The prior draft contains ' + words + ' words; the governed acceptance range is 400–500 words.',
+  'Expand analytical depth or trim repetition using ONLY the supplied validated evidence.',
   'The approved dashboard publication is ' + p.publicationId + ', topic ' + p.title + '.',
   'Do not copy the dashboard line by line. Compose original, fluent global payments research.',
   'The following claim indexes contained numerals missing from their cited evidence:', JSON.stringify(rejectedIndexes),
@@ -231,15 +239,18 @@ export async function run(env = process.env, fetchImpl = fetch) {
       let review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
       // Only one bounded offline repair is permitted. It is followed by a
       // fresh independent visual review and the unchanged Payload evidence gate.
-      const missing = review?.status === 'PASS' && Array.isArray(review.disputedClaims) &&
-        review.disputedClaims.length === 0
-        ? unsupportedNumericClaims(draft, review, research) : []
-      if (missing.length) {
+      const reviewPass = review?.status === 'PASS' &&
+        Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0
+      const missing = reviewPass ? unsupportedNumericClaims(draft, review, research) : []
+      const initialWords = editorialWordCount(draft)
+      if (reviewPass && (missing.length || initialWords < 400 || initialWords > 500)) {
         draft = await geminiVision(model, modelKey, image,
-          numericRefinementPrompt(p, draft, review, research, missing), fetchImpl)
+          numericRefinementPrompt(p, draft, review, research, missing, initialWords), fetchImpl)
         review = await geminiVision(model, modelKey, image,
           reviewPrompt(p, draft.claims, research), fetchImpl)
       }
+      if (editorialWordCount(draft) < 400 || editorialWordCount(draft) > 500)
+        throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
       const submission = buildReviewedSubmission(p, model, draft, review, research)

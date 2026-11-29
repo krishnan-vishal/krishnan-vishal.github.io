@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -107,3 +107,11 @@ test('numeric preflight matches the strict existing Payload evidence gate', () =
     claims:[{text:'Share rose 12%',evidenceIds:['SRC:TRUSTED:abc']}]
   },review,research),[0])
 })
+
+test('word-count preflight matches the unchanged 400 to 500 word Payload gate', () => {
+  const c = { text: Array.from({length: 40},()=> 'market').join(' '),
+    caveat: 'Observed and modelled evidence require careful differentiation.' }
+  assert.equal(editorialWordCount({claims: Array.from({length: 10},()=>c)}), 470)
+  assert.equal(editorialWordCount({claims: Array.from({length: 8},()=>c)}), 376)
+  assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 517)
+});
