@@ -354,9 +354,19 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   let authSubscription = null;
   let hydration = null;
-  function hydrateOnce() {
-    if (hydration) return hydration;
-    hydration = hydrateProtectedPublication().catch(() => false).finally(() => { hydration = null; });
+  let refreshPending = false;
+  function hydrateOnce(afterAuthChange = false) {
+    if (hydration) {
+      if (afterAuthChange) refreshPending = true;
+      return hydration;
+    }
+    hydration = hydrateProtectedPublication().catch(() => false).finally(() => {
+      hydration = null;
+      if (refreshPending) {
+        refreshPending = false;
+        void hydrateOnce();
+      }
+    });
     return hydration;
   }
   async function startPublicationReader() {
@@ -369,7 +379,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     // remains the exclusive authority to return the protected publication.
     authSubscription = auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        Promise.resolve().then(() => hydrateOnce());
+        Promise.resolve().then(() => hydrateOnce(true));
       }
       if (event === 'SIGNED_OUT') window.location.reload();
     }).data?.subscription || null;
