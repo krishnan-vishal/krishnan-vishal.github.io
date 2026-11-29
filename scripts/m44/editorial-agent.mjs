@@ -143,7 +143,7 @@ export function unsupportedNumericClaims(analysis, review, research = []) {
   ])
   return (analysis?.claims || []).flatMap((claim, index) => {
     const excerpt = (claim.evidenceIds || []).map(id => sources.get(id) || '').join(' ')
-    const quantities = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,.]*%?/g) || []
+    const quantities = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
     return quantities.some(number => !excerpt.includes(number)) ? [index] : []
   })
 }
