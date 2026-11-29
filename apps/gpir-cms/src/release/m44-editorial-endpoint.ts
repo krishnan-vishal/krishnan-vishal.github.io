@@ -4,6 +4,7 @@ import { roleOf } from '../lib/access'
 import { releaseDecision } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
+import { verifyM44PublishedResearch } from './m44-research-evidence'
 
 const SHA = /^[a-f0-9]{64}$/i
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
@@ -89,11 +90,19 @@ export const m44EditorialEndpoint: Endpoint = {
         review.verificationMethod !== 'SECOND_VISION_PASS' ||
         review.supportedClaimCount !== draft.claims?.length ||
         !Array.isArray(review.disputedClaims) || review.disputedClaims.length ||
-        evidence.length !== 1 || evidence[0]?.id !== 'DASHBOARD' ||
+        evidence.length < 3 || evidence.length > 7 || evidence[0]?.id !== 'DASHBOARD' ||
         evidence[0].sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase() ||
         evidence[0].evidenceKind !== 'APPROVED_DASHBOARD' ||
         evidence[0].url !== doc.canonicalUrl)
       return reply({ status: 'WITHHELD', reason: 'INDEPENDENT_IMAGE_REVIEW_REQUIRED' }, 409)
+    // Independently recheck all externally cited records against existing
+    // approved GPIR intelligence and trusted source registry, fail closed.
+    if (!(await verifyM44PublishedResearch(evidence, process.env)))
+      return reply({ status: 'WITHHELD', reason: 'RESEARCH_SOURCE_REVALIDATION_FAILED' }, 409)
+    if (!draft.claims?.some((claim: any) =>
+      Array.isArray(claim.evidenceIds) &&
+      claim.evidenceIds.some((id: string) => id.startsWith('SRC:'))))
+      return reply({ status: 'WITHHELD', reason: 'MULTISOURCE_ANALYSIS_REQUIRED' }, 409)
     const policy = { publication_id: doc.gpirPublicationId, access_class: decision.accessClass,
       status: decision.policyStatus, review_state: decision.reviewState }
     const outcome = validateM44Editorial({ publication: doc, policy, draft, evidence })
