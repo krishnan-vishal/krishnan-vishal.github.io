@@ -111,7 +111,7 @@ test('numeric preflight matches the strict existing Payload evidence gate', () =
 test('word-count preflight matches the unchanged 400 to 500 word Payload gate', () => {
   const c = { text: Array.from({length: 40},()=> 'market').join(' '),
     caveat: 'Observed and modelled evidence require careful differentiation.' }
-  assert.equal(editorialWordCount({claims: Array.from({length: 10},()=>c)}), 480)
-  assert.equal(editorialWordCount({claims: Array.from({length: 8},()=>c)}), 384)
-  assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 528)
+  assert.equal(editorialWordCount({claims: Array.from({length: 10},()=>c)}), 470)
+  assert.equal(editorialWordCount({claims: Array.from({length: 8},()=>c)}), 376)
+  assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 517)
 });
