@@ -1556,3 +1556,83 @@ body.gpir-publication-page .header .brand-logo {
 @media (prefers-reduced-motion: reduce) {
   .gpir-publication .gpir-media-loading-skeleton { animation: none; }
 }
+
+/* M44 compact approved dashboard typography and balanced research hierarchy.
+   Scope to server-ALLOW pages; preserve anonymous 10% preview and reviews. */
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero {
+  padding-block: .55rem .7rem;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container {
+  display: block;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+  font-family: var(--gpir-font-headline, Georgia, serif);
+  font-size: clamp(1.45rem, 2.05vw, 2.12rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  max-width: 72ch;
+  margin-block: .4rem .25rem;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container > p {
+  font-size: clamp(.83rem, 1vw, .96rem);
+  line-height: 1.4;
+  margin-block: .25rem .55rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-topic-context {
+  margin-bottom: .35rem;
+  gap: .5rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-topic-context ol {
+  font-size: clamp(.81rem, .95vw, .94rem);
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .page-tag {
+  font-size: .65rem;
+  padding: .28rem .65rem;
+  line-height: 1.35;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta {
+  margin-top: .55rem;
+  padding-block: .45rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta-item {
+  padding-block: .15rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta dt {
+  font-size: .68rem;
+  line-height: 1.25;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta dd {
+  font-size: .77rem;
+  line-height: 1.35;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+  padding-top: .45rem;
+}
+.gpir-publication .gpir-dashboard-workspace--with-summary {
+  grid-template-columns: minmax(0, 1.8fr) minmax(290px, .95fr);
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary {
+  align-self: start;
+  max-height: min(75vh, 850px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary p {
+  white-space: pre-line;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-heading h2 {
+  font-size: clamp(1.08rem, 1.3vw, 1.34rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace + .gpir-publication-source-strip {
+  max-width: 100%;
+}
+@media (max-width: 1080px) {
+  .gpir-publication .gpir-dashboard-workspace--with-summary { grid-template-columns: minmax(0, 1fr); }
+  .gpir-publication .gpir-dashboard-workspace .gpir-publication-summary { max-height: none; overflow: visible; }
+}
+@media (max-width: 700px) {
+  body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+    font-size: clamp(1.28rem, 5vw, 1.7rem) !important;
+  }
+}
