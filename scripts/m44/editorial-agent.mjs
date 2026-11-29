@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
 
@@ -45,7 +46,7 @@ async function postPayload(origin, key, body, fetchImpl = fetch) {
   return payload
 }
 
-export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch) {
+export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch, options = {}) {
   if (!candidateReady(p)) throw Error('UNAPPROVED_OR_UNCHANGED')
   const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(p.sourceFileId) + '?alt=media'
   const response = await fetchImpl(url, { redirect: 'error', signal: AbortSignal.timeout(60000),
@@ -58,19 +59,32 @@ export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch) {
   const bytes = Buffer.from(await response.arrayBuffer())
   if (!bytes.length || bytes.length > imageSizeLimit || sha(bytes).toLowerCase() !== p.sourceHash.toLowerCase())
     throw Error('APPROVED_IMAGE_SHA256_MISMATCH')
+  if (options.optimize === true) {
+    // Original bytes have already passed the immutable approved-image SHA gate.
+    // This is an inference-only smaller derivative; never alter CMS media.
+    const requireCms = createRequire(new URL('../../apps/gpir-cms/package.json', import.meta.url))
+    const sharp = requireCms('sharp')
+    const optimized = await sharp(bytes, {failOn:'error', limitInputPixels:150_000_000})
+      .rotate()
+      .resize({ width:4096, height:4096, fit:'inside', withoutEnlargement:true })
+      .jpeg({quality:78, mozjpeg:true})
+      .toBuffer()
+    if (!optimized.length || optimized.length > imageSizeLimit) throw Error('INFERENCE_IMAGE_UNBOUNDED')
+    return { mime:'image/jpeg', data:optimized.toString('base64') }
+  }
   return { mime, data: bytes.toString('base64') }
 }
 async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   if (!/^[a-z0-9.-]{5,60}$/.test(model)) throw Error('MODEL_UNAPPROVED')
   const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(180000),
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [
         { text: prompt },
         { inline_data: { mime_type: image.mime, data: image.data } },
       ] }],
-      generationConfig: { temperature: .15, maxOutputTokens: 6500, responseMimeType: 'application/json' },
+      generationConfig: { temperature: .15, maxOutputTokens: 4500, responseMimeType: 'application/json' },
     })
   })
   if (!response.ok) throw Error('MULTIMODAL_PROVIDER_' + response.status)
@@ -177,7 +191,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
-      const image = await fetchApprovedImage(p, driveToken, fetchImpl)
+      const image = await fetchApprovedImage(p, driveToken, fetchImpl,
+        { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       const draft = await geminiVision(model, modelKey, image, firstPrompt(p, research), fetchImpl)
       const review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
       const submission = buildReviewedSubmission(p, model, draft, review, research)
