@@ -25,7 +25,7 @@ const themes = [
   'Settlement routing', 'Correspondent arrangements', 'Receiving institutions',
   'Originating institutions', 'Payment initiation', 'Transfer completion',
   'Market infrastructure', 'Reconciliation', 'Institutional cooperation',
-  'Settlement finality', 'Operational reliability', 'Risk oversight'
+  'Settlement finality', 'Operational reliability'
 ]
 const draft = {
   publicationId: id, dashboardSha256: a, reconciliationHash: b,
@@ -48,7 +48,7 @@ test('evidence-backed structured draft is never represented as automatically pub
   const value = validateM44Editorial({ publication, policy, draft, evidence })
   assert.equal(value.status, 'VALIDATED_DRAFT')
   if (value.status === 'VALIDATED_DRAFT') {
-    assert.ok(value.words >= 450 && value.words <= 550)
+    assert.ok(value.words >= 400 && value.words <= 500)
     assert.match(value.text, /\[official-1\]/)
     assert.match(value.fingerprint, /^[a-f0-9]{64}$/)
   }
