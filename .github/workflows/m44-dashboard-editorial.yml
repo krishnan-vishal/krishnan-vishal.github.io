@@ -32,12 +32,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Detect changes to the existing Payload Worker
+        id: worker_changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.worker_changes.outputs.deploy == 'true'
         with:
           node-version: '24.22.1'
           cache: npm
           cache-dependency-path: apps/gpir-cms/package-lock.json
       - name: Preserve existing Payload config and gated deployment
+        if: steps.worker_changes.outputs.deploy == 'true'
         run: |
           node <<'NODE'
           const fs=require('fs');
@@ -49,12 +62,14 @@ jobs:
           if(!p.includes('m44EditorialEndpoint')) throw Error('Governed editorial endpoint unavailable');
           NODE
       - name: Locked CMS validation
+        if: steps.worker_changes.outputs.deploy == 'true'
         working-directory: apps/gpir-cms
         run: |
           npm ci
           npm test
           npx --no-install tsc --noEmit
       - name: Build existing Payload Worker
+        if: steps.worker_changes.outputs.deploy == 'true'
         working-directory: apps/gpir-cms
         env:
           PAYLOAD_DATABASE_URI: postgresql://build_only:build_only@localhost:5432/postgres
@@ -62,6 +77,7 @@ jobs:
           PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
         run: npm run build:worker
       - name: Deploy authorized Worker
+        if: steps.worker_changes.outputs.deploy == 'true'
         working-directory: apps/gpir-cms
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -69,6 +85,8 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
           npx wrangler deploy --config wrangler.jsonc
+      # Editorial-only changes reuse the last authorized Worker deployment.
+      # Protected endpoint is rechecked before any agent can publish.
       - name: Verify protected editorial endpoint
         env:
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
