@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: gpir-continuous-intelligence
@@ -110,38 +109,11 @@ jobs:
           git commit -m "Global Announcements refresh source-to-intelligence pipeline"
           git push origin HEAD:automation/intelligence-candidates
 
-      - name: Create a proposal pull request when needed
+      - name: Report the retained fallback candidate queue
         if: steps.candidate_change.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
-          set -uo pipefail
-          if gh pr list --head automation/intelligence-candidates --base main --state open --json number --jq 'length > 0' | grep -qx true; then
-            echo "Updated existing candidate proposal pull request."
-            exit 0
-          fi
-          # The candidate branch above is already pushed and is real,
-          # human-reviewable output regardless of what happens below --
-          # opening the PR is a convenience wrapper around it, not the
-          # discovery/validation work itself. A repository whose Settings >
-          # Actions > General > Workflow permissions does not have "Allow
-          # GitHub Actions to create and approve pull requests" enabled
-          # will reject PR creation from this token; that is a repository
-          # setting, not a discovery/validation failure, so it must not
-          # fail the whole scheduled run (which would make every run look
-          # like discovery itself is broken and leave the reader-facing
-          # freshness status looking permanently stale).
-          if gh pr create \
-            --base main \
-            --head automation/intelligence-candidates \
-            --title "Global Announcements automated intelligence refresh" \
-            --body "Deterministic source discovery, Tier-1 validation, canonical intelligence generation and source-health updates. Association/discovery sources remain queued for review. Main is unchanged until owner review and merge."; then
-            exit 0
-          fi
-          echo "::warning::Candidate discovery succeeded and pushed automation/intelligence-candidates, but this token could not open the pull request (commonly: Settings > Actions > General > Workflow permissions > \"Allow GitHub Actions to create and approve pull requests\" is disabled for this repository). Open the PR manually from that branch, or enable that setting, to complete human review."
-          echo "## GPIR candidate branch pushed, PR not auto-created" >> "$GITHUB_STEP_SUMMARY"
-          echo "automation/intelligence-candidates was pushed with new candidates, but this token is not permitted to open pull requests. Open it manually, or enable Settings > Actions > General > Workflow permissions > \"Allow GitHub Actions to create and approve pull requests\"." >> "$GITHUB_STEP_SUMMARY"
+          echo "The [fallback candidate queue](https://github.com/${GITHUB_REPOSITORY}/tree/automation/intelligence-candidates) retains this proposal." >> "$GITHUB_STEP_SUMMARY"
+          echo "Supabase validates and publishes eligible production intelligence independently. The fallback branch requires an owner-reviewed release for public delivery." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Sync canonical country metadata to Supabase
         shell: bash

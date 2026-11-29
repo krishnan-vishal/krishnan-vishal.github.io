@@ -1,4 +1,4 @@
-import { contextualAskQuery, retrieveGovernedCountryEvidence, retrieveGovernedEvidence, summarizeGovernedAsk }
+import { contextualAskQuery, retrieveGovernedCountryEvidence, retrieveGovernedEvidence, retrievePolicyRateEvidence, summarizeGovernedAsk }
     from "./gpir-governed-ask.mjs";
 
 const root = document.querySelector("[data-country-risk-monitor]");
@@ -198,6 +198,19 @@ if (root) {
             .catch(() => ({}));
         const repository = document.createElement("div");
         target.append(repository);
+        void retrievePolicyRateEvidence(origin, country.countryCode2).then(record => {
+            if (!record || !target.isConnected) return;
+            const heading = document.createElement("h3");
+            heading.textContent = "BIS monetary-policy history";
+            const link = document.createElement("a");
+            link.href = record.url;
+            link.textContent = record.title;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            const summary = document.createElement("p");
+            summary.textContent = record.summary;
+            target.append(heading, link, summary);
+        }).catch(() => { /* Existing country evidence loads independently. */ });
         void countryReferenceRequest.then(evidence => {
             const records = evidence[country.countryCode2];
             if (!target.isConnected || !Array.isArray(records) || !records.length) return;

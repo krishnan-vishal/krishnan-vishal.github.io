@@ -5,7 +5,45 @@ import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { createProtectedPublicationHandler } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
-import { requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
+import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
+
+test('legacy protected shells initialize the shared reader and keep a missing session gated', async () => {
+  const keys = ['GPIRReaderAuth', 'GPIR_SUPABASE_CLIENT', 'GPIR_SUPABASE_PUBLIC_CONFIG', 'GPIR_M34', 'supabase'];
+  const original = new Map(keys.map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const loaded = [];
+  const state = { gpirAuthState: 'denied' };
+  let sessionRequests = 0;
+  const document = {
+    createElement: () => ({}),
+    querySelector: selector => selector === '#gpir-protected-content'
+      ? { dataset: state } : { dataset: { gpirEdgeEndpoint: 'https://project.supabase.co/functions/v1/gpir-protected-publication' } },
+    head: { append(script) {
+      loaded.push(script.src);
+      if (script.src === '/assets/js/gpir-reader-auth.js') {
+        globalThis.GPIRReaderAuth = { sessionReady: Promise.resolve(null) };
+        globalThis.GPIR_SUPABASE_CLIENT = { auth: { async getSession() {
+          sessionRequests++;
+          return { data: { session: null } };
+        } } };
+      }
+      script.onload();
+    } }
+  };
+  try {
+    for (const key of keys) delete globalThis[key];
+    assert.equal(await hydrateProtectedPublication({ document }), false);
+    assert.equal(state.gpirAuthState, 'denied');
+    assert.equal(sessionRequests, 1);
+    assert.deepEqual(loaded, ['/assets/js/gpir-supabase-public-config.js',
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js',
+      '/scripts/m34/supabase-browser-client.js', '/assets/js/gpir-reader-auth.js']);
+  } finally {
+    for (const [key, descriptor] of original) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+});
 import { resolveSubscriberAccess } from '../../supabase/functions/_shared/gpir-reader-entitlement.mjs';
 
 const require = createRequire(import.meta.url);

@@ -1335,3 +1335,348 @@ body.gpir-publication-page .header .brand-logo {
         font-size:clamp(1.6rem, 6vw, 2.15rem) !important;
     }
 }
+
+/* GPIR protected research: media-first, readable full-width reader canvas.
+   Layout only; does not alter any server-side entitlement or preview rule. */
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container,
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+    width:min(1480px, calc(100% - 48px));
+    max-width:1480px;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+    max-width:55ch;
+    overflow-wrap:anywhere;
+    font-size:clamp(1.8rem, 2.4vw, 2.9rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] {
+    width:100%;
+    min-width:0;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-primary-dashboard {
+    width:100%;
+    margin-bottom:1rem;
+    padding:clamp(.75rem, 1.6vw, 1.4rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-summary {
+    width:100%;
+    max-width:none;
+    padding:clamp(.75rem, 1.4vw, 1.2rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-link img {
+    width:100%;
+    height:auto;
+    aspect-ratio:auto;
+    object-fit:contain;
+}
+.gpir-publication .gpir-dashboard-reference-code {
+    display:block;
+    margin:.5rem 0 .15rem;
+    color:#526174;
+    font:700 .8rem/1.4 var(--gpir-font-body);
+    letter-spacing:.025em;
+}
+@media(max-width:700px) {
+    .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container,
+    .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+        width:calc(100% - 24px);
+    }
+    .gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-heading {
+        flex-wrap:wrap;
+        align-items:flex-start;
+    }
+}
+
+/* Source categories are visual labels, not claims of universal verification. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-source-strip {
+  margin: .8rem 0 0;
+  padding: .8rem 1rem;
+  border: 1px solid #e3e7ed;
+  border-radius: 12px;
+  background: #fbfcfd;
+}
+.gpir-publication .gpir-source-strip-label {
+  display: block;
+  margin-bottom: .55rem;
+  font: 700 .82rem/1.4 var(--gpir-font-body);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  color: #233e5f;
+}
+.gpir-publication .gpir-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.gpir-publication .gpir-source-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding: .45rem .65rem;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.gpir-publication .gpir-source-chip--market { color: #155e75; background: #edf9fc; }
+.gpir-publication .gpir-source-chip--payments { color: #236138; background: #f0faf2; }
+.gpir-publication .gpir-source-chip--regulatory { color: #754b13; background: #fff8e9; }
+.gpir-publication .gpir-source-chip span { font-weight: 400; }
+.gpir-publication .gpir-source-caveat {
+  margin: .6rem 0 0;
+  color: #596779;
+  font-size: .75rem;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+ .gpir-publication .gpir-source-chips { flex-direction: column; }
+ .gpir-publication .gpir-source-chip { width: 100%; }
+}
+
+/* GPIR M44 presentation: the verified image and approved narrative share one
+   institutional research canvas; no duplicate gold card framing. */
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero {
+  padding-block: .8rem 1rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+  padding-block: .65rem 1.5rem;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] {
+  max-width: none;
+  border: 0;
+  border-left: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.gpir-publication .gpir-dashboard-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.9rem, 1.7vw, 1.55rem);
+  width: 100%;
+  margin: 0;
+}
+.gpir-publication .gpir-dashboard-workspace--with-summary {
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .85fr);
+}
+.gpir-publication .gpir-dashboard-workspace > .gpir-primary-dashboard,
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace > .gpir-primary-dashboard {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-link {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.gpir-publication .gpir-dashboard-workspace > .gpir-publication-summary,
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace > .gpir-publication-summary {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid #e3e8ef;
+  border-left: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary h2 {
+  font-family: var(--gpir-font-heading, Georgia, serif);
+  color: #102b4b;
+  font-size: clamp(1.18rem, 1.65vw, 1.5rem);
+  line-height: 1.25;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary p {
+  font-family: var(--gpir-font-body, Arial, sans-serif);
+  line-height: 1.7;
+  color: #34475f;
+  font-size: clamp(.94rem, 1vw, 1.06rem);
+}
+.gpir-publication .gpir-media-loading {
+  min-height: 32rem;
+}
+.gpir-publication .gpir-media-loading-label {
+  color: #334862;
+  font: 600 .96rem/1.5 var(--gpir-font-body, Arial, sans-serif);
+  margin: .25rem 0 .8rem;
+}
+.gpir-publication .gpir-media-loading-skeleton {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  min-height: 16rem;
+  background: linear-gradient(105deg,#eef2f7 25%,#e0e7ef 40%,#eef2f7 55%);
+  background-size: 230% 100%;
+  animation: gpir-research-loading 1.6s ease-in-out infinite;
+  border-radius: 5px;
+}
+@keyframes gpir-research-loading {
+  to { background-position-x: -230%; }
+}
+/* Do not show a stale anonymous sign-in prompt to an already signed-in
+   reader while server authorization is being resolved. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"] {
+  position: relative;
+  min-height: 10rem;
+  max-width: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"] > * {
+  display: none;
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="verifying"]::before {
+  content: "Verifying GPIR reader access…";
+  display: block;
+  padding: 1.2rem 0;
+  font: 600 1rem/1.5 var(--gpir-font-body, Arial, sans-serif);
+  color: #34475f;
+}
+@media (max-width: 1080px) {
+  .gpir-publication .gpir-dashboard-workspace--with-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .gpir-publication .gpir-media-loading { min-height: 18rem; }
+  .gpir-publication .gpir-dashboard-workspace > .gpir-publication-summary { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpir-publication .gpir-media-loading-skeleton { animation: none; }
+}
+
+/* M44 compact approved dashboard typography and balanced research hierarchy.
+   Scope to server-ALLOW pages; preserve anonymous 10% preview and reviews. */
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero {
+  padding-block: .55rem .7rem;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container {
+  display: block;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+  font-family: var(--gpir-font-headline, Georgia, serif);
+  font-size: clamp(1.45rem, 2.05vw, 2.12rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  max-width: 72ch;
+  margin-block: .4rem .25rem;
+}
+body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero .container > p {
+  font-size: clamp(.83rem, 1vw, .96rem);
+  line-height: 1.4;
+  margin-block: .25rem .55rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-topic-context {
+  margin-bottom: .35rem;
+  gap: .5rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-topic-context ol {
+  font-size: clamp(.81rem, .95vw, .94rem);
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .page-tag {
+  font-size: .65rem;
+  padding: .28rem .65rem;
+  line-height: 1.35;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta {
+  margin-top: .55rem;
+  padding-block: .45rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta-item {
+  padding-block: .15rem;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta dt {
+  font-size: .68rem;
+  line-height: 1.25;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-meta dd {
+  font-size: .77rem;
+  line-height: 1.35;
+}
+.gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-layout {
+  padding-top: .45rem;
+}
+.gpir-publication .gpir-dashboard-workspace--with-summary {
+  grid-template-columns: minmax(0, 1.8fr) minmax(290px, .95fr);
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary {
+  align-self: start;
+  max-height: min(75vh, 850px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-publication-summary p {
+  white-space: pre-line;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-heading h2 {
+  font-size: clamp(1.08rem, 1.3vw, 1.34rem);
+}
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] .gpir-dashboard-workspace + .gpir-publication-source-strip {
+  max-width: 100%;
+}
+@media (max-width: 1080px) {
+  .gpir-publication .gpir-dashboard-workspace--with-summary { grid-template-columns: minmax(0, 1fr); }
+  .gpir-publication .gpir-dashboard-workspace .gpir-publication-summary { max-height: none; overflow: visible; }
+}
+@media (max-width: 700px) {
+  body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gpir-auth-state="allowed"]) .gpir-publication-hero h1 {
+    font-size: clamp(1.28rem, 5vw, 1.7rem) !important;
+  }
+}
+
+/* The research rail owns the approved summary and optional source chips. */
+.gpir-publication .gpir-dashboard-intelligence-rail {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: .85rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail > .gpir-publication-summary {
+  width: 100%;
+  margin: 0;
+  max-width: none;
+  padding: clamp(.85rem, 1.2vw, 1.15rem);
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  border-left: 0;
+  box-shadow: none;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail > .gpir-publication-source-strip {
+  margin: 0;
+  padding: .7rem .8rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chips {
+  gap: .38rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip {
+  font-size: .73rem;
+  padding: .35rem .45rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-publication-summary h2 {
+  font-family: var(--gpir-font-headline, Georgia, serif);
+  color: #102b4b;
+  font-size: clamp(1.15rem, 1.45vw, 1.45rem);
+  line-height: 1.25;
+  margin: 0 0 .7rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-publication-summary p {
+  color: #34475f;
+  font-size: .91rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}

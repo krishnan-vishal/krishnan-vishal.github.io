@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch } from '../src/release/m44-editorial'
+
+const id = 'VK-GPIR-P-000000000062-0'
+const a = 'a'.repeat(64)
+const b = 'b'.repeat(64)
+const publication = {
+  gpirPublicationId: id, accessClass: 'ENTITLED',
+  validationStatus: 'PASS', _status: 'published', publicationStatus: 'CURRENT',
+  sourceHash: a, sourceLineage: { reconciliationHash: b }
+}
+const policy = {
+  publication_id: id, access_class: 'ENTITLED', status: 'ACTIVE',
+  review_state: 'EVIDENCED'
+}
+const evidence = [{
+  id: 'official-1', url: 'https://www.bis.org/example',
+  sourceSha256: 'c'.repeat(64), verified: true, redistributionCleared: true,
+  evidenceKind: 'OFFICIAL' as const,
+  excerpt: 'Official evidence covering settlement networks and intermediaries.'
+}]
+const sentence = 'The illustration depicts a network of participants and interconnected settlement routes. Its arrangement suggests a useful framework for examining intermediary responsibilities, payment initiation, routing dependencies, and final delivery, while avoiding unsupported claims about actual processed transaction volumes or future system performance.'
+const themes = [
+  'Settlement routing', 'Correspondent arrangements', 'Receiving institutions',
+  'Originating institutions', 'Payment initiation', 'Transfer completion',
+  'Market infrastructure', 'Reconciliation', 'Institutional cooperation',
+  'Settlement finality', 'Operational reliability', 'Risk oversight'
+]
+const draft = {
+  publicationId: id, dashboardSha256: a, reconciliationHash: b,
+  modelId: 'approved-adapter-fixture',
+  claims: themes.map(theme => ({
+    text: theme + ': ' + sentence,
+    kind: 'OBSERVED' as const,
+    evidenceIds: ['official-1']
+  }))
+}
+
+test('eligible edition selection is strict, bounded to evidenced active policies', () => {
+  assert.equal(eligibleM44EditorialBatch([publication], [policy]).length, 1)
+  assert.equal(eligibleM44EditorialBatch([publication], [policy, policy]).length, 0)
+  assert.equal(eligibleM44EditorialBatch([publication], [{ ...policy, review_state: 'OWNER_REVIEW' }]).length, 0)
+  assert.equal(eligibleM44EditorialBatch([{ ...publication, sourceHash: 'unknown' }], [policy]).length, 0)
+})
+
+test('evidence-backed structured draft is never represented as automatically published', () => {
+  const value = validateM44Editorial({ publication, policy, draft, evidence })
+  assert.equal(value.status, 'VALIDATED_DRAFT')
+  if (value.status === 'VALIDATED_DRAFT') {
+    assert.ok(value.words >= 450 && value.words <= 550)
+    assert.match(value.text, /\[official-1\]/)
+    assert.match(value.fingerprint, /^[a-f0-9]{64}$/)
+  }
+})
+
+test('unchanged dashboard and evidence hashes prevent duplicate enrichment', () => {
+  const first = validateM44Editorial({ publication, policy, draft, evidence })
+  assert.equal(first.status, 'VALIDATED_DRAFT')
+  if (first.status !== 'VALIDATED_DRAFT') return
+  const next = validateM44Editorial({ publication: {
+    ...publication, sourceLineage: { ...publication.sourceLineage,
+      m44Editorial: { sourceFingerprint: first.fingerprint } }
+  }, policy, draft, evidence })
+  assert.equal(next.status, 'UNCHANGED')
+})
+
+test('numerical claims require exact cited evidence support', () => {
+  const candidate = { ...draft, claims: draft.claims.map((claim, i) =>
+    i === 0 ? { ...claim, text: claim.text + ' 9999 transactions.' } : claim) }
+  const result = validateM44Editorial({ publication, policy, draft: candidate, evidence })
+  assert.deepEqual(result, { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' })
+})
+
+test('forecast, inference and estimate require uncertainty disclosures', () => {
+  const candidate = { ...draft, claims: draft.claims.map((claim, i) =>
+    i === 0 ? { ...claim, kind: 'FORECAST' as const } : claim) }
+  const result = validateM44Editorial({ publication, policy, draft: candidate, evidence })
+  assert.deepEqual(result, { status: 'WITHHELD', reason: 'UNCERTAINTY_NOT_DISCLOSED' })
+})
+
+test('withhold absent rights, mismatched image hash and pending editorial review', () => {
+  assert.equal(validateM44Editorial({ publication, policy, draft, evidence: [
+    { ...evidence[0], redistributionCleared: false }
+  ] }).status, 'WITHHELD')
+  assert.equal(validateM44Editorial({ publication, policy, draft: {
+    ...draft, dashboardSha256: 'd'.repeat(64)
+  }, evidence }).status, 'WITHHELD')
+  assert.equal(validateM44Editorial({ publication, policy: {
+    ...policy, review_state: 'OWNER_REVIEW'
+  }, draft, evidence }).status, 'WITHHELD')
+})
+
+test('model repetition is not accepted as a substantive executive narrative', () => {
+  const repeated = { ...draft, claims: draft.claims.map(claim => ({
+    ...claim, text: sentence
+  })) }
+  assert.deepEqual(validateM44Editorial({ publication, policy,
+    draft: repeated, evidence }), { status: 'WITHHELD', reason: 'DUPLICATED_ANALYSIS' })
+})
+
+test('preparation for existing Payload is non-mutating and only accepts validated drafts', () => {
+  const value = validateM44Editorial({ publication, policy, draft, evidence })
+  assert.equal(value.status, 'VALIDATED_DRAFT')
+  if (value.status !== 'VALIDATED_DRAFT') return
+  const patch = prepareM44PayloadEditorialPatch(publication, value)
+  assert.match(patch.executiveSummary, /\[official-1\]/)
+  assert.equal(patch.sourceLineage.m44Editorial.state, 'VALIDATED_DRAFT')
+  assert.equal('m44Editorial' in publication.sourceLineage, false)
+  assert.throws(() => prepareM44PayloadEditorialPatch(publication,
+    { status: 'WITHHELD', reason: 'NO_EVIDENCE' }))
+})

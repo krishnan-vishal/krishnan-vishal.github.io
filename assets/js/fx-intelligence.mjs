@@ -1,4 +1,4 @@
-import { contextualAskQuery, retrieveGovernedEvidence, summarizeGovernedAsk }
+import { contextualAskQuery, retrieveGovernedEvidence, retrievePolicyRateEvidence, summarizeGovernedAsk }
   from './gpir-governed-ask.mjs';
 const API_PATH = '/functions/v1/gpir-reader-summary';
 const DISCLAIMER = 'GPIR FX Intelligence is for research and information only. Reference rates are indicative, not transaction quotes. Historical performance does not predict future movements. Not financial advice.';
@@ -13,6 +13,7 @@ const PERIODS = Object.freeze([
 const CACHE_TTL_MS = 60 * 1000;
 const AUTO_REFRESH_MS = 30 * 60 * 1000;
 const FX_EDITORIAL_URL = '/assets/data/fx/editorial-public.json';
+const FX_POLICY_COUNTRIES = Object.freeze({ AUD: 'AU', BRL: 'BR', JPY: 'JP', USD: 'US' });
 let editorialIndexRequest = null;
 let countryContextRequest = null;
 async function loadPublishedFxEditorial() {
@@ -697,6 +698,7 @@ class GpirFxCard extends HTMLElementBase {
       this.bindControls(pair);
       this.bindFxAsk(pair);
       void this.populateCountryEvidence(pair, sequence);
+      void this.populatePolicyEvidence(pair, sequence);
     } catch (error) {
       if (sequence !== this.requestNumber || !this.isConnected) return;
       const returnTo = fxIntelligenceReturnTo(pair, period);
@@ -728,6 +730,33 @@ class GpirFxCard extends HTMLElementBase {
       target.replaceChildren(heading, list);
       target.hidden = false;
     } catch { /* Reference observations remain available when contextual evidence is unavailable. */ }
+  }
+
+  async populatePolicyEvidence(pair, sequence) {
+    const countries = [pair.base, pair.quote].map(currency => FX_POLICY_COUNTRIES[currency]).filter(Boolean);
+    if (!countries.length) return;
+    const origin = globalThis.GPIR_SUPABASE_PUBLIC_CONFIG?.url;
+    const results = await Promise.allSettled(countries.map(country => retrievePolicyRateEvidence(origin, country)));
+    const records = results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
+    if (!records.length || sequence !== this.requestNumber || !this.isConnected) return;
+    const target = this.shadowRoot.querySelector('[data-fx-country-evidence]');
+    if (!target) return;
+    const section = document.createElement('div');
+    const heading = document.createElement('p');
+    heading.textContent = 'BIS monetary-policy history';
+    const list = document.createElement('ul');
+    for (const record of records) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = record.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = record.title;
+      item.append(link, document.createTextNode(` · ${record.summary}`));
+      list.append(item);
+    }
+    section.append(heading, list);
+    target.after(section);
   }
 
   bindFxAsk(pair) {

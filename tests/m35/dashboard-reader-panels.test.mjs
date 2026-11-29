@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources }
+  from '../../assets/js/gpir-protected-publication.mjs';
+
+const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
+test('generic research import metadata does not create empty executive/provenance panels', () => {
+  const publication = {
+    summary: 'Approved GPIR research dashboard covering C2C.',
+    primaryDashboard: dashboard,
+    provenance: { validationSummary: 'PASS: SHA-256 verified', legacySourceUrl: '/legacy/' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), false);
+  assert.equal(showReaderProvenance(publication), false);
+});
+test('real executive intelligence remains visible and governed records remain untouched', () => {
+  const publication = {
+    summary: 'Payment settlement architecture spans multiple networks and rails.',
+    primaryDashboard: dashboard,
+    provenance: { validationSummary: 'PASS: SHA-256 verified' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), true);
+  assert.equal(showReaderProvenance(publication), false);
+  assert.equal(publication.provenance.validationSummary, 'PASS: SHA-256 verified');
+});
+test('legacy research without dashboard retains useful provenance and substantive summary', () => {
+  const publication = {
+    summary: 'A research chapter on trade settlement infrastructure.',
+    provenance: { legacySourceUrl: 'https://example.org/source' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), true);
+  assert.equal(showReaderProvenance(publication), true);
+});
+
+test('Stablecoins C2C shows plain-text source names only for authorized dashboard content', () => {
+  const eligible = {
+    identity: 'VK-GPIR-P-000000000099-2',
+    hasProtectedDashboard: true
+  };
+  const sources = publishedDashboardSources(eligible);
+  assert.equal(sources.length, 3);
+  assert.deepEqual(sources.map(source => source.category), ['market','payments','regulatory']);
+  for (const source of sources) {
+    assert.equal(typeof source.name, 'string');
+    assert.equal(typeof source.context, 'string');
+    assert.ok(!JSON.stringify(source).includes('https://'));
+  }
+  assert.equal(publishedDashboardSources({ ...eligible, identity: 'VK-GPIR-P-000000000018-2' }).length, 0);
+  assert.equal(publishedDashboardSources({ identity: eligible.identity }).length, 0);
+});
+
+test('generic import metadata and placeholder summary stay off published dashboard reader', () => {
+  const paragraph = value => ({nodeType:'paragraph',content:[{nodeType:'text',value}]});
+  const edition = {
+    identity:'VK-GPIR-P-000000000099-2',
+    hasProtectedDashboard:true,
+    summary:'Approved GPIR research dashboard covering C2C.',
+    body:{nodeType:'document',content:[
+      paragraph('Repository reference: VK-GPIR-STBL-C2C-2026-001'),
+      paragraph('Approved placement: Money Movement Ecosystem / Stable Coin & CBDC')
+    ]},
+    provenance:{validationSummary:'PASS SHA-256 release'}
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(edition), false);
+  assert.equal(isImportOnlyEditorialBody(edition), true);
+  assert.equal(showReaderProvenance(edition), false);
+});
+
+test('approved visual shell explicitly opts into independently authorized parallel media', () => {
+  const shell = fs.readFileSync(new URL('../../vk-gpir-stbl-c2c-2026-001/index.html', import.meta.url), 'utf8');
+  assert.match(shell, /data-gpir-dashboard-edition="true"/);
+  assert.match(shell, /data-gpir-entitlement="gpir-publication"/);
+  assert.doesNotMatch(shell, /src="https:\/\/[^"]*api\/media\/file\//);
+});
+
+test('rendered 43-edition template only marks an existing visual media relationship', () => {
+  const require = createRequire(import.meta.url);
+  const { renderPublicationPage } = require('../../scripts/m35/contentful-publication-renderer.js');
+  assert.equal(typeof renderPublicationPage, 'function');
+  const template = fs.readFileSync(new URL('../../scripts/m35/contentful-publication-renderer.js', import.meta.url), 'utf8');
+  assert.match(template, /data-gpir-dashboard-edition/);
+  assert.match(template, /publication\.primaryDashboard/);
+  assert.match(template, /internal\?\.asset\?\.state === 'RESOLVED'/);
+});
+
+test('compact approved dashboard typography and responsive intelligence rail are scoped to protected reader', () => {
+  const css = fs.readFileSync(new URL('../../assets/css/contentful-publication.css', import.meta.url), 'utf8');
+  assert.match(css, /gpir-dashboard-intelligence-rail/);
+  assert.match(css, /gpir-dashboard-workspace--with-summary/);
+  assert.match(css, /#gpir-protected-content\[data-gpir-auth-state="allowed"\]/);
+  assert.match(css, /font-size:\s*clamp\(1\.45rem,\s*2\.05vw,\s*2\.12rem\)/);
+});
+
+test('source chips move to intelligence rail only when a published summary exists', () => {
+  const renderer = fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs', import.meta.url), 'utf8');
+  assert.match(renderer, /if \(summarySection\) \{/);
+  assert.match(renderer, /rail\.append\(summarySection\)/);
+  assert.match(renderer, /if \(sources\) rail\.append\(sources\)/);
+  assert.match(renderer, /workspace\.append\(rail\)/);
+});

@@ -7,7 +7,7 @@ function validSession(session, nowSeconds = Math.floor(Date.now() / 1000)) {
 }
 
 export async function requestProtectedPublication({ supabase, endpoint, publicationId,
-  supabaseRecordId, fetchImpl = fetch, nowSeconds } = {}) {
+  supabaseRecordId, fetchImpl = fetch, nowSeconds, onDecision, onSession } = {}) {
   if (!supabase?.auth || typeof supabase.auth.getSession !== 'function' ||
       typeof endpoint !== 'string' || !endpoint.startsWith('https://')) return null;
   let sessionResponse;
@@ -15,6 +15,9 @@ export async function requestProtectedPublication({ supabase, endpoint, publicat
   catch { return null; }
   if (sessionResponse?.error) return null;
   const session = sessionResponse?.data?.session;
+  // Reuse the same session snapshot for the signed-in fallback. A second
+  // getSession can race token refresh and is unnecessary for a denied read.
+  if (typeof onSession === 'function') onSession(session);
   if (!validSession(session, nowSeconds)) return null;
   let response;
   try {
@@ -23,11 +26,18 @@ export async function requestProtectedPublication({ supabase, endpoint, publicat
         'content-type': 'application/json' },
       body: JSON.stringify({ publicationId, supabaseRecordId }) });
   } catch { return null; }
-  if (!response.ok) return null;
   let result;
   try { result = await response.json(); }
   catch { return null; }
-  if (result?.status !== 'ALLOW' || result.publication?.identity !== publicationId ||
+  // The server remains the sole entitlement authority. This callback updates
+  // the public access message only; it must never unlock protected content.
+  if (typeof onDecision === 'function') {
+    onDecision({ status: result?.status === 'DENY' ? 'DENY' :
+      result?.status === 'ALLOW' && response.ok ? 'ALLOW' : 'ERROR',
+      reason: typeof result?.reason === 'string' ? result.reason : null });
+  }
+  if (!response.ok || result?.status !== 'ALLOW' ||
+      result.publication?.identity !== publicationId ||
       result.publication?.supabaseRecordId !== supabaseRecordId) return null;
   return result.publication;
 }
@@ -35,15 +45,17 @@ export async function requestProtectedPublication({ supabase, endpoint, publicat
 // Media bytes never use an anonymous browser request to the private CMS.
 export async function requestProtectedMedia({ supabase, endpoint, publicationId,
   supabaseRecordId, fetchImpl = fetch, createObjectURL = URL.createObjectURL,
-  nowSeconds } = {}) {
+  nowSeconds, authorizedSession } = {}) {
   if (!supabase?.auth?.getSession || typeof endpoint !== 'string' || !endpoint.startsWith('https://'))
     return null;
-  let session;
-  try {
-    const result = await supabase.auth.getSession();
-    if (result.error) return null;
-    session = result.data?.session;
-  } catch { return null; }
+  let session = authorizedSession;
+  if (!session) {
+    try {
+      const result = await supabase.auth.getSession();
+      if (result.error) return null;
+      session = result.data?.session;
+    } catch { return null; }
+  }
   if (!validSession(session, nowSeconds)) return null;
   let result;
   try {
@@ -147,12 +159,11 @@ function appendDashboard(document, fragment, dashboard) {
   const link = document.createElement('a'); link.href = href; link.className = 'gpir-dashboard-link';
   link.setAttribute('aria-label', `View high-resolution dashboard: ${dashboard.alt}`);
   const image = document.createElement('img'); image.src = src; image.alt = dashboard.alt;
-  image.loading = 'lazy'; image.decoding = 'async';
   if (dashboard.width && dashboard.height) { image.width = dashboard.width; image.height = dashboard.height; }
-  const caption = document.createElement('figcaption');
-  const captionLabel = document.createElement('span'); captionLabel.textContent = 'Dashboard reference';
-  caption.append(captionLabel, document.createTextNode(` ${dashboard.reference}`));
-  link.append(image); figure.append(link, caption); section.append(header, figure); fragment.append(section);
+  image.loading = 'eager';
+  image.decoding = 'async';
+  image.setAttribute('fetchpriority', 'high');
+  link.append(image); figure.append(link); section.append(header, figure); fragment.append(section);
 }
 
 function appendModules(document, fragment, modules) {
@@ -186,20 +197,98 @@ function appendModules(document, fragment, modules) {
   nav.append(navHeading, list); wrapper.prepend(nav); fragment.append(wrapper); return true;
 }
 
+// Convert legacy filename-style dashboard headings only in the browser.
+// Preserve the immutable publication identity and original CMS title.
+export function readableDashboardHeading(raw) {
+  const value = String(raw || '').trim();
+  const match = /^(VK-GPI(?:R)?-[A-Z0-9-]+-\d{4}-\d{3})[_\s]+(.+)$/i.exec(value);
+  if (!match || !match[2].includes('_')) return null;
+  const title = match[2].replace(/_+/g, ' ').replace(/\bHighRes\b/gi, '')
+    .replace(/\bCross Border\b/gi, 'Cross-Border').replace(/\s+/g, ' ').trim();
+  return title ? { reference: match[1], title } : null;
+}
+
+// A dashboard with only the importer's generic summary should not display an
+// empty-looking executive panel. Editorial narrative remains stored in Payload.
+export function hasSubstantiveExecutiveSummary(publication) {
+  const summary = String(publication?.summary || '').replace(/\s+/g, ' ').trim();
+  if (!summary) return false;
+  if ((publication?.primaryDashboard || publication?.hasProtectedDashboard) && /^Approved GPIR research dashboard covering (?:C2C|B2B|B2C|C2B)\.?$/i.test(summary)) return false;
+  return true;
+}
+
+export function showReaderProvenance(publication) {
+  // Source hashes, matching receipts, and release authorization are retained
+  // in governed records. Do not mistake those internal checks for reader research.
+  return !publication?.primaryDashboard && !publication?.hasProtectedDashboard && Boolean(
+    publication?.provenance?.validationSummary || publication?.provenance?.legacySourceUrl);
+}
+
+// Keep legitimate research text. The original Drive importer sometimes wrote
+// only two administrative metadata lines as its editorial body; those are not
+// executive intelligence and belong to existing governed CMS records.
+export function isImportOnlyEditorialBody(publication) {
+  if (!publication?.primaryDashboard && !publication?.hasProtectedDashboard) return false;
+  const paragraphs = [];
+  const visit = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.nodeType === 'paragraph' && Array.isArray(node.content)) {
+      const text = node.content.filter(child => child?.nodeType === 'text')
+        .map(child => child.value || '').join('').trim();
+      if (text) paragraphs.push(text);
+    }
+    for (const child of node.content || []) visit(child);
+  };
+  visit(publication.body);
+  return paragraphs.length > 0 && paragraphs.length <= 3 && paragraphs.every(text =>
+    /^(?:Repository reference|Approved placement):\s+/i.test(text));
+}
+
+// Editorial citations are displayed as useful research links, never as
+// publication authorization receipts. This catalog is intentionally bounded
+// to a specific, approved dashboard; expand only from source-checked editions.
+export function publishedDashboardSources(publication) {
+  if (publication?.identity !== 'VK-GPIR-P-000000000099-2' ||
+      !(publication?.primaryDashboard || publication?.hasProtectedDashboard)) return [];
+  return [
+    { name: 'CoinGecko', context: '2025 market data', category: 'market' },
+    { name: 'Artemis', context: 'Stablecoin payment research', category: 'payments' },
+    { name: 'FATF', context: '2026 virtual-assets assessment', category: 'regulatory' }
+  ];
+}
+
 export function renderProtectedPublication({ document, container, publication }) {
   if (!document || !container || !publication) return false;
   const fragment = document.createDocumentFragment();
-  const summary = document.createElement('section');
-  summary.className = 'gpir-publication-summary';
-  const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
-  const paragraph = document.createElement('p'); paragraph.textContent = publication.summary || '';
-  summary.append(heading, paragraph); fragment.append(summary);
-  appendDashboard(document, fragment, publication.primaryDashboard);
+  // The protected visual is the primary intelligence on a dashboard edition.
+  if (publication.primaryDashboard) appendDashboard(document, fragment, publication.primaryDashboard);
+  else if (publication.hasProtectedDashboard) {
+    // Display a dedicated layout-stable skeleton only AFTER server ALLOW.
+    const loading = document.createElement('section');
+    loading.className = 'gpir-primary-dashboard gpir-media-loading';
+    loading.setAttribute('role', 'status');
+    const label = document.createElement('p');
+    label.className = 'gpir-media-loading-label';
+    label.textContent = 'Loading verified dashboard image…';
+    const skeleton = document.createElement('div');
+    skeleton.className = 'gpir-media-loading-skeleton';
+    skeleton.setAttribute('aria-hidden', 'true');
+    loading.append(label, skeleton);
+    fragment.append(loading);
+  }
+  if (hasSubstantiveExecutiveSummary(publication)) {
+    const summary = document.createElement('section');
+    summary.className = 'gpir-publication-summary';
+    const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
+    const paragraph = document.createElement('p'); paragraph.textContent = publication.summary.trim();
+    summary.append(heading, paragraph); fragment.append(summary);
+  }
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
     ? publication.researchModules : modulesFromRichText(publication.body);
-  if (!appendModules(document, fragment, modules)) {
+  if (!appendModules(document, fragment, modules) && !isImportOnlyEditorialBody(publication)) {
     const body = document.createElement('article'); body.className = 'gpir-publication-body';
-    appendRichText(document, body, publication.body); fragment.append(body);
+    appendRichText(document, body, publication.body);
+    if (body.childNodes.length) fragment.append(body);
   }
   if (Array.isArray(publication.historicalEditions) && publication.historicalEditions.length) {
     const historical = document.createElement('section'); historical.className = 'gpir-historical-editions';
@@ -211,7 +300,33 @@ export function renderProtectedPublication({ document, container, publication })
     }
     historical.append(historicalHeading, historicalList); fragment.append(historical);
   }
-  if (publication.provenance?.validationSummary || publication.provenance?.legacySourceUrl) {
+  const sources = publishedDashboardSources(publication);
+  if (sources.length) {
+    const sourceStrip = document.createElement('section');
+    sourceStrip.className = 'gpir-publication-source-strip';
+    sourceStrip.setAttribute('aria-label', 'Research sources');
+    const heading = document.createElement('span');
+    heading.className = 'gpir-source-strip-label';
+    heading.textContent = 'Research sources';
+    const chips = document.createElement('div');
+    chips.className = 'gpir-source-chips';
+    for (const source of sources) {
+      const chip = document.createElement('span');
+      chip.className = 'gpir-source-chip gpir-source-chip--' + source.category;
+      const name = document.createElement('strong');
+      name.textContent = source.name;
+      const description = document.createElement('span');
+      description.textContent = source.context;
+      chip.append(name, description);
+      chips.append(chip);
+    }
+    const note = document.createElement('p');
+    note.className = 'gpir-source-caveat';
+    note.textContent = 'Source attribution does not independently validate every dashboard estimate or forecast.';
+    sourceStrip.append(heading, chips, note);
+    fragment.append(sourceStrip);
+  }
+  if (showReaderProvenance(publication)) {
     const provenance = document.createElement('aside'); provenance.className = 'gpir-publication-provenance';
     const provenanceHeading = document.createElement('h2'); provenanceHeading.textContent = 'Source and provenance';
     provenance.append(provenanceHeading);
@@ -225,8 +340,91 @@ export function renderProtectedPublication({ document, container, publication })
     fragment.append(provenance);
   }
   container.replaceChildren(fragment);
+  // Align approved visual and substantive editorial narrative. A dashboard
+  // without an approved summary takes the full available width: no empty rail.
+  const dashboardSection = container.querySelector(':scope > .gpir-primary-dashboard');
+  const summarySection = container.querySelector(':scope > .gpir-publication-summary');
+  if (dashboardSection) {
+    const workspace = document.createElement('div');
+    workspace.className = 'gpir-dashboard-workspace' + (summarySection ? ' gpir-dashboard-workspace--with-summary' : '');
+    dashboardSection.before(workspace);
+    workspace.append(dashboardSection);
+    if (summarySection) {
+      const rail = document.createElement('aside');
+      rail.className = 'gpir-dashboard-intelligence-rail';
+      rail.setAttribute('aria-label', 'Executive intelligence and research sources');
+      rail.append(summarySection);
+      // Show research-source categories beside the image when the published
+      // executive analysis makes the right-hand column useful. Otherwise keep
+      // sources directly below the full-width dashboard.
+      const sources = container.querySelector(':scope > .gpir-publication-source-strip');
+      if (sources) rail.append(sources);
+      workspace.append(rail);
+    }
+  }
+  const heroTitle = document.querySelector('.gpir-publication-hero h1');
+  // Display the editorial title instead of the importer filename; keep the
+  // immutable publication ID in the existing official metadata strip.
+  if (publication.identity === 'VK-GPIR-P-000000000099-2' && heroTitle) {
+    heroTitle.textContent = 'Stablecoins — Global Money Movements Intelligence';
+  }
+  const formatted = readableDashboardHeading(heroTitle?.textContent);
+  if (formatted && heroTitle) {
+    heroTitle.textContent = formatted.title;
+    if (!heroTitle.parentNode.querySelector('.gpir-dashboard-reference-code')) {
+      const ref = document.createElement('span');
+      ref.className = 'gpir-dashboard-reference-code';
+      ref.textContent = 'GPIR research reference: ' + formatted.reference;
+      heroTitle.parentNode.insertBefore(ref, heroTitle);
+    }
+  }
   container.dataset.gpirAuthState = 'allowed';
   return true;
+}
+
+async function loadPublicationReader(document) {
+  if (globalThis.GPIRReaderAuth || globalThis.GPIR_SUPABASE_CLIENT) return;
+  const dependencies = [
+    ['/assets/js/gpir-supabase-public-config.js', () => globalThis.GPIR_SUPABASE_PUBLIC_CONFIG],
+    ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js', () => globalThis.supabase],
+    ['/scripts/m34/supabase-browser-client.js', () => globalThis.GPIR_M34?.createSupabaseBrowserClient],
+    ['/assets/js/gpir-reader-auth.js', () => globalThis.GPIRReaderAuth]
+  ];
+  for (const [source, isReady] of dependencies) {
+    if (isReady()) continue;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = source;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  }
+}
+
+// Static HTML contains a safe discovery preview for anonymous visitors.
+// If a session exists but the server does not authorize this publication,
+// replace only the misleading account instructions, never the preview or gate.
+// During a verified account session, static anonymous sign-in prompts should
+// not flash for the duration of the server entitlement and media checks.
+function showAuthenticatedLoadingState(container) {
+  if (!container || container.dataset.gpirAuthState === 'allowed') return;
+  container.dataset.gpirAuthState = 'verifying';
+}
+
+function showAuthenticatedAccessState(container, decision) {
+  if (!container || container.dataset.gpirAuthState === 'allowed') return;
+  const title = container.querySelector('h2');
+  const message = container.querySelector(':scope > p');
+  const actions = container.querySelector('.gpir-reader-entry-actions');
+  const signIn = actions?.querySelector('a[href*="/reader/sign-in/"]');
+  if (signIn) signIn.remove();
+  if (title) title.textContent = 'Your GPIR account is signed in.';
+  if (message) message.textContent = decision?.status === 'DENY' &&
+    decision.reason === 'SUBSCRIPTION_REQUIRED'
+    ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
+    : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
+  container.dataset.gpirAuthState = 'denied';
 }
 
 export async function hydrateProtectedPublication({ document = globalThis.document,
@@ -234,6 +432,10 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
   const container = document?.querySelector?.('#gpir-protected-content');
   if (!main || !container) return false;
+  if (!config) {
+    try { await loadPublicationReader(document); }
+    catch { return false; }
+  }
   // Reader auth initializes the shared Supabase client asynchronously. Wait
   // for the existing session handoff before deciding a signed-in reader is
   // unauthorized; never manufacture an ALLOW decision in the browser.
@@ -242,34 +444,115 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   }
   const runtime = config || { supabase: globalThis.GPIR_SUPABASE_CLIENT,
     endpoint: main.dataset.gpirEdgeEndpoint };
+  let decision = null;
+  let session = null;
+  let pendingMedia = null;
   const publication = await requestProtectedPublication({ supabase: runtime.supabase,
     endpoint: runtime.endpoint, publicationId: main.dataset.gpirPublicationId,
-    supabaseRecordId: main.dataset.gpirSupabaseRecordId });
-  if (!publication) return false;
-  let verified = publication;
-  if (publication.primaryDashboard) {
-    const objectUrl = await requestProtectedMedia({
-      supabase: runtime.supabase, endpoint: runtime.endpoint,
-      publicationId: main.dataset.gpirPublicationId,
-      supabaseRecordId: main.dataset.gpirSupabaseRecordId
+    supabaseRecordId: main.dataset.gpirSupabaseRecordId,
+    onDecision: value => { decision = value; },
+    onSession: value => {
+      session = value;
+      if (validSession(value)) {
+        showAuthenticatedLoadingState(container);
+        // Both endpoints independently enforce Supabase entitlement and source
+        // hash integrity. Starting them concurrently saves the second full
+        // backend round trip on explicitly marked image editions.
+        if (main.dataset.gpirDashboardEdition === 'true') {
+          pendingMedia = requestProtectedMedia({
+            supabase: runtime.supabase, endpoint: runtime.endpoint,
+            publicationId: main.dataset.gpirPublicationId,
+            supabaseRecordId: main.dataset.gpirSupabaseRecordId,
+            authorizedSession: value
+          });
+        }
+      }
+    } });
+  if (!publication) {
+    // A media response is never displayed without a matching publication
+    // ALLOW. Revoke any independently authorized speculative blob promptly.
+    if (pendingMedia) void pendingMedia.then(url => {
+      if (url) URL.revokeObjectURL(url);
     });
-    if (objectUrl) {
-      verified = { ...publication, primaryDashboard: {
-        ...publication.primaryDashboard, src: objectUrl, highResolutionHref: objectUrl
-      } };
-      globalThis.addEventListener?.('pagehide', () => URL.revokeObjectURL(objectUrl), { once: true });
-    } else {
-      verified = { ...publication, primaryDashboard: null };
-    }
+    // Authentication does not confer publication entitlement. Use the session
+    // already read above only for truthful denial messaging, never access.
+    if (session?.user && UUID.test(session.user.id || ''))
+      showAuthenticatedAccessState(container, decision);
+    return false;
   }
-  return renderProtectedPublication({ document, container, publication: verified });
+  // The authorization check has ALLOWed this identity. Show the authorized
+  // research promptly while the independently verified media bytes stream.
+  // Keep CMS media URLs out of the DOM until the protected media endpoint
+  // returns the validated image blob.
+  if (!publication.primaryDashboard) {
+    if (pendingMedia) void pendingMedia.then(url => {
+      if (url) URL.revokeObjectURL(url);
+    });
+    return renderProtectedPublication({ document, container, publication });
+  }
+  const authorizedBody = { ...publication, primaryDashboard: null,
+    hasProtectedDashboard: true };
+  renderProtectedPublication({ document, container, publication: authorizedBody });
+  const loadingPanel = container.querySelector('.gpir-media-loading');
+  const objectUrl = await (pendingMedia || requestProtectedMedia({
+    supabase: runtime.supabase, endpoint: runtime.endpoint,
+    publicationId: main.dataset.gpirPublicationId,
+    supabaseRecordId: main.dataset.gpirSupabaseRecordId, authorizedSession: session
+  }));
+  if (!objectUrl) {
+    const message = loadingPanel?.querySelector('.gpir-media-loading-label');
+    if (message) message.textContent = 'The image is temporarily unavailable. Authorized research remains accessible.';
+    return true;
+  }
+  const mediaFragment = document.createDocumentFragment();
+  appendDashboard(document, mediaFragment, { ...publication.primaryDashboard,
+    src: objectUrl, highResolutionHref: objectUrl });
+  if (loadingPanel) loadingPanel.replaceWith(mediaFragment);
+  else {
+    // A refreshed authorization may have rendered a different shell.
+    URL.revokeObjectURL(objectUrl);
+    return false;
+  }
+  globalThis.addEventListener?.('pagehide', () => URL.revokeObjectURL(objectUrl), { once: true });
+  return true;
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.addEventListener('DOMContentLoaded', () => {
+  let authSubscription = null;
+  let hydration = null;
+  let refreshPending = false;
+  function hydrateOnce(afterAuthChange = false) {
+    if (hydration) {
+      if (afterAuthChange) refreshPending = true;
+      return hydration;
+    }
+    hydration = hydrateProtectedPublication().catch(() => false).finally(() => {
+      hydration = null;
+      if (refreshPending) {
+        refreshPending = false;
+        void hydrateOnce();
+      }
+    });
+    return hydration;
+  }
+  async function startPublicationReader() {
     installPublicationAskLink(document);
-    void hydrateProtectedPublication();
-  });
+    await hydrateOnce();
+    const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
+    if (!auth?.onAuthStateChange || authSubscription) return;
+    // Supabase may refresh a JWT after its first getSession(). A stale DENY
+    // is not final: retry only on a real session transition. The Edge function
+    // remains the exclusive authority to return the protected publication.
+    authSubscription = auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        Promise.resolve().then(() => hydrateOnce(true));
+      }
+      if (event === 'SIGNED_OUT') window.location.reload();
+    }).data?.subscription || null;
+  }
+  if (document.readyState === 'loading')
+    window.addEventListener('DOMContentLoaded', () => { void startPublicationReader(); }, { once: true });
+  else void startPublicationReader();
 }
 
 export { validSession };

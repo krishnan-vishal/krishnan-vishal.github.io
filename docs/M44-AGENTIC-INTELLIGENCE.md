@@ -503,3 +503,100 @@ The production technical records retain their canonical archive identities.
 ## Owner revocation of Hyperswitch as an intelligence source — 28 November 2026
 
 The owner rejected `HYPERSWITCH-OSS-001` because GitHub repository commits and software discussions are not validated GPIR global payments intelligence. The existing Supabase production source registry was changed from `GREEN` to `DISABLED`; historical raw ingestion rows (165 at the review checkpoint) remain intact for audit and deduplication, not editorial readership. The public archive must no longer count them as qualifying intelligence. The M44 corrective release removes the source from autonomous rotation, denies direct intake, prevents public historical projection even if a registry entry is re-enabled, and removes new registration and technical ASK prioritization. Mojaloop, other approved sources, the 95% alert threshold, 12-hour lifecycle, 134 FX pairs, M43 and CMS controls remain unchanged. The Hyperswitch open-source *software* may still be independently evaluated later for a separate M45 payment-orchestration product, but not treated as an intelligence authority. No historical audit rows are deleted. Live readback and CI are required after deployment.
+
+## Authoritative reference growth and recovery target — 29 November 2026
+
+The [live repository](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&limit=3)
+increased from 6,495 to 6,519 after the approved BIS policy-rate adapter
+added eight observations each for Australia, Japan and Brazil. Supabase
+receipts `11017`, `11018` and `11020` recorded 24 inserts and zero
+duplicates. The [Monetary policy collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&category=Monetary%20policy&limit=30)
+returned 165 records and included the new country series in a 574 ms
+sample. The full repository response measured 8,117 ms.
+
+OFAC receipt `11019` validated two snapshots and five dated recent
+actions. The notices lacked exact publication times. The public relay
+had zero eligible entries at 05:24 IST. Unattended adaptive receipt
+`11010` recorded another DNS failure on the approved MAS feed and zero
+publications. Statistical observations and date-only regulatory evidence
+remain distinct from alerts and approved CMS editions.
+
+The old Contentful HTTP 500 was followed by authenticated
+[readback for 1,409 records](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46193959759/artifacts/15283830633)
+on snapshot `f8f9a19b12292fb4395220076f4d87264b0fe7d70c02cd89b7f7d1b5330e5837`.
+Pages and the reviewed source lock agreed on
+`a23e522a6597ce41b1a64b4e29d42a178aaed0c4e3caba08e6ba2214abc37e1c`.
+The scheduled BCP correction checks that source lock against live Pages
+before recovering through the existing signed Payload and immutable
+Contentful checkpoint. Recovery for the live edition awaits controlled
+execution and authenticated readback.
+
+The superseded [M21 PR #321](https://github.com/krishnan-vishal/krishnan-vishal.github.io/pull/321)
+was closed. Its [fallback proposal branch](https://github.com/krishnan-vishal/krishnan-vishal.github.io/tree/automation/intelligence-candidates)
+remains available at `66f39a23ff336d075441f8e4a5a323e5992bf58a`. The
+workflow correction retains discovery, validation, branch updates and
+owner-reviewed fallback delivery, and removes automated PR management.
+Production LangGraph publication continues separately. The correction
+requires the normal owner merge. Rollback is a reviewed workflow revert.
+
+## Priority 1 production acquisition — 29 November 2026
+
+The [live history](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&limit=4)
+increased from 6,519 to 6,549. BIS receipts `11024` and `11026` added
+24 monthly Japan observations for 2024–25 and six daily US observations
+through 24 November 2026, with zero duplicates. The live
+[Japan 2024 collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&year=2024&category=Monetary%20policy&q=Japan&limit=15)
+returned 12 records in 240 ms. The [US collection](https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-public-intelligence?scope=history&category=Monetary%20policy&q=United%20States&limit=8)
+returned six in 370 ms. The full archive sample took 9,823 ms.
+These are statistical references and retain BIS provenance.
+
+Receipt `11027` wrote a validated 29 November UN Security Council
+consolidated-list snapshot with date-only precision. FATF receipt `11025`
+recorded upstream HTTP 403. No publication gate was changed. The new
+reference records do not count as announcement publications or live alerts.
+
+## Authenticated reader and source network evidence — 29 November 2026
+
+The [source network](https://fintechoisis.com/pages/intelligence/trusted-source-network.html)
+showed 96 distinct catalog records, of which three are marked approved.
+Its six matrix memberships overlap. The separate static trusted-source
+registry lists 113 records, including 43 active configured discovery
+sources. The production Supabase registry contains 26 rows, with 20
+GREEN, one AMBER and five DISABLED. Fourteen GREEN sources logged
+attempts over the last 24 hours and 11 logged a success. Five of the
+eight source profiles in the adaptive LangGraph rotation are GREEN.
+Existing scheduled acquisition also runs through its approved source
+jobs. The 96-record catalog does not represent the autonomous source
+count. The [reviewed FinTech Australia URL](https://github.com/krishnan-vishal/krishnan-vishal.github.io/pull/518)
+was applied to production row `AS-APAC-004` and read back from the
+update. Its separate discovery-only restriction remains in force.
+
+The signed-in account listed 43 authorized publications and reported
+no active recurring subscription. Research publication
+[`VK-GPIR-P-000000000099-2`](https://fintechoisis.com/vk-gpir-stbl-c2c-2026-001/)
+rendered its protected dashboard image. The separate canonical
+[Stablecoins chapter](https://fintechoisis.com/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/)
+showed its authorization gate. Its exact policy is
+`ENTITLED / ACTIVE / OWNER_REVIEW`. Among 32 legacy shells missing
+the standard reader scripts, 27 have owner-review policies and five
+have public evidenced policies. No release decision was changed.
+
+[USD/JPY](https://fintechoisis.com/pages/fx/intelligence.html?base=USD&quote=JPY&period=M)
+showed 7,146 ECB/Frankfurter observations and the existing cited BIS
+turnover context. [Smart Intelligence](https://fintechoisis.com/pages/intelligence/smart.html?period=YTD)
+showed the public PYMNTS source tier. The
+[Japan risk profile](https://fintechoisis.com/pages/risk/global-country-risk-monitor.html#country-japan)
+displayed two Bank of Japan citations. The reader archive returned
+zero for Japan policy rates and the in-page ASK returned unrelated
+announcements for the specific BIS question. The independently
+validated BIS records remain archived statistical references.
+
+The correction makes the statistical collection selectable in the
+existing archive and available to ranked ASK and the existing FX and
+country evidence panels. It keeps fixed 10% previews before query
+filtering. Statistical records still remain outside the alert relay.
+The legacy shells use the reviewed reader scripts and the existing
+server authorization. The source network labels identify catalog counts.
+There are no policy, source-tier, scheduling or database changes in
+the release candidate. Rollback is a reviewed Pages revert and the
+preceding public-intelligence Edge revision if deployed.
