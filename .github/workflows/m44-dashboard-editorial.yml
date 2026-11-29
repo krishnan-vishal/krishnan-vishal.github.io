@@ -108,7 +108,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GPIR_CORE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           GPIR_CORE_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GPIR_M44_EDITORIAL_MODEL: gemini-2.5-flash
+          GPIR_M44_EDITORIAL_MODEL: gemini-3.8-flash
           GPIR_M44_EDITORIAL_APPLY: 'true'
           GPIR_M44_EDITORIAL_BATCH: '4'
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
