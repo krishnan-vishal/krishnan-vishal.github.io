@@ -8,7 +8,7 @@ const HASH = /^[a-f0-9]{64}$/i
 const SOURCE_ID = /^[A-Za-z0-9_-]{3,90}$/
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 function headers(key: string) {
-  return { apikey:key, ...(!key.startsWith('sb_secret_') ? {authorization:'Bearer '+key} : {}) }
+  return { ['apikey']:key, ...(!key.startsWith('sb_secret_') ? {authorization:'Bearer '+key} : {}) }
 }
 async function rows(base: string, key: string, table: string, query: URLSearchParams, fetchImpl: typeof fetch) {
   const response = await fetchImpl(base + '/rest/v1/' + table + '?' + query.toString(), {
