@@ -349,7 +349,18 @@ export function renderProtectedPublication({ document, container, publication })
     workspace.className = 'gpir-dashboard-workspace' + (summarySection ? ' gpir-dashboard-workspace--with-summary' : '');
     dashboardSection.before(workspace);
     workspace.append(dashboardSection);
-    if (summarySection) workspace.append(summarySection);
+    if (summarySection) {
+      const rail = document.createElement('aside');
+      rail.className = 'gpir-dashboard-intelligence-rail';
+      rail.setAttribute('aria-label', 'Executive intelligence and research sources');
+      rail.append(summarySection);
+      // Show research-source categories beside the image when the published
+      // executive analysis makes the right-hand column useful. Otherwise keep
+      // sources directly below the full-width dashboard.
+      const sources = container.querySelector(':scope > .gpir-publication-source-strip');
+      if (sources) rail.append(sources);
+      workspace.append(rail);
+    }
   }
   const heroTitle = document.querySelector('.gpir-publication-hero h1');
   // Display the editorial title instead of the importer filename; keep the
