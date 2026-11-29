@@ -143,7 +143,7 @@ export function validateM44Editorial({
     // Numerical statements must be traceable to the cited evidence excerpt,
     // not merely a model-supplied URL. This is a conservative syntactic gate;
     // trusted source verification and semantic checks remain mandatory.
-    const quantities = claim.text.match(/(?<![A-Za-z])\d[\d,.]*%?/g) || []
+    const quantities = claim.text.match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
     const excerpts = claim.evidenceIds.map(id => sources.get(id)!.excerpt).join(' ')
     if (quantities.some(number => !excerpts.includes(number)))
       return { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' }
