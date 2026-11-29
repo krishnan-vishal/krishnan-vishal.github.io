@@ -21,8 +21,8 @@ export function candidateReady(p) {
     /^[A-Za-z0-9_-]{15,100}$/.test(p.sourceFileId || '') &&
     /^https:\/\/fintechoisis\.com\/[a-z0-9/-]+\/$/.test(p.canonicalUrl || '') &&
     p.sourceFingerprint !== evidenceFingerprint(p) &&
-    !/\b(?:ksa|saudi)\b/i.test(String(p.title || '')) &&
-    !/\b(?:singapore)\b/i.test(String(p.title || ''))
+    !/(?:^|[-_ ])(?:KSA|SAU|SGD|SGP)(?:[-_ ])/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || '')) &&
+    !/\b(?:ksa|saudi|singapore)\b/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || ''))
 }
 
 function boundedUrl(raw) {
@@ -143,7 +143,12 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const eligible = list.publications.filter(candidateReady).slice(0, max)
+  const pool = list.publications.filter(candidateReady)
+  // Rotate past previously withheld records, never redo an unchanged edition.
+  const start = pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
+  const eligible = pool.length
+    ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
+    : []
   const receipts = []
   for (const p of eligible) {
     try {
