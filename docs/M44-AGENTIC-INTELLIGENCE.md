@@ -554,3 +554,49 @@ Receipt `11027` wrote a validated 29 November UN Security Council
 consolidated-list snapshot with date-only precision. FATF receipt `11025`
 recorded upstream HTTP 403. No publication gate was changed. The new
 reference records do not count as announcement publications or live alerts.
+
+## Authenticated reader and source network evidence — 29 November 2026
+
+The [source network](https://fintechoisis.com/pages/intelligence/trusted-source-network.html)
+showed 96 distinct catalog records, of which three are marked approved.
+Its six matrix memberships overlap. The separate static trusted-source
+registry lists 113 records, including 43 active configured discovery
+sources. The production Supabase registry contains 26 rows, with 20
+GREEN, one AMBER and five DISABLED. Fourteen GREEN sources logged
+attempts over the last 24 hours and 11 logged a success. Five of the
+eight source profiles in the adaptive LangGraph rotation are GREEN.
+Existing scheduled acquisition also runs through its approved source
+jobs. The 96-record catalog does not represent the autonomous source
+count. The [reviewed FinTech Australia URL](https://github.com/krishnan-vishal/krishnan-vishal.github.io/pull/518)
+was applied to production row `AS-APAC-004` and read back from the
+update. Its separate discovery-only restriction remains in force.
+
+The signed-in account listed 43 authorized publications and reported
+no active recurring subscription. Research publication
+[`VK-GPIR-P-000000000099-2`](https://fintechoisis.com/vk-gpir-stbl-c2c-2026-001/)
+rendered its protected dashboard image. The separate canonical
+[Stablecoins chapter](https://fintechoisis.com/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/)
+showed its authorization gate. Its exact policy is
+`ENTITLED / ACTIVE / OWNER_REVIEW`. Among 32 legacy shells missing
+the standard reader scripts, 27 have owner-review policies and five
+have public evidenced policies. No release decision was changed.
+
+[USD/JPY](https://fintechoisis.com/pages/fx/intelligence.html?base=USD&quote=JPY&period=M)
+showed 7,146 ECB/Frankfurter observations and the existing cited BIS
+turnover context. [Smart Intelligence](https://fintechoisis.com/pages/intelligence/smart.html?period=YTD)
+showed the public PYMNTS source tier. The
+[Japan risk profile](https://fintechoisis.com/pages/risk/global-country-risk-monitor.html#country-japan)
+displayed two Bank of Japan citations. The reader archive returned
+zero for Japan policy rates and the in-page ASK returned unrelated
+announcements for the specific BIS question. The independently
+validated BIS records remain archived statistical references.
+
+The correction makes the statistical collection selectable in the
+existing archive and available to ranked ASK and the existing FX and
+country evidence panels. It keeps fixed 10% previews before query
+filtering. Statistical records still remain outside the alert relay.
+The legacy shells use the reviewed reader scripts and the existing
+server authorization. The source network labels identify catalog counts.
+There are no policy, source-tier, scheduling or database changes in
+the release candidate. Rollback is a reviewed Pages revert and the
+preceding public-intelligence Edge revision if deployed.

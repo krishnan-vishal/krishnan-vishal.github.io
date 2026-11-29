@@ -3632,3 +3632,19 @@ records. It modified and deleted zero existing Contentful entries.
 The immutable recovery digest is
 `355d229ddd830430815a1416fc466bebc52b16db1ccbc747923d6907e832b5af`.
 Pages staging and the release proposal steps were skipped in recovery.
+
+## 2026-11-29 — M44 authenticated reader and source network
+
+Live browser acceptance verified the approved Stablecoins C2C dashboard
+and protected image, the USD/JPY editorial brief and FX observations,
+the Smart Intelligence source-tier label and two Bank of Japan country
+citations. The canonical Stablecoins chapter remains in owner review.
+The signed-in reader repository and ASK GPIR did not surface the archived
+BIS policy-rate observations. Production receipt `11039` processed and
+published zero candidates. The reviewed FinTech Australia endpoint in
+PR #518 was applied to the one matching production registry row.
+
+The [reader evidence and release scope](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026)
+records the directory and registry counts, access policy and corrections.
+Reader corrections require a governed Pages release and matching public
+intelligence Edge deployment.

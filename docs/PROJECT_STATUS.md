@@ -1,5 +1,15 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 signed reader and source network acceptance
+
+The authenticated browser verified the approved Stablecoins C2C
+dashboard, FX brief, source tier and Japan citations. The canonical
+Stablecoins chapter still requires owner review. A single release
+candidate corrects legacy reader startup, BIS reference retrieval and
+catalog labels. Pages and the public intelligence Edge release remain
+pending. See the
+[reader and source network receipts](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026).
+
 ## 2026-11-29 — M44 live Contentful edition verified
 
 The protected recovery workflow verified the exact signed live Payload

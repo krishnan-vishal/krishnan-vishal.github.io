@@ -1,6 +1,12 @@
 // Bounded keyword retrieval against the existing governed M40 history endpoint.
 // This is evidence retrieval, not a generative answer or a replacement for approval gates.
 const STOP = new Set(['what','which','where','when','about','from','with','during','show','find','give','please','report','reports','card','cards','latest','recent','information','data','the','and','for','are','has','have','into','all','any','this','that']);
+const POLICY_COUNTRIES = [
+  ['US', /\b(?:United States|USA|USD|U\.S\.?)(?!\w)/i],
+  ['JP', /\b(?:Japan|JPY)\b/i],
+  ['AU', /\b(?:Australia|AUD)\b/i],
+  ['BR', /\b(?:Brazil|BRL)\b/i]
+];
 export function governedTerms(query, max=3) {
   const tokens = String(query||'').toLowerCase().match(/[a-z0-9]{3,}/g)||[];
   const terms=[];
@@ -40,6 +46,18 @@ export async function retrieveGovernedCountryEvidence(origin, country, fetchImpl
   return payload.records.slice(0, 3);
 }
 
+export async function retrievePolicyRateEvidence(origin, countryCode, fetchImpl = fetch) {
+  if (!POLICY_COUNTRIES.some(([code]) => code === countryCode)) return null;
+  const filters = new URLSearchParams({ collection: 'statistics', match: 'ranked',
+    category: 'Monetary policy', geo: countryCode, limit: '1' });
+  const result = await fetchGovernedAskPage(origin, filters, fetchImpl);
+  if (result.collection !== 'statistics' || result.match !== 'ranked') throw Error('GOVERNED_STATISTICS_UNAVAILABLE');
+  const record = result.records.find(item => item.recordType === 'BIS_OBSERVATION' &&
+    item.countryCode === countryCode && Number.isFinite(item.statisticalValue) &&
+    /^https:\/\/stats\.bis\.org\//.test(item.canonicalUrl || ''));
+  return record ? { url: record.canonicalUrl, title: record.title, summary: record.summary } : null;
+}
+
 export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch}={}) {
   const phrase = String(query || '').trim().slice(0, 120);
   const terms = governedTerms(query).filter(term => term.length <= 32);
@@ -51,9 +69,18 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   if (/\bmojaloop\b/i.test(phrase) &&
       /\b(releases?|versions?|connectors?|technical|specifications?|changes?)\b/i.test(phrase))
     filters.set('collection', 'technical');
-  for (const term of terms) filters.append('term', term);
+  const policyQuestion = /\b(?:policy rates?|central bank policy)\b/i.test(phrase);
+  if (policyQuestion) {
+    filters.set('collection', 'statistics');
+    filters.set('category', 'Monetary policy');
+    const geographies = POLICY_COUNTRIES.filter(([, name]) => name.test(phrase)).slice(0, 3);
+    for (const [code] of geographies) filters.append('geo', code);
+    if (geographies.length) filters.append('term', 'policy');
+  } else for (const term of terms) filters.append('term', term);
   if (!unique.length) return [];
   const first = await fetchGovernedAskPage(origin, filters, fetchImpl);
+  if (policyQuestion && (first.collection !== 'statistics' || first.match !== 'ranked'))
+    throw Error('GOVERNED_STATISTICS_UNAVAILABLE');
   const consume = data => {
     for(const item of data.records){
       if(!item?.id||records.has(item.id))continue;
