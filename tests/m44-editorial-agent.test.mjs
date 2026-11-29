@@ -189,7 +189,7 @@ test('M44 disallows open-weight fallback on authentication or governance errors'
 
 const wordsDraft = (wordsPerClaim) => ({
   claims: Array.from({length:10}, (_,i)=>({
-    text:Array.from({length:wordsPerClaim},(_,j)=>j===0?'Topic'+i:'payments').join(' '),
+    text:Array.from({length:wordsPerClaim},(_,j)=>j===0?'Topic'+String.fromCharCode(65+i):'payments').join(' '),
     kind:'OBSERVED', evidenceIds:['DASHBOARD']
   }))
 })
