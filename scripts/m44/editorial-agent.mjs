@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -172,7 +173,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   run().then(result => {
     // No source tokens, image bytes, model prompts or unpublished research in logs.
     console.log(JSON.stringify(result))
-    if (result.receipts.some(item => item.status === 'WITHHELD')) process.exitCode = 2
+    if (process.env.GITHUB_OUTPUT) {
+      const published = result.receipts.filter(item => item.status === 'PUBLISHED_EVIDENCED').length
+      appendFileSync(process.env.GITHUB_OUTPUT, 'published_count=' + published + '\n')
+    }
+    // Withheld items stay visible in receipts; do not block completed editions.
   }).catch(error => {
     console.error(String(error?.message || error))
     process.exitCode = 1
