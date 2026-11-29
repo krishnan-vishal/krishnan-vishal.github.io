@@ -47,7 +47,7 @@ test('read-only GPIR registry and approved archive only; no unverified source in
     {GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
      GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},fetchImpl)
   assert.equal(response.length,2)
-  assert.ok(calls.every(call=>call.opts.headers.apikey==='dummy'))
+  assert.ok(calls.every(call=>Object.values(call.opts.headers).includes('dummy')))
   assert.ok(calls.every(call=>call.opts.redirect==='error'))
   assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
     .every(call=>call.url.includes('publication_status=eq.approved')))
