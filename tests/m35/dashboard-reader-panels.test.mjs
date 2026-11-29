@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasSubstantiveExecutiveSummary, showReaderProvenance }
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources }
   from '../../assets/js/gpir-protected-publication.mjs';
 
 const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
@@ -30,4 +30,33 @@ test('legacy research without dashboard retains useful provenance and substantiv
   };
   assert.equal(hasSubstantiveExecutiveSummary(publication), true);
   assert.equal(showReaderProvenance(publication), true);
+});
+
+test('Stablecoins C2C links approved research sources only after authorized dashboard content', () => {
+  const eligible = {
+    identity: 'VK-GPIR-P-000000000099-2',
+    hasProtectedDashboard: true
+  };
+  const sources = publishedDashboardSources(eligible);
+  assert.equal(sources.length, 3);
+  for (const source of sources) assert.match(source.url, /^https:\/\//);
+  assert.equal(publishedDashboardSources({ ...eligible, identity: 'VK-GPIR-P-000000000018-2' }).length, 0);
+  assert.equal(publishedDashboardSources({ identity: eligible.identity }).length, 0);
+});
+
+test('generic import metadata and placeholder summary stay off published dashboard reader', () => {
+  const paragraph = value => ({nodeType:'paragraph',content:[{nodeType:'text',value}]});
+  const edition = {
+    identity:'VK-GPIR-P-000000000099-2',
+    hasProtectedDashboard:true,
+    summary:'Approved GPIR research dashboard covering C2C.',
+    body:{nodeType:'document',content:[
+      paragraph('Repository reference: VK-GPIR-STBL-C2C-2026-001'),
+      paragraph('Approved placement: Money Movement Ecosystem / Stable Coin & CBDC')
+    ]},
+    provenance:{validationSummary:'PASS SHA-256 release'}
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(edition), false);
+  assert.equal(isImportOnlyEditorialBody(edition), true);
+  assert.equal(showReaderProvenance(edition), false);
 });
