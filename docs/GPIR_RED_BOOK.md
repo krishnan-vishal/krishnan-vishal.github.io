@@ -128,3 +128,11 @@ The live repository reached 6,549 after 30 deduplicated official BIS
 observations for Japan and the United States. The public filtered
 readback retained their statistical classification and source links.
 See [production source receipts](M44-AGENTIC-INTELLIGENCE.md#priority-1-production-acquisition--29-november-2026).
+
+**PA-008 live Contentful recovery checkpoint | 2026-11-29:**
+Protected RECOVER run `46206719953` authenticated the signed live Payload
+snapshot and verified 1,453 Contentful records. It read back 259 new or
+revised records and reused 1,194 baseline records. Existing Contentful
+entries required zero modifications or deletions. The authenticated
+artifact and recovery digest are recorded in the
+[master log](MASTER_PROJECT_LOG.md#2026-11-29--m44-exact-live-contentful-recovery).

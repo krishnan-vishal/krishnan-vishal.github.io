@@ -1,5 +1,12 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 live Contentful edition verified
+
+The protected recovery workflow verified the exact signed live Payload
+snapshot in Contentful. The authenticated readback covers 1,453 records
+and 878 managed files. See the
+[production receipt](MASTER_PROJECT_LOG.md#2026-11-29--m44-exact-live-contentful-recovery).
+
 ## 2026-11-29 — M44 Priority 1 production acquisition
 
 Live history reached 6,549 after 30 official BIS observations.
