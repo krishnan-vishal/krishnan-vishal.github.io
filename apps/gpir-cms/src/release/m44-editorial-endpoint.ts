@@ -1,0 +1,117 @@
+import type { Endpoint } from 'payload'
+import { createHash } from 'node:crypto'
+import { roleOf } from '../lib/access'
+import { releaseDecision } from './release'
+import { validateM44Editorial, prepareM44PayloadEditorialPatch } from './m44-editorial'
+import type { M44Editorial, M44Evidence } from './m44-editorial'
+
+const SHA = /^[a-f0-9]{64}$/i
+const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
+function verifiedSource(doc: any) {
+  return doc && doc._status === 'published' && doc.validationStatus === 'PASS' &&
+    doc.publicationStatus === 'CURRENT' && doc.accessClass === 'ENTITLED' &&
+    doc.sourceLineage?.source === 'google-drive' &&
+    SHA.test(doc.sourceHash || '') && SHA.test(doc.sourceLineage?.reconciliationHash || '') &&
+    typeof doc.sourceLineage?.sourceFileId === 'string' &&
+    /^[A-Za-z0-9_-]{15,100}$/.test(doc.sourceLineage.sourceFileId)
+}
+function candidate(doc: any) {
+  return {
+    publicationId: doc.gpirPublicationId, payloadId: doc.id,
+    supabaseRecordId: doc.supabaseRecordId,
+    title: doc.publicationTitle, canonicalUrl: doc.canonicalUrl,
+    sourceHash: doc.sourceHash,
+    reconciliationHash: doc.sourceLineage.reconciliationHash,
+    sourceFileId: doc.sourceLineage.sourceFileId,
+    sourceFileName: doc.sourceLineage.sourceFileName || '',
+    sourceFingerprint: doc.sourceLineage?.m44Editorial?.sourceFingerprint || null,
+    editorialState: doc.sourceLineage?.m44Editorial?.state || null,
+    updatedAt: doc.updatedAt,
+  }
+}
+function reply(value: any, status = 200) {
+  return Response.json(value, { status, headers: { 'cache-control': 'private, no-store, max-age=0' } })
+}
+
+// Existing authenticated Payload Worker and release authority; no new CMS.
+// Reader endpoints never invoke this mutation-capable service route.
+export const m44EditorialEndpoint: Endpoint = {
+  path: '/release/m44-editorial', method: 'post',
+  handler: async req => {
+    const role = roleOf(req.user)
+    if (!['admin', 'release-service'].includes(role || ''))
+      return reply({ error: 'RELEASE_SERVICE_REQUIRED' }, 403)
+    let input: any
+    try { input = await req.json!() }
+    catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if (!input || typeof input !== 'object' || !['candidates', 'publish'].includes(input.action))
+      return reply({ error: 'INVALID_ACTION' }, 400)
+    if (input.action === 'candidates') {
+      const result = await req.payload.find({
+        collection: 'research-publications',
+        where: { and: [
+          { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
+          { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
+        ] },
+        limit: 100, page: 1, depth: 0, req, overrideAccess: false,
+      })
+      if (result.hasNextPage) return reply({ error: 'CANDIDATES_NOT_BOUNDED' }, 409)
+      const eligible = result.docs.filter(verifiedSource).map(candidate)
+      return reply({ status: 'CANDIDATES', count: eligible.length, publications: eligible })
+    }
+    if (typeof input.publicationId !== 'string' || !ID.test(input.publicationId) ||
+        typeof input.payloadId !== 'string' || !input.payloadId ||
+        typeof input.updatedAt !== 'string' || !input.updatedAt ||
+        typeof input.draft !== 'object' || typeof input.review !== 'object' ||
+        !Array.isArray(input.evidence))
+      return reply({ error: 'INVALID_INPUT' }, 400)
+    const doc: any = await req.payload.findByID({
+      collection: 'research-publications', id: input.payloadId, depth: 0,
+      req, overrideAccess: false,
+    })
+    if (!verifiedSource(doc) || doc.gpirPublicationId !== input.publicationId ||
+        doc.updatedAt !== input.updatedAt)
+      return reply({ status: 'WITHHELD', reason: 'STALE_OR_UNAPPROVED_PUBLICATION' }, 409)
+    const decision = await releaseDecision(doc, process.env)
+    if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
+        decision.policyStatus !== 'ACTIVE' || decision.accessClass !== 'ENTITLED')
+      return reply({ status: 'WITHHELD', reason: 'RELEASE_AUTHORITY_REFUSED' }, 409)
+    const draft = input.draft as M44Editorial
+    const evidence = input.evidence as M44Evidence[]
+    // The executor must verify the exact original bytes independently before
+    // submitting claims and perform a second vision pass against those bytes.
+    // Mere model confidence never satisfies this evidence boundary.
+    const review = input.review
+    const binding = createHash('sha256').update(JSON.stringify({
+      publicationId: doc.gpirPublicationId, imageSha256: doc.sourceHash, claims: draft.claims,
+    })).digest('hex')
+    if (review.status !== 'PASS' || review.binding !== binding ||
+        review.verificationMethod !== 'SECOND_VISION_PASS' ||
+        review.supportedClaimCount !== draft.claims?.length ||
+        !Array.isArray(review.disputedClaims) || review.disputedClaims.length ||
+        evidence.length !== 1 || evidence[0]?.id !== 'DASHBOARD' ||
+        evidence[0].sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase() ||
+        evidence[0].evidenceKind !== 'APPROVED_DASHBOARD' ||
+        evidence[0].url !== doc.canonicalUrl)
+      return reply({ status: 'WITHHELD', reason: 'INDEPENDENT_IMAGE_REVIEW_REQUIRED' }, 409)
+    const policy = { publication_id: doc.gpirPublicationId, access_class: decision.accessClass,
+      status: decision.policyStatus, review_state: decision.reviewState }
+    const outcome = validateM44Editorial({ publication: doc, policy, draft, evidence })
+    if (outcome.status !== 'VALIDATED_DRAFT') return reply(outcome, outcome.status === 'UNCHANGED' ? 200 : 409)
+    const patch = prepareM44PayloadEditorialPatch(doc, outcome)
+    ;(patch.sourceLineage.m44Editorial as any).state = 'PUBLISHED_EVIDENCED'
+    ;(patch.sourceLineage.m44Editorial as any).publishedAt = new Date().toISOString()
+    ;(patch.sourceLineage.m44Editorial as any).sourceSha256 = doc.sourceHash
+    const saved: any = await req.payload.update({
+      collection: 'research-publications', id: doc.id, req, draft: false,
+      overrideAccess: true, context: { driveGovernedRelease: true },
+      data: patch,
+    })
+    if (saved.gpirPublicationId !== doc.gpirPublicationId ||
+        saved.executiveSummary !== patch.executiveSummary ||
+        saved.sourceLineage?.m44Editorial?.sourceFingerprint !== outcome.fingerprint)
+      return reply({ error: 'PAYLOAD_READBACK_MISMATCH' }, 503)
+    return reply({ status: 'PUBLISHED_EVIDENCED', publicationId: doc.gpirPublicationId,
+      fingerprint: outcome.fingerprint, wordCount: outcome.words, updatedAt: saved.updatedAt })
+  },
+}
