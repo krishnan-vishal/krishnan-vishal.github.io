@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { hasSubstantiveExecutiveSummary, showReaderProvenance }
+  from '../../assets/js/gpir-protected-publication.mjs';
+
+const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
+test('generic research import metadata does not create empty executive/provenance panels', () => {
+  const publication = {
+    summary: 'Approved GPIR research dashboard covering C2C.',
+    primaryDashboard: dashboard,
+    provenance: { validationSummary: 'PASS: SHA-256 verified', legacySourceUrl: '/legacy/' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), false);
+  assert.equal(showReaderProvenance(publication), false);
+});
+test('real executive intelligence remains visible and governed records remain untouched', () => {
+  const publication = {
+    summary: 'Payment settlement architecture spans multiple networks and rails.',
+    primaryDashboard: dashboard,
+    provenance: { validationSummary: 'PASS: SHA-256 verified' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), true);
+  assert.equal(showReaderProvenance(publication), false);
+  assert.equal(publication.provenance.validationSummary, 'PASS: SHA-256 verified');
+});
+test('legacy research without dashboard retains useful provenance and substantive summary', () => {
+  const publication = {
+    summary: 'A research chapter on trade settlement infrastructure.',
+    provenance: { legacySourceUrl: 'https://example.org/source' }
+  };
+  assert.equal(hasSubstantiveExecutiveSummary(publication), true);
+  assert.equal(showReaderProvenance(publication), true);
+});

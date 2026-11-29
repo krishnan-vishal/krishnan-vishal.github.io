@@ -7,7 +7,7 @@ function validSession(session, nowSeconds = Math.floor(Date.now() / 1000)) {
 }
 
 export async function requestProtectedPublication({ supabase, endpoint, publicationId,
-  supabaseRecordId, fetchImpl = fetch, nowSeconds, onDecision } = {}) {
+  supabaseRecordId, fetchImpl = fetch, nowSeconds, onDecision, onSession } = {}) {
   if (!supabase?.auth || typeof supabase.auth.getSession !== 'function' ||
       typeof endpoint !== 'string' || !endpoint.startsWith('https://')) return null;
   let sessionResponse;
@@ -15,6 +15,9 @@ export async function requestProtectedPublication({ supabase, endpoint, publicat
   catch { return null; }
   if (sessionResponse?.error) return null;
   const session = sessionResponse?.data?.session;
+  // Reuse the same session snapshot for the signed-in fallback. A second
+  // getSession can race token refresh and is unnecessary for a denied read.
+  if (typeof onSession === 'function') onSession(session);
   if (!validSession(session, nowSeconds)) return null;
   let response;
   try {
@@ -204,17 +207,34 @@ export function readableDashboardHeading(raw) {
   return title ? { reference: match[1], title } : null;
 }
 
+// A dashboard with only the importer's generic summary should not display an
+// empty-looking executive panel. Editorial narrative remains stored in Payload.
+export function hasSubstantiveExecutiveSummary(publication) {
+  const summary = String(publication?.summary || '').replace(/\\s+/g, ' ').trim();
+  if (!summary) return false;
+  if (publication?.primaryDashboard && /^Approved GPIR research dashboard covering (?:C2C|B2B|B2C|C2B)\\.?$/i.test(summary)) return false;
+  return true;
+}
+
+export function showReaderProvenance(publication) {
+  // Source hashes, matching receipts, and release authorization are retained
+  // in governed records. Do not mistake those internal checks for reader research.
+  return !publication?.primaryDashboard && Boolean(
+    publication?.provenance?.validationSummary || publication?.provenance?.legacySourceUrl);
+}
+
 export function renderProtectedPublication({ document, container, publication }) {
   if (!document || !container || !publication) return false;
   const fragment = document.createDocumentFragment();
-  const summary = document.createElement('section');
-  summary.className = 'gpir-publication-summary';
-  const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
-  const paragraph = document.createElement('p'); paragraph.textContent = publication.summary || '';
-  summary.append(heading, paragraph);
-  // Give visual research priority when a verified protected image is available.
+  // The protected visual is the primary intelligence on a dashboard edition.
   if (publication.primaryDashboard) appendDashboard(document, fragment, publication.primaryDashboard);
-  fragment.append(summary);
+  if (hasSubstantiveExecutiveSummary(publication)) {
+    const summary = document.createElement('section');
+    summary.className = 'gpir-publication-summary';
+    const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
+    const paragraph = document.createElement('p'); paragraph.textContent = publication.summary.trim();
+    summary.append(heading, paragraph); fragment.append(summary);
+  }
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
     ? publication.researchModules : modulesFromRichText(publication.body);
   if (!appendModules(document, fragment, modules)) {
@@ -231,7 +251,7 @@ export function renderProtectedPublication({ document, container, publication })
     }
     historical.append(historicalHeading, historicalList); fragment.append(historical);
   }
-  if (publication.provenance?.validationSummary || publication.provenance?.legacySourceUrl) {
+  if (showReaderProvenance(publication)) {
     const provenance = document.createElement('aside'); provenance.className = 'gpir-publication-provenance';
     const provenanceHeading = document.createElement('h2'); provenanceHeading.textContent = 'Source and provenance';
     provenance.append(provenanceHeading);
@@ -316,20 +336,17 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   const runtime = config || { supabase: globalThis.GPIR_SUPABASE_CLIENT,
     endpoint: main.dataset.gpirEdgeEndpoint };
   let decision = null;
+  let session = null;
   const publication = await requestProtectedPublication({ supabase: runtime.supabase,
     endpoint: runtime.endpoint, publicationId: main.dataset.gpirPublicationId,
     supabaseRecordId: main.dataset.gpirSupabaseRecordId,
-    onDecision: value => { decision = value; } });
+    onDecision: value => { decision = value; },
+    onSession: value => { session = value; } });
   if (!publication) {
-    let session = null;
-    try { session = (await runtime.supabase?.auth?.getSession())?.data?.session; } catch {}
-    // The shared reader header uses session.user. Do not show the anonymous
-    // sign-in call to action when that same authenticated identity is present,
-    // even if the JWT is refreshing or the backend has denied entitlement.
-    // No protected body is shown unless the server has returned ALLOW.
-    if (session?.user && UUID.test(session.user.id || '')) {
+    // Authentication does not confer publication entitlement. Use the session
+    // already read above only for truthful denial messaging, never access.
+    if (session?.user && UUID.test(session.user.id || ''))
       showAuthenticatedAccessState(container, decision);
-    }
     return false;
   }
   let verified = publication;
