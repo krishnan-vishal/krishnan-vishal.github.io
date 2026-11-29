@@ -54,7 +54,13 @@ export function verifiedResearchCandidates(articles, registry, topics) {
   }).sort((a,b) => {
     const tier = t => ({T1:0,'T1.5':1,T2:2,T3:3})[sources.get(t.source_id).trust_tier]
     return tier(a)-tier(b) || String(b.published_at).localeCompare(String(a.published_at))
-  }).slice(0,MAX_SOURCES).map(article => {
+  }).reduce((selection, article) => {
+    // Prefer separate source institutions before additional stories from the
+    // same outlet, preserving independent publisher diversity.
+    if (selection.length >= MAX_SOURCES) return selection
+    if (!selection.some(item => item.source_id === article.source_id)) selection.push(article)
+    return selection
+  }, []).map(article => {
     const registryItem = sources.get(article.source_id)
     const excerpt = articleText(article)
     return {
