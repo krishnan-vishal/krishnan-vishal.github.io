@@ -74,24 +74,36 @@ export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch, optio
   }
   return { mime, data: bytes.toString('base64') }
 }
-async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
+// Bounded recovery from transient upstream 502/503/504 errors only.
+// No retries for governance, invalid evidence, authentication or quota errors.
+export async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   if (!/^[a-z0-9.-]{5,60}$/.test(model)) throw Error('MODEL_UNAPPROVED')
-  const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
-    headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [
-        { text: prompt },
-        { inline_data: { mime_type: image.mime, data: image.data } },
-      ] }],
-      generationConfig: { temperature: .15, maxOutputTokens: 3500, responseMimeType: 'application/json' },
-    })
+  const payload = JSON.stringify({
+    contents: [{ role: 'user', parts: [
+      { text: prompt }, { inline_data: { mime_type: image.mime, data: image.data } },
+    ] }],
+    generationConfig: { temperature: .15, maxOutputTokens: 3500, responseMimeType: 'application/json' },
   })
-  if (!response.ok) throw Error('MULTIMODAL_PROVIDER_' + response.status)
-  const output = await response.json()
-  const text = output.candidates?.[0]?.content?.parts?.filter(p => typeof p.text === 'string').map(p => p.text).join('')
-  if (!text) throw Error('MULTIMODAL_OUTPUT_MISSING')
-  try { return JSON.parse(text) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
+  const started = Date.now()
+  for (let attempt=0; attempt<2; attempt++) {
+    const remaining = 55000-(Date.now()-started)
+    if (remaining < 5000) throw Error('MULTIMODAL_BUDGET_EXCEEDED')
+    const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', redirect: 'error',
+      signal: AbortSignal.timeout(Math.min(remaining, 45000)),
+      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      body: payload,
+    })
+    if (!response.ok) {
+      if (attempt === 0 && [502,503,504].includes(response.status)) continue
+      throw Error('MULTIMODAL_PROVIDER_' + response.status)
+    }
+    const output = await response.json()
+    const content = output.candidates?.[0]?.content?.parts?.filter(p => typeof p.text === 'string').map(p => p.text).join('')
+    if (!content) throw Error('MULTIMODAL_OUTPUT_MISSING')
+    try { return JSON.parse(content) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
+  }
+  throw Error('MULTIMODAL_UNAVAILABLE')
 }
 const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
