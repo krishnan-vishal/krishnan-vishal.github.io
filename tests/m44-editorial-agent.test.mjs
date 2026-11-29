@@ -115,3 +115,12 @@ test('word-count preflight matches the unchanged 400 to 500 word Payload gate', 
   assert.equal(editorialWordCount({claims: Array.from({length: 8},()=>c)}), 376)
   assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 517)
 });
+
+test('M44 prompts target first-pass 440–460 words without expanding the governed 400–500 range', async () => {
+  const { readFileSync } = await import('node:fs');
+  const content=readFileSync(new URL('../scripts/m44/editorial-agent.mjs',import.meta.url),'utf8');
+  assert.match(content,/EXACTLY TEN distinctive evidence-backed paragraphs/);
+  assert.match(content,/Target 440 to 460 words/);
+  assert.match(content,/Prefer sourced qualitative analysis/);
+  assert.match(content,/independent visual review/);
+});

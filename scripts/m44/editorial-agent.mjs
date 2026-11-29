@@ -108,7 +108,12 @@ const firstPrompt = (p, research) => [
   'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
-  'Use 8 to 12 DISTINCT paragraphs totaling 400 to 500 words including caveats.',
+  'Write EXACTLY TEN distinctive evidence-backed paragraphs, each 42 to 46 words INCLUDING its caveat.',
+  'Target 440 to 460 words in total across text and caveats, so the 400–500 word Payload gate is met on first pass.',
+  'The ten paragraphs should cover: market context; flows and adoption; payment rails;',
+  'sender/receiver dynamics; settlement; liquidity/FX; providers; regulation; risk; and outlook.',
+  'Use these as editorial themes, never invent facts just to fill a section.',
+  'Prefer sourced qualitative analysis to unsupported numerical claims.',
   'For any dashboard-sourced numeric fact, reproduce exactly the visible number, date and unit.',
   'If text is unreadable, omit it. Cite DASHBOARD for image claims and exact supplied SRC IDs for researched claims.',
   'At least two claims must be grounded in outside GPIR research records, not solely in the dashboard.',
@@ -171,7 +176,8 @@ const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes,
   'No invented percentages, dates, corridor amounts, rankings or period references.',
   'Return strictly JSON with {"claims":[{"text":"paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
   '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"12+ character limitation for non-observed claims"}]}.',
-  'Use 8 to 12 distinctive claims, with genuine market and compliance analysis and clear uncertainty.',
+  'Produce EXACTLY TEN distinct source-grounded paragraphs of 42 to 46 words including caveats',
+  'and a combined total of 440 to 460 words. Preserve a coherent narrative, not a chart transcription.',
   'Preserve two or more publisher perspectives; do not introduce sources beyond the supplied excerpts.'
 ].join(' ')
 
