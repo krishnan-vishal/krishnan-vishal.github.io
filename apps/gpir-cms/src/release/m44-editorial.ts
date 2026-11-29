@@ -78,7 +78,11 @@ export function prepareM44PayloadEditorialPatch(
   if (result.status !== 'VALIDATED_DRAFT')
     throw new Error('M44_EDITORIAL_NOT_APPROVED_FOR_PREPARATION')
   return {
-    executiveSummary: result.text,
+    // Reader-facing summary is clean prose. Source IDs and claim bindings are
+    // retained inside this same CMS publication for validation and BCP.
+    executiveSummary: result.claims.map(claim =>
+      (claim.text.trim() + (claim.caveat ? ' ' + claim.caveat.trim() : ''))
+    ).join('\n\n'),
     sourceLineage: {
       ...(publication.sourceLineage || {}),
       m44Editorial: {
@@ -86,6 +90,9 @@ export function prepareM44PayloadEditorialPatch(
         wordCount: result.words,
         state: 'VALIDATED_DRAFT',
         gate: 'm44-evidence-v1',
+        claimEvidence: result.claims.map(claim => ({
+          kind: claim.kind, evidenceIds: [...claim.evidenceIds]
+        })),
       }
     }
   }
@@ -136,13 +143,13 @@ export function validateM44Editorial({
     // Numerical statements must be traceable to the cited evidence excerpt,
     // not merely a model-supplied URL. This is a conservative syntactic gate;
     // trusted source verification and semantic checks remain mandatory.
-    const quantities = claim.text.match(/(?<![A-Za-z])\d[\d,.]*%?/g) || []
+    const quantities = claim.text.match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
     const excerpts = claim.evidenceIds.map(id => sources.get(id)!.excerpt).join(' ')
     if (quantities.some(number => !excerpts.includes(number)))
       return { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' }
   }
   const count = draft.claims.reduce((n, c) => n + words(c.text) + words(c.caveat || ''), 0)
-  if (count < 450 || count > 550)
+  if (count < 400 || count > 500)
     return { status: 'WITHHELD', reason: 'EXECUTIVE_LENGTH_OUT_OF_RANGE' }
   const sourceFingerprint = fingerprint({
     publicationId: draft.publicationId, sourceSha256: draft.dashboardSha256,

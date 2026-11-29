@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, recoverEditorialLength, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -15,7 +15,7 @@ test('source fingerprint is deterministic and prevents unchanged repeat', () => 
   assert.equal(candidateReady(p), true)
   const f = evidenceFingerprint(p)
   assert.match(f, /^[a-f0-9]{64}$/)
-  assert.equal(candidateReady({ ...p, sourceFingerprint: f }), false)
+  assert.equal(candidateReady({ ...p, sourceFingerprint: f }), true) // dedupe now evaluates researched source hashes
   assert.equal(candidateReady({ ...p, sourceHash: 'invalid' }), false)
   assert.equal(candidateReady({ ...p, title: 'Singapore C2C' }), false)
   assert.equal(candidateReady({ ...p, title: 'VK-GPIR-KSA-C2C-2026' }), false)
@@ -41,12 +41,15 @@ test('second image pass must approve exactly all claims; withheld never submitte
   const claims = [
     { text:'The dashboard depicts a conditional operating arrangement.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
     { text:'It includes regional comparisons.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The diagram describes participants.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The dashboard labels payment types.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
+    { text:'The visual shows a settlement process.', kind:'OBSERVED', evidenceIds:['DASHBOARD'] },
   ]
   assert.throws(() => buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
     { status:'WITHHELD', supportedClaimCount:1, disputedClaims:[1], imageTextExcerpt:'regional comparison' }),
     /CLAIM_VERIFICATION_WITHHELD/)
   const draft = buildReviewedSubmission(p, 'gemini-2.5-flash', { claims },
-    { status:'PASS', supportedClaimCount:2, disputedClaims:[], imageTextExcerpt:'regional comparison' })
+    { status:'PASS', supportedClaimCount:claims.length, disputedClaims:[], imageTextExcerpt:'regional comparison' })
   assert.equal(draft.draft.dashboardSha256, hash)
   assert.equal(draft.review.verificationMethod, 'SECOND_VISION_PASS')
   assert.equal(draft.review.disputedClaims.length, 0)
@@ -59,4 +62,213 @@ test('missing production authority prevents any external inference request', asy
     GPIR_M44_EDITORIAL_APPLY:'false' }, async ()=>{ calls++; throw Error('should not call') }),
     /GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED/)
   assert.equal(calls, 0)
+})
+
+test('topic-led M44 prompt targets 400–500 words and does not invent external citations', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8');
+  assert.match(source, /Target 440 to 460 words/);
+  assert.match(source, /governed acceptance range is 400–500 words/);
+  assert.match(source, /not a walk-through/);
+  assert.match(source, /Do NOT invent outside references/);
+});
+
+test('multisource evidence is part of the SAME protected Payload publication submission', () => {
+  const claims = Array.from({length:5},(_,i)=>({
+    text:'Relevant payment settlement evidence in statement '+i,
+    kind:'OBSERVED', evidenceIds:i%2?['SRC:PYMNTS-GLOBAL-004:aaaaaaaaaa']:['DASHBOARD']
+  }))
+  const research = [
+    {id:'SRC:PYMNTS-GLOBAL-004:aaaaaaaaaa',url:'https://example.org/approved',
+      sourceSha256:'f'.repeat(64),verified:true,redistributionCleared:true,
+      evidenceKind:'VERIFIED_RESEARCH',excerpt:'approved contextual report'}
+  ]
+  const review = {status:'PASS',supportedClaimCount:claims.length,disputedClaims:[],
+    imageTextExcerpt:'verified image transcription'}
+  const submission = buildReviewedSubmission(p,'gemini-2.5-flash',{claims},review,research)
+  assert.equal(submission.publicationId,p.publicationId)
+  assert.equal(submission.payloadId,p.payloadId)
+  assert.deepEqual(submission.evidence.map(x=>x.id),['DASHBOARD',research[0].id])
+  assert.notEqual(evidenceFingerprint(p,research),evidenceFingerprint(p))
+});
+
+test('numeric preflight matches the strict existing Payload evidence gate', () => {
+  const analysis = { claims: [
+    { text: 'The market visualization reports 311 billion in 2026.', evidenceIds: ['DASHBOARD'] },
+    { text: 'External research identifies 2025 payment trends.', evidenceIds: ['SRC:TRUSTED:abc'] },
+    { text: '2027 is not substantiated in the cited market extract.', evidenceIds: ['SRC:TRUSTED:abc'] },
+    { text: 'The forecast does not assert an unsupported market total.', evidenceIds: ['DASHBOARD'] }
+  ]}
+  const review = { imageTextExcerpt: 'Market capitalisation 311 billion in 2026' }
+  const research = [{ id: 'SRC:TRUSTED:abc', excerpt: 'The payment trends for 2025 are documented.' }]
+  assert.deepEqual(unsupportedNumericClaims(analysis, review, research), [2])
+  const supported = {...analysis, claims: analysis.claims.filter((_, index) => index !== 2)}
+  assert.deepEqual(unsupportedNumericClaims(supported, review, research), [])
+  assert.deepEqual(unsupportedNumericClaims({
+    claims:[{text:'Share rose 12%',evidenceIds:['SRC:TRUSTED:abc']}]
+  },review,research),[0])
+})
+
+test('word-count preflight matches the unchanged 400 to 500 word Payload gate', () => {
+  const c = { text: Array.from({length: 40},()=> 'market').join(' '),
+    caveat: 'Observed and modelled evidence require careful differentiation.' }
+  assert.equal(editorialWordCount({claims: Array.from({length: 10},()=>c)}), 470)
+  assert.equal(editorialWordCount({claims: Array.from({length: 8},()=>c)}), 376)
+  assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 517)
+});
+
+test('M44 prompts target first-pass 440–460 words without expanding the governed 400–500 range', async () => {
+  const { readFileSync } = await import('node:fs');
+  const content=readFileSync(new URL('../scripts/m44/editorial-agent.mjs',import.meta.url),'utf8');
+  assert.match(content,/EXACTLY TEN distinctive evidence-backed paragraphs/);
+  assert.match(content,/Target 440 to 460 words/);
+  assert.match(content,/Prefer sourced qualitative analysis/);
+  // Assert the actual fresh-review call, not an incidental comment phrase.
+  assert.match(content,/verify\(reviewPrompt\(p, corrected\?\.claims, research\)\)/);
+});
+
+test('transient 503 is retried only once and does not touch publication controls', async () => {
+  const calls=[]
+  const out=await geminiVision('gemini-3.5-flash-lite','secret',
+    {mime:'image/jpeg',data:'AAAA'},'approved topic prompt',async(url,opts)=>{
+      calls.push({url,opts})
+      return calls.length===1 ? new Response('unavailable',{status:503}) :
+        new Response(JSON.stringify({candidates:[{content:{parts:[{text:'{"claims":[]}'}]}}]}),{status:200})
+    })
+  assert.deepEqual(out,{claims:[]})
+  assert.equal(calls.length,2)
+  assert.ok(calls.every(x=>x.opts.method==='POST'))
+})
+test('M44 never retries invalid credentials, quota errors or persistent provider failures', async () => {
+  for(const code of [403,429,400]) {
+    let count=0
+    await assert.rejects(
+      geminiVision('gemini-3.5-flash-lite','secret',{mime:'image/jpeg',data:'AAAA'},'x',
+        async()=>{count++;return new Response('blocked',{status:code})}),
+      new RegExp('MULTIMODAL_PROVIDER_'+code))
+    assert.equal(count,1)
+  }
+  let count=0
+  await assert.rejects(
+    geminiVision('gemini-3.5-flash-lite','secret',{mime:'image/jpeg',data:'AAAA'},'x',
+      async()=>{count++;return new Response('service offline',{status:503})}),
+    /MULTIMODAL_PROVIDER_503/)
+  assert.equal(count,2)
+})
+
+test('M44 routes only transient Gemini outages to the existing free open-weight vision adapter', async () => {
+  let geminiCalls=0,openrouterCalls=0
+  const result=await governedVision('gemini-3.5-flash-lite','gemini-secret','openrouter-secret',
+    {mime:'image/jpeg',data:'AAAA'},'cite supported excerpt',async (url,opts)=>{
+      if(url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls++
+        return new Response('upstream unavailable',{status:503})
+      }
+      openrouterCalls++
+      assert.equal(url,'https://openrouter.ai/api/v1/chat/completions')
+      assert.equal(opts.headers.authorization,'Bearer openrouter-secret')
+      const body=JSON.parse(opts.body)
+      assert.equal(body.model,'nvidia/nemotron-3.5-super-vl:free')
+      assert.equal(body.messages[0].content[1].type,'image_url')
+      assert.equal(body.response_format.type,'json_object')
+      return new Response(JSON.stringify({choices:[{message:{content:'{"claims":[]}'}}]}),{status:200})
+    })
+  assert.deepEqual(result.claims,[])
+  assert.match(result.__modelId,/openrouter:nvidia/)
+  assert.equal(geminiCalls,2)
+  assert.equal(openrouterCalls,1)
+})
+test('M44 disallows open-weight fallback on authentication or governance errors',async()=>{
+  let other=0
+  await assert.rejects(governedVision('gemini-3.5-flash-lite','gemini-secret','openrouter-secret',
+    {mime:'image/jpeg',data:'AAAA'},'prompt',async(url)=>{
+      if(url.includes('openrouter'))other++
+      return new Response('unauthorized',{status:403})
+    }),/MULTIMODAL_PROVIDER_403/)
+  assert.equal(other,0)
+})
+
+const wordsDraft = (wordsPerClaim) => ({
+  claims: Array.from({length:10}, (_,i)=>({
+    text:Array.from({length:wordsPerClaim},(_,j)=>j===0?'Topic'+String.fromCharCode(65+i):'payments').join(' '),
+    kind:'OBSERVED', evidenceIds:['DASHBOARD']
+  }))
+})
+const passedReview = draft => ({
+  status:'PASS', supportedClaimCount:draft.claims.length,
+  disputedClaims:[], imageTextExcerpt:'Approved dashboard supports qualitative payments discussion'
+})
+test('M44 second bounded correction repairs repeated short output and re-reviews every revision',async()=>{
+  const first=wordsDraft(20), short=wordsDraft(30), valid=wordsDraft(44)
+  const responses=[short,valid]
+  let revisions=0, reviews=0
+  const result=await recoverEditorialLength({
+    p,draft:first,review:passedReview(first),research:[],
+    revise:async prompt=>{
+      assert.match(prompt,/governed acceptance range is 400–500 words/)
+      revisions++
+      return responses.shift()
+    },
+    verify:async prompt=>{
+      reviews++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      return passedReview(revisions===1?short:valid)
+    }
+  })
+  assert.equal(revisions,2)
+  assert.equal(reviews,2)
+  assert.equal(editorialWordCount(result.draft),440)
+  assert.equal(result.review.status,'PASS')
+})
+test('M44 never retries a withheld review, even if article is too short',async()=>{
+  let calls=0
+  const result=await recoverEditorialLength({
+    p,draft:wordsDraft(20),
+    review:{...passedReview(wordsDraft(20)),status:'WITHHELD',disputedClaims:[0]},
+    research:[],
+    revise:async()=>{calls++;throw Error('must not revise withheld source')},
+    verify:async()=>{calls++;throw Error('must not review again')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.review.status,'WITHHELD')
+})
+test('M44 never exceeds two revisions; overlong final draft remains blocked',async()=>{
+  let revisions=0,reviews=0
+  const tooLong=wordsDraft(60)
+  const result=await recoverEditorialLength({
+    p,draft:tooLong,review:passedReview(tooLong),research:[],
+    revise:async()=>{revisions++;return tooLong},
+    verify:async()=>{reviews++;return passedReview(tooLong)}
+  })
+  assert.equal(revisions,2)
+  assert.equal(reviews,2)
+  assert.ok(editorialWordCount(result.draft)>500)
+  assert.throws(()=>{
+    if(editorialWordCount(result.draft)<400 || editorialWordCount(result.draft)>500)
+      throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
+  },/EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT/)
+})
+test('M44 must independently review a revised draft before accepting it',async()=>{
+  let reviews=0
+  const first=wordsDraft(20), valid=wordsDraft(44)
+  const result=await recoverEditorialLength({
+    p,draft:first,review:passedReview(first),research:[],
+    revise:async()=>valid,
+    verify:async()=>{reviews++;return {...passedReview(valid),status:'WITHHELD',disputedClaims:[1]}}
+  })
+  assert.equal(reviews,1)
+  assert.equal(editorialWordCount(result.draft),440)
+  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,[]),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('M44 valid first-pass evidence requires no additional model calls',async()=>{
+  let calls=0
+  const valid=wordsDraft(44)
+  const result=await recoverEditorialLength({
+    p,draft:valid,review:passedReview(valid),research:[],
+    revise:async()=>{calls++;throw Error('unexpected revision')},
+    verify:async()=>{calls++;throw Error('unexpected review')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,valid)
 })

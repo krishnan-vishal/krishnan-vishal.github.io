@@ -25,7 +25,7 @@ const themes = [
   'Settlement routing', 'Correspondent arrangements', 'Receiving institutions',
   'Originating institutions', 'Payment initiation', 'Transfer completion',
   'Market infrastructure', 'Reconciliation', 'Institutional cooperation',
-  'Settlement finality', 'Operational reliability', 'Risk oversight'
+  'Settlement finality', 'Operational reliability'
 ]
 const draft = {
   publicationId: id, dashboardSha256: a, reconciliationHash: b,
@@ -48,7 +48,7 @@ test('evidence-backed structured draft is never represented as automatically pub
   const value = validateM44Editorial({ publication, policy, draft, evidence })
   assert.equal(value.status, 'VALIDATED_DRAFT')
   if (value.status === 'VALIDATED_DRAFT') {
-    assert.ok(value.words >= 450 && value.words <= 550)
+    assert.ok(value.words >= 400 && value.words <= 500)
     assert.match(value.text, /\[official-1\]/)
     assert.match(value.fingerprint, /^[a-f0-9]{64}$/)
   }
@@ -70,6 +70,18 @@ test('numerical claims require exact cited evidence support', () => {
     i === 0 ? { ...claim, text: claim.text + ' 9999 transactions.' } : claim) }
   const result = validateM44Editorial({ publication, policy, draft: candidate, evidence })
   assert.deepEqual(result, { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' })
+})
+
+test('exact cited year with sentence punctuation is supported without relaxing source validation', () => {
+  const supported = { ...draft, claims: draft.claims.map((claim, i) =>
+    i === 0 ? { ...claim, text: claim.text + ' It is framed as evidence from 2026.' } : claim) }
+  const sources = [{ ...evidence[0], excerpt: evidence[0].excerpt + ' Research published in 2026' }]
+  const outcome = validateM44Editorial({ publication, policy, draft: supported, evidence: sources })
+  assert.equal(outcome.status, 'VALIDATED_DRAFT')
+  const bad = { ...draft, claims: draft.claims.map((claim,i) =>
+    i === 0 ? { ...claim, text: claim.text + ' It is framed as evidence from 2030.' } : claim) }
+  assert.deepEqual(validateM44Editorial({ publication, policy, draft: bad, evidence: sources }),
+    { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' })
 })
 
 test('forecast, inference and estimate require uncertainty disclosures', () => {
@@ -104,7 +116,9 @@ test('preparation for existing Payload is non-mutating and only accepts validate
   assert.equal(value.status, 'VALIDATED_DRAFT')
   if (value.status !== 'VALIDATED_DRAFT') return
   const patch = prepareM44PayloadEditorialPatch(publication, value)
-  assert.match(patch.executiveSummary, /\[official-1\]/)
+  assert.doesNotMatch(patch.executiveSummary, /\[official-1\]/)
+  assert.equal(patch.sourceLineage.m44Editorial.claimEvidence.length, draft.claims.length)
+  assert.deepEqual(patch.sourceLineage.m44Editorial.claimEvidence[0].evidenceIds, ['official-1'])
   assert.equal(patch.sourceLineage.m44Editorial.state, 'VALIDATED_DRAFT')
   assert.equal('m44Editorial' in publication.sourceLineage, false)
   assert.throws(() => prepareM44PayloadEditorialPatch(publication,

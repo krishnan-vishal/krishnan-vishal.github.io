@@ -100,3 +100,13 @@ test('source chips move to intelligence rail only when a published summary exist
   assert.match(renderer, /if \(sources\) rail\.append\(sources\)/);
   assert.match(renderer, /workspace\.append\(rail\)/);
 });
+
+test('publication footer remains readable, left aligned and preserves legal navigation', () => {
+  const css = fs.readFileSync(new URL('../../assets/css/contentful-publication.css', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../../scripts/m35/contentful-publication-renderer.js', import.meta.url), 'utf8');
+  assert.match(css, /footer#footer\.gpir-publication-footer/);
+  assert.match(css, /color: #101010/);
+  assert.match(css, /text-align: left/);
+  assert.match(source, /FINTECHOISIS \| GPIR/);
+  assert.match(source, /pages\/legal\/privacy-policy\.html/);
+});

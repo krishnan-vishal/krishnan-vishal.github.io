@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import path from 'node:path'
+import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -9,11 +11,11 @@ const imageSizeLimit = 16 * 1024 * 1024
 const MAX_BATCH = 8
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
-export function evidenceFingerprint(p) {
+export function evidenceFingerprint(p, research = []) {
   return sha(Buffer.from(JSON.stringify({
     publicationId: p.publicationId, sourceSha256: p.sourceHash,
     reconciliationHash: p.reconciliationHash,
-    citedSourceHashes: [['DASHBOARD', p.sourceHash]],
+    citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
 export function candidateReady(p) {
@@ -21,7 +23,6 @@ export function candidateReady(p) {
     SHA.test(p.sourceHash || '') && SHA.test(p.reconciliationHash || '') &&
     /^[A-Za-z0-9_-]{15,100}$/.test(p.sourceFileId || '') &&
     /^https:\/\/fintechoisis\.com\/[a-z0-9/-]+\/$/.test(p.canonicalUrl || '') &&
-    p.sourceFingerprint !== evidenceFingerprint(p) &&
     !/(?:^|[-_ ])(?:KSA|SAU|SGD|SGP)(?:[-_ ])/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || '')) &&
     !/\b(?:ksa|saudi|singapore)\b/i.test(String(p.title || '') + ' ' + String(p.sourceFileName || ''))
 }
@@ -45,7 +46,7 @@ async function postPayload(origin, key, body, fetchImpl = fetch) {
   return payload
 }
 
-export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch) {
+export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch, options = {}) {
   if (!candidateReady(p)) throw Error('UNAPPROVED_OR_UNCHANGED')
   const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(p.sourceFileId) + '?alt=media'
   const response = await fetchImpl(url, { redirect: 'error', signal: AbortSignal.timeout(60000),
@@ -58,60 +59,208 @@ export async function fetchApprovedImage(p, driveToken, fetchImpl = fetch) {
   const bytes = Buffer.from(await response.arrayBuffer())
   if (!bytes.length || bytes.length > imageSizeLimit || sha(bytes).toLowerCase() !== p.sourceHash.toLowerCase())
     throw Error('APPROVED_IMAGE_SHA256_MISMATCH')
+  if (options.optimize === true) {
+    // Original bytes have already passed the immutable approved-image SHA gate.
+    // This is an inference-only smaller derivative; never alter CMS media.
+    const requireCms = createRequire(new URL('../../apps/gpir-cms/package.json', import.meta.url))
+    const sharp = requireCms('sharp')
+    const optimized = await sharp(bytes, {failOn:'error', limitInputPixels:150_000_000})
+      .rotate()
+      .resize({ width:4096, height:4096, fit:'inside', withoutEnlargement:true })
+      .jpeg({quality:78, mozjpeg:true})
+      .toBuffer()
+    if (!optimized.length || optimized.length > imageSizeLimit) throw Error('INFERENCE_IMAGE_UNBOUNDED')
+    return { mime:'image/jpeg', data:optimized.toString('base64') }
+  }
   return { mime, data: bytes.toString('base64') }
 }
-async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
+// Bounded recovery from transient upstream 502/503/504 errors only.
+// No retries for governance, invalid evidence, authentication or quota errors.
+export async function geminiVision(model, key, image, prompt, fetchImpl = fetch) {
   if (!/^[a-z0-9.-]{5,60}$/.test(model)) throw Error('MODEL_UNAPPROVED')
-  const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
-    headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [
-        { text: prompt },
-        { inline_data: { mime_type: image.mime, data: image.data } },
-      ] }],
-      generationConfig: { temperature: .15, maxOutputTokens: 6500, responseMimeType: 'application/json' },
-    })
+  const payload = JSON.stringify({
+    contents: [{ role: 'user', parts: [
+      { text: prompt }, { inline_data: { mime_type: image.mime, data: image.data } },
+    ] }],
+    generationConfig: { temperature: .15, maxOutputTokens: 3500, responseMimeType: 'application/json' },
   })
-  if (!response.ok) throw Error('MULTIMODAL_PROVIDER_' + response.status)
-  const output = await response.json()
-  const text = output.candidates?.[0]?.content?.parts?.filter(p => typeof p.text === 'string').map(p => p.text).join('')
-  if (!text) throw Error('MULTIMODAL_OUTPUT_MISSING')
-  try { return JSON.parse(text) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
+  const started = Date.now()
+  for (let attempt=0; attempt<2; attempt++) {
+    const remaining = 55000-(Date.now()-started)
+    if (remaining < 5000) throw Error('MULTIMODAL_BUDGET_EXCEEDED')
+    const response = await fetchImpl(GEMINI_API + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', redirect: 'error',
+      signal: AbortSignal.timeout(Math.min(remaining, 45000)),
+      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      body: payload,
+    })
+    if (!response.ok) {
+      if (attempt === 0 && [502,503,504].includes(response.status)) continue
+      throw Error('MULTIMODAL_PROVIDER_' + response.status)
+    }
+    const output = await response.json()
+    const content = output.candidates?.[0]?.content?.parts?.filter(p => typeof p.text === 'string').map(p => p.text).join('')
+    if (!content) throw Error('MULTIMODAL_OUTPUT_MISSING')
+    try { return JSON.parse(content) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
+  }
+  throw Error('MULTIMODAL_UNAVAILABLE')
 }
-const firstPrompt = p => [
-  'Act as a GPIR global payments research analyst. Examine THIS exact approved dashboard image.',
-  'Prepare a substantive, original, accessible Executive Intelligence narrative for the dashboard',
-  'publication ' + p.publicationId + ', title: ' + p.title + '.',
-  'The image is an approved editorial primary source, but it is not independently verified external market data.',
-  'Do not use unseen background statistics, make up numerical values, assert third-party verification,',
-  'or extrapolate point estimates to market totals. Treat illustrative assumptions and projections as such.',
-  'Return strictly JSON: {"claims":[{"text":"40 to 65 words of factual or analytical interpretation",',
-  '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD"],',
-  '"caveat":"12+ character clear limitation for every non-observed claim"}]}.',
-  'Use 9 to 14 DISTINCT claims totaling 450 to 550 words including caveats.',
-  'For each numeric fact, reproduce the exact number, dates and unit as VISIBLY printed in the image;',
-  'if tiny text is unreadable, omit the number. Every claim must cite DASHBOARD.',
-  'Describe payment corridor dynamics, relevant infrastructure and compliance only when depicted.',
-  'Use neutral analytical language; no investment recommendations, no hyperbole, no empty platitudes.',
+
+const OPENWEIGHT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
+const OPENROUTER_COMPLETIONS = 'https://openrouter.ai/api/v1/chat/completions'
+
+// Existing GPIR OpenRouter credential is optional. A free open-weight model
+// serves only as a bounded outage fallback; no new paid model or infrastructure.
+export async function openWeightVision(key, image, prompt, fetchImpl = fetch) {
+  if (!key || !['image/jpeg','image/png','image/webp'].includes(image.mime))
+    throw Error('OPENWEIGHT_INPUT_UNAVAILABLE')
+  const response = await fetchImpl(OPENROUTER_COMPLETIONS, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
+    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: OPENWEIGHT_MODEL,
+      messages: [{ role: 'user', content: [
+        { type:'text', text:prompt },
+        { type:'image_url', image_url:{url:'data:'+image.mime+';base64,'+image.data} },
+      ] }],
+      response_format: { type:'json_object' },
+      max_tokens: 3500, temperature: .15,
+    }),
+  })
+  if (!response.ok) throw Error('OPENWEIGHT_PROVIDER_'+response.status)
+  const output = await response.json()
+  const content = output.choices?.[0]?.message?.content
+  const text = typeof content === 'string' ? content :
+    Array.isArray(content) ? content.filter(p => p.type === 'text').map(p => p.text).join('') : ''
+  if (!text) throw Error('OPENWEIGHT_OUTPUT_MISSING')
+  let result
+  try { result=JSON.parse(text) } catch { throw Error('OPENWEIGHT_JSON_INVALID') }
+  if (!result || typeof result !== 'object' || Array.isArray(result))
+    throw Error('OPENWEIGHT_SCHEMA_INVALID')
+  return { ...result, __modelId: 'openrouter:'+OPENWEIGHT_MODEL }
+}
+export async function governedVision(model, geminiKey, openrouterKey, image, prompt, fetchImpl = fetch) {
+  try {
+    return await geminiVision(model, geminiKey, image, prompt, fetchImpl)
+  } catch (error) {
+    // Never bypass quota/authorization, semantic evidence or safety failures.
+    if (!openrouterKey || !/^(MULTIMODAL_PROVIDER_(502|503|504)|MULTIMODAL_BUDGET_EXCEEDED)$/.test(String(error?.message||'')))
+      throw error
+    return openWeightVision(openrouterKey, image, prompt, fetchImpl)
+  }
+}
+
+const firstPrompt = (p, research) => [
+  'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
+  'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
+  'inventory, or line-by-line paraphrase of this approved dashboard image.',
+  'Use a SMALL SELECTION of relevant, readable, validated dashboard facts and figures as contextual anchors.',
+  'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
+  'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
+  'The GPIR approved-source archive also supplies the following TOPIC-RELEVANT EXCERPTS:',
+  JSON.stringify(research.map(e => ({ id:e.id,publisher:e.publisher,trustTier:e.trustTier,excerpt:e.excerpt }))),
+  'Treat source excerpts as attributed reporting, not unquestionable proof of all third-party assertions.',
+  'Write a cohesive topic-led research synthesis combining several genuinely relevant supplied source records.',
+  'Do NOT invent outside references, sources, third-party confirmation, or figures not in those supplied excerpts.',
+  'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
+  '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
+  '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
+  'Write EXACTLY TEN distinctive evidence-backed paragraphs, each 42 to 46 words INCLUDING its caveat.',
+  'Target 440 to 460 words in total across text and caveats, so the 400–500 word Payload gate is met on first pass.',
+  'The ten paragraphs should cover: market context; flows and adoption; payment rails;',
+  'sender/receiver dynamics; settlement; liquidity/FX; providers; regulation; risk; and outlook.',
+  'Use these as editorial themes, never invent facts just to fill a section.',
+  'Prefer sourced qualitative analysis to unsupported numerical claims.',
+  'For any dashboard-sourced numeric fact, reproduce exactly the visible number, date and unit.',
+  'If text is unreadable, omit it. Cite DASHBOARD for image claims and exact supplied SRC IDs for researched claims.',
+  'At least two claims must be grounded in outside GPIR research records, not solely in the dashboard.',
+  'Use a cohesive institutional research tone, not repetitive descriptions or raw chart transcriptions.',
+  'No investment recommendations, ungrounded promotional phrases, fabricated citations, or invented projections.',
   'Do not use markdown or external URLs in claim text.'
 ].join(' ')
-const reviewPrompt = (p, claims) => [
+const reviewPrompt = (p, claims, research) => [
   'You are an independent second-pass GPIR image evidence reviewer. Reinspect the entire attached image',
   'without relying on the first analyst. The approved image SHA-256 is ' + p.sourceHash + '.',
   'Here are proposed claims:', JSON.stringify(claims),
+  'Approved contextual research excerpts and citation IDs:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
   'Return strictly JSON {"status":"PASS" or "WITHHELD",',
   '"supportedClaimCount":integer,"disputedClaims":[integer indexes zero-based],',
   '"imageTextExcerpt":"literal transcription of the relevant visible image text, including EVERY',
   'numerical expression that appears in any supported proposed claim"}',
-  'Check each statement against what is ACTUALLY visible, including units, time period, forecasts.',
+  'Check image-sourced statements against what is ACTUALLY visible, including units, time period, forecasts.',
+  'Check independently cited SRC claims against their supplied excerpts instead of demanding they appear in the image.',
   'If any fact, cited amount, corridor, interpretation, source link or period is unclear or not supported,',
   'put its index in disputedClaims and set status WITHHELD. Interpretations must disclose uncertainty.',
   'Do not approve claims that assert external independent verification from image alone.',
   'The imageTextExcerpt must be literal visible source text; never construct fake evidence.'
 ].join(' ')
 
-export function buildReviewedSubmission(p, model, analysis, review) {
+// Mirror the established CMS numeric-evidence rule before any publication
+// request. Evidence IDs must bind the exact numeral to an approved excerpt.
+// Neither the model nor the runner may manufacture corroborating source text.
+export function unsupportedNumericClaims(analysis, review, research = []) {
+  const sources = new Map([
+    ['DASHBOARD', String(review?.imageTextExcerpt || '')],
+    ...research.map(source => [source.id, String(source.excerpt || '')])
+  ])
+  return (analysis?.claims || []).flatMap((claim, index) => {
+    const excerpt = (claim.evidenceIds || []).map(id => sources.get(id) || '').join(' ')
+    const quantities = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
+    return quantities.some(number => !excerpt.includes(number)) ? [index] : []
+  })
+}
+
+export function editorialWordCount(draft) {
+  return (draft?.claims || []).reduce((n, claim) =>
+    n + String(claim.text || '').trim().split(/\s+/).filter(Boolean).length +
+    String(claim.caveat || '').trim().split(/\s+/).filter(Boolean).length, 0)
+}
+
+const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes, words) => [
+  'GPIR EDITORIAL CORRECTION: the previous topic-led summary failed deterministic evidence validation.',
+  'Rewrite the COMPLETE Executive Intelligence analysis in EXACTLY 440 to 470 words, including caveats.',
+  'The prior draft contains ' + words + ' words; the governed acceptance range is 400–500 words.',
+  'Expand analytical depth or trim repetition using ONLY the supplied validated evidence.',
+  'The approved dashboard publication is ' + p.publicationId + ', topic ' + p.title + '.',
+  'Do not copy the dashboard line by line. Compose original, fluent global payments research.',
+  'The following claim indexes contained numerals missing from their cited evidence:', JSON.stringify(rejectedIndexes),
+  'Earlier proposed claims:', JSON.stringify(analysis.claims),
+  'Actual image text independently transcribed by visual reviewer:', String(review.imageTextExcerpt || ''),
+  'Independent GPIR approved-source records:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
+  'A numeric expression may remain ONLY if its EXACT characters occur in the excerpt of a cited source.',
+  'If a numeric fact is unverified, remove the statistic AND the associated unsupported conclusion.',
+  'Do not change or manufacture citations. Use exact provided SRC IDs or DASHBOARD for image-based statements.',
+  'No invented percentages, dates, corridor amounts, rankings or period references.',
+  'Return strictly JSON with {"claims":[{"text":"paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
+  '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"12+ character limitation for non-observed claims"}]}.',
+  'Produce EXACTLY TEN distinct source-grounded paragraphs of 42 to 46 words including caveats',
+  'and a combined total of 440 to 460 words. Preserve a coherent narrative, not a chart transcription.',
+  'Preserve two or more publisher perspectives; do not introduce sources beyond the supplied excerpts.'
+].join(' ')
+
+// At most two evidence-grounded corrections after the initial model pass.
+// Each revision is independently re-reviewed before another correction or release.
+// Fail closed: no additional model call follows a withheld visual review.
+export async function recoverEditorialLength({p, draft, review, research, revise, verify}) {
+  for (let revision = 0; revision < 2; revision++) {
+    const reviewPass = review?.status === 'PASS' &&
+      Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0 &&
+      review.supportedClaimCount === draft?.claims?.length &&
+      typeof review.imageTextExcerpt === 'string' && !!review.imageTextExcerpt.trim()
+    if (!reviewPass) break
+    const words = editorialWordCount(draft)
+    const missing = unsupportedNumericClaims(draft, review, research)
+    if (words >= 400 && words <= 500 && missing.length === 0) break
+    const corrected = await revise(numericRefinementPrompt(p, draft, review, research, missing, words))
+    // Never accept an unreviewed correction, even when its length is valid.
+    const challenged = await verify(reviewPrompt(p, corrected?.claims, research))
+    draft = corrected
+    review = challenged
+  }
+  return {draft, review}
+}
+
+export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
   if (review?.status !== 'PASS' || !Array.isArray(review.disputedClaims) ||
@@ -127,7 +276,9 @@ export function buildReviewedSubmission(p, model, analysis, review) {
       reconciliationHash: p.reconciliationHash, modelId: model, claims: analysis.claims },
     evidence: [{ id: 'DASHBOARD', url: p.canonicalUrl,
       sourceSha256: p.sourceHash, verified: true, redistributionCleared: true,
-      excerpt: review.imageTextExcerpt, evidenceKind: 'APPROVED_DASHBOARD' }],
+      excerpt: review.imageTextExcerpt, evidenceKind: 'APPROVED_DASHBOARD' },
+      ...research.map(({id,url,sourceSha256,verified,redistributionCleared,evidenceKind,excerpt}) =>
+        ({id,url,sourceSha256,verified,redistributionCleared,evidenceKind,excerpt}))],
     review: { status: 'PASS', verificationMethod: 'SECOND_VISION_PASS',
       supportedClaimCount: analysis.claims.length, disputedClaims: [], binding },
   }
@@ -136,27 +287,54 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
   const modelKey = String(env.GEMINI_API_KEY || '')
+  const openrouterKey = String(env.OPENROUTER_API_KEY || '')
   if (!key || !driveToken || !modelKey || env.GPIR_M44_EDITORIAL_APPLY !== 'true')
     throw Error('GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED')
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
-  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-2.5-flash')
+  const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.5-flash-lite')
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
   const pool = list.publications.filter(candidateReady)
+  // First prove one complete published edition, then use normal bounded rotation.
+  // Unchanged editions remain skipped by the research-aware fingerprint below.
+  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
+    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
   // Rotate past previously withheld records, never redo an unchanged edition.
-  const start = pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
-  const eligible = pool.length
-    ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
-    : []
+  const firstPending = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
+    !p.sourceFingerprint)
+  const start = firstPending ? 0
+    : pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
+  const eligible = firstPending ? [firstPending]
+    : pool.length
+      ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
+      : []
   const receipts = []
   for (const p of eligible) {
     try {
-      const image = await fetchApprovedImage(p, driveToken, fetchImpl)
-      const draft = await geminiVision(model, modelKey, image, firstPrompt(p), fetchImpl)
-      const review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims), fetchImpl)
-      const submission = buildReviewedSubmission(p, model, draft, review)
+      const research = await retrieveGPIRResearch(p, env, fetchImpl)
+      if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
+      if (p.sourceFingerprint === evidenceFingerprint(p, research)) {
+        receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
+        continue
+      }
+      const image = await fetchApprovedImage(p, driveToken, fetchImpl,
+        { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
+      let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
+      let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
+      // Bounded length/evidence recovery: two corrections maximum, each with
+      // a new independent visual challenge; never relax the unchanged CMS gate.
+      ;({draft, review} = await recoverEditorialLength({
+        p, draft, review, research,
+        revise: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+        verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
+      if (editorialWordCount(draft) < 400 || editorialWordCount(draft) > 500)
+        throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
+      const remaining = unsupportedNumericClaims(draft, review, research)
+      if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
+      const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
         fingerprint: receipt.fingerprint || null, wordCount: receipt.wordCount || null })

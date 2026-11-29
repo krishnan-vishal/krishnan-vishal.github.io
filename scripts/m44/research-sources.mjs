@@ -1,0 +1,113 @@
+import { createHash } from 'node:crypto'
+
+// Read-only reuse of GPIR's approved announcement archive and trusted source
+// registry. This is editorial evidence, NOT an uncontrolled web crawler.
+const hash = text => createHash('sha256').update(text).digest('hex')
+const SHA = /^[a-f0-9]{64}$/i
+const SOURCE = /^[A-Za-z0-9_-]{3,90}$/
+const MAX_SOURCES = 6
+const articleText = item => [
+  String(item.title || '').trim(),
+  String(item.summary_narration || '').trim(),
+  String(item.published_at || '').trim()
+].join('\n')
+const safeLink = value => {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password &&
+      !['localhost','127.0.0.1','::1'].includes(url.hostname)
+  } catch { return false }
+}
+export function researchTopics(publication) {
+  const raw = [publication.title, publication.sourceFileName].filter(Boolean).join(' ').toLowerCase()
+  const terms = []
+  for (const [pattern, term] of [
+    [/stablecoin|stbl|usdc|usdt/, 'stablecoin'],
+    [/banking|bank|bnk|correspondent/, 'banking'],
+    [/remittances?|p2p|c2c/, 'remittance'],
+    [/cross.border|cross_border|cbp/, 'cross-border'],
+    [/b2b|business/, 'business payment'],
+    [/cbdc|digital.currency/, 'CBDC'],
+    [/interoperab|instant|rtp/, 'instant payment'],
+    [/sanctions?|aml|fatf|compliance/, 'compliance'],
+  ]) if (pattern.test(raw)) terms.push(term)
+  return [...new Set(terms)].slice(0,3)
+}
+function validRegistry(row) {
+  return SOURCE.test(row?.source_id || '') &&
+    row.source_status === 'GREEN' &&
+    ['T1','T1.5','T2','T3'].includes(row.trust_tier)
+}
+export function verifiedResearchCandidates(articles, registry, topics) {
+  const sources = new Map(registry.filter(validRegistry).map(s => [s.source_id, s]))
+  const seen = new Set()
+  return articles.filter(article => {
+    if (!sources.has(article.source_id) || !safeLink(article.canonical_url) ||
+      typeof article.summary_narration !== 'string' ||
+      article.summary_narration.trim().length < 70 ||
+      !String(article.title || '').trim() || !article.published_at) return false
+    const text = (article.title + ' ' + article.summary_narration).toLowerCase()
+    const hit = topics.some(topic => text.includes(topic.toLowerCase()))
+    if (!hit || seen.has(article.canonical_url)) return false
+    seen.add(article.canonical_url)
+    return true
+  }).sort((a,b) => {
+    const tier = t => ({T1:0,'T1.5':1,T2:2,T3:3})[sources.get(t.source_id).trust_tier]
+    return tier(a)-tier(b) || String(b.published_at).localeCompare(String(a.published_at))
+  }).reduce((selection, article) => {
+    // Prefer separate source institutions before additional stories from the
+    // same outlet, preserving independent publisher diversity.
+    if (selection.length >= MAX_SOURCES) return selection
+    if (!selection.some(item => item.source_id === article.source_id)) selection.push(article)
+    return selection
+  }, []).map(article => {
+    const registryItem = sources.get(article.source_id)
+    const excerpt = articleText(article)
+    return {
+      id: 'SRC:' + article.source_id + ':' + hash(article.canonical_url).slice(0,10),
+      url: article.canonical_url,
+      sourceSha256: hash(excerpt),
+      verified: true, redistributionCleared: true,
+      evidenceKind: 'VERIFIED_RESEARCH',
+      excerpt,
+      publisher: registryItem.source_name || article.source_id,
+      trustTier: registryItem.trust_tier,
+    }
+  })
+}
+async function readJson(base, key, route, fetchImpl) {
+  const response = await fetchImpl(base + '/rest/v1/' + route, {
+    redirect: 'error', signal: AbortSignal.timeout(30000),
+    headers: { ['apikey']: key, ...(!key.startsWith('sb_secret_')
+      ? { authorization: 'Bearer ' + key } : {}) }
+  })
+  if (!response.ok) throw Error('GPIR_RESEARCH_SOURCE_HTTP_' + response.status)
+  const rows = await response.json()
+  if (!Array.isArray(rows)) throw Error('GPIR_RESEARCH_SOURCE_INVALID')
+  return rows
+}
+export async function retrieveGPIRResearch(publication, env = process.env, fetchImpl = fetch) {
+  const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
+  const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
+    throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
+  const topics = researchTopics(publication)
+  if (!topics.length) return []
+  const registry = await readJson(origin,key,'source_registry?select=source_id,source_name,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
+  const articles = []
+  for (const topic of topics) {
+    const query = new URLSearchParams({
+      select:'source_id,title,summary_narration,canonical_url,published_at',
+      publication_status:'eq.approved',
+      or:'(title.ilike.*' + topic + '*,summary_narration.ilike.*' + topic + '*)',
+      order:'published_at.desc',
+      limit:'40',
+    })
+    articles.push(...await readJson(origin,key,'global_announcements?' + query.toString(),fetchImpl))
+  }
+  return verifiedResearchCandidates(articles,registry,topics)
+}
+export function m44ResearchFingerprint(evidence) {
+  if (!evidence.every(item => SHA.test(item.sourceSha256 || ''))) throw Error('EVIDENCE_HASH_MISSING')
+  return evidence.map(e => [e.id,e.sourceSha256]).sort((a,b)=>a[0].localeCompare(b[0]))
+}
