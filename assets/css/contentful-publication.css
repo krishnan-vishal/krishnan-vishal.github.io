@@ -1636,3 +1636,47 @@ body.gpir-publication-page .gpir-publication:has(#gpir-protected-content[data-gp
     font-size: clamp(1.28rem, 5vw, 1.7rem) !important;
   }
 }
+
+/* The research rail owns the approved summary and optional source chips. */
+.gpir-publication .gpir-dashboard-intelligence-rail {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: .85rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail > .gpir-publication-summary {
+  width: 100%;
+  margin: 0;
+  max-width: none;
+  padding: clamp(.85rem, 1.2vw, 1.15rem);
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  border-left: 0;
+  box-shadow: none;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail > .gpir-publication-source-strip {
+  margin: 0;
+  padding: .7rem .8rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chips {
+  gap: .38rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip {
+  font-size: .73rem;
+  padding: .35rem .45rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-publication-summary h2 {
+  font-family: var(--gpir-font-headline, Georgia, serif);
+  color: #102b4b;
+  font-size: clamp(1.15rem, 1.45vw, 1.45rem);
+  line-height: 1.25;
+  margin: 0 0 .7rem;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-publication-summary p {
+  color: #34475f;
+  font-size: .91rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
