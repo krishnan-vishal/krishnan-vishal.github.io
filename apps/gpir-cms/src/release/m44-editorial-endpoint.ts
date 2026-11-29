@@ -66,10 +66,15 @@ export const m44EditorialEndpoint: Endpoint = {
         typeof input.draft !== 'object' || typeof input.review !== 'object' ||
         !Array.isArray(input.evidence))
       return reply({ error: 'INVALID_INPUT' }, 400)
-    const doc: any = await req.payload.findByID({
-      collection: 'research-publications', id: input.payloadId, depth: 0,
-      req, overrideAccess: false,
-    })
+    let doc: any
+    try {
+      doc = await req.payload.findByID({
+        collection: 'research-publications', id: input.payloadId, depth: 0,
+        req, overrideAccess: false,
+      })
+    } catch {
+      return reply({ error: 'PAYLOAD_PUBLICATION_LOOKUP_FAILED' }, 503)
+    }
     if (!verifiedSource(doc) || doc.gpirPublicationId !== input.publicationId ||
         doc.updatedAt !== input.updatedAt)
       return reply({ status: 'WITHHELD', reason: 'STALE_OR_UNAPPROVED_PUBLICATION' }, 409)
