@@ -1385,3 +1385,12 @@ body.gpir-publication-page .header .brand-logo {
         align-items:flex-start;
     }
 }
+
+/* Compact research source credit: names only, not technical validation receipts. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-source-credit {
+  margin:1rem 0;
+  padding:.35rem .15rem;
+  color:#526174;
+  font-size:.9rem;
+  line-height:1.6;
+}
