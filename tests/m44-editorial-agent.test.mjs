@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -90,3 +90,20 @@ test('multisource evidence is part of the SAME protected Payload publication sub
   assert.deepEqual(submission.evidence.map(x=>x.id),['DASHBOARD',research[0].id])
   assert.notEqual(evidenceFingerprint(p,research),evidenceFingerprint(p))
 });
+
+test('numeric preflight matches the strict existing Payload evidence gate', () => {
+  const analysis = { claims: [
+    { text: 'The market visualization reports 311 billion in 2026.', evidenceIds: ['DASHBOARD'] },
+    { text: 'External research identifies 2025 payment trends.', evidenceIds: ['SRC:TRUSTED:abc'] },
+    { text: '2027 is not substantiated in the cited market extract.', evidenceIds: ['SRC:TRUSTED:abc'] },
+    { text: 'The forecast does not assert an unsupported market total.', evidenceIds: ['DASHBOARD'] }
+  ]}
+  const review = { imageTextExcerpt: 'Market capitalisation 311 billion in 2026' }
+  const research = [{ id: 'SRC:TRUSTED:abc', excerpt: 'The payment trends for 2025 are documented.' }]
+  assert.deepEqual(unsupportedNumericClaims(analysis, review, research), [2])
+  const supported = {...analysis, claims: analysis.claims.filter((_, index) => index !== 2)}
+  assert.deepEqual(unsupportedNumericClaims(supported, review, research), [])
+  assert.deepEqual(unsupportedNumericClaims({
+    claims:[{text:'Share rose 12%',evidenceIds:['SRC:TRUSTED:abc']}]
+  },review,research),[0])
+})
