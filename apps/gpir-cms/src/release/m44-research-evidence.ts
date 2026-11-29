@@ -12,7 +12,10 @@ function headers(key: string) {
 }
 async function rows(base: string, key: string, table: string, query: URLSearchParams, fetchImpl: typeof fetch) {
   const response = await fetchImpl(base + '/rest/v1/' + table + '?' + query.toString(), {
-    method:'GET', headers:headers(key), redirect:'error', signal:AbortSignal.timeout(15000)
+    // The existing caller has a bounded publication request deadline. Do not
+    // allocate a separate Worker timer: Next/Cloudflare compatibility contexts
+    // can reject AbortSignal.timeout before the evidence GET is dispatched.
+    method:'GET', headers:headers(key), redirect:'error'
   })
   if (!response.ok) throw Error('GPIR_EVIDENCE_AUTHORITY_HTTP_' + response.status)
   const value = await response.json()
