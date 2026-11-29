@@ -73,7 +73,9 @@ export const m44EditorialEndpoint: Endpoint = {
     if (!verifiedSource(doc) || doc.gpirPublicationId !== input.publicationId ||
         doc.updatedAt !== input.updatedAt)
       return reply({ status: 'WITHHELD', reason: 'STALE_OR_UNAPPROVED_PUBLICATION' }, 409)
-    const decision = await releaseDecision(doc, process.env)
+    let decision
+    try { decision = await releaseDecision(doc, process.env) }
+    catch { return reply({ error:'RELEASE_AUTHORITY_UNAVAILABLE' }, 503) }
     if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
         decision.policyStatus !== 'ACTIVE' || decision.accessClass !== 'ENTITLED')
       return reply({ status: 'WITHHELD', reason: 'RELEASE_AUTHORITY_REFUSED' }, 409)
@@ -97,7 +99,10 @@ export const m44EditorialEndpoint: Endpoint = {
       return reply({ status: 'WITHHELD', reason: 'INDEPENDENT_IMAGE_REVIEW_REQUIRED' }, 409)
     // Independently recheck all externally cited records against existing
     // approved GPIR intelligence and trusted source registry, fail closed.
-    if (!(await verifyM44PublishedResearch(evidence, process.env)))
+    let researchVerified = false
+    try { researchVerified = await verifyM44PublishedResearch(evidence, process.env) }
+    catch { return reply({ error:'RESEARCH_EVIDENCE_AUTHORITY_UNAVAILABLE' }, 503) }
+    if (!researchVerified)
       return reply({ status: 'WITHHELD', reason: 'RESEARCH_SOURCE_REVALIDATION_FAILED' }, 409)
     if (!draft.claims?.some((claim: any) =>
       Array.isArray(claim.evidenceIds) &&
@@ -111,11 +116,18 @@ export const m44EditorialEndpoint: Endpoint = {
     ;(patch.sourceLineage.m44Editorial as any).state = 'PUBLISHED_EVIDENCED'
     ;(patch.sourceLineage.m44Editorial as any).publishedAt = new Date().toISOString()
     ;(patch.sourceLineage.m44Editorial as any).sourceSha256 = doc.sourceHash
-    const saved: any = await req.payload.update({
-      collection: 'research-publications', id: doc.id, req, draft: false,
-      overrideAccess: true, context: { driveGovernedRelease: true },
-      data: patch,
-    })
+    let saved: any
+    try {
+      saved = await req.payload.update({
+        collection: 'research-publications', id: doc.id, req, draft: false,
+        overrideAccess: true, context: { driveGovernedRelease: true },
+        data: patch,
+      })
+    } catch {
+      // Never leak CMS internal error stacks or credentials, never return a
+      // successful publication receipt for an unverified mutation.
+      return reply({ error:'GOVERNED_PAYLOAD_WRITE_FAILED' }, 503)
+    }
     if (saved.gpirPublicationId !== doc.gpirPublicationId ||
         saved.executiveSummary !== patch.executiveSummary ||
         saved.sourceLineage?.m44Editorial?.sourceFingerprint !== outcome.fingerprint)
