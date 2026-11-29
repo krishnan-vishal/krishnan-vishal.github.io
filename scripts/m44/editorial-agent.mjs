@@ -105,6 +105,51 @@ export async function geminiVision(model, key, image, prompt, fetchImpl = fetch)
   }
   throw Error('MULTIMODAL_UNAVAILABLE')
 }
+
+const OPENWEIGHT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
+const OPENROUTER_COMPLETIONS = 'https://openrouter.ai/api/v1/chat/completions'
+
+// Existing GPIR OpenRouter credential is optional. A free open-weight model
+// serves only as a bounded outage fallback; no new paid model or infrastructure.
+export async function openWeightVision(key, image, prompt, fetchImpl = fetch) {
+  if (!key || !['image/jpeg','image/png','image/webp'].includes(image.mime))
+    throw Error('OPENWEIGHT_INPUT_UNAVAILABLE')
+  const response = await fetchImpl(OPENROUTER_COMPLETIONS, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
+    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: OPENWEIGHT_MODEL,
+      messages: [{ role: 'user', content: [
+        { type:'text', text:prompt },
+        { type:'image_url', image_url:{url:'data:'+image.mime+';base64,'+image.data} },
+      ] }],
+      response_format: { type:'json_object' },
+      max_tokens: 3500, temperature: .15,
+    }),
+  })
+  if (!response.ok) throw Error('OPENWEIGHT_PROVIDER_'+response.status)
+  const output = await response.json()
+  const content = output.choices?.[0]?.message?.content
+  const text = typeof content === 'string' ? content :
+    Array.isArray(content) ? content.filter(p => p.type === 'text').map(p => p.text).join('') : ''
+  if (!text) throw Error('OPENWEIGHT_OUTPUT_MISSING')
+  let result
+  try { result=JSON.parse(text) } catch { throw Error('OPENWEIGHT_JSON_INVALID') }
+  if (!result || typeof result !== 'object' || Array.isArray(result))
+    throw Error('OPENWEIGHT_SCHEMA_INVALID')
+  return { ...result, __modelId: 'openrouter:'+OPENWEIGHT_MODEL }
+}
+export async function governedVision(model, geminiKey, openrouterKey, image, prompt, fetchImpl = fetch) {
+  try {
+    return await geminiVision(model, geminiKey, image, prompt, fetchImpl)
+  } catch (error) {
+    // Never bypass quota/authorization, semantic evidence or safety failures.
+    if (!openrouterKey || !/^(MULTIMODAL_PROVIDER_(502|503|504)|MULTIMODAL_BUDGET_EXCEEDED)$/.test(String(error?.message||'')))
+      throw error
+    return openWeightVision(openrouterKey, image, prompt, fetchImpl)
+  }
+}
+
 const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
   'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
@@ -220,6 +265,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
   const modelKey = String(env.GEMINI_API_KEY || '')
+  const openrouterKey = String(env.OPENROUTER_API_KEY || '')
   if (!key || !driveToken || !modelKey || env.GPIR_M44_EDITORIAL_APPLY !== 'true')
     throw Error('GOVERNED_EDITORIAL_CONFIGURATION_REQUIRED')
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
@@ -253,8 +299,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
       }
       const image = await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
-      let draft = await geminiVision(model, modelKey, image, firstPrompt(p, research), fetchImpl)
-      let review = await geminiVision(model, modelKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
+      let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
+      let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
       // Only one bounded offline repair is permitted. It is followed by a
       // fresh independent visual review and the unchanged Payload evidence gate.
       const reviewPass = review?.status === 'PASS' &&
@@ -262,16 +308,16 @@ export async function run(env = process.env, fetchImpl = fetch) {
       const missing = reviewPass ? unsupportedNumericClaims(draft, review, research) : []
       const initialWords = editorialWordCount(draft)
       if (reviewPass && (missing.length || initialWords < 400 || initialWords > 500)) {
-        draft = await geminiVision(model, modelKey, image,
+        draft = await governedVision(model, modelKey, openrouterKey, image,
           numericRefinementPrompt(p, draft, review, research, missing, initialWords), fetchImpl)
-        review = await geminiVision(model, modelKey, image,
+        review = await governedVision(model, modelKey, openrouterKey, image,
           reviewPrompt(p, draft.claims, research), fetchImpl)
       }
       if (editorialWordCount(draft) < 400 || editorialWordCount(draft) > 500)
         throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
-      const submission = buildReviewedSubmission(p, model, draft, review, research)
+      const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
         fingerprint: receipt.fingerprint || null, wordCount: receipt.wordCount || null })
