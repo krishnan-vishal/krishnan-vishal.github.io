@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, geminiVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -153,4 +153,36 @@ test('M44 never retries invalid credentials, quota errors or persistent provider
       async()=>{count++;return new Response('service offline',{status:503})}),
     /MULTIMODAL_PROVIDER_503/)
   assert.equal(count,2)
+})
+
+test('M44 routes only transient Gemini outages to the existing free open-weight vision adapter', async () => {
+  let geminiCalls=0,openrouterCalls=0
+  const result=await governedVision('gemini-3.5-flash-lite','gemini-secret','openrouter-secret',
+    {mime:'image/jpeg',data:'AAAA'},'cite supported excerpt',async (url,opts)=>{
+      if(url.includes('generativelanguage.googleapis.com')) {
+        geminiCalls++
+        return new Response('upstream unavailable',{status:503})
+      }
+      openrouterCalls++
+      assert.equal(url,'https://openrouter.ai/api/v1/chat/completions')
+      assert.equal(opts.headers.authorization,'Bearer openrouter-secret')
+      const body=JSON.parse(opts.body)
+      assert.equal(body.model,'nvidia/nemotron-3.5-super-vl:free')
+      assert.equal(body.messages[0].content[1].type,'image_url')
+      assert.equal(body.response_format.type,'json_object')
+      return new Response(JSON.stringify({choices:[{message:{content:'{"claims":[]}'}}]}),{status:200})
+    })
+  assert.deepEqual(result.claims,[])
+  assert.match(result.__modelId,/openrouter:nvidia/)
+  assert.equal(geminiCalls,2)
+  assert.equal(openrouterCalls,1)
+})
+test('M44 disallows open-weight fallback on authentication or governance errors',async()=>{
+  let other=0
+  await assert.rejects(governedVision('gemini-3.5-flash-lite','gemini-secret','openrouter-secret',
+    {mime:'image/jpeg',data:'AAAA'},'prompt',async(url)=>{
+      if(url.includes('openrouter'))other++
+      return new Response('unauthorized',{status:403})
+    }),/MULTIMODAL_PROVIDER_403/)
+  assert.equal(other,0)
 })
