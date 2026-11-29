@@ -1386,11 +1386,49 @@ body.gpir-publication-page .header .brand-logo {
     }
 }
 
-/* Compact research source credit: names only, not technical validation receipts. */
-.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-source-credit {
-  margin:1rem 0;
-  padding:.35rem .15rem;
-  color:#526174;
-  font-size:.9rem;
-  line-height:1.6;
+/* Source categories are visual labels, not claims of universal verification. */
+.gpir-publication #gpir-protected-content[data-gpir-auth-state="allowed"] > .gpir-publication-source-strip {
+  margin: .8rem 0 0;
+  padding: .8rem 1rem;
+  border: 1px solid #e3e7ed;
+  border-radius: 12px;
+  background: #fbfcfd;
+}
+.gpir-publication .gpir-source-strip-label {
+  display: block;
+  margin-bottom: .55rem;
+  font: 700 .82rem/1.4 var(--gpir-font-body);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  color: #233e5f;
+}
+.gpir-publication .gpir-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.gpir-publication .gpir-source-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding: .45rem .65rem;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.gpir-publication .gpir-source-chip--market { color: #155e75; background: #edf9fc; }
+.gpir-publication .gpir-source-chip--payments { color: #236138; background: #f0faf2; }
+.gpir-publication .gpir-source-chip--regulatory { color: #754b13; background: #fff8e9; }
+.gpir-publication .gpir-source-chip span { font-weight: 400; }
+.gpir-publication .gpir-source-caveat {
+  margin: .6rem 0 0;
+  color: #596779;
+  font-size: .75rem;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+ .gpir-publication .gpir-source-chips { flex-direction: column; }
+ .gpir-publication .gpir-source-chip { width: 100%; }
 }

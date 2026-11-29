@@ -251,9 +251,9 @@ export function publishedDashboardSources(publication) {
   if (publication?.identity !== 'VK-GPIR-P-000000000099-2' ||
       !(publication?.primaryDashboard || publication?.hasProtectedDashboard)) return [];
   return [
-    'CoinGecko (2025 Annual Crypto Report)',
-    'Artemis (stablecoin payments research)',
-    'FATF (2026 virtual-assets assessment)'
+    { name: 'CoinGecko', context: '2025 market data', category: 'market' },
+    { name: 'Artemis', context: 'Stablecoin payment research', category: 'payments' },
+    { name: 'FATF', context: '2026 virtual-assets assessment', category: 'regulatory' }
   ];
 }
 
@@ -288,11 +288,29 @@ export function renderProtectedPublication({ document, container, publication })
   }
   const sources = publishedDashboardSources(publication);
   if (sources.length) {
-    const credit = document.createElement('p');
-    credit.className = 'gpir-publication-source-credit';
-    credit.textContent = 'Sources: ' + sources.join(' · ') +
-      '. Dashboard estimates and projections retain their stated limitations.';
-    fragment.append(credit);
+    const sourceStrip = document.createElement('section');
+    sourceStrip.className = 'gpir-publication-source-strip';
+    sourceStrip.setAttribute('aria-label', 'Research sources');
+    const heading = document.createElement('span');
+    heading.className = 'gpir-source-strip-label';
+    heading.textContent = 'Research sources';
+    const chips = document.createElement('div');
+    chips.className = 'gpir-source-chips';
+    for (const source of sources) {
+      const chip = document.createElement('span');
+      chip.className = 'gpir-source-chip gpir-source-chip--' + source.category;
+      const name = document.createElement('strong');
+      name.textContent = source.name;
+      const description = document.createElement('span');
+      description.textContent = source.context;
+      chip.append(name, description);
+      chips.append(chip);
+    }
+    const note = document.createElement('p');
+    note.className = 'gpir-source-caveat';
+    note.textContent = 'Source attribution does not independently validate every dashboard estimate or forecast.';
+    sourceStrip.append(heading, chips, note);
+    fragment.append(sourceStrip);
   }
   if (showReaderProvenance(publication)) {
     const provenance = document.createElement('aside'); provenance.className = 'gpir-publication-provenance';
