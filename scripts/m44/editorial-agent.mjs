@@ -165,10 +165,9 @@ const firstPrompt = (p, research) => [
   'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
-  'Write EXACTLY TEN distinctive evidence-backed paragraphs, each 42 to 46 words INCLUDING its caveat.',
-  'Target 440 to 460 words in total across text and caveats, so the 400–500 word Payload gate is met on first pass.',
-  'The ten paragraphs should cover: market context; flows and adoption; payment rails;',
-  'sender/receiver dynamics; settlement; liquidity/FX; providers; regulation; risk; and outlook.',
+  'Write a clear and concise evidence-grounded Executive Intelligence summary with no prescribed word count.',
+  'Cover material topics supported by the sources, such as market context, payment rails,',
+  'settlement, liquidity and FX, providers, regulation, risks and outlook, only where relevant.',
   'Use these as editorial themes, never invent facts just to fill a section.',
   'Prefer sourced qualitative analysis to unsupported numerical claims.',
   'For any dashboard-sourced numeric fact, reproduce exactly the visible number, date and unit.',
@@ -216,48 +215,35 @@ export function editorialWordCount(draft) {
     String(claim.caveat || '').trim().split(/\s+/).filter(Boolean).length, 0)
 }
 
-const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes, words) => [
-  'GPIR EDITORIAL CORRECTION: the previous topic-led summary failed deterministic evidence validation.',
-  'Rewrite the COMPLETE Executive Intelligence analysis in EXACTLY 440 to 470 words, including caveats.',
-  'The prior draft contains ' + words + ' words; the governed acceptance range is 400–500 words.',
-  'Expand analytical depth or trim repetition using ONLY the supplied validated evidence.',
+const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes) => [
+  'GPIR EVIDENCE CORRECTION: revise only unsupported numerical statements and their associated conclusions.',
+  'Maintain a clear, concise, substantive Executive Intelligence summary; there is no prescribed word count.',
   'The approved dashboard publication is ' + p.publicationId + ', topic ' + p.title + '.',
-  'Do not copy the dashboard line by line. Compose original, fluent global payments research.',
-  'The following claim indexes contained numerals missing from their cited evidence:', JSON.stringify(rejectedIndexes),
-  'Earlier proposed claims:', JSON.stringify(analysis.claims),
-  'Actual image text independently transcribed by visual reviewer:', String(review.imageTextExcerpt || ''),
-  'Independent GPIR approved-source records:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
-  'A numeric expression may remain ONLY if its EXACT characters occur in the excerpt of a cited source.',
-  'If a numeric fact is unverified, remove the statistic AND the associated unsupported conclusion.',
-  'Do not change or manufacture citations. Use exact provided SRC IDs or DASHBOARD for image-based statements.',
-  'No invented percentages, dates, corridor amounts, rankings or period references.',
-  'Return strictly JSON with {"claims":[{"text":"paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
-  '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"12+ character limitation for non-observed claims"}]}.',
-  'Produce EXACTLY TEN distinct source-grounded paragraphs of 42 to 46 words including caveats',
-  'and a combined total of 440 to 460 words. Preserve a coherent narrative, not a chart transcription.',
-  'Preserve two or more publisher perspectives; do not introduce sources beyond the supplied excerpts.'
+  'Unsupported numerical claim indexes:', JSON.stringify(rejectedIndexes),
+  'Earlier claims:', JSON.stringify(analysis.claims),
+  'Independently transcribed visible image evidence:', String(review.imageTextExcerpt || ''),
+  'Approved research records:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
+  'Keep a number only if its exact characters occur in its cited evidence excerpt.',
+  'Otherwise remove the unsupported number AND the assertion relying on it.',
+  'Do not invent citations, fill space, or introduce new facts.',
+  'Return strictly JSON with {"claims":[{"text":"substantive paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
+  '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"limitation for non-observed claims"}]}.',
+  'Preserve distinct evidence-backed claims and independent source perspectives.'
 ].join(' ')
 
-// At most two evidence-grounded corrections after the initial model pass.
-// Each revision is independently re-reviewed before another correction or release.
-// Fail closed: no additional model call follows a withheld visual review.
-export async function recoverEditorialLength({p, draft, review, research, revise, verify}) {
-  for (let revision = 0; revision < 2; revision++) {
-    const reviewPass = review?.status === 'PASS' &&
-      Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0 &&
-      review.supportedClaimCount === draft?.claims?.length &&
-      typeof review.imageTextExcerpt === 'string' && !!review.imageTextExcerpt.trim()
-    if (!reviewPass) break
-    const words = editorialWordCount(draft)
-    const missing = unsupportedNumericClaims(draft, review, research)
-    if (words >= 400 && words <= 500 && missing.length === 0) break
-    const corrected = await revise(numericRefinementPrompt(p, draft, review, research, missing, words))
-    // Never accept an unreviewed correction, even when its length is valid.
-    const challenged = await verify(reviewPrompt(p, corrected?.claims, research))
-    draft = corrected
-    review = challenged
-  }
-  return {draft, review}
+// One bounded numerical-evidence correction only; every modification requires
+// a fresh independent visual challenge. Length is informational, never a gate.
+export async function recoverEditorialEvidence({p, draft, review, research, revise, verify}) {
+  const reviewPass = review?.status === 'PASS' &&
+    Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0 &&
+    review.supportedClaimCount === draft?.claims?.length &&
+    typeof review.imageTextExcerpt === 'string' && !!review.imageTextExcerpt.trim()
+  if (!reviewPass) return {draft, review}
+  const missing = unsupportedNumericClaims(draft, review, research)
+  if (!missing.length) return {draft, review}
+  const corrected = await revise(numericRefinementPrompt(p, draft, review, research, missing))
+  const challenged = await verify(reviewPrompt(p, corrected?.claims, research))
+  return {draft:corrected, review:challenged}
 }
 
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
@@ -323,15 +309,13 @@ export async function run(env = process.env, fetchImpl = fetch) {
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
-      // Bounded length/evidence recovery: two corrections maximum, each with
-      // a new independent visual challenge; never relax the unchanged CMS gate.
-      ;({draft, review} = await recoverEditorialLength({
+      // A single numerical-evidence correction may be made and independently reviewed.
+      // Summary length never determines release eligibility.
+      ;({draft, review} = await recoverEditorialEvidence({
         p, draft, review, research,
         revise: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
         verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
-      if (editorialWordCount(draft) < 400 || editorialWordCount(draft) > 500)
-        throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
       const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
