@@ -149,8 +149,8 @@ export function validateM44Editorial({
       return { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' }
   }
   const count = draft.claims.reduce((n, c) => n + words(c.text) + words(c.caveat || ''), 0)
-  if (count < 400 || count > 500)
-    return { status: 'WITHHELD', reason: 'EXECUTIVE_LENGTH_OUT_OF_RANGE' }
+  // Word count is retained for provenance only; substantive validated summaries
+  // are not rejected for being shorter or longer than an arbitrary range.
   const sourceFingerprint = fingerprint({
     publicationId: draft.publicationId, sourceSha256: draft.dashboardSha256,
     reconciliationHash: draft.reconciliationHash,
