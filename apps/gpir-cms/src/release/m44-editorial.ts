@@ -68,6 +68,29 @@ export function eligibleM44EditorialBatch(publications: M44Publication[], polici
   })
 }
 
+// Build a proposed update for the existing Payload publication fields. This
+// does not write, approve, sign or release anything. The established editorial
+// release service must independently authorize the final update.
+export function prepareM44PayloadEditorialPatch(
+  publication: M44Publication,
+  result: EditorialOutcome,
+) {
+  if (result.status !== 'VALIDATED_DRAFT')
+    throw new Error('M44_EDITORIAL_NOT_APPROVED_FOR_PREPARATION')
+  return {
+    executiveSummary: result.text,
+    sourceLineage: {
+      ...(publication.sourceLineage || {}),
+      m44Editorial: {
+        sourceFingerprint: result.fingerprint,
+        wordCount: result.words,
+        state: 'VALIDATED_DRAFT',
+        gate: 'm44-evidence-v1',
+      }
+    }
+  }
+}
+
 export function validateM44Editorial({
   publication, policy, draft, evidence
 }: {
@@ -97,6 +120,9 @@ export function validateM44Editorial({
       draft.claims.length < 5 || draft.claims.length > 35)
     return { status: 'WITHHELD', reason: 'MODEL_OUTPUT_INVALID' }
   const sources = new Map(evidence.map(e => [e.id, e]))
+  const normalizedClaims = draft.claims.map(claim => String(claim.text || '').toLowerCase().replace(/\s+/g, ' ').trim())
+  if (new Set(normalizedClaims).size !== normalizedClaims.length)
+    return { status: 'WITHHELD', reason: 'DUPLICATED_ANALYSIS' }
   for (const claim of draft.claims) {
     if (!KINDS.has(claim.kind) || !claim.text?.trim() ||
         claim.text.length > 900 || /(?:\bTBD\b|\[citation needed\])/i.test(claim.text) ||
