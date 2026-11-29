@@ -600,3 +600,36 @@ server authorization. The source network labels identify catalog counts.
 There are no policy, source-tier, scheduling or database changes in
 the release candidate. Rollback is a reviewed Pages revert and the
 preceding public-intelligence Edge revision if deployed.
+
+## Production release after PR #762 — 29 November 2026
+
+Owner merge `c9867f32b8e82b5364c67ce69e48e52e1b82e699` shipped in
+[Pages run 46211310028](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/46211310028).
+Supabase activated public intelligence v33 from seven files at that
+commit with its existing gateway and in-handler entitlement settings.
+Bundle SHA-256 is
+`e1d8a3d19b67056fccb67ca533a09a7847392b25a7921958f3a587dc384cc4ff`.
+The preceding v32 remains the reviewed recovery reference.
+
+The signed-in [statistical archive](https://fintechoisis.com/intelligence-repository/?collection=statistics&category=Monetary+policy)
+displayed six US policy-rate rows and 12 Japan rows for 2024. The
+[Smart Intelligence](https://fintechoisis.com/pages/intelligence/smart.html?period=YTD)
+ASK panel returned ten sourced Japan observations. The
+[USD/JPY card](https://fintechoisis.com/pages/fx/intelligence.html?base=USD&quote=JPY&period=M)
+rendered both countries' BIS values alongside ECB history. Australia,
+Brazil, Japan and the United States profiles displayed their BIS citations.
+The [Bill Payments chapter](https://fintechoisis.com/global-cross-border-bill-payments-family-financial-services-gpir-research-fintechoisis/)
+rendered its authorized body. The same exact identity gave anonymous
+HTTP 401 `SESSION_REQUIRED` at the body endpoint. Statistics ASK guest
+preview was 622 of 6,228 records. FX readback returned 134 pairs and the
+relay returned zero items with a 12-hour window.
+
+Three successful full-history responses were 6,043, 208 and 247 ms.
+The prior single sample was 8,639 ms. The archive count stayed at 6,549.
+The existing publisher receipt `11049` returned all seven stages
+and zero new publications. FinTech News Singapore receipt `11048`
+closed the 1–22 October window with 48 known links and zero inserts.
+OFAC request `11047` hit the caller's 55-second deadline. The ingestion
+checkpoint recorded SUCCESS and confirmed five duplicate notices after
+64.9 seconds. The separate manual BIS window was unavailable under the
+existing production approval boundary.

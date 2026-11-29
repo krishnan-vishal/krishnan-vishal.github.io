@@ -145,3 +145,12 @@ browser. The separate canonical Stablecoins chapter retains its
 FinTech Australia's official endpoint was corrected without changing
 its classification. See the
 [M44 live reader receipt](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026).
+
+**PA-008 BIS reader release | 2026-11-29:** Owner-merged PR #762
+released through Pages run `46211310028` and public intelligence v33.
+Authenticated Live GPIR displayed BIS policy-rate history in the
+archive, ranked ASK, USD/JPY and four country profiles. Bill Payments
+rendered its body for the signed-in reader. The anonymous body request
+still returned `SESSION_REQUIRED`. The ASK statistics preview counted
+622 of 6,228 records. See the
+[verified production receipts](M44-AGENTIC-INTELLIGENCE.md#production-release-after-pr-762--29-november-2026).

@@ -1,5 +1,13 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-11-29 — M44 PR #762 live acceptance
+
+Pages and public intelligence v33 are live. The signed-in BIS archive,
+ASK, FX and four country profiles were verified. Bill Payments opens
+signed in, with anonymous body access still requiring a session.
+History remained at 6,549. See the
+[verified production receipts](M44-AGENTIC-INTELLIGENCE.md#production-release-after-pr-762--29-november-2026).
+
 ## 2026-11-29 — M44 signed reader and source network acceptance
 
 The authenticated browser verified the approved Stablecoins C2C

@@ -3648,3 +3648,15 @@ The [reader evidence and release scope](M44-AGENTIC-INTELLIGENCE.md#authenticate
 records the directory and registry counts, access policy and corrections.
 Reader corrections require a governed Pages release and matching public
 intelligence Edge deployment.
+
+## 2026-11-29 — M44 PR #762 production acceptance
+
+The exact owner merge `c9867f32b8e82b5364c67ce69e48e52e1b82e699`
+is live on Pages and Supabase public intelligence v33. The authenticated
+archive showed six US and 12 Japan 2024 rows, with ranked Japan ASK,
+USD/JPY and four country citations verified. Bill Payments opened signed
+in, and the anonymous body endpoint still requires a session. OFAC
+completed after its caller reached the request deadline and deduplicated
+five notices. The governed FinTech News Singapore window found 48
+known links and wrote zero rows. Live history stayed at 6,549 with zero
+new publications. See the [release and source receipts](M44-AGENTIC-INTELLIGENCE.md#production-release-after-pr-762--29-november-2026).
