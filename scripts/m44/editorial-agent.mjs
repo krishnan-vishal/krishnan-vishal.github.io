@@ -238,6 +238,28 @@ const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes,
   'Preserve two or more publisher perspectives; do not introduce sources beyond the supplied excerpts.'
 ].join(' ')
 
+// At most two evidence-grounded corrections after the initial model pass.
+// Each revision is independently re-reviewed before another correction or release.
+// Fail closed: no additional model call follows a withheld visual review.
+export async function recoverEditorialLength({p, draft, review, research, revise, verify}) {
+  for (let revision = 0; revision < 2; revision++) {
+    const reviewPass = review?.status === 'PASS' &&
+      Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0 &&
+      review.supportedClaimCount === draft?.claims?.length &&
+      typeof review.imageTextExcerpt === 'string' && !!review.imageTextExcerpt.trim()
+    if (!reviewPass) break
+    const words = editorialWordCount(draft)
+    const missing = unsupportedNumericClaims(draft, review, research)
+    if (words >= 400 && words <= 500 && missing.length === 0) break
+    const corrected = await revise(numericRefinementPrompt(p, draft, review, research, missing, words))
+    // Never accept an unreviewed correction, even when its length is valid.
+    const challenged = await verify(reviewPrompt(p, corrected?.claims, research))
+    draft = corrected
+    review = challenged
+  }
+  return {draft, review}
+}
+
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
@@ -301,18 +323,13 @@ export async function run(env = process.env, fetchImpl = fetch) {
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
-      // Only one bounded offline repair is permitted. It is followed by a
-      // fresh independent visual review and the unchanged Payload evidence gate.
-      const reviewPass = review?.status === 'PASS' &&
-        Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0
-      const missing = reviewPass ? unsupportedNumericClaims(draft, review, research) : []
-      const initialWords = editorialWordCount(draft)
-      if (reviewPass && (missing.length || initialWords < 400 || initialWords > 500)) {
-        draft = await governedVision(model, modelKey, openrouterKey, image,
-          numericRefinementPrompt(p, draft, review, research, missing, initialWords), fetchImpl)
-        review = await governedVision(model, modelKey, openrouterKey, image,
-          reviewPrompt(p, draft.claims, research), fetchImpl)
-      }
+      // Bounded length/evidence recovery: two corrections maximum, each with
+      // a new independent visual challenge; never relax the unchanged CMS gate.
+      ;({draft, review} = await recoverEditorialLength({
+        p, draft, review, research,
+        revise: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+        verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
       if (editorialWordCount(draft) < 400 || editorialWordCount(draft) > 500)
         throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
       const remaining = unsupportedNumericClaims(draft, review, research)
