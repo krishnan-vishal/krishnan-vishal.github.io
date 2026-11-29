@@ -155,8 +155,15 @@ export async function run(env = process.env, fetchImpl = fetch) {
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
   const pool = list.publications.filter(candidateReady)
+  // First prove one complete published edition, then use normal bounded rotation.
+  // Unchanged editions remain skipped by the research-aware fingerprint below.
+  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
+    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
   // Rotate past previously withheld records, never redo an unchanged edition.
-  const start = pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
+  const firstPending = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
+    !p.sourceFingerprint)
+  const start = firstPending ? 0
+    : pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
   const eligible = pool.length
     ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
     : []
