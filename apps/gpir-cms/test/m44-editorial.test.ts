@@ -72,6 +72,18 @@ test('numerical claims require exact cited evidence support', () => {
   assert.deepEqual(result, { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' })
 })
 
+test('exact cited year with sentence punctuation is supported without relaxing source validation', () => {
+  const supported = { ...draft, claims: draft.claims.map((claim, i) =>
+    i === 0 ? { ...claim, text: claim.text + ' It is framed as evidence from 2026.' } : claim) }
+  const sources = [{ ...evidence[0], excerpt: evidence[0].excerpt + ' Research published in 2026' }]
+  const outcome = validateM44Editorial({ publication, policy, draft: supported, evidence: sources })
+  assert.equal(outcome.status, 'VALIDATED_DRAFT')
+  const bad = { ...draft, claims: draft.claims.map((claim,i) =>
+    i === 0 ? { ...claim, text: claim.text + ' It is framed as evidence from 2030.' } : claim) }
+  assert.deepEqual(validateM44Editorial({ publication, policy, draft: bad, evidence: sources }),
+    { status: 'WITHHELD', reason: 'NUMERIC_CLAIM_UNSUPPORTED' })
+})
+
 test('forecast, inference and estimate require uncertainty disclosures', () => {
   const candidate = { ...draft, claims: draft.claims.map((claim, i) =>
     i === 0 ? { ...claim, kind: 'FORECAST' as const } : claim) }
