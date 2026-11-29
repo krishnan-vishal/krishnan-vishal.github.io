@@ -106,7 +106,7 @@ test('preparation for existing Payload is non-mutating and only accepts validate
   const patch = prepareM44PayloadEditorialPatch(publication, value)
   assert.match(patch.executiveSummary, /\[official-1\]/)
   assert.equal(patch.sourceLineage.m44Editorial.state, 'VALIDATED_DRAFT')
-  assert.equal(publication.sourceLineage.m44Editorial, undefined)
+  assert.equal('m44Editorial' in publication.sourceLineage, false)
   assert.throws(() => prepareM44PayloadEditorialPatch(publication,
     { status: 'WITHHELD', reason: 'NO_EVIDENCE' }))
 })
