@@ -89,6 +89,8 @@ jobs:
           node-version: '24.22.1'
       - name: Test bounded M44 evidence pipeline
         run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs
+      - name: Prepare existing locked CMS image engine for offline M44 vision
+        run: npm ci --prefix apps/gpir-cms --ignore-scripts
       - name: Existing authorized Drive WIF access
         id: drive_auth
         uses: google-github-actions/auth@v3
@@ -111,6 +113,7 @@ jobs:
           GPIR_M44_EDITORIAL_MODEL: gemini-3.8-flash
           GPIR_M44_EDITORIAL_APPLY: 'true'
           GPIR_M44_EDITORIAL_BATCH: '4'
+          GPIR_M44_IMAGE_OPTIMIZE: 'true'
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
