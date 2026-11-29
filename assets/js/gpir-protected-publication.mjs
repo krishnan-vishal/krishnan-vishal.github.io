@@ -323,7 +323,13 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   if (!publication) {
     let session = null;
     try { session = (await runtime.supabase?.auth?.getSession())?.data?.session; } catch {}
-    if (validSession(session)) showAuthenticatedAccessState(container, decision);
+    // The shared reader header uses session.user. Do not show the anonymous
+    // sign-in call to action when that same authenticated identity is present,
+    // even if the JWT is refreshing or the backend has denied entitlement.
+    // No protected body is shown unless the server has returned ALLOW.
+    if (session?.user && UUID.test(session.user.id || '')) {
+      showAuthenticatedAccessState(container, decision);
+    }
     return false;
   }
   let verified = publication;
@@ -346,10 +352,31 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.addEventListener('DOMContentLoaded', () => {
+  let authSubscription = null;
+  let hydration = null;
+  function hydrateOnce() {
+    if (hydration) return hydration;
+    hydration = hydrateProtectedPublication().catch(() => false).finally(() => { hydration = null; });
+    return hydration;
+  }
+  async function startPublicationReader() {
     installPublicationAskLink(document);
-    void hydrateProtectedPublication();
-  });
+    await hydrateOnce();
+    const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
+    if (!auth?.onAuthStateChange || authSubscription) return;
+    // Supabase may refresh a JWT after its first getSession(). A stale DENY
+    // is not final: retry only on a real session transition. The Edge function
+    // remains the exclusive authority to return the protected publication.
+    authSubscription = auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        Promise.resolve().then(() => hydrateOnce());
+      }
+      if (event === 'SIGNED_OUT') window.location.reload();
+    }).data?.subscription || null;
+  }
+  if (document.readyState === 'loading')
+    window.addEventListener('DOMContentLoaded', () => { void startPublicationReader(); }, { once: true });
+  else void startPublicationReader();
 }
 
 export { validSession };
