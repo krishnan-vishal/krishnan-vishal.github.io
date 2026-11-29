@@ -435,15 +435,34 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
     endpoint: main.dataset.gpirEdgeEndpoint };
   let decision = null;
   let session = null;
+  let pendingMedia = null;
   const publication = await requestProtectedPublication({ supabase: runtime.supabase,
     endpoint: runtime.endpoint, publicationId: main.dataset.gpirPublicationId,
     supabaseRecordId: main.dataset.gpirSupabaseRecordId,
     onDecision: value => { decision = value; },
     onSession: value => {
       session = value;
-      if (validSession(value)) showAuthenticatedLoadingState(container);
+      if (validSession(value)) {
+        showAuthenticatedLoadingState(container);
+        // Both endpoints independently enforce Supabase entitlement and source
+        // hash integrity. Starting them concurrently saves the second full
+        // backend round trip on explicitly marked image editions.
+        if (main.dataset.gpirDashboardEdition === 'true') {
+          pendingMedia = requestProtectedMedia({
+            supabase: runtime.supabase, endpoint: runtime.endpoint,
+            publicationId: main.dataset.gpirPublicationId,
+            supabaseRecordId: main.dataset.gpirSupabaseRecordId,
+            authorizedSession: value
+          });
+        }
+      }
     } });
   if (!publication) {
+    // A media response is never displayed without a matching publication
+    // ALLOW. Revoke any independently authorized speculative blob promptly.
+    if (pendingMedia) void pendingMedia.then(url => {
+      if (url) URL.revokeObjectURL(url);
+    });
     // Authentication does not confer publication entitlement. Use the session
     // already read above only for truthful denial messaging, never access.
     if (session?.user && UUID.test(session.user.id || ''))
@@ -454,17 +473,21 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   // research promptly while the independently verified media bytes stream.
   // Keep CMS media URLs out of the DOM until the protected media endpoint
   // returns the validated image blob.
-  if (!publication.primaryDashboard)
+  if (!publication.primaryDashboard) {
+    if (pendingMedia) void pendingMedia.then(url => {
+      if (url) URL.revokeObjectURL(url);
+    });
     return renderProtectedPublication({ document, container, publication });
+  }
   const authorizedBody = { ...publication, primaryDashboard: null,
     hasProtectedDashboard: true };
   renderProtectedPublication({ document, container, publication: authorizedBody });
   const loadingPanel = container.querySelector('.gpir-media-loading');
-  const objectUrl = await requestProtectedMedia({
+  const objectUrl = await (pendingMedia || requestProtectedMedia({
     supabase: runtime.supabase, endpoint: runtime.endpoint,
     publicationId: main.dataset.gpirPublicationId,
     supabaseRecordId: main.dataset.gpirSupabaseRecordId, authorizedSession: session
-  });
+  }));
   if (!objectUrl) {
     const message = loadingPanel?.querySelector('.gpir-media-loading-label');
     if (message) message.textContent = 'The image is temporarily unavailable. Authorized research remains accessible.';
