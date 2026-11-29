@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasSubstantiveExecutiveSummary, showReaderProvenance }
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody }
   from '../../assets/js/gpir-protected-publication.mjs';
 
 const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
@@ -49,4 +49,15 @@ test('progressive authorized rendering does not reveal placeholder text or audit
   };
   assert.equal(hasSubstantiveExecutiveSummary(publication), false);
   assert.equal(showReaderProvenance(publication), false);
+});
+
+test('suppress import-only editorial metadata while retaining real research prose', () => {
+  const paragraph = value => ({ nodeType: 'paragraph', content: [{ nodeType: 'text', value }] });
+  const source = { primaryDashboard: dashboard, body: { nodeType: 'document', content: [
+    paragraph('Repository reference: VK-GPI-GLB-BNK-2026-001_example.png'),
+    paragraph('Approved placement: Money Movement Ecosystem / Global Correspondent Banking')
+  ] } };
+  assert.equal(isImportOnlyEditorialBody(source), true);
+  source.body.content.push(paragraph('An evidence-backed explanation of interbank settlement.'));
+  assert.equal(isImportOnlyEditorialBody(source), false);
 });
