@@ -1,4 +1,3 @@
-import { installDirectDashboardMenu } from './gpir-dashboard-direct-menu.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validSession(session, nowSeconds = Math.floor(Date.now() / 1000)) {
@@ -96,25 +95,6 @@ export function publicationAskHref(labels, title = '') {
 // Every protected edition shares the same two discovery entry points.
 // The public catalog exposes titles/routes only; protected content still
 // requires its existing per-edition Supabase ALLOW decision.
-export function installPublicationLibraryNavigation(document = globalThis.document) {
-  const navigation = document?.querySelector?.('nav.main-nav ul');
-  if (!navigation) return false;
-  const destinations = [
-    ['/pages/research/approved-dashboards.html', 'Published dashboards'],
-    ['/reader/my-gpir/#library', 'My GPIR Library']
-  ];
-  for (const [href, label] of destinations) {
-    if (navigation.querySelector('a[href="' + href + '"]')) continue;
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = href;
-    link.textContent = label;
-    item.append(link);
-    navigation.append(item);
-  }
-  return true;
-}
-
 export function installPublicationAskLink(document = globalThis.document) {
   const main = document?.querySelector?.('.gpir-publication');
   const hero = main?.querySelector?.('.gpir-publication-hero .container');
@@ -604,8 +584,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         ? 'Stablecoins — Global Money Movements Intelligence'
         : displayReaderPublicationTitle(header.textContent);
     }
-    installPublicationLibraryNavigation(document);
-    installDirectDashboardMenu(document);
     installPublicationAskLink(document);
     await hydrateOnce();
     const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
