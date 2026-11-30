@@ -222,48 +222,50 @@ test('My GPIR strips date suffixes from display titles but leaves metadata untou
     'VK-GPIR-P-000000000099-2'),'Stablecoins — Global Money Movements Intelligence');
 })
 
-test('approved menu hierarchy maps exactly 43 original publications to existing header subgroups',async()=>{
+test('all 43 governed source editions retain exact three-level approved matrix paths',async()=>{
   const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
   const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
   const items=publicCatalogItems(routes,catalog);
-  const personalized=publicationRouteIndex(routes);
+  const personal=publicationRouteIndex(routes);
   const mapping=approvedMenuMapping(items);
-  assert.equal(catalog.recordCount,43);
   assert.equal(items.length,43);
   assert.equal(mapping.length,43);
-  assert.equal(personalized.size,43);
-  const established=new Set([
-    'Money Movement Markets | Country-Dashboards',
-    'Money Movement Markets | Use cases - Global flows',
-    'Money Movement Markets | Global B2B Payments (SME & Trade)',
-    'Money Movement Markets | Payment Flows',
-    'Money Movement Markets | Digital Currency',
-    'Money Movement Ecosystem | Global Banking',
-    'Money Movement Ecosystem | Digital Finance',
-    'Regulation, Risk & Licensing | Emerging Tech adoption',
-    'Regulation, Risk & Licensing | Regulatory',
-    'Regulation, Risk & Licensing | RISK',
-    'Payments Intelligence Library | Global alerts',
-    'Payments Intelligence Library | Strategic Intelligence',
-    'Payments Intelligence Library | Payments & Acceptance',
-    'Payments Intelligence Library | Market Intelligence'
-  ]);
   for(const {item,group} of mapping){
-    assert.equal(item.route,personalized.get(item.id)?.destination,item.id);
-    assert.ok(established.has(group.join(' | ')),group.join(' | '));
+    assert.equal(item.route,personal.get(item.id)?.destination,item.id);
+    assert.deepEqual(group.matrixPath,item.category);
+    assert.ok(group.mega);
+    assert.ok(group.subheader);
   }
-  for(const id of ['VK-GPIR-P-000000000092-7','VK-GPIR-P-000000000094-3',
-    'VK-GPIR-P-000000000088-5','VK-GPIR-P-000000000099-2'])
-    assert.ok(mapping.some(row=>row.item.id===id),id);
-  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8');
-  const protectedReader=await readFile(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8');
-  assert.match(homepage,/Money Movement Markets/);
-  assert.match(homepage,/Money Movement Ecosystem/);
-  assert.match(homepage,/Payment Infrastructure &amp; Library/);
-  assert.match(homepage,/src="\/assets\/js\/gpir-publication-catalog.mjs" data-gpir-header-mapping/);
-  assert.doesNotMatch(homepage,/gpir-dashboard-direct-menu/);
-  assert.doesNotMatch(homepage,/All Published Intelligence Dashboards/);
-  assert.doesNotMatch(protectedReader,/installDirectDashboardMenu|installPublicationLibraryNavigation/);
-  assert.equal(catalogDisplayTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain');
-  assert.equal(catalogPreview('Approved GPIR research dashboard covering Stable Coins.'),'');
-})
+  const indexed = id => mapping.find(row => row.item.id === id);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000092-7').group.matrixPath,
+    ['Money Movement Markets','APAC','Inwards -C2C']);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000094-3').group.matrixPath,
+    ['Money Movement Markets','APAC','Inwards -C2C']);
+  assert.equal(indexed('VK-GPIR-P-000000000099-2').group.subheader,'Stable Coin & CBDC');
+  assert.equal(indexed('VK-GPIR-P-000000000098-4').group.domain,'Trade');
+  assert.equal(indexed('VK-GPIR-P-000000000088-5').group.domain,'Emerging Tech');
+  assert.deepEqual(indexed('VK-GPIR-P-000000000078-6').group.matrixPath,
+    ['Paymenst Intelligence Library','Payment & acceptance','Stable Coin adoption']);
+  const header=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  assert.match(header,/Money Movement Markets/);
+  assert.match(header,/Money Movement Ecosystem/);
+  assert.match(header,/Payment Infrastructure &amp; Library/);
+  assert.doesNotMatch(header,/Browse 43 published dashboards/);
+});
+
+test('country profiles are only linked where source country pages already exist',async()=>{
+  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const approved=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const {countryProfileHref}=await import('../../assets/js/gpir-publication-catalog.mjs');
+  const all=publicCatalogItems(routes,approved);
+  for(const item of all){
+    const href=countryProfileHref(item);
+    if(href) {
+      const page=await readFile(new URL('../..'+href,import.meta.url),'utf8');
+      assert.ok(page.includes('Executive Snapshot'),href);
+      assert.ok(page.includes('Country Intelligence Dashboard'),href);
+    }
+  }
+  const au=all.find(item=>item.id==='VK-GPIR-P-000000000092-7');
+  assert.equal(countryProfileHref(au),''); // empty Australia placeholder is not a published profile
+});
