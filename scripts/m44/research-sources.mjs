@@ -22,7 +22,8 @@ export function researchTopics(publication) {
   const raw = [publication.title, publication.sourceFileName].filter(Boolean).join(' ').toLowerCase()
   const terms = []
   for (const [pattern, term] of [
-    [/stablecoin|stbl|usdc|usdt/, 'stablecoin'],
+    // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
+    [/stable[\\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
     [/banking|bank|bnk|correspondent/, 'banking'],
     [/remittances?|p2p|c2c/, 'remittance'],
     [/cross.border|cross_border|cbp/, 'cross-border'],
