@@ -213,7 +213,7 @@ export function readableDashboardHeading(raw) {
 export function hasSubstantiveExecutiveSummary(publication) {
   const summary = String(publication?.summary || '').replace(/\s+/g, ' ').trim();
   if (!summary) return false;
-  if ((publication?.primaryDashboard || publication?.hasProtectedDashboard) && /^Approved GPIR research dashboard covering (?:C2C|B2B|B2C|C2B)\.?$/i.test(summary)) return false;
+  if ((publication?.primaryDashboard || publication?.hasProtectedDashboard) && /^Approved GPIR research dashboard covering .+\.?$/i.test(summary)) return false;
   return true;
 }
 
@@ -248,13 +248,21 @@ export function isImportOnlyEditorialBody(publication) {
 // publication authorization receipts. This catalog is intentionally bounded
 // to a specific, approved dashboard; expand only from source-checked editions.
 export function publishedDashboardSources(publication) {
-  if (publication?.identity !== 'VK-GPIR-P-000000000099-2' ||
-      !(publication?.primaryDashboard || publication?.hasProtectedDashboard)) return [];
-  return [
-    { name: 'CoinGecko', context: '2025 market data', category: 'market' },
-    { name: 'Artemis', context: 'Stablecoin payment research', category: 'payments' },
-    { name: 'FATF', context: '2026 virtual-assets assessment', category: 'regulatory' }
-  ];
+  if (!(publication?.primaryDashboard || publication?.hasProtectedDashboard) ||
+      !Array.isArray(publication.researchSources)) return [];
+  const seen = new Set();
+  return publication.researchSources.slice(0, 12).flatMap(source => {
+    if (!source || typeof source.name !== 'string' || !source.name.trim() ||
+        typeof source.url !== 'string') return [];
+    let url;
+    try { url = new URL(source.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname) || seen.has(url.href)) return [];
+    seen.add(url.href);
+    return [{ name: source.name.trim().slice(0,120),
+      context: 'Verified publication research source', category: 'research',
+      url: url.href }];
+  }).slice(0,6);
 }
 
 export function renderProtectedPublication({ document, container, publication }) {
@@ -311,8 +319,11 @@ export function renderProtectedPublication({ document, container, publication })
     const chips = document.createElement('div');
     chips.className = 'gpir-source-chips';
     for (const source of sources) {
-      const chip = document.createElement('span');
+      const chip = document.createElement('a');
       chip.className = 'gpir-source-chip gpir-source-chip--' + source.category;
+      chip.href = source.url;
+      chip.target = '_blank';
+      chip.rel = 'noopener noreferrer';
       const name = document.createElement('strong');
       name.textContent = source.name;
       const description = document.createElement('span');
