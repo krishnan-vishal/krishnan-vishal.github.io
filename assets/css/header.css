@@ -2975,3 +2975,34 @@ button.ticker-card{
 #main-nav .gpir-approved-country-direction .gpir-approved-editions {
   margin-block-end: 5px;
 }
+
+/* Keep every approved dashboard inside its regional country group.
+   Native disclosures reduce 19 expanded country stacks to legible country
+   headings without hiding the region, changing routes or loading new scripts. */
+#main-nav .gpir-approved-country {
+  margin-block: 2px;
+}
+#main-nav .gpir-country-disclosure {
+  width: 100%;
+}
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label {
+  display: list-item;
+  cursor: pointer;
+  list-style-position: inside;
+  border-inline-start: 2px solid #c79d37;
+  padding: 8px 9px;
+  margin: 0;
+  border-radius: 4px;
+}
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label:hover,
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label:focus-visible {
+  background: #f4f7fb;
+  outline-offset: 2px;
+}
+#main-nav .gpir-country-disclosure[open] > summary.gpir-approved-domain-label {
+  background: #f8f6f0;
+}
+#main-nav .gpir-country-disclosure .gpir-approved-country-direction {
+  margin-inline-start: 12px;
+  padding-inline-start: 12px;
+}
