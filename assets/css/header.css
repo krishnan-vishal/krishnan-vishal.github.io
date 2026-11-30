@@ -2883,3 +2883,24 @@ button.ticker-card{
 }
 
 /* END GPIR UIX-01A PATCH 03 */
+
+/* Approved editorial-matrix hierarchy within the original GPIR menu.
+   No new navigation system or replacement page; exact three-level path. */
+#main-nav .gpir-matrix-subheader { margin-top: .75rem; }
+#main-nav .gpir-matrix-domain { list-style: none; padding: .4rem 0; }
+#main-nav .gpir-matrix-domain > strong {
+  display:block; font-size:.78rem; letter-spacing:.025em; color:#294460;
+  padding:.2rem .45rem; border-inline-start:2px solid #c79d37;
+}
+#main-nav .gpir-matrix-domain-publications { list-style:none; margin:.2rem 0 .3rem; padding:0 0 0 .65rem; }
+#main-nav .gpir-approved-menu-publication { list-style:none; margin:.2rem 0; }
+#main-nav .gpir-approved-menu-publication > a { display:block; padding:.25rem .45rem; overflow-wrap:anywhere; }
+#main-nav .gpir-approved-menu-publication > .gpir-approved-country-profile-link {
+  color:#526b82; font-size:.78rem; text-decoration:underline; padding-top:0;
+}
+#main-nav .gpir-approved-menu-publication > a:focus-visible {
+  outline:2px solid #bc922e; outline-offset:2px;
+}
+
+/* The approved APAC and Middle East subheaders contain many editions. Keep the original mega menu usable. */
+#main-nav .mega-menu:has(.gpir-matrix-subheader) { max-height: min(78vh, 720px); overflow-y: auto; overscroll-behavior: contain; }
