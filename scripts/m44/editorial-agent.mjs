@@ -168,6 +168,9 @@ const firstPrompt = (p, research) => [
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
   'Write a clear and concise evidence-grounded Executive Intelligence summary with no prescribed word count.',
+  'Return 7 to 10 distinct substantive, evidence-backed claims in the claims array;',
+  'the CMS accepts 5 to 35 claims. This is a JSON structure requirement, NOT a word limit.',
+  'Each claim must make a distinct sourced point; never split a single sentence or invent filler.',
   'Cover material topics supported by the sources, such as market context, payment rails,',
   'settlement, liquidity and FX, providers, regulation, risks and outlook, only where relevant.',
   'Use these as editorial themes, never invent facts just to fill a section.',
@@ -248,6 +251,31 @@ export async function recoverEditorialEvidence({p, draft, review, research, veri
   return {draft:retained, review:challenged}
 }
 
+// Structural recovery is used only when the model ignores the existing CMS
+// claims-array contract. It is a single bounded correction, not a publication
+// bypass or a loop: new substantive claims must still pass independent review.
+export async function ensureStructuredClaims({p, draft, research, regenerate}) {
+  if (Array.isArray(draft?.claims) && draft.claims.length >= 5 && draft.claims.length <= 35)
+    return {draft, repaired: false}
+  const count = Array.isArray(draft?.claims) ? draft.claims.length : null
+  const prompt = [
+    firstPrompt(p, research),
+    'STRUCTURE CORRECTION: the prior JSON claims array did not satisfy the governed CMS range.',
+    'The previous claim count was ' + String(count === null ? 'invalid' : count) + '.',
+    'Return 7 to 10 SEPARATE substantive claims based exclusively on the source image',
+    'and the already supplied approved research excerpts. A word limit is NOT imposed.',
+    'At least two claims must cite valid distinct GPIR research evidence IDs.',
+    'Do not fabricate new facts, split one assertion into artificial claims, add numerals',
+    'without exact cited support, or recycle unsupported statements.',
+    'Return only the previously specified JSON claims object.'
+  ].join(' ')
+  const corrected = await regenerate(prompt)
+  if (!Array.isArray(corrected?.claims) ||
+      corrected.claims.length < 5 || corrected.claims.length > 35)
+    throw Error('CLAIMS_UNBOUNDED')
+  return {draft: corrected, repaired: true}
+}
+
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
@@ -310,6 +338,10 @@ export async function run(env = process.env, fetchImpl = fetch) {
       const image = await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
+      ;({draft} = await ensureStructuredClaims({
+        p, draft, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
       // Remove entire unsupported numerical assertions, not individual figures.
       // Re-review retained claims, and fail closed if substance is insufficient.

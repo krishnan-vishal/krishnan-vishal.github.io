@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -292,4 +292,49 @@ test('withheld initial review cannot authorize omission or model calls',async()=
   })
   assert.equal(calls,0)
   assert.equal(result.draft,initial)
+})
+
+test('M44 valid structured claim output does not trigger a second model call',async()=>{
+  const draft={claims:Array.from({length:7},(_,i)=>({text:'Verified independent insight '+i,evidenceIds:['DASHBOARD']}))}
+  let calls=0
+  const result=await ensureStructuredClaims({p,draft,research:[],
+    regenerate:async()=>{calls++;throw Error('not needed')}})
+  assert.equal(calls,0)
+  assert.equal(result.draft,draft)
+  assert.equal(result.repaired,false)
+})
+test('M44 one-claim draft gets exactly one source-restricted structural correction',async()=>{
+  const draft={claims:[{text:'Single research claim',evidenceIds:['DASHBOARD']}]}
+  const corrected={claims:Array.from({length:7},(_,i)=>({text:'Distinct insight '+i,evidenceIds:['DASHBOARD']}))}
+  let calls=0
+  const result=await ensureStructuredClaims({p,draft,research:[{
+    id:'SRC:OFFICIAL:abcd123456',excerpt:'Official approved evidence'
+  }],regenerate:async prompt=>{
+    calls++
+    assert.match(prompt,/STRUCTURE CORRECTION/)
+    assert.match(prompt,/7 to 10 SEPARATE substantive claims/)
+    assert.match(prompt,/A word limit is NOT imposed/)
+    return corrected
+  }})
+  assert.equal(calls,1)
+  assert.equal(result.repaired,true)
+  assert.deepEqual(result.draft,corrected)
+})
+test('M44 structural recovery fails closed after a single noncompliant correction',async()=>{
+  let calls=0
+  await assert.rejects(ensureStructuredClaims({p,draft:{claims:[]},research:[],
+    regenerate:async()=>{calls++;return {claims:[{text:'one assertion'}]}}}),
+    /CLAIMS_UNBOUNDED/)
+  assert.equal(calls,1)
+})
+test('M44 does not bypass independent verification or evidence validation after repair',async()=>{
+  const revised={claims:Array.from({length:7},(_,i)=>({
+    text:'Supported context '+i,evidenceIds:['DASHBOARD'],kind:'OBSERVED'
+  }))}
+  const {draft}=await ensureStructuredClaims({p,draft:{claims:[]},research:[],
+    regenerate:async()=>revised})
+  assert.throws(()=>buildReviewedSubmission(p,'test-model',draft,{
+    status:'WITHHELD',supportedClaimCount:7,disputedClaims:[0],
+    imageTextExcerpt:'Appropriate visible source text'
+  }),/CLAIM_VERIFICATION_WITHHELD/)
 })
