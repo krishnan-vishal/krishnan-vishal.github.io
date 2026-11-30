@@ -215,35 +215,35 @@ export function editorialWordCount(draft) {
     String(claim.caveat || '').trim().split(/\s+/).filter(Boolean).length, 0)
 }
 
-const numericRefinementPrompt = (p, analysis, review, research, rejectedIndexes) => [
-  'GPIR EVIDENCE CORRECTION: revise only unsupported numerical statements and their associated conclusions.',
-  'Maintain a clear, concise, substantive Executive Intelligence summary; there is no prescribed word count.',
-  'The approved dashboard publication is ' + p.publicationId + ', topic ' + p.title + '.',
-  'Unsupported numerical claim indexes:', JSON.stringify(rejectedIndexes),
-  'Earlier claims:', JSON.stringify(analysis.claims),
-  'Independently transcribed visible image evidence:', String(review.imageTextExcerpt || ''),
-  'Approved research records:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
-  'Keep a number only if its exact characters occur in its cited evidence excerpt.',
-  'Otherwise remove the unsupported number AND the assertion relying on it.',
-  'Do not invent citations, fill space, or introduce new facts.',
-  'Return strictly JSON with {"claims":[{"text":"substantive paragraph","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION",',
-  '"evidenceIds":["DASHBOARD" or supplied SRC ID],"caveat":"limitation for non-observed claims"}]}.',
-  'Preserve distinct evidence-backed claims and independent source perspectives.'
-].join(' ')
+// Drop whole unverified numerical claims rather than altering their wording.
+// A numeric claim and the associated conclusion must be removed together.
+// This cannot manufacture new prose or citations and cannot weaken CMS checks.
+export function omitUnsupportedNumericClaims(draft, review, research = []) {
+  if (!Array.isArray(draft?.claims) || review?.status !== 'PASS' ||
+      !Array.isArray(review.disputedClaims) || review.disputedClaims.length ||
+      review.supportedClaimCount !== draft.claims.length ||
+      !String(review.imageTextExcerpt || '').trim())
+    return null
+  const indexes = unsupportedNumericClaims(draft, review, research)
+  if (!indexes.length) return draft
+  const rejected = new Set(indexes)
+  const retained = draft.claims.filter((claim, index) => !rejected.has(index))
+  // Preserve the minimum substantive article shape and publisher diversity.
+  // Otherwise fail closed instead of removing evidence until something passes.
+  const external = new Set(research.map(item => item.id))
+  const independentlyCited = retained.filter(claim =>
+    Array.isArray(claim.evidenceIds) && claim.evidenceIds.some(id => external.has(id)))
+  if (retained.length < 5 || independentlyCited.length < 2) return null
+  return {...draft, claims: retained}
+}
 
-// One bounded numerical-evidence correction only; every modification requires
-// a fresh independent visual challenge. Length is informational, never a gate.
-export async function recoverEditorialEvidence({p, draft, review, research, revise, verify}) {
-  const reviewPass = review?.status === 'PASS' &&
-    Array.isArray(review.disputedClaims) && review.disputedClaims.length === 0 &&
-    review.supportedClaimCount === draft?.claims?.length &&
-    typeof review.imageTextExcerpt === 'string' && !!review.imageTextExcerpt.trim()
-  if (!reviewPass) return {draft, review}
-  const missing = unsupportedNumericClaims(draft, review, research)
-  if (!missing.length) return {draft, review}
-  const corrected = await revise(numericRefinementPrompt(p, draft, review, research, missing))
-  const challenged = await verify(reviewPrompt(p, corrected?.claims, research))
-  return {draft:corrected, review:challenged}
+// At most one deterministic omission and one fresh independent review.
+// A previously WITHHELD visual review never authorizes publication.
+export async function recoverEditorialEvidence({p, draft, review, research, verify}) {
+  const retained = omitUnsupportedNumericClaims(draft, review, research)
+  if (!retained || retained === draft) return {draft, review}
+  const challenged = await verify(reviewPrompt(p, retained.claims, research))
+  return {draft:retained, review:challenged}
 }
 
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
@@ -309,11 +309,10 @@ export async function run(env = process.env, fetchImpl = fetch) {
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
-      // A single numerical-evidence correction may be made and independently reviewed.
-      // Summary length never determines release eligibility.
+      // Remove entire unsupported numerical assertions, not individual figures.
+      // Re-review retained claims, and fail closed if substance is insufficient.
       ;({draft, review} = await recoverEditorialEvidence({
         p, draft, review, research,
-        revise: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
         verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
       const remaining = unsupportedNumericClaims(draft, review, research)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, recoverEditorialEvidence, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -122,7 +122,7 @@ test('M44 prompts require sourced, independently reviewed summaries without word
   const content = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
   assert.match(content, /no prescribed word count/)
   assert.match(content, /Prefer sourced qualitative analysis/)
-  assert.match(content, /verify\(reviewPrompt\(p, corrected\?\.claims, research\)\)/)
+  assert.match(content, /verify\(reviewPrompt\(p, retained\.claims, research\)\)/)
   assert.doesNotMatch(content, /EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT/)
 })
 
@@ -221,43 +221,75 @@ test('long, evidence-supported summary is not truncated to meet a word quota',as
   assert.equal(calls,0)
   assert.ok(editorialWordCount(result.draft)>500)
 })
-test('unsupported numeric claim receives one correction and independent review',async()=>{
-  const initial=qualitativeDraft(5,15)
-  initial.claims[0].text += ' 9999'
-  const corrected=qualitativeDraft(5,15)
-  let revisions=0,reviews=0
-  const result=await recoverEditorialEvidence({
-    p,draft:initial,review:reviewed(initial),research:[],
-    revise:async prompt=>{revisions++;assert.match(prompt,/Unsupported numerical claim indexes/);return corrected},
-    verify:async prompt=>{reviews++;assert.match(prompt,/independent second-pass GPIR image evidence reviewer/);return reviewed(corrected)}
-  })
-  assert.equal(revisions,1)
-  assert.equal(reviews,1)
-  assert.equal(result.review.status,'PASS')
-  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,[]),[])
-})
-test('failed independent review prevents publishing corrected numeric draft',async()=>{
-  const initial=qualitativeDraft(5,15)
-  initial.claims[0].text += ' 9999'
-  const corrected=qualitativeDraft(5,15)
+
+const sourceResearch = [
+  {id:'SRC:ONE',excerpt:'Authoritative settlements background'},
+  {id:'SRC:TWO',excerpt:'Official payment access background'}
+]
+function sourcedDraft() {
+  const draft = qualitativeDraft(7,15)
+  draft.claims[1].evidenceIds=['SRC:ONE']
+  draft.claims[2].evidenceIds=['SRC:TWO']
+  return draft
+}
+test('unsupported numeric assertion is removed in full, citations on other claims unchanged',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999 settlement volume'
+  const originalOtherClaims=initial.claims.slice(1)
   let reviews=0
   const result=await recoverEditorialEvidence({
-    p,draft:initial,review:reviewed(initial),research:[],
-    revise:async()=>corrected,
-    verify:async()=>{reviews++;return {...reviewed(corrected),status:'WITHHELD',disputedClaims:[0]}}
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async prompt=>{
+      reviews++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      assert.doesNotMatch(prompt,/9999 settlement volume/)
+      return reviewed({...initial, claims:originalOtherClaims})
+    }
   })
   assert.equal(reviews,1)
-  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,[]),
-    /CLAIM_VERIFICATION_WITHHELD/)
+  assert.deepEqual(result.draft.claims,originalOtherClaims)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+  assert.deepEqual(result.draft.claims[0].evidenceIds,['SRC:ONE'])
+  assert.deepEqual(result.draft.claims[1].evidenceIds,['SRC:TWO'])
 })
-test('withheld initial review never triggers model correction',async()=>{
+test('insufficient supported claims fail closed rather than empty publication',async()=>{
   const initial=qualitativeDraft(5,15)
   initial.claims[0].text += ' 9999'
   let calls=0
-  await recoverEditorialEvidence({
-    p,draft:initial,review:{...reviewed(initial),status:'WITHHELD',disputedClaims:[0]},research:[],
-    revise:async()=>{calls++;throw Error('must not revise')},
-    verify:async()=>{calls++;throw Error('must not verify')}
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async()=>{calls++;throw Error('should not review insufficient evidence')}
   })
   assert.equal(calls,0)
+  assert.equal(result.draft,initial)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[0])
+})
+test('insufficient independent cited perspectives fail closed',()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text += ' 9999'
+  assert.equal(omitUnsupportedNumericClaims(initial,reviewed(initial),sourceResearch),null)
+})
+test('withheld final review blocks corrected article before Payload',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async()=>({
+      status:'WITHHELD',supportedClaimCount:6,disputedClaims:[0],
+      imageTextExcerpt:'Unreliable dashboard transcription'
+    })
+  })
+  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,sourceResearch),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('withheld initial review cannot authorize omission or model calls',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  let calls=0
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:{...reviewed(initial),status:'WITHHELD',disputedClaims:[0]},research:sourceResearch,
+    verify:async()=>{calls++;throw Error('unexpected verification')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,initial)
 })
