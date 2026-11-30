@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { createProtectedPublicationHandler } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
+import { createProtectedPublicationHandler, approvedEditorialSources } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
 test('legacy protected shells initialize the shared reader and keep a missing session gated', async () => {
@@ -489,4 +489,51 @@ test('browser obtains protected dashboard blob with session bearer, not public m
   assert.equal(received.init.headers.authorization,'Bearer session-secret');
   assert.deepEqual(JSON.parse(received.init.body),
     {action:'media',publicationId,supabaseRecordId});
+});
+
+test('only independently published, actually cited source references are exposed',()=>{
+  const good={
+    m44Editorial:{
+      state:'PUBLISHED_EVIDENCED',
+      claimEvidence:[{evidenceIds:['DASHBOARD','SRC:ONE:abcdef1234']}],
+      sourceReferences:[
+        {id:'SRC:ONE:abcdef1234',url:'https://central-bank.example/evidence',
+          publisher:'Official Central Bank',sourceSha256:'a'.repeat(64)},
+        {id:'SRC:NOTCITED:abcdef1234',url:'https://unrelated.example/report',
+          publisher:'Unrelated',sourceSha256:'b'.repeat(64)},
+        {id:'SRC:ONE:abcdef1234',url:'https://central-bank.example/evidence',
+          publisher:'Duplicate',sourceSha256:'a'.repeat(64)}
+      ]
+    }
+  };
+  const sources=approvedEditorialSources(good);
+  assert.equal(sources.length,1);
+  assert.equal(sources[0].name,'Official Central Bank');
+  assert.equal(sources[0].url,'https://central-bank.example/evidence');
+  assert.deepEqual(approvedEditorialSources({
+    m44Editorial:{...good.m44Editorial,state:'VALIDATED_DRAFT'}}),[]);
+  assert.deepEqual(approvedEditorialSources({
+    m44Editorial:{...good.m44Editorial,sourceReferences:[
+      {id:'SRC:ONE:abcdef1234',url:'http://insecure.example/',sourceSha256:'a'.repeat(64)}
+    ]}}),[]);
+});
+test('existing five country pages and immutable pilot route remain separate',()=>{
+  const routes=JSON.parse(fs.readFileSync(new URL('../../routes.json',import.meta.url),'utf8')).routes;
+  const expected={
+    'VK-GPIR-P-000000000099-2':'/vk-gpir-stbl-c2c-2026-001/',
+    'VK-GPIR-P-000000000078-6':'/stable-coin-global-chain-09-07-2026/',
+    'VK-GPIR-P-000000000018-2':'/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/'
+  };
+  for(const [id,route] of Object.entries(expected))
+    assert.equal(routes.find(item=>item.identity===id)?.route,route);
+  const metadata=JSON.parse(fs.readFileSync(new URL('../../assets/data/dashboard-metadata.json',import.meta.url),'utf8'));
+  const pages=['uae','saudi-arabia','qatar','india','singapore'];
+  for (const country of pages) {
+    const record=metadata.records.find(row=>row.pagePath===`pages/countries/${country}.html`);
+    assert.ok(record?.imagePath);
+    assert.ok(fs.existsSync(new URL('../../'+record.pagePath,import.meta.url)));
+  }
+  const homepage=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+  assert.match(homepage,/href="\/vk-gpir-stbl-c2c-2026-001\/"><strong>Stablecoins/);
+  assert.match(homepage,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"><strong>Stable Coin &amp; CBDC Research Chapter/);
 });

@@ -34,21 +34,38 @@ test('legacy research without dashboard retains useful provenance and substantiv
   assert.equal(showReaderProvenance(publication), true);
 });
 
-test('Stablecoins C2C shows plain-text source names only for authorized dashboard content', () => {
+test('verified per-publication bibliography displays only authorized source links', () => {
   const eligible = {
-    identity: 'VK-GPIR-P-000000000099-2',
-    hasProtectedDashboard: true
+    identity:'VK-GPIR-P-000000000078-6',
+    hasProtectedDashboard:true,
+    researchSources:[
+      {name:'Verified Central Bank',url:'https://centralbank.example/research'},
+      {name:'Verified Industry Source',url:'https://industry.example/notice'},
+      {name:'Untrusted',url:'http://unsafe.example/'}
+    ]
   };
-  const sources = publishedDashboardSources(eligible);
-  assert.equal(sources.length, 3);
-  assert.deepEqual(sources.map(source => source.category), ['market','payments','regulatory']);
-  for (const source of sources) {
-    assert.equal(typeof source.name, 'string');
-    assert.equal(typeof source.context, 'string');
-    assert.ok(!JSON.stringify(source).includes('https://'));
+  const sources=publishedDashboardSources(eligible);
+  assert.equal(sources.length,2);
+  assert.deepEqual(sources.map(source=>source.name),
+    ['Verified Central Bank','Verified Industry Source']);
+  assert.ok(sources.every(source=>source.url.startsWith('https://')));
+  assert.deepEqual(publishedDashboardSources({...eligible,identity:'VK-GPIR-P-000000000099-2'}).map(x=>x.name),
+    sources.map(x=>x.name));
+  assert.deepEqual(publishedDashboardSources({...eligible,researchSources:[]}),[]);
+  assert.deepEqual(publishedDashboardSources({identity:eligible.identity,researchSources:eligible.researchSources}),[]);
+});
+
+test('all generic imported dashboard descriptions stay out of executive intelligence',()=>{
+  for (const category of ['Stable Coins','CBDCs','C2C','Cross Border Payments']) {
+    assert.equal(hasSubstantiveExecutiveSummary({
+      summary:'Approved GPIR research dashboard covering '+category+'.',
+      primaryDashboard:dashboard
+    }),false);
   }
-  assert.equal(publishedDashboardSources({ ...eligible, identity: 'VK-GPIR-P-000000000018-2' }).length, 0);
-  assert.equal(publishedDashboardSources({ identity: eligible.identity }).length, 0);
+  assert.equal(hasSubstantiveExecutiveSummary({
+    summary:'Independent evidence indicates distinct payment rails and settlement risks.',
+    primaryDashboard:dashboard
+  }),true);
 });
 
 test('generic import metadata and placeholder summary stay off published dashboard reader', () => {

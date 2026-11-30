@@ -114,6 +114,33 @@ function payloadDashboard(value, mediaOrigin) {
   });
 }
 
+// Authoritative M44 source references are attached only after independent
+// evidence revalidation and publication. Never infer publishers from the
+// dashboard, or present the raw provenance hash as a reader citation.
+export function approvedEditorialSources(lineage) {
+  const editorial = lineage?.m44Editorial;
+  if (editorial?.state !== 'PUBLISHED_EVIDENCED' ||
+      !Array.isArray(editorial.sourceReferences) ||
+      !Array.isArray(editorial.claimEvidence)) return [];
+  const cited = new Set(editorial.claimEvidence.flatMap(claim =>
+    Array.isArray(claim?.evidenceIds) ? claim.evidenceIds : []));
+  const seen = new Set();
+  return editorial.sourceReferences.slice(0, 12).flatMap(ref => {
+    if (!ref || typeof ref.id !== 'string' || !/^SRC:[A-Za-z0-9:_-]+$/.test(ref.id) ||
+        !cited.has(ref.id) || seen.has(ref.id) ||
+        !/^[a-f0-9]{64}$/i.test(ref.sourceSha256 || '')) return [];
+    let url;
+    try { url = new URL(ref.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname)) return [];
+    seen.add(ref.id);
+    return [{ id: ref.id, url: url.href,
+      name: typeof ref.publisher === 'string' && ref.publisher.trim()
+        ? ref.publisher.trim().slice(0, 120) : url.hostname,
+      category: 'research' }];
+  }).slice(0, 6);
+}
+
 function normalizedPayload(entry, publicationId, supabaseRecordId, collection = null, mediaOrigin = null) {
   const fields = entry?.fields;
   if (!fields || scalar(fields.gpirPublicationId) !== publicationId ||
@@ -125,6 +152,7 @@ function normalizedPayload(entry, publicationId, supabaseRecordId, collection = 
     publicationType: scalar(fields.publicationType),
     summary: scalar(fields.executiveSummary),
     body: fields.editorialBody ?? null,
+    researchSources: approvedEditorialSources(fields.sourceLineage),
     primaryDashboard: payloadDashboard(entry.presentation?.primaryDashboard, mediaOrigin) || resolvedDashboard(fields, collection),
     provenance: Object.freeze({
       validationSummary: scalar(fields.sourceValidationSummary),
