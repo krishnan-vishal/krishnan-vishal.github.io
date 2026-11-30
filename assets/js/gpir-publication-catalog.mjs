@@ -111,9 +111,14 @@ export function installApprovedHeaderPublicationLinks(document, items) {
     const mega = topMenus.find(node => normalizedMenuLabel(
       node.querySelector('a.nav-mega-trigger span')?.textContent) === normalizedMenuLabel(group.mega));
     if (!mega) return false;
-    const existing = [...mega.querySelectorAll('.mega-col-header')].find(node =>
-      normalizedMenuLabel(node.querySelector('.mega-col-heading')?.textContent) ===
-        normalizedMenuLabel(group.subheader));
+    const existing = [...mega.querySelectorAll('.mega-col-header')].find(node => {
+      const heading = node.querySelector('.mega-col-heading');
+      // Existing labels include a decorative <small> descriptor; compare
+      // the approved actual subheader, not its combined accessibility prose.
+      const label = heading?.querySelector('strong, a')?.textContent ||
+        heading?.firstChild?.textContent;
+      return normalizedMenuLabel(label) === normalizedMenuLabel(group.subheader);
+    });
     const column = existing?.closest('.mega-col') || mega.querySelector('.mega-col');
     if (!column) return false;
     if (existing && !existing.nextElementSibling?.classList?.contains('mega-col-desc-list')) return false;
