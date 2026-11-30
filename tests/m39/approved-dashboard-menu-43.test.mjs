@@ -22,21 +22,27 @@ test('all 43 approved dashboards have exactly one homepage navigation link', () 
   }
 });
 
-test('stablecoin publications are nested under the existing Stable Coin & CBDC heading', () => {
-  const start = nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>');
-  const end = nav.indexOf('<div class="mega-col mega-col--headed">', start);
-  assert.ok(start >= 0 && end > start);
-  const group = nav.slice(start, end);
-  const stablecoinRoutes = [
-    '/vk-gpir-stbl-c2c-2026-001/',
-    '/vk-gpir-stbl-nonc2c-2026-001/',
-    '/vk-gpir-bloom-stbl-2026-001/',
-    '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
-    '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
-    '/stable-coin-global-chain-09-07-2026/'
+test('stablecoin editions follow their original approved matrix paths', () => {
+  const ecosystemStart = nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>');
+  const ecosystemEnd = nav.indexOf('<div class="mega-col mega-col--headed">', ecosystemStart);
+  const ecosystem = nav.slice(ecosystemStart, ecosystemEnd);
+  for (const route of ['/vk-gpir-stbl-c2c-2026-001/', '/vk-gpir-stbl-nonc2c-2026-001/'])
+    assert.ok(ecosystem.includes('href="' + route + '"'), route);
+  const expected = [
+    ['/vk-gpir-bloom-stbl-2026-001/', 'Digital Finance', 'Money Movement Ecosystem', 'Stable Coin &amp; CBDC'],
+    ['/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/', 'Payment &amp; acceptance', 'Money Movement Markets', 'Stable Coin adoption'],
+    ['/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/', 'Digital Currency', 'Money Movements – Markets', 'Global Stable Coins'],
+    ['/stable-coin-global-chain-09-07-2026/', 'Payment &amp; acceptance', 'Payments Intelligence Library', 'Stable Coin adoption']
   ];
-  for (const route of stablecoinRoutes) assert.ok(group.includes('href="' + route + '"'), route);
-  assert.ok(group.includes('gpir-approved-domain-label'));
+  for (const [route, heading, menu, domain] of expected) {
+    const head = '<strong>' + heading + '</strong><small>' + menu + '</small>';
+    const header = nav.indexOf(head);
+    assert.ok(header >= 0, route + ' heading');
+    const nextHeader = nav.indexOf('<div class="mega-col-header', header + head.length);
+    const group = nav.slice(header, nextHeader < 0 ? undefined : nextHeader);
+    assert.ok(group.includes('gpir-approved-domain-label">' + domain), route + ' domain');
+    assert.ok(group.includes('href="' + route + '"'), route + ' path');
+  }
 });
 
 test('approved navigation uses reader labels, not opaque dashboard references', () => {
@@ -90,4 +96,63 @@ test('regional overview records remain regional, with no invented B2B links', ()
   assert.ok(nav.includes('href="/vk-gpir-intl-apac-c2c-2026-001/"'));
   assert.ok(nav.includes('href="/vk-gpi-glb-2026-001-v1/"'));
   assert.equal((nav.match(/gpir-approved-direction-label">(?:B2B|C2B)/g) || []).length, 0);
+});
+
+test('each published country group is a native nested disclosure under its region', () => {
+  const regionalCountrySections = [...nav.matchAll(/<li class="gpir-approved-domain gpir-approved-country" data-gpir-country="([^"]+)"><details class="gpir-country-disclosure"><summary class="gpir-approved-domain-label">([^<]+)<\/summary>([\s\S]*?)<\/details><\/li>/g)];
+  assert.equal(regionalCountrySections.length, 19);
+  for (const [, country, label, content] of regionalCountrySections) {
+    assert.equal(country, label);
+    assert.ok(content.includes('class="gpir-approved-country-direction"'));
+    assert.ok(content.includes('gpir-approved-direction-label'));
+    assert.ok(content.includes('class="gpir-approved-editions"'));
+    assert.ok(content.includes('href="/'));
+  }
+  assert.equal((nav.match(/<details class="gpir-country-disclosure">/g) || []).length, 19);
+  assert.equal((nav.match(/<\/details>/g) || []).length, 19);
+});
+
+test('all approved publications remain under their matrix header and subheader, not loose menu columns', () => {
+  const normalize = value => String(value || '').replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const topMenu = [...nav.matchAll(/<li class="nav-item-mega"><a[^>]*class="nav-mega-trigger"[^>]*><span>([^<]+)/g)]
+    .map(match => ({ index: match.index, label: match[1] }));
+  const subheaders = [...nav.matchAll(/<div class="mega-col-header[^"]*">[\s\S]*?<span class="mega-col-heading"><strong>([^<]+)<\/strong>/g)]
+    .map(match => ({ index: match.index, label: match[1] }));
+  const topAliases = new Map([
+    ['moneymovementmarkets', 'Money Movement Markets'],
+    ['moneymovementecosystem', 'Money Movement Ecosystem'],
+    ['paymenstintelligencelibrary', 'Payments Intelligence Library'],
+    ['paymentsintelligencelibrary', 'Payments Intelligence Library'],
+    ['globalriskregulationrisklicensing', 'Regulation, Risk & Licensing'],
+    ['strategicintelligence', 'Payments Intelligence Library']
+  ]);
+  const subAliases = new Map([
+    ['paymnetflows', 'Payment Flows'],
+    ['globalcorrospentbanking', 'Global Correspondent Banking']
+  ]);
+  for (const item of routes) {
+    const location = nav.indexOf('href="' + item.route + '"');
+    const group = topMenu.filter(x => x.index < location).at(-1);
+    const sub = subheaders.filter(x => x.index < location).at(-1);
+    const path = item.categoryPath;
+    const approvedTop = topAliases.get(normalize(path[0])) || path[0];
+    const approvedSub = normalize(path[0]) === 'strategicintelligence'
+      ? 'Strategic Intelligence' : subAliases.get(normalize(path[1])) || path[1];
+    assert.equal(normalize(group?.label), normalize(approvedTop), item.route + ' header');
+    assert.equal(normalize(sub?.label), normalize(approvedSub), item.route + ' subheader');
+  }
+});
+
+test('every approved matrix subheader-2 remains the actual enclosing domain or direction', () => {
+  const normalize = value => String(value || '').replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  for (const item of routes) {
+    const path = item.categoryPath;
+    if (!path?.[2]) continue;
+    const location = nav.indexOf('href="' + item.route + '"');
+    const preceding = [...nav.slice(0, location).matchAll(/(?:gpir-approved-domain-label|gpir-approved-direction-label)">([^<]+)</g)];
+    const actual = preceding.at(-1)?.[1];
+    const expected = normalize(path[0]) === 'strategicintelligence'
+      ? path.slice(1).join(' / ') : path[2];
+    assert.equal(normalize(actual), normalize(expected), item.route + ' matrix subheader-2');
+  }
 });
