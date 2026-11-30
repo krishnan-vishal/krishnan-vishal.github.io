@@ -277,7 +277,7 @@ export async function initializeCatalog(document = globalThis.document, fetchImp
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const initialize = () => {
     if (document.querySelector('#catalog-status')) void initializeCatalog();
-    if (document.querySelector('#main-nav')) void initializeApprovedHeaderMapping();
+    // Navigation is authored in the approved header; never inject publication metadata into its menu.
   };
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', initialize);
