@@ -18,10 +18,11 @@ export async function approvedDirectMenuItems(fetchImpl = globalThis.fetch?.bind
 }
 
 export function directMenuMatches(items, search = '') {
-  const query = String(search || '').toLocaleLowerCase().trim();
+  const normalize = value => String(value || '').toLocaleLowerCase()
+    .replace(/\s*&\s*/g, ' & ').replace(/\s+/g, ' ').trim();
+  const query = normalize(search);
   if (!query) return items;
-  return items.filter(item =>
-    [item.title, ...item.category].join(' ').toLocaleLowerCase().includes(query));
+  return items.filter(item => normalize([item.title, ...item.category].join(' ')).includes(query));
 }
 
 export function renderDirectMenuItems(document, list, status, items, search = '') {
