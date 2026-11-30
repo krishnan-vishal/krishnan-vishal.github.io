@@ -284,3 +284,18 @@ test('country profiles are only linked where source country pages already exist'
   const au=all.find(item=>item.id==='VK-GPIR-P-000000000092-7');
   assert.equal(countryProfileHref(au),''); // empty Australia placeholder is not a published profile
 });
+
+test('public header never injects internal publication references or duplicate Stable Coin headings',async()=>{
+  const header=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const catalog=await readFile(new URL('../../assets/js/gpir-publication-catalog.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(header,/data-gpir-header-mapping|gpir-dashboard-direct-menu/);
+  assert.doesNotMatch(catalog,/if \(document\.querySelector\('#main-nav'\)\) void initializeApprovedHeaderMapping/);
+  const matches=header.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[];
+  assert.equal(matches.length,1,'Single native Stable Coin & CBDC subheader');
+  const part=header.slice(header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  const end=part.indexOf('</ul>');
+  const subheader=part.slice(0,end);
+  assert.match(subheader,/href="\/vk-gpir-stbl-c2c-2026-001\//);
+  assert.match(subheader,/Stable Coin &amp; CBDC Research Chapter/);
+  assert.doesNotMatch(subheader,/VK-GPIR-BLOOM-STBL-2026-001/);
+});
