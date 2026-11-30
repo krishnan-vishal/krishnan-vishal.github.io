@@ -299,3 +299,36 @@ test('public header never injects internal publication references or duplicate S
   assert.match(subheader,/Stable Coin &amp; CBDC Research Chapter/);
   assert.doesNotMatch(subheader,/VK-GPIR-BLOOM-STBL-2026-001/);
 });
+
+test('original GPIR menu has exactly one readable canonical link for each of the 43 approved editions',async()=>{
+  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const routeData=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const nav=homepage.slice(homepage.indexOf('<nav class="main-nav"'),homepage.indexOf('</nav>',homepage.indexOf('<nav class="main-nav"'))+6);
+  const items=publicCatalogItems(routeData,catalog);
+  const myGpir=publicationRouteIndex(routeData);
+  assert.equal(catalog.recordCount,43);
+  assert.equal(items.length,43);
+  assert.equal(myGpir.size,43);
+  assert.equal((nav.match(/class="nav-item-mega"/g)||[]).length,8,
+    'No additional top-level menu or browsing system');
+  for (const item of items) {
+    assert.equal(item.route,myGpir.get(item.id)?.destination,item.id);
+    const escaped=item.route.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const matches=nav.match(new RegExp('href="'+escaped+'"','g'))||[];
+    assert.equal(matches.length,1,'Exactly one original-menu route for '+item.id);
+  }
+  assert.doesNotMatch(nav,/<strong>\\s*VK-(?:GPI|GPIR)-/i,
+    'Internal manifest keys must never appear as public menu titles');
+  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[]).length,1);
+  assert.doesNotMatch(homepage,/data-gpir-header-mapping|gpir-dashboard-direct-menu/);
+  const apac=nav.slice(nav.indexOf('<strong>APAC</strong>'));
+  assert.ok(apac.includes('href="/australia-p2p-c2c-remittances-overview-fy2025-in-out-flows/"'));
+  assert.ok(apac.includes('href="/cambodia-p2p-inflows-and-outflows-fy24-25-08-07-2025/"'));
+  assert.ok(apac.includes('Inwards -C2C'));
+  const stable=nav.slice(nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.ok(stable.includes('href="/vk-gpir-stbl-c2c-2026-001/"'));
+  assert.ok(stable.includes('href="/vk-gpir-bloom-stbl-2026-001/"'));
+  assert.ok(stable.includes('href="/vk-gpir-stbl-nonc2c-2026-001/"'));
+  assert.ok(stable.includes('Trade'));
+});
