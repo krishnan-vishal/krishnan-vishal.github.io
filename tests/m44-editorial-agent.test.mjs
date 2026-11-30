@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, recoverEditorialLength, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -64,11 +64,11 @@ test('missing production authority prevents any external inference request', asy
   assert.equal(calls, 0)
 })
 
-test('topic-led M44 prompt targets 400–500 words and does not invent external citations', async () => {
+test('topic-led M44 summary has no prescribed word limit and does not invent citations', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8');
-  assert.match(source, /Target 440 to 460 words/);
-  assert.match(source, /governed acceptance range is 400–500 words/);
+  assert.match(source, /no prescribed word count/);
+  assert.doesNotMatch(source, /Target 440 to 460 words/);
   assert.match(source, /not a walk-through/);
   assert.match(source, /Do NOT invent outside references/);
 });
@@ -109,7 +109,7 @@ test('numeric preflight matches the strict existing Payload evidence gate', () =
   },review,research),[0])
 })
 
-test('word-count preflight matches the unchanged 400 to 500 word Payload gate', () => {
+test('word count remains informational metadata, not a release gate', () => {
   const c = { text: Array.from({length: 40},()=> 'market').join(' '),
     caveat: 'Observed and modelled evidence require careful differentiation.' }
   assert.equal(editorialWordCount({claims: Array.from({length: 10},()=>c)}), 470)
@@ -117,15 +117,14 @@ test('word-count preflight matches the unchanged 400 to 500 word Payload gate', 
   assert.equal(editorialWordCount({claims: Array.from({length: 11},()=>c)}), 517)
 });
 
-test('M44 prompts target first-pass 440–460 words without expanding the governed 400–500 range', async () => {
-  const { readFileSync } = await import('node:fs');
-  const content=readFileSync(new URL('../scripts/m44/editorial-agent.mjs',import.meta.url),'utf8');
-  assert.match(content,/EXACTLY TEN distinctive evidence-backed paragraphs/);
-  assert.match(content,/Target 440 to 460 words/);
-  assert.match(content,/Prefer sourced qualitative analysis/);
-  // Assert the actual fresh-review call, not an incidental comment phrase.
-  assert.match(content,/verify\(reviewPrompt\(p, corrected\?\.claims, research\)\)/);
-});
+test('M44 prompts require sourced, independently reviewed summaries without word quotas', async () => {
+  const { readFileSync } = await import('node:fs')
+  const content = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
+  assert.match(content, /no prescribed word count/)
+  assert.match(content, /Prefer sourced qualitative analysis/)
+  assert.match(content, /verify\(reviewPrompt\(p, retained\.claims, research\)\)/)
+  assert.doesNotMatch(content, /EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT/)
+})
 
 test('transient 503 is retried only once and does not touch publication controls', async () => {
   const calls=[]
@@ -188,87 +187,109 @@ test('M44 disallows open-weight fallback on authentication or governance errors'
   assert.equal(other,0)
 })
 
-const wordsDraft = (wordsPerClaim) => ({
-  claims: Array.from({length:10}, (_,i)=>({
-    text:Array.from({length:wordsPerClaim},(_,j)=>j===0?'Topic'+String.fromCharCode(65+i):'payments').join(' '),
+
+const qualitativeDraft = (count, wordsPerClaim) => ({
+  claims: Array.from({length:count}, (_,i)=>({
+    text: Array.from({length:wordsPerClaim}, (_,j)=>j===0?'Topic'+String.fromCharCode(65+i):'payments').join(' '),
     kind:'OBSERVED', evidenceIds:['DASHBOARD']
   }))
 })
-const passedReview = draft => ({
+const reviewed = draft => ({
   status:'PASS', supportedClaimCount:draft.claims.length,
-  disputedClaims:[], imageTextExcerpt:'Approved dashboard supports qualitative payments discussion'
+  disputedClaims:[], imageTextExcerpt:'Dashboard shows payment participants and operating context'
 })
-test('M44 second bounded correction repairs repeated short output and re-reviews every revision',async()=>{
-  const first=wordsDraft(20), short=wordsDraft(30), valid=wordsDraft(44)
-  const responses=[short,valid]
-  let revisions=0, reviews=0
-  const result=await recoverEditorialLength({
-    p,draft:first,review:passedReview(first),research:[],
-    revise:async prompt=>{
-      assert.match(prompt,/governed acceptance range is 400–500 words/)
-      revisions++
-      return responses.shift()
-    },
-    verify:async prompt=>{
-      reviews++
-      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
-      return passedReview(revisions===1?short:valid)
-    }
-  })
-  assert.equal(revisions,2)
-  assert.equal(reviews,2)
-  assert.equal(editorialWordCount(result.draft),440)
-  assert.equal(result.review.status,'PASS')
-})
-test('M44 never retries a withheld review, even if article is too short',async()=>{
+test('short, evidence-supported summary is not rewritten to meet a word quota', async()=>{
+  const short=qualitativeDraft(5,15)
   let calls=0
-  const result=await recoverEditorialLength({
-    p,draft:wordsDraft(20),
-    review:{...passedReview(wordsDraft(20)),status:'WITHHELD',disputedClaims:[0]},
-    research:[],
-    revise:async()=>{calls++;throw Error('must not revise withheld source')},
-    verify:async()=>{calls++;throw Error('must not review again')}
-  })
-  assert.equal(calls,0)
-  assert.equal(result.review.status,'WITHHELD')
-})
-test('M44 never exceeds two revisions; overlong final draft remains blocked',async()=>{
-  let revisions=0,reviews=0
-  const tooLong=wordsDraft(60)
-  const result=await recoverEditorialLength({
-    p,draft:tooLong,review:passedReview(tooLong),research:[],
-    revise:async()=>{revisions++;return tooLong},
-    verify:async()=>{reviews++;return passedReview(tooLong)}
-  })
-  assert.equal(revisions,2)
-  assert.equal(reviews,2)
-  assert.ok(editorialWordCount(result.draft)>500)
-  assert.throws(()=>{
-    if(editorialWordCount(result.draft)<400 || editorialWordCount(result.draft)>500)
-      throw Error('EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT')
-  },/EXECUTIVE_LENGTH_OUT_OF_RANGE_PREFLIGHT/)
-})
-test('M44 must independently review a revised draft before accepting it',async()=>{
-  let reviews=0
-  const first=wordsDraft(20), valid=wordsDraft(44)
-  const result=await recoverEditorialLength({
-    p,draft:first,review:passedReview(first),research:[],
-    revise:async()=>valid,
-    verify:async()=>{reviews++;return {...passedReview(valid),status:'WITHHELD',disputedClaims:[1]}}
-  })
-  assert.equal(reviews,1)
-  assert.equal(editorialWordCount(result.draft),440)
-  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,[]),
-    /CLAIM_VERIFICATION_WITHHELD/)
-})
-test('M44 valid first-pass evidence requires no additional model calls',async()=>{
-  let calls=0
-  const valid=wordsDraft(44)
-  const result=await recoverEditorialLength({
-    p,draft:valid,review:passedReview(valid),research:[],
-    revise:async()=>{calls++;throw Error('unexpected revision')},
+  const result=await recoverEditorialEvidence({
+    p,draft:short,review:reviewed(short),research:[],
+    revise:async()=>{calls++;throw Error('unexpected length rewrite')},
     verify:async()=>{calls++;throw Error('unexpected review')}
   })
   assert.equal(calls,0)
-  assert.equal(result.draft,valid)
+  assert.equal(result.draft,short)
+  assert.ok(editorialWordCount(short)<400)
+})
+test('long, evidence-supported summary is not truncated to meet a word quota',async()=>{
+  const long=qualitativeDraft(15,40)
+  let calls=0
+  const result=await recoverEditorialEvidence({
+    p,draft:long,review:reviewed(long),research:[],
+    revise:async()=>{calls++;throw Error('unexpected length rewrite')},
+    verify:async()=>{calls++;throw Error('unexpected review')}
+  })
+  assert.equal(calls,0)
+  assert.ok(editorialWordCount(result.draft)>500)
+})
+
+const sourceResearch = [
+  {id:'SRC:ONE',excerpt:'Authoritative settlements background'},
+  {id:'SRC:TWO',excerpt:'Official payment access background'}
+]
+function sourcedDraft() {
+  const draft = qualitativeDraft(7,15)
+  draft.claims[1].evidenceIds=['SRC:ONE']
+  draft.claims[2].evidenceIds=['SRC:TWO']
+  return draft
+}
+test('unsupported numeric assertion is removed in full, citations on other claims unchanged',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999 settlement volume'
+  const originalOtherClaims=initial.claims.slice(1)
+  let reviews=0
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async prompt=>{
+      reviews++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      assert.doesNotMatch(prompt,/9999 settlement volume/)
+      return reviewed({...initial, claims:originalOtherClaims})
+    }
+  })
+  assert.equal(reviews,1)
+  assert.deepEqual(result.draft.claims,originalOtherClaims)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+  assert.deepEqual(result.draft.claims[0].evidenceIds,['SRC:ONE'])
+  assert.deepEqual(result.draft.claims[1].evidenceIds,['SRC:TWO'])
+})
+test('insufficient supported claims fail closed rather than empty publication',async()=>{
+  const initial=qualitativeDraft(5,15)
+  initial.claims[0].text += ' 9999'
+  let calls=0
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async()=>{calls++;throw Error('should not review insufficient evidence')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,initial)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[0])
+})
+test('insufficient independent cited perspectives fail closed',()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text += ' 9999'
+  assert.equal(omitUnsupportedNumericClaims(initial,reviewed(initial),sourceResearch),null)
+})
+test('withheld final review blocks corrected article before Payload',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    verify:async()=>({
+      status:'WITHHELD',supportedClaimCount:6,disputedClaims:[0],
+      imageTextExcerpt:'Unreliable dashboard transcription'
+    })
+  })
+  assert.throws(()=>buildReviewedSubmission(p,'gemini-3.5-flash-lite',result.draft,result.review,sourceResearch),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('withheld initial review cannot authorize omission or model calls',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  let calls=0
+  const result=await recoverEditorialEvidence({
+    p,draft:initial,review:{...reviewed(initial),status:'WITHHELD',disputedClaims:[0]},research:sourceResearch,
+    verify:async()=>{calls++;throw Error('unexpected verification')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,initial)
 })

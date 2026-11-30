@@ -48,9 +48,27 @@ test('evidence-backed structured draft is never represented as automatically pub
   const value = validateM44Editorial({ publication, policy, draft, evidence })
   assert.equal(value.status, 'VALIDATED_DRAFT')
   if (value.status === 'VALIDATED_DRAFT') {
-    assert.ok(value.words >= 400 && value.words <= 500)
+    assert.ok(value.words > 0) // Informational provenance only; no publication word quota
     assert.match(value.text, /\[official-1\]/)
     assert.match(value.fingerprint, /^[a-f0-9]{64}$/)
+  }
+})
+
+test('short and long evidenced summaries pass without a word-count gate', () => {
+  for (const count of [5, 15]) {
+    const summary = { ...draft, claims: draft.claims.slice(0, count) }
+    if (count === 15) {
+      summary.claims = Array.from({length:15}, (_,index) => ({
+        ...draft.claims[index % draft.claims.length],
+        text: 'Context ' + String.fromCharCode(65 + index) + ': ' + sentence
+      }))
+    }
+    const outcome = validateM44Editorial({publication, policy, draft:summary, evidence})
+    assert.equal(outcome.status, 'VALIDATED_DRAFT')
+    if (outcome.status !== 'VALIDATED_DRAFT') continue
+    if (count === 5) assert.ok(outcome.words < 400)
+    else assert.ok(outcome.words > 500)
+    assert.match(outcome.fingerprint, /^[a-f0-9]{64}$/)
   }
 })
 
