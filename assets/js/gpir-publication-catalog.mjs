@@ -171,8 +171,14 @@ export function installApprovedHeaderPublicationLinks(document, items) {
     li.className = 'gpir-approved-menu-publication';
     const link = document.createElement('a');
     link.href = item.route;
-    link.textContent = item.title;
-    link.setAttribute('aria-label','Open approved ' + item.title);
+    link.setAttribute('aria-label', 'Open approved ' + item.title);
+    // Use the native mega-menu <strong>/<small> structure. Bare text
+    // previously inherited the larger body font and mismatched the menu.
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    const detail = document.createElement('small');
+    detail.textContent = 'Approved GPIR publication';
+    link.append(title, detail);
     li.append(link);
     const profile = countryProfileHref(item);
     if (profile) {
