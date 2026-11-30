@@ -55,12 +55,12 @@ export function approvedPublicationMenuGroup(item) {
     sub.includes('emerging') ? 'Emerging Tech adoption' :
     sub.includes('regulatory') ? 'Regulatory' : 'RISK'];
   if (top.includes('strategic intelligence')) return ['Payments Intelligence Library', 'Strategic Intelligence'];
-  if (top.includes('paymenst intelligence')) return ['Payments Intelligence Library',
-    sub.includes('fraud') ? 'Global alerts' :
-    sub.includes('competitions') ? 'Market Intelligence' :
-    sub.includes('payment acceptance') ? 'Payments & Acceptance' : null].every(Boolean)
-      ? ['Payments Intelligence Library', sub.includes('fraud') ? 'Global alerts' :
-        sub.includes('competitions') ? 'Market Intelligence' : 'Payments & Acceptance'] : null;
+  if (top.includes('paymenst intelligence')) {
+    if (sub.includes('fraud')) return ['Payments Intelligence Library', 'Global alerts'];
+    if (sub.includes('competitions')) return ['Payments Intelligence Library', 'Market Intelligence'];
+    if (sub.includes('payment acceptance')) return ['Payments Intelligence Library', 'Payments & Acceptance'];
+    return null;
+  }
   return null;
 }
 
