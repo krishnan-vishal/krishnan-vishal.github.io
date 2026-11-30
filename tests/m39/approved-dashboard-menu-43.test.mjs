@@ -29,6 +29,7 @@ test('stablecoin editions follow their original approved matrix paths', () => {
   for (const route of ['/vk-gpir-stbl-c2c-2026-001/', '/vk-gpir-stbl-nonc2c-2026-001/'])
     assert.ok(ecosystem.includes('href="' + route + '"'), route);
   const expected = [
+    ['/vk-gpir-bloom-stbl-2026-001/', 'Digital Finance', 'Money Movement Ecosystem', 'Stable Coin &amp; CBDC'],
     ['/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/', 'Payment &amp; acceptance', 'Money Movement Markets', 'Stable Coin adoption'],
     ['/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/', 'Digital Currency', 'Money Movements – Markets', 'Global Stable Coins'],
     ['/stable-coin-global-chain-09-07-2026/', 'Payment &amp; acceptance', 'Payments Intelligence Library', 'Stable Coin adoption']
