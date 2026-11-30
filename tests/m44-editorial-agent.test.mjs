@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -337,4 +337,73 @@ test('M44 does not bypass independent verification or evidence validation after 
     status:'WITHHELD',supportedClaimCount:7,disputedClaims:[0],
     imageTextExcerpt:'Appropriate visible source text'
   }),/CLAIM_VERIFICATION_WITHHELD/)
+})
+
+test('M44 preserves supported source claims and re-reviews after whole-numeric-claim omission',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  let reviews=0,regenerations=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async()=>{regenerations++;throw Error('no regeneration should be needed')},
+    verify:async prompt=>{
+      reviews++
+      assert.doesNotMatch(prompt,/9999/)
+      return reviewed({...initial,claims:initial.claims.slice(1)})
+    }
+  })
+  assert.equal(regenerations,0)
+  assert.equal(reviews,1)
+  assert.equal(result.draft.claims.length,6)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+})
+test('M44 one evidence-only regeneration when numerical omission leaves too few claims',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text+=' 9999'
+  const corrected=sourcedDraft()
+  let regenerated=0,reviewedAgain=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async prompt=>{
+      regenerated++
+      assert.match(prompt,/Do not include any digits, quantities/)
+      return corrected
+    },
+    verify:async prompt=>{
+      reviewedAgain++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      return reviewed(corrected)
+    }
+  })
+  assert.equal(regenerated,1)
+  assert.equal(reviewedAgain,1)
+  assert.equal(result.draft,corrected)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+})
+test('M44 a failed final independent review still prevents publication',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text+=' 9999'
+  const corrected=sourcedDraft()
+  let requests=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async()=>{requests++;return corrected},
+    verify:async()=>({status:'WITHHELD',disputedClaims:[0],supportedClaimCount:6,imageTextExcerpt:'Unclear source'})
+  })
+  assert.equal(requests,1)
+  assert.throws(()=>buildReviewedSubmission(p,'test-model',result.draft,result.review,sourceResearch),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('M44 does not regenerate when independent original review was withheld',async()=>{
+  const draft=sourcedDraft()
+  draft.claims[2].text+=' 9999'
+  let calls=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft,review:{...reviewed(draft),status:'WITHHELD',disputedClaims:[2]},
+    research:sourceResearch,
+    regenerate:async()=>{calls++;throw Error('unsafe regeneration')},
+    verify:async()=>{calls++;throw Error('unsafe verification')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,draft)
 })
