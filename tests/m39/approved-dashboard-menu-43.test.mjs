@@ -91,3 +91,17 @@ test('regional overview records remain regional, with no invented B2B links', ()
   assert.ok(nav.includes('href="/vk-gpi-glb-2026-001-v1/"'));
   assert.equal((nav.match(/gpir-approved-direction-label">(?:B2B|C2B)/g) || []).length, 0);
 });
+
+test('each published country group is a native nested disclosure under its region', () => {
+  const regionalCountrySections = [...nav.matchAll(/<li class="gpir-approved-domain gpir-approved-country" data-gpir-country="([^"]+)"><details class="gpir-country-disclosure"><summary class="gpir-approved-domain-label">([^<]+)<\/summary>([\s\S]*?)<\/details><\/li>/g)];
+  assert.equal(regionalCountrySections.length, 19);
+  for (const [, country, label, content] of regionalCountrySections) {
+    assert.equal(country, label);
+    assert.ok(content.includes('class="gpir-approved-country-direction"'));
+    assert.ok(content.includes('gpir-approved-direction-label'));
+    assert.ok(content.includes('class="gpir-approved-editions"'));
+    assert.ok(content.includes('href="/'));
+  }
+  assert.equal((nav.match(/<details class="gpir-country-disclosure">/g) || []).length, 19);
+  assert.equal((nav.match(/<\/details>/g) || []).length, 19);
+});
