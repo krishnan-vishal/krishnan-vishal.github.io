@@ -42,12 +42,17 @@ async function read(fetchImpl, url, headers) {
 }
 
 export async function resolveSubscriberAccess({ fetchImpl = fetch, supabaseUrl, serviceKey, accessToken,
-  now = Date.now(), directoryQaReaderId, directoryQaEmail, adminReaderId }) {
+  now = Date.now(), directoryQaReaderId, directoryQaEmail, adminReaderId, verifiedUser = null }) {
   const environment = paymentEnvironment(supabaseUrl);
   if (!environment || !serviceKey) return { decision: 'ERROR', reason: 'ENTITLEMENT_CONFIGURATION' };
   if (!accessToken) return { decision: 'UNAUTHENTICATED', reason: 'SESSION_REQUIRED' };
-  const user = await read(fetchImpl, `${supabaseUrl}/auth/v1/user`,
-    requestHeaders(serviceKey, accessToken));
+  // The protected-publication handler has already validated this exact bearer
+  // against Supabase Auth. Reuse that server-verified response, not a client claim.
+  // All other callers continue verifying the session independently.
+  const user = verifiedUser && UUID.test(verifiedUser.id || '')
+    ? { ok: true, status: 200, data: verifiedUser }
+    : await read(fetchImpl, `${supabaseUrl}/auth/v1/user`,
+      requestHeaders(serviceKey, accessToken));
   if (user.status === 401 || user.status === 403) return { decision: 'UNAUTHENTICATED', reason: 'SESSION_INVALID' };
   if (!user.ok || !UUID.test(user.data?.id || '')) return { decision: 'ERROR', reason: 'SESSION_VERIFICATION_FAILED' };
   const configuredAdmin = UUID.test(adminReaderId || '') && user.data.id === adminReaderId;

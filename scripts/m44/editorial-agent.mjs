@@ -154,7 +154,9 @@ const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
   'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
   'inventory, or line-by-line paraphrase of this approved dashboard image.',
-  'Use a SMALL SELECTION of relevant, readable, validated dashboard facts and figures as contextual anchors.',
+  'Use only readable, validated dashboard facts as contextual anchors; numbers are optional, never mandatory.',
+  'Prefer a substantive qualitative synthesis. Omit dates, percentages, amounts and other numeric expressions',
+  'unless their exact literal form appears in a specific supplied cited evidence excerpt.',
   'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
   'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
   'The GPIR approved-source archive also supplies the following TOPIC-RELEVANT EXCERPTS:',
@@ -166,6 +168,9 @@ const firstPrompt = (p, research) => [
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
   'Write a clear and concise evidence-grounded Executive Intelligence summary with no prescribed word count.',
+  'Return 7 to 10 distinct substantive, evidence-backed claims in the claims array;',
+  'the CMS accepts 5 to 35 claims. This is a JSON structure requirement, NOT a word limit.',
+  'Each claim must make a distinct sourced point; never split a single sentence or invent filler.',
   'Cover material topics supported by the sources, such as market context, payment rails,',
   'settlement, liquidity and FX, providers, regulation, risks and outlook, only where relevant.',
   'Use these as editorial themes, never invent facts just to fill a section.',
@@ -246,6 +251,63 @@ export async function recoverEditorialEvidence({p, draft, review, research, veri
   return {draft:retained, review:challenged}
 }
 
+// Structural recovery is used only when the model ignores the existing CMS
+// claims-array contract. It is a single bounded correction, not a publication
+// bypass or a loop: new substantive claims must still pass independent review.
+export async function ensureStructuredClaims({p, draft, research, regenerate}) {
+  if (Array.isArray(draft?.claims) && draft.claims.length >= 5 && draft.claims.length <= 35)
+    return {draft, repaired: false}
+  const count = Array.isArray(draft?.claims) ? draft.claims.length : null
+  const prompt = [
+    firstPrompt(p, research),
+    'STRUCTURE CORRECTION: the prior JSON claims array did not satisfy the governed CMS range.',
+    'The previous claim count was ' + String(count === null ? 'invalid' : count) + '.',
+    'Return 7 to 10 SEPARATE substantive claims based exclusively on the source image',
+    'and the already supplied approved research excerpts. A word limit is NOT imposed.',
+    'At least two claims must cite valid distinct GPIR research evidence IDs.',
+    'Do not fabricate new facts, split one assertion into artificial claims, add numerals',
+    'without exact cited support, or recycle unsupported statements.',
+    'Return only the previously specified JSON claims object.'
+  ].join(' ')
+  const corrected = await regenerate(prompt)
+  if (!Array.isArray(corrected?.claims) ||
+      corrected.claims.length < 5 || corrected.claims.length > 35)
+    throw Error('CLAIMS_UNBOUNDED')
+  return {draft: corrected, repaired: true}
+}
+
+// A final bounded evidence-only correction is allowed when whole-claim
+// omission would leave an invalid article. The independent reviewer must
+// challenge the corrected claims from scratch. Never bypass the numeric gate.
+export async function resolveRemainingNumericClaims({p, draft, review, research, regenerate, verify}) {
+  const missing = unsupportedNumericClaims(draft, review, research)
+  if (!missing.length) return {draft, review}
+  const retained = omitUnsupportedNumericClaims(draft, review, research)
+  if (retained && retained !== draft) {
+    const challenged = await verify(reviewPrompt(p, retained.claims, research))
+    return {draft:retained, review:challenged}
+  }
+  if (review?.status !== 'PASS' || review.disputedClaims?.length ||
+      review.supportedClaimCount !== draft?.claims?.length) return {draft, review}
+  // Never rewrite rejected assertions into invented qualitative evidence.
+  // Ask for a fresh, bounded source-grounded synthesis instead.
+  const corrected = await regenerate([
+    firstPrompt(p, research),
+    'The previous draft contained unsupported numerical statements and could not',
+    'retain enough independent evidence-backed claims after discarding them.',
+    'Compose 7 to 10 DISTINCT substantive claims using ONLY qualitative claims',
+    'directly supported by the approved dashboard and exact supplied research.',
+    'Do not include any digits, quantities, calendar years, percentages, or invented',
+    'citations. Do not paraphrase the rejected numeric assertions as facts.',
+    'Keep source IDs precisely as supplied. Return only valid JSON claims.'
+  ].join(' '))
+  if (!Array.isArray(corrected?.claims) ||
+      corrected.claims.length < 5 || corrected.claims.length > 35)
+    return {draft, review}
+  const challenged = await verify(reviewPrompt(p, corrected.claims, research))
+  return {draft:corrected, review:challenged}
+}
+
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
@@ -269,6 +331,28 @@ export function buildReviewedSubmission(p, model, analysis, review, research = [
       supportedClaimCount: analysis.claims.length, disputedClaims: [], binding },
   }
 }
+// A one-time, push-only acceptance attempt for the existing independently
+// governed Stable Coin Global Chain edition. Never prioritize on scheduled
+// rotations, and never override an already fingerprinted published edition.
+// Independent source diversity, image integrity, second review and Payload
+// publication authority remain unchanged downstream.
+export function selectM44EditorialCandidates(publications, {max = 4, runNumber = 1, eventName = ''} = {}) {
+  const pool = publications.filter(candidateReady)
+  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
+    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
+  const original = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
+    !p.sourceFingerprint)
+  if (original) return [original]
+  const acceptance = eventName === 'push'
+    ? pool.find(p => p.publicationId === 'VK-GPIR-P-000000000078-6' && !p.sourceFingerprint)
+    : null
+  if (acceptance) return [acceptance]
+  if (!pool.length) return []
+  const limit = Math.max(1, Math.min(MAX_BATCH, Number(max) || 4))
+  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % pool.length
+  return Array.from({length:Math.min(limit,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+}
+
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -282,20 +366,9 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const pool = list.publications.filter(candidateReady)
-  // First prove one complete published edition, then use normal bounded rotation.
-  // Unchanged editions remain skipped by the research-aware fingerprint below.
-  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
-    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
-  // Rotate past previously withheld records, never redo an unchanged edition.
-  const firstPending = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
-    !p.sourceFingerprint)
-  const start = firstPending ? 0
-    : pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
-  const eligible = firstPending ? [firstPending]
-    : pool.length
-      ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
-      : []
+  const eligible = selectM44EditorialCandidates(list.publications, {
+    max, runNumber:env.GITHUB_RUN_NUMBER, eventName:env.GITHUB_EVENT_NAME
+  })
   const receipts = []
   for (const p of eligible) {
     try {
@@ -308,11 +381,16 @@ export async function run(env = process.env, fetchImpl = fetch) {
       const image = await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
+      ;({draft} = await ensureStructuredClaims({
+        p, draft, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
-      // Remove entire unsupported numerical assertions, not individual figures.
-      // Re-review retained claims, and fail closed if substance is insufficient.
-      ;({draft, review} = await recoverEditorialEvidence({
+      // One evidence-only correction if omission would destroy minimum
+      // substantive coverage. Every modified draft is independently re-reviewed.
+      ;({draft, review} = await resolveRemainingNumericClaims({
         p, draft, review, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
         verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
       const remaining = unsupportedNumericClaims(draft, review, research)

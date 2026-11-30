@@ -92,6 +92,9 @@ export function publicationAskHref(labels, title = '') {
   return `/?ask=${encodeURIComponent(query)}#gpir-search`;
 }
 
+// Every protected edition shares the same two discovery entry points.
+// The public catalog exposes titles/routes only; protected content still
+// requires its existing per-edition Supabase ALLOW decision.
 export function installPublicationAskLink(document = globalThis.document) {
   const main = document?.querySelector?.('.gpir-publication');
   const hero = main?.querySelector?.('.gpir-publication-hero .container');
@@ -210,10 +213,23 @@ export function readableDashboardHeading(raw) {
 
 // A dashboard with only the importer's generic summary should not display an
 // empty-looking executive panel. Editorial narrative remains stored in Payload.
+export function shouldRehydrateOnAuthChange({ event, allowed, authorizedReaderId, nextReaderId }) {
+  if (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED') return false;
+  // Revalidate on actual identity change or when no protected ALLOW exists.
+  return !(allowed && authorizedReaderId && authorizedReaderId === nextReaderId);
+}
+
+export function displayReaderPublicationTitle(value) {
+  const title = String(value || '').replace(/\s+/g, ' ').trim();
+  // Only strip a *trailing* calendar date from descriptive titles, never
+  // research-reference IDs, dates inside text, or publication metadata.
+  return title.replace(/\s*[-–—|:,]?\s*(?:\(?\d{1,2}[\s./-]\d{1,2}[\s./-]20\d{2}\)?|\(?20\d{2}[./-]\d{1,2}[./-]\d{1,2}\)?)\s*$/, '').trim() || title;
+}
+
 export function hasSubstantiveExecutiveSummary(publication) {
   const summary = String(publication?.summary || '').replace(/\s+/g, ' ').trim();
   if (!summary) return false;
-  if ((publication?.primaryDashboard || publication?.hasProtectedDashboard) && /^Approved GPIR research dashboard covering (?:C2C|B2B|B2C|C2B)\.?$/i.test(summary)) return false;
+  if ((publication?.primaryDashboard || publication?.hasProtectedDashboard) && /^Approved GPIR research dashboard covering .+\.?$/i.test(summary)) return false;
   return true;
 }
 
@@ -248,13 +264,21 @@ export function isImportOnlyEditorialBody(publication) {
 // publication authorization receipts. This catalog is intentionally bounded
 // to a specific, approved dashboard; expand only from source-checked editions.
 export function publishedDashboardSources(publication) {
-  if (publication?.identity !== 'VK-GPIR-P-000000000099-2' ||
-      !(publication?.primaryDashboard || publication?.hasProtectedDashboard)) return [];
-  return [
-    { name: 'CoinGecko', context: '2025 market data', category: 'market' },
-    { name: 'Artemis', context: 'Stablecoin payment research', category: 'payments' },
-    { name: 'FATF', context: '2026 virtual-assets assessment', category: 'regulatory' }
-  ];
+  if (!(publication?.primaryDashboard || publication?.hasProtectedDashboard) ||
+      !Array.isArray(publication.researchSources)) return [];
+  const seen = new Set();
+  return publication.researchSources.slice(0, 12).flatMap(source => {
+    if (!source || typeof source.name !== 'string' || !source.name.trim() ||
+        typeof source.url !== 'string') return [];
+    let url;
+    try { url = new URL(source.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname) || seen.has(url.href)) return [];
+    seen.add(url.href);
+    return [{ name: source.name.trim().slice(0,120),
+      context: 'Verified publication research source', category: 'research',
+      url: url.href }];
+  }).slice(0,6);
 }
 
 export function renderProtectedPublication({ document, container, publication }) {
@@ -311,8 +335,11 @@ export function renderProtectedPublication({ document, container, publication })
     const chips = document.createElement('div');
     chips.className = 'gpir-source-chips';
     for (const source of sources) {
-      const chip = document.createElement('span');
+      const chip = document.createElement('a');
       chip.className = 'gpir-source-chip gpir-source-chip--' + source.category;
+      chip.href = source.url;
+      chip.target = '_blank';
+      chip.rel = 'noopener noreferrer';
       const name = document.createElement('strong');
       name.textContent = source.name;
       const description = document.createElement('span');
@@ -368,6 +395,9 @@ export function renderProtectedPublication({ document, container, publication })
   if (publication.identity === 'VK-GPIR-P-000000000099-2' && heroTitle) {
     heroTitle.textContent = 'Stablecoins — Global Money Movements Intelligence';
   }
+  // Display-only title hygiene; immutable title, publication date and route
+  // remain unchanged in Payload and the GPIR registry.
+  if (heroTitle) heroTitle.textContent = displayReaderPublicationTitle(heroTitle.textContent);
   const formatted = readableDashboardHeading(heroTitle?.textContent);
   if (formatted && heroTitle) {
     heroTitle.textContent = formatted.title;
@@ -419,11 +449,16 @@ function showAuthenticatedAccessState(container, decision) {
   const actions = container.querySelector('.gpir-reader-entry-actions');
   const signIn = actions?.querySelector('a[href*="/reader/sign-in/"]');
   if (signIn) signIn.remove();
-  if (title) title.textContent = 'Your GPIR account is signed in.';
-  if (message) message.textContent = decision?.status === 'DENY' &&
-    decision.reason === 'SUBSCRIPTION_REQUIRED'
-    ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
-    : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
+  const pendingPublication = decision?.status === 'DENY' &&
+    decision.reason === 'PUBLICATION_REVIEW_PENDING';
+  if (title) title.textContent = pendingPublication
+    ? 'This research chapter is awaiting publication approval.'
+    : 'Your GPIR account is signed in.';
+  if (message) message.textContent = pendingPublication
+    ? 'This research chapter has not passed its governed editorial release review. Your signed-in account and access to other approved GPIR publications are unaffected.'
+    : decision?.status === 'DENY' && decision.reason === 'SUBSCRIPTION_REQUIRED'
+      ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
+      : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
   container.dataset.gpirAuthState = 'denied';
 }
 
@@ -488,11 +523,14 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
     if (pendingMedia) void pendingMedia.then(url => {
       if (url) URL.revokeObjectURL(url);
     });
-    return renderProtectedPublication({ document, container, publication });
+    const rendered = renderProtectedPublication({ document, container, publication });
+    if (rendered && session?.user?.id) main.dataset.gpirAuthorizedReaderId = session.user.id;
+    return rendered;
   }
   const authorizedBody = { ...publication, primaryDashboard: null,
     hasProtectedDashboard: true };
   renderProtectedPublication({ document, container, publication: authorizedBody });
+  if (session?.user?.id) main.dataset.gpirAuthorizedReaderId = session.user.id;
   const loadingPanel = container.querySelector('.gpir-media-loading');
   const objectUrl = await (pendingMedia || requestProtectedMedia({
     supabase: runtime.supabase, endpoint: runtime.endpoint,
@@ -530,12 +568,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       hydration = null;
       if (refreshPending) {
         refreshPending = false;
-        void hydrateOnce();
+        const authorized = document.querySelector('#gpir-protected-content')?.dataset.gpirAuthState === 'allowed';
+        // A session refresh that arrived during hydration does not justify a
+        // second full protected publication/media request after an ALLOW.
+        if (!authorized) void hydrateOnce();
       }
     });
     return hydration;
   }
   async function startPublicationReader() {
+    const page = document.querySelector('[data-gpir-entitlement="gpir-publication"]');
+    const header = document.querySelector('.gpir-publication-hero h1');
+    if (page && header) {
+      header.textContent = page.dataset.gpirPublicationId === 'VK-GPIR-P-000000000099-2'
+        ? 'Stablecoins — Global Money Movements Intelligence'
+        : displayReaderPublicationTitle(header.textContent);
+    }
     installPublicationAskLink(document);
     await hydrateOnce();
     const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
@@ -543,11 +591,30 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     // Supabase may refresh a JWT after its first getSession(). A stale DENY
     // is not final: retry only on a real session transition. The Edge function
     // remains the exclusive authority to return the protected publication.
-    authSubscription = auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        Promise.resolve().then(() => hydrateOnce(true));
+    authSubscription = auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'SIGNED_OUT') {
+        window.location.reload();
+        return;
       }
-      if (event === 'SIGNED_OUT') window.location.reload();
+      if (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED') return;
+      const main = document.querySelector('[data-gpir-entitlement="gpir-publication"]');
+      const container = document.querySelector('#gpir-protected-content');
+      const shownReader = main?.dataset.gpirAuthorizedReaderId;
+      const nextReader = nextSession?.user?.id;
+      // JWT refresh does not change the edition or the reader. Do not
+      // repeatedly destroy and reload already ALLOWed dashboards/media.
+      if (!shouldRehydrateOnAuthChange({
+        event, allowed:container?.dataset.gpirAuthState === 'allowed',
+        authorizedReaderId:shownReader, nextReaderId:nextReader
+      })) return;
+      // A genuine account transition must never show the former account's
+      // protected content while waiting for independent authorization.
+      if (shownReader && nextReader && shownReader !== nextReader) {
+        main.removeAttribute('data-gpir-authorized-reader-id');
+        container.replaceChildren();
+        container.dataset.gpirAuthState = 'verifying';
+      }
+      Promise.resolve().then(() => hydrateOnce(true));
     }).data?.subscription || null;
   }
   if (document.readyState === 'loading')

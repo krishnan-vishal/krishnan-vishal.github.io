@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { createProtectedPublicationHandler } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
+import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
 test('legacy protected shells initialize the shared reader and keep a missing session gated', async () => {
@@ -138,8 +138,41 @@ test('03 expired token returns no protected body', async () => {
 });
 test('04 unauthorized authenticated user returns no protected body', async () => {
   const result = await invoke({ decision: 'DENY' });
-  assert.equal(result.response.status, 403); assert.equal(result.calls.length, 5);
+  assert.equal(result.response.status, 403); assert.equal(result.calls.length, 4);
 });
+test('Subscriber fallback reuses one server-verified Auth identity and preserves deny', async () => {
+  const denied = await invoke({decision:'DENY'});
+  assert.equal(denied.body.status,'DENY');
+  assert.equal(denied.calls.filter(call => String(call.url).includes('/auth/v1/user')).length,1);
+  const entitled = await invoke({ decision:'DENY', authBody:JSON.stringify({
+    id:userId, email_confirmed_at:'2026-01-01T00:00:00Z'
+  }), subscriptions:[{status:'ACTIVE',effective_from:'2026-01-01T00:00:00Z',effective_until:null}] });
+  assert.equal(entitled.response.status,200);
+  assert.equal(entitled.calls.filter(call => String(call.url).includes('/auth/v1/user')).length,1);
+});
+
+test('OWNER_REVIEW chapters distinguish publication release gate from account entitlement', async () => {
+  const pending = await invoke({
+    decision: 'DENY', policies: [{
+      supabase_record_id: supabaseRecordId, publication_id: publicationId,
+      access_class: 'ENTITLED', status: 'ACTIVE', review_state: 'OWNER_REVIEW'
+    }],
+    authBody: JSON.stringify({ id: userId, confirmed_at: '2026-11-30T00:00:00Z',
+      app_metadata: { gpir_admin_reader: true } })
+  });
+  assert.equal(pending.response.status, 403);
+  assert.equal(pending.body.status, 'DENY');
+  assert.equal(pending.body.reason, 'PUBLICATION_REVIEW_PENDING');
+  assert.equal(pending.body.publication, undefined);
+  assert.equal(pending.calls.some(call => String(call.url).includes('cdn.contentful.com')), false);
+  const evidenced = await invoke({
+    decision: 'DENY', authBody: JSON.stringify({ id: userId, confirmed_at: '2026-11-30T00:00:00Z',
+      app_metadata: { gpir_admin_reader: true } })
+  });
+  assert.equal(evidenced.response.status, 200);
+  assert.equal(evidenced.body.status, 'ALLOW');
+});
+
 test('05 entitled authenticated user receives minimum protected payload', async () => {
   const result = await invoke();
   assert.equal(result.body.status, 'ALLOW'); assert.equal(result.body.publication.identity, publicationId);
@@ -365,7 +398,13 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
     if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
     assert.equal(init.headers.authorization, 'users API-Key fixture-api-key');
     if (url === worker + '/api/release/editorial-entries') return Response.json({
-      items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+      items: [{
+        ...contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } }),
+        presentation: { researchSources: [{
+          id: 'SRC:OFFICIAL:1234567890', url: 'https://centralbank.example/payments',
+          name: 'Official Central Bank', sourceSha256: 'b'.repeat(64)
+        }] }
+      }]
     });
     assert.equal(url, worker + '/api/media/' + mediaId + '?depth=0');
     return Response.json({ id: mediaId, sourceSha256: hash, sourceUrl: src,
@@ -377,6 +416,10 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
   const body = await result.json();
   assert.equal(body.publication.primaryDashboard.src, src);
   assert.equal(body.publication.primaryDashboard.width, 1200);
+  // Media hydration must never replace the approved citation projection.
+  assert.equal(body.publication.researchSources.length, 1);
+  assert.equal(body.publication.researchSources[0].name, 'Official Central Bank');
+  assert.equal(body.publication.researchSources[0].url, 'https://centralbank.example/payments');
   assert.equal(calls.length, 4);
   const denied = await createProtectedPublicationHandler({ env: selected,
     fetchImpl: async url => {
@@ -490,3 +533,76 @@ test('browser obtains protected dashboard blob with session bearer, not public m
   assert.deepEqual(JSON.parse(received.init.body),
     {action:'media',publicationId,supabaseRecordId});
 });
+
+test('only independently published, actually cited source references are exposed',()=>{
+  const good={
+    m44Editorial:{
+      state:'PUBLISHED_EVIDENCED',
+      claimEvidence:[{evidenceIds:['DASHBOARD','SRC:ONE:abcdef1234']}],
+      sourceReferences:[
+        {id:'SRC:ONE:abcdef1234',url:'https://central-bank.example/evidence',
+          publisher:'Official Central Bank',sourceSha256:'a'.repeat(64)},
+        {id:'SRC:NOTCITED:abcdef1234',url:'https://unrelated.example/report',
+          publisher:'Unrelated',sourceSha256:'b'.repeat(64)},
+        {id:'SRC:ONE:abcdef1234',url:'https://central-bank.example/evidence',
+          publisher:'Duplicate',sourceSha256:'a'.repeat(64)}
+      ]
+    }
+  };
+  const sources=approvedEditorialSources(good);
+  assert.equal(sources.length,1);
+  assert.equal(sources[0].name,'Official Central Bank');
+  assert.equal(sources[0].url,'https://central-bank.example/evidence');
+  assert.deepEqual(approvedEditorialSources({
+    m44Editorial:{...good.m44Editorial,state:'VALIDATED_DRAFT'}}),[]);
+  assert.deepEqual(approvedEditorialSources({
+    m44Editorial:{...good.m44Editorial,sourceReferences:[
+      {id:'SRC:ONE:abcdef1234',url:'http://insecure.example/',sourceSha256:'a'.repeat(64)}
+    ]}}),[]);
+});
+test('existing five country pages and immutable pilot route remain separate',()=>{
+  const routes=JSON.parse(fs.readFileSync(new URL('../../routes.json',import.meta.url),'utf8')).routes;
+  const expected={
+    'VK-GPIR-P-000000000099-2':'/vk-gpir-stbl-c2c-2026-001/',
+    'VK-GPIR-P-000000000078-6':'/stable-coin-global-chain-09-07-2026/',
+    'VK-GPIR-P-000000000018-2':'/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/'
+  };
+  for(const [id,route] of Object.entries(expected))
+    assert.equal(routes.find(item=>item.identity===id)?.route,route);
+  const metadata=JSON.parse(fs.readFileSync(new URL('../../assets/data/dashboard-metadata.json',import.meta.url),'utf8'));
+  const pages=['uae','saudi-arabia','qatar','india','singapore'];
+  for (const country of pages) {
+    const record=metadata.records.find(row=>row.pagePath===`pages/countries/${country}.html`);
+    assert.ok(record?.imagePath);
+    assert.ok(fs.existsSync(new URL('../../'+record.pagePath,import.meta.url)));
+  }
+  const homepage=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+  assert.match(homepage,/href="\/vk-gpir-stbl-c2c-2026-001\/"><strong>Stablecoins/);
+  assert.match(homepage,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"><strong>Stable Coin &amp; CBDC Research Chapter/);
+});
+
+test('native authorized reader contains only bounded M44 citations without raw provenance', () => {
+  const approved = {
+    sys:{id:'approved'},
+    fields:{
+      gpirPublicationId:publicationId, supabaseRecordId,
+      publicationTitle:'Stablecoins', executiveSummary:'Evidence-based market research',
+    },
+    presentation:{researchSources:[
+      {id:'SRC:OFFICIAL:1234567890',name:'Central Bank',
+        url:'https://bank.example/research',sourceSha256:'a'.repeat(64)},
+      {id:'SRC:OFFICIAL:1234567890',name:'Duplicate',
+        url:'https://bank.example/research',sourceSha256:'a'.repeat(64)},
+      {id:'SRC:BAD:1234567890',name:'Insecure',
+        url:'http://insecure.example',sourceSha256:'b'.repeat(64)},
+    ]}
+  }
+  const result=normalizedPayload(approved,publicationId,supabaseRecordId,null,'https://cms.example')
+  assert.equal(result.summary,'Evidence-based market research')
+  assert.equal(result.researchSources.length,1)
+  assert.equal(result.researchSources[0].name,'Central Bank')
+  assert.equal(result.provenance.sourceLineage,undefined)
+  assert.deepEqual(protectedReaderSources(null),[])
+  assert.deepEqual(protectedReaderSources([{id:'SRC:OFFICIAL:1234567890',
+    name:'Unsafe',url:'https://localhost/source',sourceSha256:'a'.repeat(64)}]),[])
+})

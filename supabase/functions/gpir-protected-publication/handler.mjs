@@ -114,6 +114,55 @@ function payloadDashboard(value, mediaOrigin) {
   });
 }
 
+// Authoritative M44 source references are attached only after independent
+// evidence revalidation and publication. Never infer publishers from the
+// dashboard, or present the raw provenance hash as a reader citation.
+export function approvedEditorialSources(lineage) {
+  const editorial = lineage?.m44Editorial;
+  if (editorial?.state !== 'PUBLISHED_EVIDENCED' ||
+      !Array.isArray(editorial.sourceReferences) ||
+      !Array.isArray(editorial.claimEvidence)) return [];
+  const cited = new Set(editorial.claimEvidence.flatMap(claim =>
+    Array.isArray(claim?.evidenceIds) ? claim.evidenceIds : []));
+  const seen = new Set();
+  return editorial.sourceReferences.slice(0, 12).flatMap(ref => {
+    if (!ref || typeof ref.id !== 'string' || !/^SRC:[A-Za-z0-9:_-]+$/.test(ref.id) ||
+        !cited.has(ref.id) || seen.has(ref.id) ||
+        !/^[a-f0-9]{64}$/i.test(ref.sourceSha256 || '')) return [];
+    let url;
+    try { url = new URL(ref.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname)) return [];
+    seen.add(ref.id);
+    return [{ id: ref.id, url: url.href,
+      name: typeof ref.publisher === 'string' && ref.publisher.trim()
+        ? ref.publisher.trim().slice(0, 120) : url.hostname,
+      category: 'research' }];
+  }).slice(0, 6);
+}
+
+// A server-owned Payload editorial adapter already checked citations against
+// its independently published research evidence. Validate each projected link
+// again before handing it to an entitled browser. No raw lineage is exposed.
+export function protectedReaderSources(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.slice(0, 12).flatMap(item => {
+    if (!item || typeof item.id !== 'string' ||
+        !/^SRC:[A-Za-z0-9:_-]+$/.test(item.id) ||
+        !/^[a-f0-9]{64}$/i.test(item.sourceSha256 || '') ||
+        typeof item.name !== 'string' || !item.name.trim() ||
+        seen.has(item.id)) return [];
+    let url;
+    try { url = new URL(item.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname)) return [];
+    seen.add(item.id);
+    return [{ id: item.id, url: url.href, name: item.name.trim().slice(0, 120),
+      category: 'research' }];
+  }).slice(0, 6);
+}
+
 function normalizedPayload(entry, publicationId, supabaseRecordId, collection = null, mediaOrigin = null) {
   const fields = entry?.fields;
   if (!fields || scalar(fields.gpirPublicationId) !== publicationId ||
@@ -125,6 +174,9 @@ function normalizedPayload(entry, publicationId, supabaseRecordId, collection = 
     publicationType: scalar(fields.publicationType),
     summary: scalar(fields.executiveSummary),
     body: fields.editorialBody ?? null,
+    researchSources: mediaOrigin
+      ? protectedReaderSources(entry.presentation?.researchSources)
+      : approvedEditorialSources(fields.sourceLineage),
     primaryDashboard: payloadDashboard(entry.presentation?.primaryDashboard, mediaOrigin) || resolvedDashboard(fields, collection),
     provenance: Object.freeze({
       validationSummary: scalar(fields.sourceValidationSummary),
@@ -206,11 +258,14 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
       try { policies = await policyResponse.json(); }
       catch { return denied(403, 'MALFORMED_ENTITLEMENT_RESULT', origin); }
       const policy = Array.isArray(policies) && policies.length === 1 ? policies[0] : null;
+      if (policy?.access_class === 'ENTITLED' && policy.status === 'ACTIVE' &&
+          policy.review_state === 'OWNER_REVIEW')
+        return denied(403, 'PUBLICATION_REVIEW_PENDING', origin);
       if (!policy || policy.access_class !== 'ENTITLED' || policy.status !== 'ACTIVE' || policy.review_state !== 'EVIDENCED')
         return denied(403, 'NOT_ENTITLED', origin);
       const subscriber = await resolveSubscriberAccess({ fetchImpl, supabaseUrl: config.SUPABASE_URL,
         serviceKey: config.GPIR_SUPABASE_SECRET_KEY, accessToken: token,
-        adminReaderId: config.GPIR_ADMIN_READER_ID });
+        adminReaderId: config.GPIR_ADMIN_READER_ID, verifiedUser: user });
       if (subscriber.decision === 'ERROR') return providerError('ENTITLEMENT_PROVIDER_ERROR', origin);
       if (subscriber.decision !== 'ALLOW') return denied(403, 'NOT_ENTITLED', origin);
     }
@@ -271,7 +326,9 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
             (nativeId ? media.id !== mediaId : media.contentfulAssetId !== mediaId) ||
             !/^[a-f0-9]{64}$/i.test(media.sourceSha256 || '') ||
             !media.sourceUrl || !media.alt) return providerError('MEDIA_INTEGRITY_ERROR', origin);
-        resolvedEntry = { ...entry, presentation: { primaryDashboard: {
+        // Keep approved researchSources and other governed presentation fields.
+        // Only the dashboard media is re-resolved after entitlement and SHA checks.
+        resolvedEntry = { ...entry, presentation: { ...(entry.presentation || {}), primaryDashboard: {
           role: 'PRIMARY_PUBLICATION_DASHBOARD',
           reference: media.sourceFilename || media.filename || entry.fields.publicationTitle,
           src: media.sourceUrl, highResolutionHref: media.sourceUrl,

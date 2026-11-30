@@ -2883,3 +2883,126 @@ button.ticker-card{
 }
 
 /* END GPIR UIX-01A PATCH 03 */
+
+/* Approved editorial-matrix hierarchy within the original GPIR menu.
+   No new navigation system or replacement page; exact three-level path. */
+#main-nav .gpir-matrix-subheader { margin-top: .75rem; }
+#main-nav .gpir-matrix-domain { list-style: none; padding: .4rem 0; }
+#main-nav .gpir-matrix-domain > strong {
+  display:block; font-size:13.5px; font-weight:700; line-height:1.3;
+  letter-spacing:normal; color:var(--hero-navy);
+  padding:9px 8px; margin:0 -8px; border-inline-start:2px solid #c79d37;
+}
+#main-nav .gpir-matrix-domain-publications { list-style:none; margin:.2rem 0 .3rem; padding:0; }
+#main-nav .gpir-approved-menu-publication { list-style:none; margin:0; }
+#main-nav .gpir-approved-menu-publication > a {
+  display:flex; flex-direction:column; gap:3px; padding:9px 8px;
+  margin:0 -8px; border-radius:8px; overflow-wrap:anywhere;
+}
+#main-nav .gpir-approved-menu-publication > a strong {
+  font-size:13px; font-weight:700; color:var(--hero-navy); line-height:1.3;
+}
+#main-nav .gpir-approved-menu-publication > a small {
+  font-size:11.5px; color:#8A94A6; line-height:1.45;
+}
+#main-nav .gpir-approved-menu-publication > .gpir-approved-country-profile-link {
+  color:#526b82; font-size:.78rem; text-decoration:underline; padding-top:0;
+}
+#main-nav .gpir-approved-menu-publication > a:focus-visible {
+  outline:2px solid #bc922e; outline-offset:2px;
+}
+
+/* The approved APAC and Middle East subheaders contain many editions. Keep the original mega menu usable. */
+#main-nav .mega-menu:has(.gpir-matrix-subheader) { max-height: min(78vh, 720px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Approved static GPIR source-publication links: same typography as original menu. */
+#main-nav .mega-menu:has(.gpir-approved-editions) {
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#main-nav .gpir-approved-domain { list-style: none; margin: 5px 0 11px; padding: 0; }
+#main-nav .gpir-approved-domain-label {
+  display: block; padding: 8px 8px 6px; margin: 0 -8px;
+  font-size: 13.5px; font-weight: 700; line-height: 1.3;
+  color: var(--hero-navy, #142d4f); border-inline-start: 2px solid #c79d37;
+}
+#main-nav ul.gpir-approved-editions { list-style: none; margin: 0; padding: 0; }
+#main-nav ul.gpir-approved-editions > li { list-style: none; margin: 0; }
+#main-nav ul.gpir-approved-editions > li > a {
+  display: flex; flex-direction: column; gap: 3px; padding: 9px 8px;
+  margin: 0 -8px; border-radius: 8px; overflow-wrap: anywhere;
+  text-decoration: none;
+}
+#main-nav ul.gpir-approved-editions > li > a > strong {
+  font-size: 13px; font-weight: 700; line-height: 1.3;
+  color: var(--hero-navy, #142d4f);
+}
+#main-nav ul.gpir-approved-editions > li > a > small {
+  font-size: 11.5px; line-height: 1.45; color: #8a94a6;
+}
+#main-nav ul.gpir-approved-editions > li > a:hover,
+#main-nav ul.gpir-approved-editions > li > a:focus-visible {
+  background: #f4f7fb;
+}
+#main-nav ul.gpir-approved-editions > li > a:focus-visible {
+  outline: 2px solid #bc922e; outline-offset: 2px;
+}
+
+/* Approved Money Movement Markets taxonomy: region > country > payment direction.
+   Reuse the existing menu components; future approved B2B/C2B editions can
+   populate an additional direction under the same country without new menus. */
+#main-nav .gpir-approved-country {
+  margin-block: 6px 14px;
+}
+#main-nav .gpir-approved-country > .gpir-approved-domain-label {
+  font-size: 13.5px;
+  font-weight: 750;
+}
+#main-nav .gpir-approved-country-direction {
+  margin-inline-start: 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #dfe5ec;
+}
+#main-nav .gpir-approved-direction-label {
+  display: block;
+  padding: 6px 8px 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hero-navy, #142d4f);
+}
+#main-nav .gpir-approved-country-direction .gpir-approved-editions {
+  margin-block-end: 5px;
+}
+
+/* Keep every approved dashboard inside its regional country group.
+   Native disclosures reduce 19 expanded country stacks to legible country
+   headings without hiding the region, changing routes or loading new scripts. */
+#main-nav .gpir-approved-country {
+  margin-block: 2px;
+}
+#main-nav .gpir-country-disclosure {
+  width: 100%;
+}
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label {
+  display: list-item;
+  cursor: pointer;
+  list-style-position: inside;
+  border-inline-start: 2px solid #c79d37;
+  padding: 8px 9px;
+  margin: 0;
+  border-radius: 4px;
+}
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label:hover,
+#main-nav .gpir-country-disclosure > summary.gpir-approved-domain-label:focus-visible {
+  background: #f4f7fb;
+  outline-offset: 2px;
+}
+#main-nav .gpir-country-disclosure[open] > summary.gpir-approved-domain-label {
+  background: #f8f6f0;
+}
+#main-nav .gpir-country-disclosure .gpir-approved-country-direction {
+  margin-inline-start: 12px;
+  padding-inline-start: 12px;
+}

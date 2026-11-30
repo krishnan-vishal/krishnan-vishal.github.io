@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
-import { initializeReaderDashboard, readerDashboardStatus }
+import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicationTitle, approvedLibraryPreview, attachAuthorizedPublicationRoutes, publicationRouteIndex }
   from '../../assets/js/gpir-reader-dashboard.mjs';
 import { initializeMyGpirNavigation } from '../../assets/js/my-gpir-navigation.mjs';
+import { publicCatalogItems, catalogDisplayTitle, catalogPreview, approvedMenuMapping } from '../../assets/js/gpir-publication-catalog.mjs';
 
 const authScript = await readFile(new URL(
   '../../assets/js/gpir-reader-auth.js', import.meta.url), 'utf8');
@@ -194,4 +195,140 @@ test('navigation initialization is idempotent and hash changes never request acc
   global.location.hash = '#library'; listeners.get('hashchange')[0]();
   assert.equal(grid.dataset.readerView, 'library');
   assert.equal(summaryRequests, 0);
+});
+
+test('My GPIR uses substantive authorized summary instead of importer route placeholder',()=>{
+  const doc={library:[{
+    publicationId:'VK-GPIR-P-000000000099-2',
+    supabaseRecordId:'11111111-1111-4111-8111-111111111111',
+    title:'VK-GPIR-STBL-C2C-2026-001',
+    summary:'Approved source-backed settlement findings for registered GPIR readers.'
+  }]};
+  const routes={routes:[{identity:doc.library[0].publicationId,accessClass:'ENTITLED',
+    authAuthority:'supabase',route:'/vk-gpir-stbl-c2c-2026-001/',
+    title:'VK-GPIR-STBL-C2C-2026-001',
+    summary:'Approved GPIR research dashboard covering C2C.'}]};
+  const result=attachAuthorizedPublicationRoutes(doc,routes);
+  assert.equal(result.library[0].summary,doc.library[0].summary);
+  assert.equal(result.library[0].title,'Stablecoins — Global Money Movements Intelligence');
+  assert.equal(result.library[0].destination,'/vk-gpir-stbl-c2c-2026-001/');
+  assert.equal(approvedLibraryPreview('Approved GPIR research dashboard covering Stable Coins.'),null);
+})
+test('My GPIR strips date suffixes from display titles but leaves metadata untouched',()=>{
+  assert.equal(cleanLibraryPublicationTitle('Stable Coin Global Chain 09 07 2026',
+    'VK-GPIR-P-000000000078-6'),'Stable Coin Global Chain');
+  assert.equal(cleanLibraryPublicationTitle('Payments 2026 trends and risks'),'Payments 2026 trends and risks');
+  assert.equal(cleanLibraryPublicationTitle('VK-GPIR-STBL-C2C-2026-001',
+    'VK-GPIR-P-000000000099-2'),'Stablecoins — Global Money Movements Intelligence');
+})
+
+test('all 43 governed source editions retain exact three-level approved matrix paths',async()=>{
+  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const items=publicCatalogItems(routes,catalog);
+  const personal=publicationRouteIndex(routes);
+  const mapping=approvedMenuMapping(items);
+  assert.equal(items.length,43);
+  assert.equal(mapping.length,43);
+  for(const {item,group} of mapping){
+    assert.equal(item.route,personal.get(item.id)?.destination,item.id);
+    assert.deepEqual(group.matrixPath,item.category);
+    assert.ok(group.mega);
+    assert.ok(group.subheader);
+  }
+  const indexed = id => mapping.find(row => row.item.id === id);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000092-7').group.matrixPath,
+    ['Money Movement Markets','APAC','Inwards -C2C']);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000094-3').group.matrixPath,
+    ['Money Movement Markets','APAC','Inwards -C2C']);
+  assert.equal(indexed('VK-GPIR-P-000000000099-2').group.subheader,'Stable Coin & CBDC');
+  assert.equal(indexed('VK-GPIR-P-000000000098-4').group.subheader,'Stable Coin & CBDC');
+  assert.equal(indexed('VK-GPIR-P-000000000066-1').group.subheader,'Digital Finance');
+  assert.deepEqual(indexed('VK-GPIR-P-000000000092-7').group.matrixPath.slice(0,2),
+    ['Money Movement Markets','APAC']);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000094-3').group.matrixPath.slice(0,2),
+    ['Money Movement Markets','APAC']);
+  assert.equal(indexed('VK-GPIR-P-000000000098-4').group.domain,'Trade');
+  assert.equal(indexed('VK-GPIR-P-000000000088-5').group.domain,'Emerging Tech');
+  assert.deepEqual(indexed('VK-GPIR-P-000000000078-6').group.matrixPath,
+    ['Paymenst Intelligence Library','Payment & acceptance','Stable Coin adoption']);
+  const header=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  assert.match(header,/Money Movement Markets/);
+  assert.match(header,/Money Movement Ecosystem/);
+  assert.match(header,/Payment Infrastructure &amp; Library/);
+  assert.doesNotMatch(header,/Browse 43 published dashboards/);
+  const section=header.slice(header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.ok(section.length>0);
+  assert.match(section,/href="\/vk-gpir-stbl-c2c-2026-001\/"[^>]*><strong>Stablecoins — Global Money Movements Intelligence/);
+  assert.match(section,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"[^>]*><strong>Stable Coin &amp; CBDC Research Chapter/);
+  const digitalFinance=header.slice(header.indexOf('<strong>Digital Finance</strong>'),
+    header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.doesNotMatch(digitalFinance,/href="\/vk-gpir-stbl-c2c-2026-001\//);
+  assert.doesNotMatch(digitalFinance,/Stable Coin &amp; CBDC Research Chapter/);
+
+});
+
+test('country profiles are only linked where source country pages already exist',async()=>{
+  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const approved=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const {countryProfileHref}=await import('../../assets/js/gpir-publication-catalog.mjs');
+  const all=publicCatalogItems(routes,approved);
+  for(const item of all){
+    const href=countryProfileHref(item);
+    if(href) {
+      const page=await readFile(new URL('../..'+href,import.meta.url),'utf8');
+      assert.ok(page.includes('Executive Snapshot'),href);
+      assert.ok(page.includes('Country Intelligence Dashboard'),href);
+    }
+  }
+  const au=all.find(item=>item.id==='VK-GPIR-P-000000000092-7');
+  assert.equal(countryProfileHref(au),''); // empty Australia placeholder is not a published profile
+});
+
+test('public header never injects internal publication references or duplicate Stable Coin headings',async()=>{
+  const header=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const catalog=await readFile(new URL('../../assets/js/gpir-publication-catalog.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(header,/data-gpir-header-mapping|gpir-dashboard-direct-menu/);
+  assert.doesNotMatch(catalog,/if \(document\.querySelector\('#main-nav'\)\) void initializeApprovedHeaderMapping/);
+  const matches=header.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[];
+  assert.equal(matches.length,1,'Single native Stable Coin & CBDC subheader');
+  const part=header.slice(header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  const end=part.indexOf('</ul>');
+  const subheader=part.slice(0,end);
+  assert.match(subheader,/href="\/vk-gpir-stbl-c2c-2026-001\//);
+  assert.match(subheader,/Stable Coin &amp; CBDC Research Chapter/);
+  assert.doesNotMatch(subheader,/VK-GPIR-BLOOM-STBL-2026-001/);
+});
+
+test('original GPIR menu has exactly one readable canonical link for each of the 43 approved editions',async()=>{
+  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const routeData=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const nav=homepage.slice(homepage.indexOf('<nav class="main-nav"'),homepage.indexOf('</nav>',homepage.indexOf('<nav class="main-nav"'))+6);
+  const items=publicCatalogItems(routeData,catalog);
+  const myGpir=publicationRouteIndex(routeData);
+  assert.equal(catalog.recordCount,43);
+  assert.equal(items.length,43);
+  assert.equal(myGpir.size,43);
+  assert.equal((nav.match(/class="nav-item-mega"/g)||[]).length,8,
+    'No additional top-level menu or browsing system');
+  for (const item of items) {
+    assert.equal(item.route,myGpir.get(item.id)?.destination,item.id);
+    const escaped=item.route.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const matches=nav.match(new RegExp('href="'+escaped+'"','g'))||[];
+    assert.equal(matches.length,1,'Exactly one original-menu route for '+item.id);
+  }
+  assert.doesNotMatch(nav,/<strong>\s*VK-(?:GPI|GPIR)-/i,
+    'Internal manifest keys must never appear as public menu titles');
+  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[]).length,1);
+  assert.doesNotMatch(homepage,/data-gpir-header-mapping|gpir-dashboard-direct-menu/);
+  const apac=nav.slice(nav.indexOf('<strong>APAC</strong>'));
+  assert.ok(apac.includes('href="/australia-p2p-c2c-remittances-overview-fy2025-in-out-flows/"'));
+  assert.ok(apac.includes('href="/cambodia-p2p-inflows-and-outflows-fy24-25-08-07-2025/"'));
+  assert.ok(apac.includes('Inwards -C2C'));
+  const stable=nav.slice(nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.ok(stable.includes('href="/vk-gpir-stbl-c2c-2026-001/"'));
+  assert.ok(stable.includes('href="/vk-gpir-bloom-stbl-2026-001/"'));
+  assert.ok(stable.includes('href="/vk-gpir-stbl-nonc2c-2026-001/"'));
+  assert.ok(stable.includes('Trade'));
 });

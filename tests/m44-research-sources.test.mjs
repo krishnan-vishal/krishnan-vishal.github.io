@@ -24,6 +24,9 @@ test('derive topic from approved GPIR dashboard identity, not generic corpus sca
   const topics=researchTopics({title:'VK-GPIR-STBL-C2C-2026-001',sourceFileName:'stablecoin.jpg'})
   assert.ok(topics.includes('stablecoin'))
   assert.ok(topics.includes('remittance'))
+  assert.deepEqual(researchTopics({title:'Stable Coin Global Chain 09 07 2026'}),['stablecoin'])
+  assert.deepEqual(researchTopics({title:'Other',sourceFileName:'VK-GPIR-Stable_Coin-Dashboard.jpg'}),['stablecoin'])
+  assert.deepEqual(researchTopics({title:'Stable-Coin liquidity and cross-border transfers'}),['stablecoin','cross-border'])
   assert.equal(researchTopics({title:'unrelated'}).length,0)
 })
 test('approved and registry GREEN research retained with exact content hash and diverse publishers', () => {

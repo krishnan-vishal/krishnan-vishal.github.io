@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -292,4 +292,145 @@ test('withheld initial review cannot authorize omission or model calls',async()=
   })
   assert.equal(calls,0)
   assert.equal(result.draft,initial)
+})
+
+test('M44 valid structured claim output does not trigger a second model call',async()=>{
+  const draft={claims:Array.from({length:7},(_,i)=>({text:'Verified independent insight '+i,evidenceIds:['DASHBOARD']}))}
+  let calls=0
+  const result=await ensureStructuredClaims({p,draft,research:[],
+    regenerate:async()=>{calls++;throw Error('not needed')}})
+  assert.equal(calls,0)
+  assert.equal(result.draft,draft)
+  assert.equal(result.repaired,false)
+})
+test('M44 one-claim draft gets exactly one source-restricted structural correction',async()=>{
+  const draft={claims:[{text:'Single research claim',evidenceIds:['DASHBOARD']}]}
+  const corrected={claims:Array.from({length:7},(_,i)=>({text:'Distinct insight '+i,evidenceIds:['DASHBOARD']}))}
+  let calls=0
+  const result=await ensureStructuredClaims({p,draft,research:[{
+    id:'SRC:OFFICIAL:abcd123456',excerpt:'Official approved evidence'
+  }],regenerate:async prompt=>{
+    calls++
+    assert.match(prompt,/STRUCTURE CORRECTION/)
+    assert.match(prompt,/7 to 10 SEPARATE substantive claims/)
+    assert.match(prompt,/A word limit is NOT imposed/)
+    return corrected
+  }})
+  assert.equal(calls,1)
+  assert.equal(result.repaired,true)
+  assert.deepEqual(result.draft,corrected)
+})
+test('M44 structural recovery fails closed after a single noncompliant correction',async()=>{
+  let calls=0
+  await assert.rejects(ensureStructuredClaims({p,draft:{claims:[]},research:[],
+    regenerate:async()=>{calls++;return {claims:[{text:'one assertion'}]}}}),
+    /CLAIMS_UNBOUNDED/)
+  assert.equal(calls,1)
+})
+test('M44 does not bypass independent verification or evidence validation after repair',async()=>{
+  const revised={claims:Array.from({length:7},(_,i)=>({
+    text:'Supported context '+i,evidenceIds:['DASHBOARD'],kind:'OBSERVED'
+  }))}
+  const {draft}=await ensureStructuredClaims({p,draft:{claims:[]},research:[],
+    regenerate:async()=>revised})
+  assert.throws(()=>buildReviewedSubmission(p,'test-model',draft,{
+    status:'WITHHELD',supportedClaimCount:7,disputedClaims:[0],
+    imageTextExcerpt:'Appropriate visible source text'
+  }),/CLAIM_VERIFICATION_WITHHELD/)
+})
+
+test('M44 preserves supported source claims and re-reviews after whole-numeric-claim omission',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[0].text += ' 9999'
+  let reviews=0,regenerations=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async()=>{regenerations++;throw Error('no regeneration should be needed')},
+    verify:async prompt=>{
+      reviews++
+      assert.doesNotMatch(prompt,/9999/)
+      return reviewed({...initial,claims:initial.claims.slice(1)})
+    }
+  })
+  assert.equal(regenerations,0)
+  assert.equal(reviews,1)
+  assert.equal(result.draft.claims.length,6)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+})
+test('M44 one evidence-only regeneration when numerical omission leaves too few claims',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text+=' 9999'
+  const corrected=sourcedDraft()
+  let regenerated=0,reviewedAgain=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async prompt=>{
+      regenerated++
+      assert.match(prompt,/Do not include any digits, quantities/)
+      return corrected
+    },
+    verify:async prompt=>{
+      reviewedAgain++
+      assert.match(prompt,/independent second-pass GPIR image evidence reviewer/)
+      return reviewed(corrected)
+    }
+  })
+  assert.equal(regenerated,1)
+  assert.equal(reviewedAgain,1)
+  assert.equal(result.draft,corrected)
+  assert.deepEqual(unsupportedNumericClaims(result.draft,result.review,sourceResearch),[])
+})
+test('M44 a failed final independent review still prevents publication',async()=>{
+  const initial=sourcedDraft()
+  initial.claims[2].text+=' 9999'
+  const corrected=sourcedDraft()
+  let requests=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft:initial,review:reviewed(initial),research:sourceResearch,
+    regenerate:async()=>{requests++;return corrected},
+    verify:async()=>({status:'WITHHELD',disputedClaims:[0],supportedClaimCount:6,imageTextExcerpt:'Unclear source'})
+  })
+  assert.equal(requests,1)
+  assert.throws(()=>buildReviewedSubmission(p,'test-model',result.draft,result.review,sourceResearch),
+    /CLAIM_VERIFICATION_WITHHELD/)
+})
+test('M44 does not regenerate when independent original review was withheld',async()=>{
+  const draft=sourcedDraft()
+  draft.claims[2].text+=' 9999'
+  let calls=0
+  const result=await resolveRemainingNumericClaims({
+    p,draft,review:{...reviewed(draft),status:'WITHHELD',disputedClaims:[2]},
+    research:sourceResearch,
+    regenerate:async()=>{calls++;throw Error('unsafe regeneration')},
+    verify:async()=>{calls++;throw Error('unsafe verification')}
+  })
+  assert.equal(calls,0)
+  assert.equal(result.draft,draft)
+})
+
+test('existing Stable Coin 078 gets one push-only acceptance slot without changing scheduled rotation', () => {
+  const approvedPilot={...p,sourceFingerprint:'c'.repeat(64)}
+  const older={
+    ...p,publicationId:'VK-GPIR-P-000000000078-6',
+    canonicalUrl:'https://fintechoisis.com/stable-coin-global-chain-09-07-2026/',
+    title:'Stable Coin Global Chain 09 07 2026',sourceFileName:'stablecoin-on-offramp.jpg',
+    sourceFingerprint:null
+  }
+  const other={...p,publicationId:'VK-GPIR-P-000000000083-6',
+    canonicalUrl:'https://fintechoisis.com/global-g2g-cross-border-money-movement-fiat-only-v3-14-07-2026/',
+    sourceFingerprint:'d'.repeat(64)}
+  assert.equal(candidateReady(older),true)
+  const records=[approvedPilot,older,other]
+  assert.deepEqual(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[older.publicationId])
+  assert.equal(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'schedule'}).length,3)
+  assert.equal(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'workflow_dispatch'}).length,3)
+  assert.equal(selectM44EditorialCandidates(records.map(x=>x.publicationId===older.publicationId?
+    {...x,sourceFingerprint:'e'.repeat(64)}:x),{
+    max:4,runNumber:27,eventName:'push'}).length,3)
+  assert.deepEqual(selectM44EditorialCandidates([
+    {...approvedPilot,sourceFingerprint:null},older,other],{
+    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[approvedPilot.publicationId])
 })

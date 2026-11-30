@@ -43,6 +43,33 @@ export async function releaseDecision(publication: any, env: Record<string, stri
   }
 }
 
+// Project only publication-approved, independently cited references into the
+// protected reader record. Do not serialize the full editorial sourceLineage.
+export function verifiedReaderResearchSources(publication: any) {
+  const editorial = publication?.sourceLineage?.m44Editorial
+  if (publication?._status !== 'published' || publication?.validationStatus !== 'PASS' ||
+      editorial?.state !== 'PUBLISHED_EVIDENCED' ||
+      !Array.isArray(editorial.claimEvidence) || !Array.isArray(editorial.sourceReferences))
+    return []
+  const cited = new Set(editorial.claimEvidence.flatMap((claim: any) =>
+    Array.isArray(claim?.evidenceIds) ? claim.evidenceIds : []))
+  const seen = new Set<string>()
+  return editorial.sourceReferences.slice(0, 12).flatMap((source: any) => {
+    if (!source || typeof source.id !== 'string' ||
+        !/^SRC:[A-Za-z0-9:_-]+$/.test(source.id) || !cited.has(source.id) ||
+        seen.has(source.id) || !/^[a-f0-9]{64}$/i.test(source.sourceSha256 || ''))
+      return []
+    let uri: URL
+    try { uri = new URL(source.url) } catch { return [] }
+    if (uri.protocol !== 'https:' || uri.username || uri.password ||
+        ['localhost', '127.0.0.1', '::1'].includes(uri.hostname)) return []
+    seen.add(source.id)
+    return [{ id: source.id, sourceSha256: source.sourceSha256,
+      url: uri.href, name: typeof source.publisher === 'string' && source.publisher.trim()
+        ? source.publisher.trim().slice(0, 120) : uri.hostname }]
+  }).slice(0, 6)
+}
+
 export function legacyRecord(publication: any) {
   return {
     entryId: publication.contentfulEntryId || String(publication.id),
@@ -74,6 +101,7 @@ export function legacyRecord(publication: any) {
     presentation: {
       accessClass: publication.accessClass,
       publicDescription: publication.executiveSummary,
+      researchSources: verifiedReaderResearchSources(publication),
       topicContext: Array.isArray(publication.sourceLineage?.menuPath) ? publication.sourceLineage.menuPath : [],
       primaryDashboard: publication.dashboardAsset && typeof publication.dashboardAsset === 'object' &&
         (publication.dashboardAsset.sourceUrl || publication.dashboardAsset.url)
