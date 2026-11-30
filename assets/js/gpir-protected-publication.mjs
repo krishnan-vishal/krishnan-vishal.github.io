@@ -1,3 +1,4 @@
+import { installDirectDashboardMenu } from './gpir-dashboard-direct-menu.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validSession(session, nowSeconds = Math.floor(Date.now() / 1000)) {
@@ -604,6 +605,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         : displayReaderPublicationTitle(header.textContent);
     }
     installPublicationLibraryNavigation(document);
+    installDirectDashboardMenu(document);
     installPublicationAskLink(document);
     await hydrateOnce();
     const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
