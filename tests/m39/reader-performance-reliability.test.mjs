@@ -6,6 +6,7 @@ import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicati
   from '../../assets/js/gpir-reader-dashboard.mjs';
 import { initializeMyGpirNavigation } from '../../assets/js/my-gpir-navigation.mjs';
 import { publicCatalogItems, catalogDisplayTitle, catalogPreview } from '../../assets/js/gpir-publication-catalog.mjs';
+import { approvedDirectMenuItems, directMenuMatches } from '../../assets/js/gpir-dashboard-direct-menu.mjs';
 
 const authScript = await readFile(new URL(
   '../../assets/js/gpir-reader-auth.js', import.meta.url), 'utf8');
@@ -244,3 +245,35 @@ test('all approved publication identities share catalog and My GPIR canonical ro
   assert.equal(catalogDisplayTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain')
   assert.equal(catalogPreview('Approved GPIR research dashboard covering Stable Coins.'),'')
 })
+
+test('both header menu and My GPIR resolve all 43 approved editions to identical canonical routes',async()=>{
+  const approved=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
+  const requested=[];
+  const fetchImpl=async url=>{
+    requested.push(url);
+    return {ok:true,json:async()=>url==='/routes.json'?routes:approved};
+  };
+  const fromMenu=await approvedDirectMenuItems(fetchImpl);
+  const fromLibrary=publicationRouteIndex(routes);
+  assert.equal(fromMenu.length,43);
+  assert.deepEqual(requested,['/routes.json','/assets/data/approved-dashboard-catalog.json']);
+  for(const item of fromMenu){
+    assert.equal(item.route,fromLibrary.get(item.id)?.destination,item.id);
+    assert.match(item.route,/^\/[a-z0-9][a-z0-9-]*\/$/);
+  }
+  assert.ok(directMenuMatches(fromMenu,'australia').some(item=>item.id==='VK-GPIR-P-000000000092-7'));
+  assert.ok(directMenuMatches(fromMenu,'cambodia').some(item=>item.id==='VK-GPIR-P-000000000094-3'));
+  assert.ok(directMenuMatches(fromMenu,'ai & regulation').some(item=>item.id==='VK-GPIR-P-000000000088-5'));
+  assert.equal(directMenuMatches(fromMenu,'unpublished-internal-chapter-xyz').length,0);
+  const home=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  const protectedReader=await readFile(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8');
+  assert.match(home,/src="\/assets\/js\/gpir-dashboard-direct-menu.mjs"/);
+  assert.match(protectedReader,/installDirectDashboardMenu\(document\)/);
+});
+
+test('direct menu fails closed when approved identity inventory does not match route evidence',async()=>{
+  const catalog={identities:['VK-GPIR-P-FAKE-1'],recordCount:43};
+  const fetchImpl=async url=>({ok:true,json:async()=>url==='/routes.json'?{routes:[]}:catalog});
+  await assert.rejects(approvedDirectMenuItems(fetchImpl),/DASHBOARD_MENU_IDENTITY_MISMATCH/);
+});
