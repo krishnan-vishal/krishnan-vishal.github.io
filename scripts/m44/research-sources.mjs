@@ -23,7 +23,7 @@ export function researchTopics(publication) {
   const terms = []
   for (const [pattern, term] of [
     // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
-    [/stable[\\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
+    [/stable[\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
     [/banking|bank|bnk|correspondent/, 'banking'],
     [/remittances?|p2p|c2c/, 'remittance'],
     [/cross.border|cross_border|cbp/, 'cross-border'],
