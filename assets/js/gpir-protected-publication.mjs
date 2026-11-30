@@ -468,11 +468,16 @@ function showAuthenticatedAccessState(container, decision) {
   const actions = container.querySelector('.gpir-reader-entry-actions');
   const signIn = actions?.querySelector('a[href*="/reader/sign-in/"]');
   if (signIn) signIn.remove();
-  if (title) title.textContent = 'Your GPIR account is signed in.';
-  if (message) message.textContent = decision?.status === 'DENY' &&
-    decision.reason === 'SUBSCRIPTION_REQUIRED'
-    ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
-    : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
+  const pendingPublication = decision?.status === 'DENY' &&
+    decision.reason === 'PUBLICATION_REVIEW_PENDING';
+  if (title) title.textContent = pendingPublication
+    ? 'This research chapter is awaiting publication approval.'
+    : 'Your GPIR account is signed in.';
+  if (message) message.textContent = pendingPublication
+    ? 'This research chapter has not passed its governed editorial release review. Your signed-in account and access to other approved GPIR publications are unaffected.'
+    : decision?.status === 'DENY' && decision.reason === 'SUBSCRIPTION_REQUIRED'
+      ? 'This publication requires an active subscription or authorized access. Your current session does not have that entitlement.'
+      : 'Full publication access could not be verified for this session. Please review your GPIR account access or try again.';
   container.dataset.gpirAuthState = 'denied';
 }
 

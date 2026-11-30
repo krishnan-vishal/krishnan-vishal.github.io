@@ -258,6 +258,9 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
       try { policies = await policyResponse.json(); }
       catch { return denied(403, 'MALFORMED_ENTITLEMENT_RESULT', origin); }
       const policy = Array.isArray(policies) && policies.length === 1 ? policies[0] : null;
+      if (policy?.access_class === 'ENTITLED' && policy.status === 'ACTIVE' &&
+          policy.review_state === 'OWNER_REVIEW')
+        return denied(403, 'PUBLICATION_REVIEW_PENDING', origin);
       if (!policy || policy.access_class !== 'ENTITLED' || policy.status !== 'ACTIVE' || policy.review_state !== 'EVIDENCED')
         return denied(403, 'NOT_ENTITLED', origin);
       const subscriber = await resolveSubscriberAccess({ fetchImpl, supabaseUrl: config.SUPABASE_URL,
