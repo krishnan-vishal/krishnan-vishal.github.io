@@ -331,6 +331,28 @@ export function buildReviewedSubmission(p, model, analysis, review, research = [
       supportedClaimCount: analysis.claims.length, disputedClaims: [], binding },
   }
 }
+// A one-time, push-only acceptance attempt for the existing independently
+// governed Stable Coin Global Chain edition. Never prioritize on scheduled
+// rotations, and never override an already fingerprinted published edition.
+// Independent source diversity, image integrity, second review and Payload
+// publication authority remain unchanged downstream.
+export function selectM44EditorialCandidates(publications, {max = 4, runNumber = 1, eventName = ''} = {}) {
+  const pool = publications.filter(candidateReady)
+  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
+    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
+  const original = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
+    !p.sourceFingerprint)
+  if (original) return [original]
+  const acceptance = eventName === 'push'
+    ? pool.find(p => p.publicationId === 'VK-GPIR-P-000000000078-6' && !p.sourceFingerprint)
+    : null
+  if (acceptance) return [acceptance]
+  if (!pool.length) return []
+  const limit = Math.max(1, Math.min(MAX_BATCH, Number(max) || 4))
+  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % pool.length
+  return Array.from({length:Math.min(limit,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+}
+
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -344,20 +366,9 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const pool = list.publications.filter(candidateReady)
-  // First prove one complete published edition, then use normal bounded rotation.
-  // Unchanged editions remain skipped by the research-aware fingerprint below.
-  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
-    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
-  // Rotate past previously withheld records, never redo an unchanged edition.
-  const firstPending = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
-    !p.sourceFingerprint)
-  const start = firstPending ? 0
-    : pool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER || 1)) - 1) * max) % pool.length : 0
-  const eligible = firstPending ? [firstPending]
-    : pool.length
-      ? Array.from({ length: Math.min(max, pool.length) }, (_, index) => pool[(start + index) % pool.length])
-      : []
+  const eligible = selectM44EditorialCandidates(list.publications, {
+    max, runNumber:env.GITHUB_RUN_NUMBER, eventName:env.GITHUB_EVENT_NAME
+  })
   const receipts = []
   for (const p of eligible) {
     try {
