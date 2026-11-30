@@ -242,6 +242,12 @@ test('all 43 governed source editions retain exact three-level approved matrix p
   assert.deepEqual(indexed('VK-GPIR-P-000000000094-3').group.matrixPath,
     ['Money Movement Markets','APAC','Inwards -C2C']);
   assert.equal(indexed('VK-GPIR-P-000000000099-2').group.subheader,'Stable Coin & CBDC');
+  assert.equal(indexed('VK-GPIR-P-000000000098-4').group.subheader,'Stable Coin & CBDC');
+  assert.equal(indexed('VK-GPIR-P-000000000066-1').group.subheader,'Digital Finance');
+  assert.deepEqual(indexed('VK-GPIR-P-000000000092-7').group.matrixPath.slice(0,2),
+    ['Money Movement Markets','APAC']);
+  assert.deepEqual(indexed('VK-GPIR-P-000000000094-3').group.matrixPath.slice(0,2),
+    ['Money Movement Markets','APAC']);
   assert.equal(indexed('VK-GPIR-P-000000000098-4').group.domain,'Trade');
   assert.equal(indexed('VK-GPIR-P-000000000088-5').group.domain,'Emerging Tech');
   assert.deepEqual(indexed('VK-GPIR-P-000000000078-6').group.matrixPath,
@@ -251,6 +257,15 @@ test('all 43 governed source editions retain exact three-level approved matrix p
   assert.match(header,/Money Movement Ecosystem/);
   assert.match(header,/Payment Infrastructure &amp; Library/);
   assert.doesNotMatch(header,/Browse 43 published dashboards/);
+  const section=header.slice(header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.ok(section.length>0);
+  assert.match(section,/href="\/vk-gpir-stbl-c2c-2026-001\/"[^>]*><strong>Stablecoins — Global Money Movements Intelligence/);
+  assert.match(section,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"[^>]*><strong>Stable Coin &amp; CBDC Research Chapter/);
+  const digitalFinance=header.slice(header.indexOf('<strong>Digital Finance</strong>'),
+    header.indexOf('<strong>Stable Coin &amp; CBDC</strong>'));
+  assert.doesNotMatch(digitalFinance,/href="\/vk-gpir-stbl-c2c-2026-001\//);
+  assert.doesNotMatch(digitalFinance,/Stable Coin &amp; CBDC Research Chapter/);
+
 });
 
 test('country profiles are only linked where source country pages already exist',async()=>{
