@@ -138,8 +138,19 @@ test('03 expired token returns no protected body', async () => {
 });
 test('04 unauthorized authenticated user returns no protected body', async () => {
   const result = await invoke({ decision: 'DENY' });
-  assert.equal(result.response.status, 403); assert.equal(result.calls.length, 5);
+  assert.equal(result.response.status, 403); assert.equal(result.calls.length, 4);
 });
+test('Subscriber fallback reuses one server-verified Auth identity and preserves deny', async () => {
+  const denied = await invoke({decision:'DENY'});
+  assert.equal(denied.body.status,'DENY');
+  assert.equal(denied.calls.filter(call => String(call.url).includes('/auth/v1/user')).length,1);
+  const entitled = await invoke({ decision:'DENY', authBody:JSON.stringify({
+    id:userId, email_confirmed_at:'2026-01-01T00:00:00Z'
+  }), subscriptions:[{status:'ACTIVE',effective_from:'2026-01-01T00:00:00Z',effective_until:null}] });
+  assert.equal(entitled.response.status,200);
+  assert.equal(entitled.calls.filter(call => String(call.url).includes('/auth/v1/user')).length,1);
+});
+
 test('05 entitled authenticated user receives minimum protected payload', async () => {
   const result = await invoke();
   assert.equal(result.body.status, 'ALLOW'); assert.equal(result.body.publication.identity, publicationId);
