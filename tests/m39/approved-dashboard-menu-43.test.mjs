@@ -22,21 +22,26 @@ test('all 43 approved dashboards have exactly one homepage navigation link', () 
   }
 });
 
-test('stablecoin publications are nested under the existing Stable Coin & CBDC heading', () => {
-  const start = nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>');
-  const end = nav.indexOf('<div class="mega-col mega-col--headed">', start);
-  assert.ok(start >= 0 && end > start);
-  const group = nav.slice(start, end);
-  const stablecoinRoutes = [
-    '/vk-gpir-stbl-c2c-2026-001/',
-    '/vk-gpir-stbl-nonc2c-2026-001/',
-    '/vk-gpir-bloom-stbl-2026-001/',
-    '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
-    '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
-    '/stable-coin-global-chain-09-07-2026/'
+test('stablecoin editions follow their original approved matrix paths', () => {
+  const ecosystemStart = nav.indexOf('<strong>Stable Coin &amp; CBDC</strong>');
+  const ecosystemEnd = nav.indexOf('<div class="mega-col mega-col--headed">', ecosystemStart);
+  const ecosystem = nav.slice(ecosystemStart, ecosystemEnd);
+  for (const route of ['/vk-gpir-stbl-c2c-2026-001/', '/vk-gpir-stbl-nonc2c-2026-001/'])
+    assert.ok(ecosystem.includes('href="' + route + '"'), route);
+  const expected = [
+    ['/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/', 'Payment &amp; acceptance', 'Money Movement Markets', 'Stable Coin adoption'],
+    ['/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/', 'Digital Currency', 'Money Movements – Markets', 'Global Stable Coins'],
+    ['/stable-coin-global-chain-09-07-2026/', 'Payment &amp; acceptance', 'Payments Intelligence Library', 'Stable Coin adoption']
   ];
-  for (const route of stablecoinRoutes) assert.ok(group.includes('href="' + route + '"'), route);
-  assert.ok(group.includes('gpir-approved-domain-label'));
+  for (const [route, heading, menu, domain] of expected) {
+    const head = '<strong>' + heading + '</strong><small>' + menu + '</small>';
+    const header = nav.indexOf(head);
+    assert.ok(header >= 0, route + ' heading');
+    const nextHeader = nav.indexOf('<div class="mega-col-header', header + head.length);
+    const group = nav.slice(header, nextHeader < 0 ? undefined : nextHeader);
+    assert.ok(group.includes('gpir-approved-domain-label">' + domain), route + ' domain');
+    assert.ok(group.includes('href="' + route + '"'), route + ' path');
+  }
 });
 
 test('approved navigation uses reader labels, not opaque dashboard references', () => {
