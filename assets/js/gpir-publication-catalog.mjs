@@ -97,7 +97,7 @@ export function countryProfileHref(item) {
     [/\bunited arab emirates\b|\buae\b|mea-uae/, '/pages/countries/uae.html'],
     [/\bsingapore\b|sgd-c2c/, '/pages/countries/singapore.html']
   ];
-  const lookup = title + ' ' + reference;
+  const lookup = title + ' ' + reference + ' ' + String(item?.route || '').toLowerCase();
   return profiles.find(([pattern]) => pattern.test(lookup))?.[1] || '';
 }
 
