@@ -210,6 +210,12 @@ export function readableDashboardHeading(raw) {
 
 // A dashboard with only the importer's generic summary should not display an
 // empty-looking executive panel. Editorial narrative remains stored in Payload.
+export function shouldRehydrateOnAuthChange({ event, allowed, authorizedReaderId, nextReaderId }) {
+  if (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED') return false;
+  // Revalidate on actual identity change or when no protected ALLOW exists.
+  return !(allowed && authorizedReaderId && authorizedReaderId === nextReaderId);
+}
+
 export function displayReaderPublicationTitle(value) {
   const title = String(value || '').replace(/\s+/g, ' ').trim();
   // Only strip a *trailing* calendar date from descriptive titles, never
@@ -563,6 +569,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     return hydration;
   }
   async function startPublicationReader() {
+    const page = document.querySelector('[data-gpir-entitlement="gpir-publication"]');
+    const header = document.querySelector('.gpir-publication-hero h1');
+    if (page && header) {
+      header.textContent = page.dataset.gpirPublicationId === 'VK-GPIR-P-000000000099-2'
+        ? 'Stablecoins — Global Money Movements Intelligence'
+        : displayReaderPublicationTitle(header.textContent);
+    }
     installPublicationAskLink(document);
     await hydrateOnce();
     const auth = globalThis.GPIR_SUPABASE_CLIENT?.auth;
@@ -582,8 +595,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       const nextReader = nextSession?.user?.id;
       // JWT refresh does not change the edition or the reader. Do not
       // repeatedly destroy and reload already ALLOWed dashboards/media.
-      if (container?.dataset.gpirAuthState === 'allowed' &&
-          shownReader && nextReader === shownReader) return;
+      if (!shouldRehydrateOnAuthChange({
+        event, allowed:container?.dataset.gpirAuthState === 'allowed',
+        authorizedReaderId:shownReader, nextReaderId:nextReader
+      })) return;
       // A genuine account transition must never show the former account's
       // protected content while waiting for independent authorization.
       if (shownReader && nextReader && shownReader !== nextReader) {
