@@ -323,7 +323,9 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
             (nativeId ? media.id !== mediaId : media.contentfulAssetId !== mediaId) ||
             !/^[a-f0-9]{64}$/i.test(media.sourceSha256 || '') ||
             !media.sourceUrl || !media.alt) return providerError('MEDIA_INTEGRITY_ERROR', origin);
-        resolvedEntry = { ...entry, presentation: { primaryDashboard: {
+        // Keep approved researchSources and other governed presentation fields.
+        // Only the dashboard media is re-resolved after entitlement and SHA checks.
+        resolvedEntry = { ...entry, presentation: { ...(entry.presentation || {}), primaryDashboard: {
           role: 'PRIMARY_PUBLICATION_DASHBOARD',
           reference: media.sourceFilename || media.filename || entry.fields.publicationTitle,
           src: media.sourceUrl, highResolutionHref: media.sourceUrl,
