@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources }
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources, displayReaderPublicationTitle, shouldRehydrateOnAuthChange }
   from '../../assets/js/gpir-protected-publication.mjs';
 
 const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
@@ -127,3 +127,23 @@ test('publication footer remains readable, left aligned and preserves legal navi
   assert.match(source, /FINTECHOISIS \| GPIR/);
   assert.match(source, /pages\/legal\/privacy-policy\.html/);
 });
+
+test('GPIR chapter headings omit only trailing calendar dates, preserving immutable IDs',()=>{
+  assert.equal(displayReaderPublicationTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain');
+  assert.equal(displayReaderPublicationTitle('Stable Coin Global Chain - 09-07-2026'),'Stable Coin Global Chain');
+  assert.equal(displayReaderPublicationTitle('Stablecoin policy 2025 vs 2026 outlook'),'Stablecoin policy 2025 vs 2026 outlook');
+  assert.equal(displayReaderPublicationTitle('VK-GPIR-STBL-C2C-2026-001'),'VK-GPIR-STBL-C2C-2026-001');
+})
+test('authenticated TOKEN_REFRESHED does not rerender an already ALLOWed dashboard',()=>{
+  const current={allowed:true,authorizedReaderId:'reader-a',nextReaderId:'reader-a'};
+  assert.equal(shouldRehydrateOnAuthChange({...current,event:'TOKEN_REFRESHED'}),false);
+  assert.equal(shouldRehydrateOnAuthChange({...current,event:'SIGNED_IN'}),false);
+  assert.equal(shouldRehydrateOnAuthChange({...current,event:'SIGNED_IN',nextReaderId:'reader-b'}),true);
+  assert.equal(shouldRehydrateOnAuthChange({...current,event:'TOKEN_REFRESHED',allowed:false}),true);
+  assert.equal(shouldRehydrateOnAuthChange({...current,event:'SIGNED_OUT'}),false);
+})
+test('color-coded M44 research chips are styled and previous types stay intact',()=>{
+  const css=fs.readFileSync(new URL('../../assets/css/contentful-publication.css',import.meta.url),'utf8');
+  for(const category of ['market','payments','regulatory','research'])
+    assert.ok(css.includes('.gpir-source-chip--'+category),category);
+})
