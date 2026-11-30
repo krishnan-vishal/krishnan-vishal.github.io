@@ -33,73 +33,154 @@ export function publicCatalogItems(manifest, approved) {
     return [{ id, route, title, summary, category }];
   });
 }
-// The owner's approved header/subheader tree is authoritative. These entries
-// only attach existing Supabase-governed editions beneath an EXISTING group.
-// They never introduce new top-level navigation, a second catalog, or routes.
+// The original approval matrix is carried verbatim (apart from whitespace)
+// in routes.json categoryPath. Keep all THREE dimensions; never collapse APAC,
+// Middle East, Stable Coin & CBDC or the exact domain/use-case into new buckets.
+// The one legacy top-level naming difference (Strategic Intelligence) uses the
+// existing Payments Intelligence Library > Strategic Intelligence heading,
+// while retaining its exact matrix path in the nested label.
+export function approvedPublicationMatrixPath(item) {
+  const raw = item?.category;
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > 3) return null;
+  const path = raw.map(v => String(v || '').replace(/\s+/g, ' ').trim());
+  if (!path[0] || !path[1]) return null;
+  return path;
+}
+
 export function approvedPublicationMenuGroup(item) {
-  const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const [top, sub] = (item.category || []).map(normalize);
-  if (!top || !sub) return null;
-  if (top.includes('money movement markets')) {
-    if (/apac|middle east|sepa europe/.test(sub)) return ['Money Movement Markets', 'Country-Dashboards'];
-    if (sub.includes('global b2b')) return ['Money Movement Markets', 'Global B2B Payments (SME & Trade)'];
-    if (sub.includes('digital currency') || sub.includes('payment acceptance')) return ['Money Movement Markets', 'Digital Currency'];
-    if (sub.includes('paymnet flows')) return ['Money Movement Markets', 'Payment Flows'];
-    if (sub.includes('use cases')) return ['Money Movement Markets', 'Use cases - Global flows'];
-    return null;
-  }
-  if (top.includes('money movement ecosystem')) return [
-    'Money Movement Ecosystem', sub.includes('banking') ? 'Global Banking' : 'Digital Finance'
-  ];
-  if (top.includes('global risk')) return ['Regulation, Risk & Licensing',
-    sub.includes('emerging') ? 'Emerging Tech adoption' :
-    sub.includes('regulatory') ? 'Regulatory' : 'RISK'];
-  if (top.includes('strategic intelligence')) return ['Payments Intelligence Library', 'Strategic Intelligence'];
-  if (top.includes('paymenst intelligence')) {
-    if (sub.includes('fraud')) return ['Payments Intelligence Library', 'Global alerts'];
-    if (sub.includes('competitions')) return ['Payments Intelligence Library', 'Market Intelligence'];
-    if (sub.includes('payment acceptance')) return ['Payments Intelligence Library', 'Payments & Acceptance'];
-    return null;
-  }
-  return null;
+  const path = approvedPublicationMatrixPath(item);
+  if (!path) return null;
+  const norm = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const top = norm(path[0]);
+  const aliases = new Map([
+    ['money movement markets', 'Money Movement Markets'],
+    ['money movement ecosystem', 'Money Movement Ecosystem'],
+    ['paymenst intelligence library', 'Payments Intelligence Library'],
+    ['payments intelligence library', 'Payments Intelligence Library'],
+    ['global risk regulation risk licensing', 'Regulation, Risk & Licensing'],
+    ['home gpir', 'Home GPIR'],
+    ['strategic intelligence', 'Payments Intelligence Library']
+  ]);
+  const mega = aliases.get(top);
+  if (!mega) return null;
+  return {
+    mega,
+    subheader: top === 'strategic intelligence' ? 'Strategic Intelligence' : path[1],
+    domain: top === 'strategic intelligence' ? path.slice(1).join(' / ') : path[2] || '',
+    matrixPath: path
+  };
 }
 
 export function approvedMenuMapping(items) {
   if (!Array.isArray(items) || !items.length) return [];
   const mapping = items.map(item => ({ item, group: approvedPublicationMenuGroup(item) }));
-  // A new category is an explicit exception, not an invitation to invent a header.
+  // An unknown header is an explicit owner exception, never a guessed route.
   return mapping.every(row => row.group) ? mapping : [];
+}
+
+const normalizedMenuLabel = text => String(text || '').toLowerCase()
+  .replace(/&amp;/g, '&').replace(/[^a-z0-9]+/g, ' ').trim();
+
+export function countryProfileHref(item) {
+  // Only pages already published and bearing their own country intelligence.
+  // Do not fabricate national profiles or misattribute a regional edition.
+  const title = String(item?.title || '').toLowerCase();
+  const reference = String(item?.id || '');
+  const scope = (item?.category || []).join(' ').toLowerCase();
+  if (!/apac|middle east|sepa|country/i.test(scope)) return '';
+  const profiles = [
+    [/\baustralia\b/, '/pages/countries/australia.html'],
+    [/\bindia\b|apac-ind-/, '/pages/countries/india.html'],
+    [/\bjapan\b|jpn-inb/, '/pages/countries/japan.html'],
+    [/\bsaudi arabia\b|mea-ksa/, '/pages/countries/saudi-arabia.html'],
+    [/\bqatar\b|mea-qat/, '/pages/countries/qatar.html'],
+    [/\bunited arab emirates\b|\buae\b|mea-uae/, '/pages/countries/uae.html'],
+    [/\bsingapore\b|sgd-c2c/, '/pages/countries/singapore.html']
+  ];
+  const lookup = title + ' ' + reference;
+  return profiles.find(([pattern]) => pattern.test(lookup))?.[1] || '';
 }
 
 export function installApprovedHeaderPublicationLinks(document, items) {
   const nav = document?.querySelector?.('#main-nav');
   const mapping = approvedMenuMapping(items);
   if (!nav || !mapping.length) return false;
-  const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const nodes = [];
+  const topMenus = [...nav.querySelectorAll('li.nav-item-mega')];
+  const plan = [];
   for (const { item, group } of mapping) {
-    const mega = [...nav.querySelectorAll('li.nav-item-mega')].find(node =>
-      normalize(node.querySelector('a.nav-mega-trigger span')?.textContent) === normalize(group[0]));
-    const header = mega && [...mega.querySelectorAll('.mega-col-header')].find(node =>
-      normalize(node.querySelector('.mega-col-heading')?.textContent) === normalize(group[1]));
-    const list = header?.nextElementSibling;
-    if (!list?.classList?.contains('mega-col-desc-list')) return false;
-    nodes.push({ item, list });
+    const mega = topMenus.find(node => normalizedMenuLabel(
+      node.querySelector('a.nav-mega-trigger span')?.textContent) === normalizedMenuLabel(group.mega));
+    if (!mega) return false;
+    const existing = [...mega.querySelectorAll('.mega-col-header')].find(node =>
+      normalizedMenuLabel(node.querySelector('.mega-col-heading')?.textContent) ===
+        normalizedMenuLabel(group.subheader));
+    const column = existing?.closest('.mega-col') || mega.querySelector('.mega-col');
+    if (!column) return false;
+    if (existing && !existing.nextElementSibling?.classList?.contains('mega-col-desc-list')) return false;
+    plan.push({item, group, column, existing});
   }
-  // Resolve every existing group before mutating anything (fail closed).
-  for (const { item, list } of nodes) {
+  // Resolve all 43 source records and their existing top-level headers before
+  // changing the DOM, so partial failed navigation never gets exposed.
+  const lists = new Map();
+  for (const {item, group, column, existing} of plan) {
+    const key = group.mega + '\u0000' + group.subheader;
+    let list = lists.get(key);
+    if (!list) {
+      if (existing) {
+        list = existing.nextElementSibling;
+      } else {
+        const header = document.createElement('div');
+        header.className = 'mega-col-header gpir-matrix-subheader';
+        const heading = document.createElement('span');
+        heading.className = 'mega-col-heading';
+        const bold = document.createElement('strong');
+        bold.textContent = group.subheader;
+        heading.append(bold);
+        header.append(heading);
+        list = document.createElement('ul');
+        list.className = 'mega-col-desc-list gpir-matrix-publications';
+        column.append(header, list);
+      }
+      lists.set(key, list);
+    }
     if ([...list.querySelectorAll('a')].some(link => link.getAttribute('href') === item.route)) continue;
+    let destination = list;
+    // Distinct approved Menu-Sub-Header-2 sections, not a flattened list.
+    if (group.domain) {
+      const domainKey = normalizedMenuLabel(group.domain);
+      let section = [...list.children].find(node =>
+        node.dataset?.gpirMatrixDomain === domainKey);
+      if (!section) {
+        section = document.createElement('li');
+        section.className = 'gpir-matrix-domain';
+        section.dataset.gpirMatrixDomain = domainKey;
+        const label = document.createElement('strong');
+        label.textContent = group.domain;
+        section.append(label);
+        const nested = document.createElement('ul');
+        nested.className = 'gpir-matrix-domain-publications';
+        section.append(nested);
+        list.append(section);
+      }
+      destination = section.querySelector('ul');
+    }
     const li = document.createElement('li');
     li.className = 'gpir-approved-menu-publication';
     const link = document.createElement('a');
     link.href = item.route;
-    const title = document.createElement('strong');
-    title.textContent = item.title;
-    const scope = document.createElement('small');
-    scope.textContent = item.category.slice(-2).join(' / ') || 'Approved publication';
-    link.append(title, scope);
+    link.textContent = item.title;
+    link.setAttribute('aria-label','Open approved ' + item.title);
     li.append(link);
-    list.append(li);
+    const profile = countryProfileHref(item);
+    if (profile) {
+      const profileLink = document.createElement('a');
+      profileLink.href = profile;
+      profileLink.className = 'gpir-approved-country-profile-link';
+      profileLink.textContent = 'Country profile';
+      profileLink.setAttribute('aria-label', 'Open existing country intelligence profile for ' + item.title);
+      li.append(profileLink);
+    }
+    destination.append(li);
   }
   return true;
 }
@@ -108,8 +189,6 @@ export async function initializeApprovedHeaderMapping(document = globalThis.docu
   fetchImpl = globalThis.fetch?.bind(globalThis)) {
   const nav = document?.querySelector?.('#main-nav');
   if (!nav || typeof fetchImpl !== 'function') return false;
-  // Existing homepage headers remain untouched until a reader opens the
-  // approved menu; no extra requests on initial page load.
   let load;
   const attach = async () => {
     if (load) return load;
@@ -128,8 +207,6 @@ export async function initializeApprovedHeaderMapping(document = globalThis.docu
     })().catch(() => { load = null; return false; });
     return load;
   };
-  // A temporary catalog outage must not permanently disable the approved
-  // menu. A successful load is memoized; failed loads can be retried.
   nav.addEventListener('pointerenter', () => { void attach(); });
   nav.addEventListener('focusin', () => { void attach(); });
   nav.addEventListener('click', () => { void attach(); });
