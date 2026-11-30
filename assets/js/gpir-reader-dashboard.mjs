@@ -37,6 +37,20 @@ function safePublicationDestination(value) {
   } catch { return null; }
 }
 
+export function cleanLibraryPublicationTitle(title, publicationId = '') {
+  if (publicationId === 'VK-GPIR-P-000000000099-2')
+    return 'Stablecoins — Global Money Movements Intelligence';
+  const value = String(title || '').replace(/\s+/g, ' ').trim();
+  // Dates remain available in the publication metadata, never appended to
+  // reader-facing topic titles. Preserve other in-title dates and GPIR IDs.
+  return value.replace(/\s*[-–—|:,]?\s*(?:\(?\d{1,2}[\s./-]\d{1,2}[\s./-]20\d{2}\)?|\(?20\d{2}[./-]\d{1,2}[./-]\d{1,2}\)?)\s*$/, '').trim() || value;
+}
+export function approvedLibraryPreview(value) {
+  const summary = String(value || '').replace(/\s+/g, ' ').trim();
+  return summary && !/^Approved GPIR research dashboard covering .+\.?$/i.test(summary)
+    ? summary : null;
+}
+
 function normalizedPaymentStatus(value) {
   return PAYMENT_STATES.has(value) ? value :
     typeof value === 'string' && PAYMENT_STATUS_PATTERN.test(value) ? 'UNCONFIRMED' : null;
@@ -53,8 +67,8 @@ export function publicationRouteIndex(catalog) {
     const destination = safePublicationDestination(row.route);
     if (!destination || !/^\/[a-z0-9][a-z0-9-]*\/$/.test(destination)) continue;
     map.set(row.identity, Object.freeze({
-      destination, title: safeText(row.title, 180),
-      summary: safeText(row.summary, 280)
+      destination, title: cleanLibraryPublicationTitle(safeText(row.title, 180), row.identity),
+      summary: approvedLibraryPreview(safeText(row.summary, 280))
     }));
   }
   return map;
@@ -67,7 +81,10 @@ export function attachAuthorizedPublicationRoutes(summary, catalog) {
     const match = routes.get(item.publicationId);
     if (!match || !UUID.test(item.supabaseRecordId || '')) return item;
     return Object.freeze({ ...item, destination: match.destination,
-      title: match.title || item.title, summary: match.summary || item.summary });
+      title: match.title || cleanLibraryPublicationTitle(item.title, item.publicationId),
+      // The public route catalog may contain old importer placeholders. Never
+      // overwrite a substantive entitled-reader summary with that metadata.
+      summary: approvedLibraryPreview(item.summary) || match.summary || null });
   })) });
 }
 
@@ -95,8 +112,8 @@ export function normalizeReaderSummary(value) {
     item.accessClass === 'ENTITLED' ? [{
       publicationId: item.publicationId, supabaseRecordId: item.supabaseRecordId,
       accessClass: String(item.accessClass || ''), accessSource: String(item.accessSource || ''),
-      title: safeText(item.title || item.publicationTitle, 180),
-      summary: safeText(item.summary || item.description, 280),
+      title: cleanLibraryPublicationTitle(safeText(item.title || item.publicationTitle, 180), item.publicationId),
+      summary: approvedLibraryPreview(safeText(item.summary || item.description, 280)),
       publishedAt: isoOrNull(item.publishedAt),
       destination: safePublicationDestination(item.destination)
     }] : []) : [];
@@ -376,6 +393,16 @@ function renderLibrary(document, target, library, available = true) {
       metadata.append(group);
     }
     row.append(metadata);
+    if (item.publicationId === 'VK-GPIR-P-000000000078-6') {
+      // Distinct governed edition: link to the separately published M44 pilot.
+      // Its own Supabase entitlement authority must independently ALLOW access.
+      const related = textElement(document, 'a',
+        'Open verified Stablecoins Executive Intelligence',
+        'my-gpir-publication__action');
+      related.href = '/vk-gpir-stbl-c2c-2026-001/';
+      related.setAttribute('aria-label', 'Open the separately governed Stablecoins research edition');
+      row.append(related);
+    }
     if (presentation.destination) {
       const action = textElement(document, 'a', 'Open publication', 'my-gpir-publication__action');
       action.href = presentation.destination;

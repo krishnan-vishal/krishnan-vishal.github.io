@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
-import { initializeReaderDashboard, readerDashboardStatus }
+import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicationTitle, approvedLibraryPreview, attachAuthorizedPublicationRoutes }
   from '../../assets/js/gpir-reader-dashboard.mjs';
 import { initializeMyGpirNavigation } from '../../assets/js/my-gpir-navigation.mjs';
 
@@ -195,3 +195,28 @@ test('navigation initialization is idempotent and hash changes never request acc
   assert.equal(grid.dataset.readerView, 'library');
   assert.equal(summaryRequests, 0);
 });
+
+test('My GPIR uses substantive authorized summary instead of importer route placeholder',()=>{
+  const doc={library:[{
+    publicationId:'VK-GPIR-P-000000000099-2',
+    supabaseRecordId:'11111111-1111-4111-8111-111111111111',
+    title:'VK-GPIR-STBL-C2C-2026-001',
+    summary:'Approved source-backed settlement findings for registered GPIR readers.'
+  }]};
+  const routes={routes:[{identity:doc.library[0].publicationId,accessClass:'ENTITLED',
+    authAuthority:'supabase',route:'/vk-gpir-stbl-c2c-2026-001/',
+    title:'VK-GPIR-STBL-C2C-2026-001',
+    summary:'Approved GPIR research dashboard covering C2C.'}]};
+  const result=attachAuthorizedPublicationRoutes(doc,routes);
+  assert.equal(result.library[0].summary,doc.library[0].summary);
+  assert.equal(result.library[0].title,'Stablecoins — Global Money Movements Intelligence');
+  assert.equal(result.library[0].destination,'/vk-gpir-stbl-c2c-2026-001/');
+  assert.equal(approvedLibraryPreview('Approved GPIR research dashboard covering Stable Coins.'),null);
+})
+test('My GPIR strips date suffixes from display titles but leaves metadata untouched',()=>{
+  assert.equal(cleanLibraryPublicationTitle('Stable Coin Global Chain 09 07 2026',
+    'VK-GPIR-P-000000000078-6'),'Stable Coin Global Chain');
+  assert.equal(cleanLibraryPublicationTitle('Payments 2026 trends and risks'),'Payments 2026 trends and risks');
+  assert.equal(cleanLibraryPublicationTitle('VK-GPIR-STBL-C2C-2026-001',
+    'VK-GPIR-P-000000000099-2'),'Stablecoins — Global Money Movements Intelligence');
+})
