@@ -128,9 +128,11 @@ export async function initializeApprovedHeaderMapping(document = globalThis.docu
     })().catch(() => { load = null; return false; });
     return load;
   };
-  nav.addEventListener('pointerenter', () => { void attach(); }, { once: true });
-  nav.addEventListener('focusin', () => { void attach(); }, { once: true });
-  nav.addEventListener('click', () => { void attach(); }, { once: true });
+  // A temporary catalog outage must not permanently disable the approved
+  // menu. A successful load is memoized; failed loads can be retried.
+  nav.addEventListener('pointerenter', () => { void attach(); });
+  nav.addEventListener('focusin', () => { void attach(); });
+  nav.addEventListener('click', () => { void attach(); });
   return true;
 }
 
