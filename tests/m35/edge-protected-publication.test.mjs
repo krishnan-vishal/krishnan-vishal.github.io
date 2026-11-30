@@ -376,7 +376,13 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
     if (url.includes('resolve_publication_entitlement')) return Response.json([{ decision: 'ALLOW' }]);
     assert.equal(init.headers.authorization, 'users API-Key fixture-api-key');
     if (url === worker + '/api/release/editorial-entries') return Response.json({
-      items: [contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } })]
+      items: [{
+        ...contentfulEntry({ dashboardAsset: { sys: { id: mediaId } } }),
+        presentation: { researchSources: [{
+          id: 'SRC:OFFICIAL:1234567890', url: 'https://centralbank.example/payments',
+          name: 'Official Central Bank', sourceSha256: 'b'.repeat(64)
+        }] }
+      }]
     });
     assert.equal(url, worker + '/api/media/' + mediaId + '?depth=0');
     return Response.json({ id: mediaId, sourceSha256: hash, sourceUrl: src,
@@ -388,6 +394,10 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
   const body = await result.json();
   assert.equal(body.publication.primaryDashboard.src, src);
   assert.equal(body.publication.primaryDashboard.width, 1200);
+  // Media hydration must never replace the approved citation projection.
+  assert.equal(body.publication.researchSources.length, 1);
+  assert.equal(body.publication.researchSources[0].name, 'Official Central Bank');
+  assert.equal(body.publication.researchSources[0].url, 'https://centralbank.example/payments');
   assert.equal(calls.length, 4);
   const denied = await createProtectedPublicationHandler({ env: selected,
     fetchImpl: async url => {
