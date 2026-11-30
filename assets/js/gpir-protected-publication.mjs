@@ -554,7 +554,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       hydration = null;
       if (refreshPending) {
         refreshPending = false;
-        void hydrateOnce();
+        const authorized = document.querySelector('#gpir-protected-content')?.dataset.gpirAuthState === 'allowed';
+        // A session refresh that arrived during hydration does not justify a
+        // second full protected publication/media request after an ALLOW.
+        if (!authorized) void hydrateOnce();
       }
     });
     return hydration;
