@@ -2948,3 +2948,30 @@ button.ticker-card{
 #main-nav ul.gpir-approved-editions > li > a:focus-visible {
   outline: 2px solid #bc922e; outline-offset: 2px;
 }
+
+/* Approved Money Movement Markets taxonomy: region > country > payment direction.
+   Reuse the existing menu components; future approved B2B/C2B editions can
+   populate an additional direction under the same country without new menus. */
+#main-nav .gpir-approved-country {
+  margin-block: 6px 14px;
+}
+#main-nav .gpir-approved-country > .gpir-approved-domain-label {
+  font-size: 13.5px;
+  font-weight: 750;
+}
+#main-nav .gpir-approved-country-direction {
+  margin-inline-start: 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #dfe5ec;
+}
+#main-nav .gpir-approved-direction-label {
+  display: block;
+  padding: 6px 8px 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hero-navy, #142d4f);
+}
+#main-nav .gpir-approved-country-direction .gpir-approved-editions {
+  margin-block-end: 5px;
+}

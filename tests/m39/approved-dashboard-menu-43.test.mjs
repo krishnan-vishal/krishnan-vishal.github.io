@@ -47,3 +47,47 @@ test('approved navigation uses reader labels, not opaque dashboard references', 
     assert.ok(label && !/^VK[-_]GPI(?:R)?[-_]/i.test(label), item.route);
   }
 });
+
+test('country-first regional navigation groups published C2C editions by country and direction', () => {
+  const regionCountries = {
+    APAC: ['Australia', 'Cambodia', 'China', 'Hong Kong', 'India', 'Indonesia',
+      'Japan', 'Macao', 'Mongolia', 'North Korea', 'Philippines', 'South Korea',
+      'Taiwan', 'Thailand', 'Timor-Leste'],
+    'Middle East': ['Lebanon', 'Qatar', 'Saudi Arabia', 'United Arab Emirates']
+  };
+  for (const [region, countries] of Object.entries(regionCountries)) {
+    const regionHeader = '<strong>' + region + '</strong><small>Money Movement Markets</small>';
+    const start = nav.indexOf(regionHeader);
+    const end = nav.indexOf('<div class="mega-col-header', start + regionHeader.length);
+    assert.ok(start >= 0 && end > start, region);
+    const regionHtml = nav.slice(start, end);
+    const positions = countries.map(country =>
+      regionHtml.indexOf('data-gpir-country="' + country + '"'));
+    assert.ok(positions.every(p => p >= 0), region + ' missing a country');
+    assert.deepEqual(positions, [...positions].sort((a, b) => a - b), region + ' country order');
+    for (let i = 0; i < countries.length; i++) {
+      const section = regionHtml.slice(positions[i], positions[i + 1] ?? regionHtml.length);
+      assert.match(section, /gpir-approved-direction-label">Inwards -C2C</, countries[i]);
+      assert.match(section, /class="gpir-approved-editions"><li><a href="/, countries[i]);
+    }
+  }
+  const apacStart = nav.indexOf('<strong>APAC</strong><small>Money Movement Markets</small>');
+  const thailand = nav.indexOf('data-gpir-country="Thailand"', apacStart);
+  const timor = nav.indexOf('data-gpir-country="Timor-Leste"', thailand);
+  assert.ok(thailand > apacStart && timor > thailand);
+  assert.ok(nav.slice(thailand, timor).includes('href="/thailand-cross-border-money-movement-ver1-10-07-2026/"'));
+  const middleEast = nav.indexOf('<strong>Middle East</strong><small>Money Movement Markets</small>');
+  const uae = nav.indexOf('data-gpir-country="United Arab Emirates"', middleEast);
+  const uaeSegment = nav.slice(uae, nav.indexOf('<div class="mega-col-header', uae));
+  assert.ok(uaeSegment.includes('gpir-approved-direction-label">Inwards -C2C'));
+  assert.ok(uaeSegment.includes('gpir-approved-direction-label">Outwards -C2C'));
+  assert.ok(uaeSegment.includes('/vk-gpi-mea-uae-2026-002/'));
+  assert.ok(uaeSegment.includes('/uae-p2p-outwards-flows-and-the-fy24-25-trend-captured-08-07-2026/'));
+});
+
+test('regional overview records remain regional, with no invented B2B links', () => {
+  assert.ok(nav.includes('gpir-approved-region-overview'));
+  assert.ok(nav.includes('href="/vk-gpir-intl-apac-c2c-2026-001/"'));
+  assert.ok(nav.includes('href="/vk-gpi-glb-2026-001-v1/"'));
+  assert.equal((nav.match(/gpir-approved-direction-label">(?:B2B|C2B)/g) || []).length, 0);
+});
