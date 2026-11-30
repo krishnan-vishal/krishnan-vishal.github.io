@@ -2901,3 +2901,6 @@ button.ticker-card{
 #main-nav .gpir-approved-menu-publication > a:focus-visible {
   outline:2px solid #bc922e; outline-offset:2px;
 }
+
+/* The approved APAC and Middle East subheaders contain many editions. Keep the original mega menu usable. */
+#main-nav .mega-menu:has(.gpir-matrix-subheader) { max-height: min(78vh, 720px); overflow-y: auto; overscroll-behavior: contain; }
