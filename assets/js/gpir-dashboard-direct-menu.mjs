@@ -48,6 +48,12 @@ export function installDirectDashboardMenu(document = globalThis.document,
   fetchImpl = globalThis.fetch?.bind(globalThis)) {
   const nav = document?.querySelector?.('nav.main-nav');
   if (!nav) return false;
+  if (document.head && !document.querySelector('link[href="/assets/css/gpir-dashboard-direct-menu.css"]')) {
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = '/assets/css/gpir-dashboard-direct-menu.css';
+    document.head.append(stylesheet);
+  }
   let target = nav.querySelector('.gpir-direct-dashboard-menu');
   if (target) return true;
   const mega = [...nav.querySelectorAll('.nav-item-mega')].find(item =>
