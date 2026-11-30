@@ -111,3 +111,34 @@ test('each published country group is a native nested disclosure under its regio
   assert.equal((nav.match(/<details class="gpir-country-disclosure">/g) || []).length, 19);
   assert.equal((nav.match(/<\/details>/g) || []).length, 19);
 });
+
+test('all approved publications remain under their matrix header and subheader, not loose menu columns', () => {
+  const normalize = value => String(value || '').replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const topMenu = [...nav.matchAll(/<li class="nav-item-mega"><a[^>]*class="nav-mega-trigger"[^>]*><span>([^<]+)/g)]
+    .map(match => ({ index: match.index, label: match[1] }));
+  const subheaders = [...nav.matchAll(/<div class="mega-col-header[^"]*">[\s\S]*?<span class="mega-col-heading"><strong>([^<]+)<\/strong>/g)]
+    .map(match => ({ index: match.index, label: match[1] }));
+  const topAliases = new Map([
+    ['moneymovementmarkets', 'Money Movement Markets'],
+    ['moneymovementecosystem', 'Money Movement Ecosystem'],
+    ['paymenstintelligencelibrary', 'Payments Intelligence Library'],
+    ['paymentsintelligencelibrary', 'Payments Intelligence Library'],
+    ['globalriskregulationrisklicensing', 'Regulation, Risk & Licensing'],
+    ['strategicintelligence', 'Payments Intelligence Library']
+  ]);
+  const subAliases = new Map([
+    ['paymnetflows', 'Payment Flows'],
+    ['globalcorrospentbanking', 'Global Correspondent Banking']
+  ]);
+  for (const item of routes) {
+    const location = nav.indexOf('href="' + item.route + '"');
+    const group = topMenu.filter(x => x.index < location).at(-1);
+    const sub = subheaders.filter(x => x.index < location).at(-1);
+    const path = item.categoryPath;
+    const approvedTop = topAliases.get(normalize(path[0])) || path[0];
+    const approvedSub = normalize(path[0]) === 'strategicintelligence'
+      ? 'Strategic Intelligence' : subAliases.get(normalize(path[1])) || path[1];
+    assert.equal(normalize(group?.label), normalize(approvedTop), item.route + ' header');
+    assert.equal(normalize(sub?.label), normalize(approvedSub), item.route + ' subheader');
+  }
+});
