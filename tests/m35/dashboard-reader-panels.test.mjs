@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources, displayReaderPublicationTitle, shouldRehydrateOnAuthChange }
+import { hasSubstantiveExecutiveSummary, showReaderProvenance, isImportOnlyEditorialBody, publishedDashboardSources, displayReaderPublicationTitle, shouldRehydrateOnAuthChange, installPublicationLibraryNavigation }
   from '../../assets/js/gpir-protected-publication.mjs';
 
 const dashboard = { role: 'PRIMARY_PUBLICATION_DASHBOARD', src: 'blob:https://fintechoisis.com/test' };
@@ -147,3 +147,24 @@ test('color-coded M44 research chips are styled and previous types stay intact',
   for(const category of ['market','payments','regulatory','research'])
     assert.ok(css.includes('.gpir-source-chip--'+category),category);
 })
+
+test('every protected edition header exposes both discovery paths, without duplicates',()=>{
+  const links=[]
+  const nav={
+    querySelector: selector=>links.some(item=>selector.includes(item.href))?{}:null,
+    append: li=>links.push(li.child)
+  }
+  const document={
+    querySelector: selector=>selector==='nav.main-nav ul'?nav:null,
+    createElement: tag=>tag==='li'?{append(child){this.child=child}}:{}
+  }
+  assert.equal(installPublicationLibraryNavigation(document),true)
+  assert.equal(installPublicationLibraryNavigation(document),true)
+  assert.deepEqual(links.map(link=>link.href),[
+    '/pages/research/approved-dashboards.html','/reader/my-gpir/#library'
+  ])
+  assert.deepEqual(links.map(link=>link.textContent),[
+    'Published dashboards','My GPIR Library'
+  ])
+  assert.equal(installPublicationLibraryNavigation({querySelector:()=>null}),false)
+});
