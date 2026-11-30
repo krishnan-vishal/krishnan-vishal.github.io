@@ -1,7 +1,7 @@
 import type { Endpoint } from 'payload'
 import { createHash } from 'node:crypto'
-import { stableJson } from './release'
-import { allNative, nativeBackupRecords, referenceBackupRecords, resolvedEditorialRecords } from './editorial-source'
+import { stableJson, legacyRecord } from './release'
+import { allNative, nativeReady, nativeBackupRecords, referenceBackupRecords, resolvedEditorialRecords } from './editorial-source'
 import { roleOf } from '../lib/access'
 
 export const editorialEndpoint: Endpoint = {
@@ -99,6 +99,34 @@ export const editorialEndpoint: Endpoint = {
     }
     if (!['published', 'publication', 'export', 'identity-inventory', 'entry', 'search', 'create', 'update'].includes(action)) return Response.json({ error: 'INVALID_ACTION' }, { status: 400 })
     const client: any = req.payload
+    // The authenticated, entitled single-publication reader must not enumerate
+    // the full native/legacy estate on every page and media request.
+    // Fall through to the established legacy resolution for non-native records.
+    if (action === 'publication') {
+      if (typeof input.publicationId !== 'string' ||
+          typeof input.supabaseRecordId !== 'string')
+        return Response.json({ error: 'INVALID_IDENTITY' }, { status: 400 })
+      const native = await client.find({
+        collection: 'research-publications',
+        where: { gpirPublicationId: { equals: input.publicationId } },
+        limit: 2, page: 1, depth: 1, req, overrideAccess: true,
+      })
+      if (native.totalDocs > 1 || native.docs.length > 1)
+        return Response.json({ error: 'DUPLICATE_PUBLICATION' }, { status: 409 })
+      if (native.docs.length === 1) {
+        const doc = native.docs[0]
+        if (doc.supabaseRecordId !== input.supabaseRecordId)
+          return Response.json({ error: 'CONTENT_IDENTITY_MISMATCH' }, { status: 409 })
+        if (nativeReady(doc)) {
+          const record = legacyRecord(doc)
+          return Response.json({
+            items: [{ sys: { id: record.entryId }, fields: record.fields,
+              presentation: record.presentation }],
+            includes: { Asset: [] },
+          }, { headers: { 'cache-control': 'private, no-store' } })
+        }
+      }
+    }
     const namespace = { sourceRecordKey: { contains: 'm41:editorial:' } }
     // Payload JSON fields are not portable nested-query targets in SQL adapters.
     // Query the indexed namespace and filter the small paginated estate in memory.

@@ -141,6 +141,28 @@ export function approvedEditorialSources(lineage) {
   }).slice(0, 6);
 }
 
+// A server-owned Payload editorial adapter already checked citations against
+// its independently published research evidence. Validate each projected link
+// again before handing it to an entitled browser. No raw lineage is exposed.
+export function protectedReaderSources(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.slice(0, 12).flatMap(item => {
+    if (!item || typeof item.id !== 'string' ||
+        !/^SRC:[A-Za-z0-9:_-]+$/.test(item.id) ||
+        !/^[a-f0-9]{64}$/i.test(item.sourceSha256 || '') ||
+        typeof item.name !== 'string' || !item.name.trim() ||
+        seen.has(item.id)) return [];
+    let url;
+    try { url = new URL(item.url); } catch { return []; }
+    if (url.protocol !== 'https:' || url.username || url.password ||
+        ['localhost','127.0.0.1','::1'].includes(url.hostname)) return [];
+    seen.add(item.id);
+    return [{ id: item.id, url: url.href, name: item.name.trim().slice(0, 120),
+      category: 'research' }];
+  }).slice(0, 6);
+}
+
 function normalizedPayload(entry, publicationId, supabaseRecordId, collection = null, mediaOrigin = null) {
   const fields = entry?.fields;
   if (!fields || scalar(fields.gpirPublicationId) !== publicationId ||
@@ -152,7 +174,9 @@ function normalizedPayload(entry, publicationId, supabaseRecordId, collection = 
     publicationType: scalar(fields.publicationType),
     summary: scalar(fields.executiveSummary),
     body: fields.editorialBody ?? null,
-    researchSources: approvedEditorialSources(fields.sourceLineage),
+    researchSources: mediaOrigin
+      ? protectedReaderSources(entry.presentation?.researchSources)
+      : approvedEditorialSources(fields.sourceLineage),
     primaryDashboard: payloadDashboard(entry.presentation?.primaryDashboard, mediaOrigin) || resolvedDashboard(fields, collection),
     provenance: Object.freeze({
       validationSummary: scalar(fields.sourceValidationSummary),

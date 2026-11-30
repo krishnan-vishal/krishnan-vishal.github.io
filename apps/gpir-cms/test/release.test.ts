@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildReleaseBundle, legacyRecord, releaseDecision, signArtifact } from '../src/release/release'
+import { buildReleaseBundle, legacyRecord, verifiedReaderResearchSources, releaseDecision, signArtifact } from '../src/release/release'
 
 const publication = {
   id: 'doc-1', contentfulEntryId: 'entry-1', gpirPublicationId: 'VK-GPIR-P-000000000001-8',
@@ -118,4 +118,30 @@ test('publication release decisions use GPIR Core while the CMS database project
   })
   assert.equal(environment.SUPABASE_URL, 'https://cmsproject.supabase.co')
   assert.equal(environment.GPIR_SUPABASE_SECRET_KEY, 'sb_secret_fixture_cms')
+})
+
+test('native M44 reader receives only published, actually cited verified research sources', () => {
+  const hash = 'a'.repeat(64)
+  const item = { ...publication, sourceLineage: { m44Editorial: {
+    state: 'PUBLISHED_EVIDENCED',
+    claimEvidence: [{ evidenceIds: ['DASHBOARD', 'SRC:CENTRAL:0123456789'] }],
+    sourceReferences: [
+      { id: 'SRC:CENTRAL:0123456789', url: 'https://official.example/stablecoin',
+        sourceSha256: hash, publisher: 'Official Authority' },
+      { id: 'SRC:OTHER:0123456789', url: 'https://unrelated.example/',
+        sourceSha256: hash, publisher: 'Uncited outlet' },
+      { id: 'SRC:CENTRAL:0123456789', url: 'https://official.example/stablecoin',
+        sourceSha256: hash, publisher: 'Duplicate' }
+    ]
+  }, privateManifest: { internal: 'do not serialize' } } }
+  const sources = verifiedReaderResearchSources(item)
+  assert.equal(sources.length, 1)
+  assert.equal(sources[0].name, 'Official Authority')
+  assert.equal(legacyRecord(item).presentation.researchSources.length, 1)
+  assert.equal((legacyRecord(item).fields as any).sourceLineage, undefined)
+  assert.equal((legacyRecord(item).presentation as any).sourceLineage, undefined)
+  assert.deepEqual(verifiedReaderResearchSources({...item,sourceLineage: {
+    m44Editorial: {...item.sourceLineage.m44Editorial,state:'VALIDATED_DRAFT'}
+  }}),[])
+  assert.deepEqual(verifiedReaderResearchSources({...item,_status:'draft'}),[])
 })

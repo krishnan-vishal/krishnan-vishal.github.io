@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { createProtectedPublicationHandler, approvedEditorialSources } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
+import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
 test('legacy protected shells initialize the shared reader and keep a missing session gated', async () => {
@@ -548,3 +548,29 @@ test('existing five country pages and immutable pilot route remain separate',()=
   assert.match(homepage,/href="\/vk-gpir-stbl-c2c-2026-001\/"><strong>Stablecoins/);
   assert.match(homepage,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"><strong>Stable Coin &amp; CBDC Research Chapter/);
 });
+
+test('native authorized reader contains only bounded M44 citations without raw provenance', () => {
+  const approved = {
+    sys:{id:'approved'},
+    fields:{
+      gpirPublicationId:publicationId, supabaseRecordId,
+      publicationTitle:'Stablecoins', executiveSummary:'Evidence-based market research',
+    },
+    presentation:{researchSources:[
+      {id:'SRC:OFFICIAL:1234567890',name:'Central Bank',
+        url:'https://bank.example/research',sourceSha256:'a'.repeat(64)},
+      {id:'SRC:OFFICIAL:1234567890',name:'Duplicate',
+        url:'https://bank.example/research',sourceSha256:'a'.repeat(64)},
+      {id:'SRC:BAD:1234567890',name:'Insecure',
+        url:'http://insecure.example',sourceSha256:'b'.repeat(64)},
+    ]}
+  }
+  const result=normalizedPayload(approved,publicationId,supabaseRecordId,null,'https://cms.example')
+  assert.equal(result.summary,'Evidence-based market research')
+  assert.equal(result.researchSources.length,1)
+  assert.equal(result.researchSources[0].name,'Central Bank')
+  assert.equal(result.provenance.sourceLineage,undefined)
+  assert.deepEqual(protectedReaderSources(null),[])
+  assert.deepEqual(protectedReaderSources([{id:'SRC:OFFICIAL:1234567890',
+    name:'Unsafe',url:'https://localhost/source',sourceSha256:'a'.repeat(64)}]),[])
+})

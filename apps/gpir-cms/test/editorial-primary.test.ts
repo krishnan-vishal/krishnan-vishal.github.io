@@ -25,3 +25,53 @@ test('machine endpoint rejects non-draft approval fields', async () => {
   const response = await editorialEndpoint.handler(req)
   assert.equal(response.status, 400)
 })
+
+test('native approved single-publication delivery is indexed and retains citation projection', async () => {
+  const published = {
+    id:'native-record', contentfulEntryId:'published-entry',
+    gpirPublicationId:'VK-GPIR-P-000000000099-2',
+    supabaseRecordId:'11111111-1111-4111-8111-111111111111',
+    publicationTitle:'Stablecoins governed intelligence', publicationType:'Research Publication',
+    publicationStatus:'CURRENT', validationStatus:'PASS', migrationStatus:'RECONCILED',
+    accessClass:'ENTITLED', _status:'published',
+    executiveSummary:'Substantive approved research',
+    sourceLineage:{m44Editorial:{
+      state:'PUBLISHED_EVIDENCED',
+      claimEvidence:[{evidenceIds:['DASHBOARD','SRC:OFFICIAL:1234567890']}],
+      sourceReferences:[{id:'SRC:OFFICIAL:1234567890',
+        url:'https://bank.example/payments',sourceSha256:'a'.repeat(64),publisher:'Official Bank'}]
+    }}
+  }
+  const calls:any[]=[]
+  const request:any={
+    user:{role:'release-service'},
+    json:async()=>({action:'publication',publicationId:published.gpirPublicationId,
+      supabaseRecordId:published.supabaseRecordId}),
+    payload:{find:async(args:any)=>{
+      calls.push(args)
+      assert.equal(args.collection,'research-publications')
+      assert.deepEqual(args.where,{gpirPublicationId:{equals:published.gpirPublicationId}})
+      assert.equal(args.limit,2)
+      return {docs:[published],totalDocs:1,hasNextPage:false}
+    }}
+  }
+  const response=await editorialEndpoint.handler(request)
+  assert.equal(response.status,200)
+  const payload:any=await response.json()
+  assert.equal(payload.items.length,1)
+  assert.equal(payload.items[0].fields.executiveSummary,'Substantive approved research')
+  assert.equal(payload.items[0].presentation.researchSources.length,1)
+  assert.equal(payload.items[0].presentation.researchSources[0].name,'Official Bank')
+  assert.equal(calls.length,1)
+})
+test('native single-publication lookup never substitutes another Supabase identity',async()=>{
+  const request:any={
+    user:{role:'release-service'},
+    json:async()=>({action:'publication',publicationId:'VK-GPIR-P-000000000099-2',
+      supabaseRecordId:'11111111-1111-4111-8111-111111111111'}),
+    payload:{find:async()=>({docs:[{supabaseRecordId:'22222222-2222-4222-8222-222222222222'}],totalDocs:1})}
+  }
+  const result=await editorialEndpoint.handler(request)
+  assert.equal(result.status,409)
+  assert.equal((await result.json()).error,'CONTENT_IDENTITY_MISMATCH')
+})
