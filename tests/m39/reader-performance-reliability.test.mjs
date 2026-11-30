@@ -5,8 +5,7 @@ import vm from 'node:vm';
 import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicationTitle, approvedLibraryPreview, attachAuthorizedPublicationRoutes, publicationRouteIndex }
   from '../../assets/js/gpir-reader-dashboard.mjs';
 import { initializeMyGpirNavigation } from '../../assets/js/my-gpir-navigation.mjs';
-import { publicCatalogItems, catalogDisplayTitle, catalogPreview } from '../../assets/js/gpir-publication-catalog.mjs';
-import { approvedDirectMenuItems, directMenuMatches } from '../../assets/js/gpir-dashboard-direct-menu.mjs';
+import { publicCatalogItems, catalogDisplayTitle, catalogPreview, approvedMenuMapping } from '../../assets/js/gpir-publication-catalog.mjs';
 
 const authScript = await readFile(new URL(
   '../../assets/js/gpir-reader-auth.js', import.meta.url), 'utf8');
@@ -223,57 +222,48 @@ test('My GPIR strips date suffixes from display titles but leaves metadata untou
     'VK-GPIR-P-000000000099-2'),'Stablecoins — Global Money Movements Intelligence');
 })
 
-test('all approved publication identities share catalog and My GPIR canonical routes',async()=>{
-  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'))
-  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'))
-  const all=publicCatalogItems(routes,catalog)
-  const personalized=publicationRouteIndex(routes)
-  assert.equal(catalog.recordCount,43)
-  assert.equal(all.length,catalog.recordCount)
-  assert.equal(personalized.size,catalog.recordCount)
-  for (const publication of all) {
-    assert.equal(personalized.get(publication.id)?.destination,publication.route)
-    assert.ok(publication.title.trim())
-    assert.ok(publication.route.startsWith('/'))
-    assert.doesNotMatch(publication.summary,/^Approved GPIR research dashboard covering/i)
-  }
-  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8')
-  const myGpir=await readFile(new URL('../../reader/my-gpir/index.html',import.meta.url),'utf8')
-  assert.match(homepage,/All Published Intelligence Dashboards/)
-  assert.match(homepage,/href="\/reader\/my-gpir\/#library"><strong>My GPIR Library/)
-  assert.match(myGpir,/href="\/pages\/research\/approved-dashboards.html"/)
-  assert.equal(catalogDisplayTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain')
-  assert.equal(catalogPreview('Approved GPIR research dashboard covering Stable Coins.'),'')
-})
-
-test('both header menu and My GPIR resolve all 43 approved editions to identical canonical routes',async()=>{
-  const approved=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
+test('approved menu hierarchy maps exactly 43 original publications to existing header subgroups',async()=>{
+  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'));
   const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'));
-  const requested=[];
-  const fetchImpl=async url=>{
-    requested.push(url);
-    return {ok:true,json:async()=>url==='/routes.json'?routes:approved};
-  };
-  const fromMenu=await approvedDirectMenuItems(fetchImpl);
-  const fromLibrary=publicationRouteIndex(routes);
-  assert.equal(fromMenu.length,43);
-  assert.deepEqual(requested,['/routes.json','/assets/data/approved-dashboard-catalog.json']);
-  for(const item of fromMenu){
-    assert.equal(item.route,fromLibrary.get(item.id)?.destination,item.id);
-    assert.match(item.route,/^\/[a-z0-9][a-z0-9-]*\/$/);
+  const items=publicCatalogItems(routes,catalog);
+  const personalized=publicationRouteIndex(routes);
+  const mapping=approvedMenuMapping(items);
+  assert.equal(catalog.recordCount,43);
+  assert.equal(items.length,43);
+  assert.equal(mapping.length,43);
+  assert.equal(personalized.size,43);
+  const established=new Set([
+    'Money Movement Markets | Country-Dashboards',
+    'Money Movement Markets | Use cases - Global flows',
+    'Money Movement Markets | Global B2B Payments (SME & Trade)',
+    'Money Movement Markets | Payment Flows',
+    'Money Movement Markets | Digital Currency',
+    'Money Movement Ecosystem | Global Banking',
+    'Money Movement Ecosystem | Digital Finance',
+    'Regulation, Risk & Licensing | Emerging Tech adoption',
+    'Regulation, Risk & Licensing | Regulatory',
+    'Regulation, Risk & Licensing | RISK',
+    'Payments Intelligence Library | Global alerts',
+    'Payments Intelligence Library | Strategic Intelligence',
+    'Payments Intelligence Library | Payments & Acceptance',
+    'Payments Intelligence Library | Market Intelligence'
+  ]);
+  for(const {item,group} of mapping){
+    assert.equal(item.route,personalized.get(item.id)?.destination,item.id);
+    assert.ok(established.has(group.join(' | ')),group.join(' | '));
   }
-  assert.ok(directMenuMatches(fromMenu,'australia').some(item=>item.id==='VK-GPIR-P-000000000092-7'));
-  assert.ok(directMenuMatches(fromMenu,'cambodia').some(item=>item.id==='VK-GPIR-P-000000000094-3'));
-  assert.ok(directMenuMatches(fromMenu,'ai & regulation').some(item=>item.id==='VK-GPIR-P-000000000088-5'));
-  assert.equal(directMenuMatches(fromMenu,'unpublished-internal-chapter-xyz').length,0);
-  const home=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+  for(const id of ['VK-GPIR-P-000000000092-7','VK-GPIR-P-000000000094-3',
+    'VK-GPIR-P-000000000088-5','VK-GPIR-P-000000000099-2'])
+    assert.ok(mapping.some(row=>row.item.id===id),id);
+  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8');
   const protectedReader=await readFile(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8');
-  assert.match(home,/src="\/assets\/js\/gpir-dashboard-direct-menu.mjs"/);
-  assert.match(protectedReader,/installDirectDashboardMenu\(document\)/);
-});
-
-test('direct menu fails closed when approved identity inventory does not match route evidence',async()=>{
-  const catalog={identities:['VK-GPIR-P-FAKE-1'],recordCount:43};
-  const fetchImpl=async url=>({ok:true,json:async()=>url==='/routes.json'?{routes:[]}:catalog});
-  await assert.rejects(approvedDirectMenuItems(fetchImpl),/DASHBOARD_MENU_IDENTITY_MISMATCH/);
-});
+  assert.match(homepage,/Money Movement Markets/);
+  assert.match(homepage,/Money Movement Ecosystem/);
+  assert.match(homepage,/Payment Infrastructure &amp; Library/);
+  assert.match(homepage,/src="\/assets\/js\/gpir-publication-catalog.mjs" data-gpir-header-mapping/);
+  assert.doesNotMatch(homepage,/gpir-dashboard-direct-menu/);
+  assert.doesNotMatch(homepage,/All Published Intelligence Dashboards/);
+  assert.doesNotMatch(protectedReader,/installDirectDashboardMenu|installPublicationLibraryNavigation/);
+  assert.equal(catalogDisplayTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain');
+  assert.equal(catalogPreview('Approved GPIR research dashboard covering Stable Coins.'),'');
+})
