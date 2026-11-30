@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -406,4 +406,31 @@ test('M44 does not regenerate when independent original review was withheld',asy
   })
   assert.equal(calls,0)
   assert.equal(result.draft,draft)
+})
+
+test('existing Stable Coin 078 gets one push-only acceptance slot without changing scheduled rotation', () => {
+  const approvedPilot={...p,sourceFingerprint:'c'.repeat(64)}
+  const older={
+    ...p,publicationId:'VK-GPIR-P-000000000078-6',
+    canonicalUrl:'https://fintechoisis.com/stable-coin-global-chain-09-07-2026/',
+    title:'Stable Coin Global Chain 09 07 2026',sourceFileName:'stablecoin-on-offramp.jpg',
+    sourceFingerprint:null
+  }
+  const other={...p,publicationId:'VK-GPIR-P-000000000083-6',
+    canonicalUrl:'https://fintechoisis.com/global-g2g-cross-border-money-movement-fiat-only-v3-14-07-2026/',
+    sourceFingerprint:'d'.repeat(64)}
+  assert.equal(candidateReady(older),true)
+  const records=[approvedPilot,older,other]
+  assert.deepEqual(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[older.publicationId])
+  assert.equal(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'schedule'}).length,3)
+  assert.equal(selectM44EditorialCandidates(records,{
+    max:4,runNumber:27,eventName:'workflow_dispatch'}).length,3)
+  assert.equal(selectM44EditorialCandidates(records.map(x=>x.publicationId===older.publicationId?
+    {...x,sourceFingerprint:'e'.repeat(64)}:x),{
+    max:4,runNumber:27,eventName:'push'}).length,3)
+  assert.deepEqual(selectM44EditorialCandidates([
+    {...approvedPilot,sourceFingerprint:null},older,other],{
+    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[approvedPilot.publicationId])
 })
