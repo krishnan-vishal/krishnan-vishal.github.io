@@ -1,5 +1,19 @@
 // Presentation-only directory of published route metadata.
 // Supabase's protected-publication endpoint remains the sole body-content authority.
+// Reader-facing catalog labels share the established My GPIR conventions.
+// Immutable publication titles, dates and IDs remain untouched in Payload.
+export function catalogDisplayTitle(value, identity = '') {
+  if (identity === 'VK-GPIR-P-000000000099-2')
+    return 'Stablecoins — Global Money Movements Intelligence';
+  const title = String(value || '').replace(/\s+/g, ' ').trim();
+  return title.replace(/\s*[-–—|:,]?\s*(?:\(?\d{1,2}[\s./-]\d{1,2}[\s./-]20\d{2}\)?|\(?20\d{2}[./-]\d{1,2}[./-]\d{1,2}\)?)\s*$/, '').trim() || title;
+}
+export function catalogPreview(value) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  if (!text || /^Approved GPIR research dashboard covering .+\.?$/i.test(text)) return '';
+  return text;
+}
+
 export function publicCatalogItems(manifest, approved) {
   if (!manifest || !Array.isArray(manifest.routes) || !Array.isArray(approved?.identities)) return [];
   const permitted = new Set(approved.identities);
@@ -12,8 +26,8 @@ export function publicCatalogItems(manifest, approved) {
         typeof id !== 'string' || seen.has(id) || typeof route !== 'string' ||
         !/^\/[a-z0-9][a-z0-9-]*\/$/.test(route)) return [];
     seen.add(id);
-    const title = String(item.title || id).slice(0,180);
-    const summary = String(item.summary || '').slice(0,280);
+    const title = catalogDisplayTitle(String(item.title || id).slice(0,180), id);
+    const summary = catalogPreview(item.summary);
     const category = Array.isArray(item.categoryPath) ?
       item.categoryPath.map(x => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
     return [{ id, route, title, summary, category }];
@@ -32,7 +46,8 @@ export function renderCatalog(document, items, search = '', categoryFilter = '')
     const kicker = document.createElement('p'); kicker.className = 'gpir-catalog-kicker';
     kicker.textContent = item.category.join(' / ') || 'GPIR research';
     const heading = document.createElement('h2'); heading.textContent = item.title;
-    const summary = document.createElement('p'); summary.textContent = item.summary;
+    const summary = document.createElement('p');
+    summary.textContent = item.summary || 'Dashboard details and independently approved analysis are subject to GPIR reader authorization.';
     const link = document.createElement('a'); link.href = item.route;
     link.textContent = 'Open publication'; link.setAttribute('aria-label', 'Open ' + item.title);
     li.append(kicker, heading, summary, link); fragment.append(li);

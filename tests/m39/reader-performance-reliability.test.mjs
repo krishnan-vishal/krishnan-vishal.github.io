@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
-import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicationTitle, approvedLibraryPreview, attachAuthorizedPublicationRoutes }
+import { initializeReaderDashboard, readerDashboardStatus, cleanLibraryPublicationTitle, approvedLibraryPreview, attachAuthorizedPublicationRoutes, publicationRouteIndex }
   from '../../assets/js/gpir-reader-dashboard.mjs';
 import { initializeMyGpirNavigation } from '../../assets/js/my-gpir-navigation.mjs';
+import { publicCatalogItems, catalogDisplayTitle, catalogPreview } from '../../assets/js/gpir-publication-catalog.mjs';
 
 const authScript = await readFile(new URL(
   '../../assets/js/gpir-reader-auth.js', import.meta.url), 'utf8');
@@ -219,4 +220,27 @@ test('My GPIR strips date suffixes from display titles but leaves metadata untou
   assert.equal(cleanLibraryPublicationTitle('Payments 2026 trends and risks'),'Payments 2026 trends and risks');
   assert.equal(cleanLibraryPublicationTitle('VK-GPIR-STBL-C2C-2026-001',
     'VK-GPIR-P-000000000099-2'),'Stablecoins — Global Money Movements Intelligence');
+})
+
+test('all approved publication identities share catalog and My GPIR canonical routes',async()=>{
+  const catalog=JSON.parse(await readFile(new URL('../../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'))
+  const routes=JSON.parse(await readFile(new URL('../../routes.json',import.meta.url),'utf8'))
+  const all=publicCatalogItems(routes,catalog)
+  const personalized=publicationRouteIndex(routes)
+  assert.equal(catalog.recordCount,43)
+  assert.equal(all.length,catalog.recordCount)
+  assert.equal(personalized.size,catalog.recordCount)
+  for (const publication of all) {
+    assert.equal(personalized.get(publication.id)?.destination,publication.route)
+    assert.ok(publication.title.trim())
+    assert.ok(publication.route.startsWith('/'))
+    assert.doesNotMatch(publication.summary,/^Approved GPIR research dashboard covering/i)
+  }
+  const homepage=await readFile(new URL('../../index.html',import.meta.url),'utf8')
+  const myGpir=await readFile(new URL('../../reader/my-gpir/index.html',import.meta.url),'utf8')
+  assert.match(homepage,/All Published Intelligence Dashboards/)
+  assert.match(homepage,/href="\/reader\/my-gpir\/#library"><strong>My GPIR Library/)
+  assert.match(myGpir,/href="\/pages\/research\/approved-dashboards.html"/)
+  assert.equal(catalogDisplayTitle('Stable Coin Global Chain 09 07 2026'),'Stable Coin Global Chain')
+  assert.equal(catalogPreview('Approved GPIR research dashboard covering Stable Coins.'),'')
 })
