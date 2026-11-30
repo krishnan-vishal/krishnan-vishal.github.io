@@ -276,6 +276,38 @@ export async function ensureStructuredClaims({p, draft, research, regenerate}) {
   return {draft: corrected, repaired: true}
 }
 
+// A final bounded evidence-only correction is allowed when whole-claim
+// omission would leave an invalid article. The independent reviewer must
+// challenge the corrected claims from scratch. Never bypass the numeric gate.
+export async function resolveRemainingNumericClaims({p, draft, review, research, regenerate, verify}) {
+  const missing = unsupportedNumericClaims(draft, review, research)
+  if (!missing.length) return {draft, review}
+  const retained = omitUnsupportedNumericClaims(draft, review, research)
+  if (retained && retained !== draft) {
+    const challenged = await verify(reviewPrompt(p, retained.claims, research))
+    return {draft:retained, review:challenged}
+  }
+  if (review?.status !== 'PASS' || review.disputedClaims?.length ||
+      review.supportedClaimCount !== draft?.claims?.length) return {draft, review}
+  // Never rewrite rejected assertions into invented qualitative evidence.
+  // Ask for a fresh, bounded source-grounded synthesis instead.
+  const corrected = await regenerate([
+    firstPrompt(p, research),
+    'The previous draft contained unsupported numerical statements and could not',
+    'retain enough independent evidence-backed claims after discarding them.',
+    'Compose 7 to 10 DISTINCT substantive claims using ONLY qualitative claims',
+    'directly supported by the approved dashboard and exact supplied research.',
+    'Do not include any digits, quantities, calendar years, percentages, or invented',
+    'citations. Do not paraphrase the rejected numeric assertions as facts.',
+    'Keep source IDs precisely as supplied. Return only valid JSON claims.'
+  ].join(' '))
+  if (!Array.isArray(corrected?.claims) ||
+      corrected.claims.length < 5 || corrected.claims.length > 35)
+    return {draft, review}
+  const challenged = await verify(reviewPrompt(p, corrected.claims, research))
+  return {draft:corrected, review:challenged}
+}
+
 export function buildReviewedSubmission(p, model, analysis, review, research = []) {
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
@@ -343,10 +375,11 @@ export async function run(env = process.env, fetchImpl = fetch) {
         regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
       let review = await governedVision(model, modelKey, openrouterKey, image, reviewPrompt(p, draft.claims, research), fetchImpl)
-      // Remove entire unsupported numerical assertions, not individual figures.
-      // Re-review retained claims, and fail closed if substance is insufficient.
-      ;({draft, review} = await recoverEditorialEvidence({
+      // One evidence-only correction if omission would destroy minimum
+      // substantive coverage. Every modified draft is independently re-reviewed.
+      ;({draft, review} = await resolveRemainingNumericClaims({
         p, draft, review, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
         verify: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
       const remaining = unsupportedNumericClaims(draft, review, research)

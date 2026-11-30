@@ -238,7 +238,7 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
         return denied(403, 'NOT_ENTITLED', origin);
       const subscriber = await resolveSubscriberAccess({ fetchImpl, supabaseUrl: config.SUPABASE_URL,
         serviceKey: config.GPIR_SUPABASE_SECRET_KEY, accessToken: token,
-        adminReaderId: config.GPIR_ADMIN_READER_ID });
+        adminReaderId: config.GPIR_ADMIN_READER_ID, verifiedUser: user });
       if (subscriber.decision === 'ERROR') return providerError('ENTITLEMENT_PROVIDER_ERROR', origin);
       if (subscriber.decision !== 'ALLOW') return denied(403, 'NOT_ENTITLED', origin);
     }
