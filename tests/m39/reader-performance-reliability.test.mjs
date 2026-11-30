@@ -318,7 +318,7 @@ test('original GPIR menu has exactly one readable canonical link for each of the
     const matches=nav.match(new RegExp('href="'+escaped+'"','g'))||[];
     assert.equal(matches.length,1,'Exactly one original-menu route for '+item.id);
   }
-  assert.doesNotMatch(nav,/<strong>\\s*VK-(?:GPI|GPIR)-/i,
+  assert.doesNotMatch(nav,/<strong>\s*VK-(?:GPI|GPIR)-/i,
     'Internal manifest keys must never appear as public menu titles');
   assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[]).length,1);
   assert.doesNotMatch(homepage,/data-gpir-header-mapping|gpir-dashboard-direct-menu/);
