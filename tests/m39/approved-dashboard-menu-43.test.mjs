@@ -142,3 +142,17 @@ test('all approved publications remain under their matrix header and subheader, 
     assert.equal(normalize(sub?.label), normalize(approvedSub), item.route + ' subheader');
   }
 });
+
+test('every approved matrix subheader-2 remains the actual enclosing domain or direction', () => {
+  const normalize = value => String(value || '').replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  for (const item of routes) {
+    const path = item.categoryPath;
+    if (!path?.[2]) continue;
+    const location = nav.indexOf('href="' + item.route + '"');
+    const preceding = [...nav.slice(0, location).matchAll(/(?:gpir-approved-domain-label|gpir-approved-direction-label)">([^<]+)</g)];
+    const actual = preceding.at(-1)?.[1];
+    const expected = normalize(path[0]) === 'strategicintelligence'
+      ? path.slice(1).join(' / ') : path[2];
+    assert.equal(normalize(actual), normalize(expected), item.route + ' matrix subheader-2');
+  }
+});
