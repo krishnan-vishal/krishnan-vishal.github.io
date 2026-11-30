@@ -90,7 +90,6 @@ export function countryProfileHref(item) {
   if (!/apac|middle east|sepa|country/i.test(scope)) return '';
   const profiles = [
     [/\bindia\b|apac-ind-/, '/pages/countries/india.html'],
-    [/\bjapan\b|jpn-inb/, '/pages/countries/japan.html'],
     [/\bsaudi arabia\b|mea-ksa/, '/pages/countries/saudi-arabia.html'],
     [/\bqatar\b|mea-qat/, '/pages/countries/qatar.html'],
     [/\bunited arab emirates\b|\buae\b|mea-uae/, '/pages/countries/uae.html'],
