@@ -151,6 +151,28 @@ test('Subscriber fallback reuses one server-verified Auth identity and preserves
   assert.equal(entitled.calls.filter(call => String(call.url).includes('/auth/v1/user')).length,1);
 });
 
+test('OWNER_REVIEW chapters distinguish publication release gate from account entitlement', async () => {
+  const pending = await invoke({
+    decision: 'DENY', policies: [{
+      supabase_record_id: supabaseRecordId, publication_id: publicationId,
+      access_class: 'ENTITLED', status: 'ACTIVE', review_state: 'OWNER_REVIEW'
+    }],
+    authBody: JSON.stringify({ id: userId, confirmed_at: '2026-11-30T00:00:00Z',
+      app_metadata: { gpir_admin_reader: true } })
+  });
+  assert.equal(pending.response.status, 403);
+  assert.equal(pending.body.status, 'DENY');
+  assert.equal(pending.body.reason, 'PUBLICATION_REVIEW_PENDING');
+  assert.equal(pending.body.publication, undefined);
+  assert.equal(pending.calls.some(call => String(call.url).includes('cdn.contentful.com')), false);
+  const evidenced = await invoke({
+    decision: 'DENY', authBody: JSON.stringify({ id: userId, confirmed_at: '2026-11-30T00:00:00Z',
+      app_metadata: { gpir_admin_reader: true } })
+  });
+  assert.equal(evidenced.response.status, 200);
+  assert.equal(evidenced.body.status, 'ALLOW');
+});
+
 test('05 entitled authenticated user receives minimum protected payload', async () => {
   const result = await invoke();
   assert.equal(result.body.status, 'ALLOW'); assert.equal(result.body.publication.identity, publicationId);
