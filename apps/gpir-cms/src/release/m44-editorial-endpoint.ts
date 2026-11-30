@@ -118,6 +118,20 @@ export const m44EditorialEndpoint: Endpoint = {
     const outcome = validateM44Editorial({ publication: doc, policy, draft, evidence })
     if (outcome.status !== 'VALIDATED_DRAFT') return reply(outcome, outcome.status === 'UNCHANGED' ? 200 : 409)
     const patch = prepareM44PayloadEditorialPatch(doc, outcome)
+    // Persist only independently revalidated, actually cited research sources.
+    // This is the publication-specific reader bibliography; never use a
+    // hardcoded source list shared between unrelated dashboard editions.
+    const citedIds = new Set(outcome.claims.flatMap(claim => claim.evidenceIds))
+    ;(patch.sourceLineage.m44Editorial as any).sourceReferences = evidence
+      .filter(item => item.id !== 'DASHBOARD' && citedIds.has(item.id) &&
+        item.verified && item.redistributionCleared &&
+        item.evidenceKind === 'VERIFIED_RESEARCH')
+      .slice(0, 6)
+      .map(item => ({
+        id: item.id, url: item.url, sourceSha256: item.sourceSha256,
+        publisher: typeof (item as any).publisher === 'string'
+          ? (item as any).publisher.slice(0, 120) : ''
+      }))
     ;(patch.sourceLineage.m44Editorial as any).state = 'PUBLISHED_EVIDENCED'
     ;(patch.sourceLineage.m44Editorial as any).publishedAt = new Date().toISOString()
     ;(patch.sourceLineage.m44Editorial as any).sourceSha256 = doc.sourceHash
