@@ -2914,3 +2914,37 @@ button.ticker-card{
 
 /* The approved APAC and Middle East subheaders contain many editions. Keep the original mega menu usable. */
 #main-nav .mega-menu:has(.gpir-matrix-subheader) { max-height: min(78vh, 720px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Approved static GPIR source-publication links: same typography as original menu. */
+#main-nav .mega-menu:has(.gpir-approved-editions) {
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#main-nav .gpir-approved-domain { list-style: none; margin: 5px 0 11px; padding: 0; }
+#main-nav .gpir-approved-domain-label {
+  display: block; padding: 8px 8px 6px; margin: 0 -8px;
+  font-size: 13.5px; font-weight: 700; line-height: 1.3;
+  color: var(--hero-navy, #142d4f); border-inline-start: 2px solid #c79d37;
+}
+#main-nav ul.gpir-approved-editions { list-style: none; margin: 0; padding: 0; }
+#main-nav ul.gpir-approved-editions > li { list-style: none; margin: 0; }
+#main-nav ul.gpir-approved-editions > li > a {
+  display: flex; flex-direction: column; gap: 3px; padding: 9px 8px;
+  margin: 0 -8px; border-radius: 8px; overflow-wrap: anywhere;
+  text-decoration: none;
+}
+#main-nav ul.gpir-approved-editions > li > a > strong {
+  font-size: 13px; font-weight: 700; line-height: 1.3;
+  color: var(--hero-navy, #142d4f);
+}
+#main-nav ul.gpir-approved-editions > li > a > small {
+  font-size: 11.5px; line-height: 1.45; color: #8a94a6;
+}
+#main-nav ul.gpir-approved-editions > li > a:hover,
+#main-nav ul.gpir-approved-editions > li > a:focus-visible {
+  background: #f4f7fb;
+}
+#main-nav ul.gpir-approved-editions > li > a:focus-visible {
+  outline: 2px solid #bc922e; outline-offset: 2px;
+}
