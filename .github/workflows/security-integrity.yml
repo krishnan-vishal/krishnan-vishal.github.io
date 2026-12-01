@@ -54,6 +54,7 @@ jobs:
         run: |
           node --test tests/m39/approved-dashboard-menu-43.test.mjs
           node scripts/test-money-menu-render.mjs
+          node scripts/test-menu-typography-render.mjs
 
       - name: Check JavaScript syntax
         shell: bash
