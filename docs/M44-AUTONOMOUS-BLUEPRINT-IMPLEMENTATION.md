@@ -1,7 +1,9 @@
 # M44 Autonomous Intelligence Blueprint — Reconciliation and Release Evidence
 
-Date: 1 December 2026  
-Base: `origin/main` at `4057ec34757ea82f759b78ad78885aee04c6ab7a`  
+Date: 1 December 2026
+
+Base: `origin/main` at `4057ec34757ea82f759b78ad78885aee04c6ab7a`
+
 Release authority: Vishal Krishnan
 
 ## Scope and architecture decision
