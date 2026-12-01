@@ -143,3 +143,44 @@ test('non-stablecoin dashboard links retain their original top-level menus',()=>
     assert.ok(navGroup(expected).includes('href="'+p.route+'"'),p.route)
   }
 })
+
+test('all six original region rows share the same parent-child contract',()=>{
+  const countryStart=money.indexOf('<strong>Country-Dashboards</strong>')
+  const nextColumn=money.indexOf('<div class="mega-col mega-col--headed">',countryStart)
+  const area=money.slice(countryStart,nextColumn<0?undefined:nextColumn)
+  const names=["America's","Europe/SEPA","Middle East/GCC","Africa","APAC","LATAM"]
+  const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><a[^>]*><strong>([^<]+)<\\/strong>/g)]
+  assert.deepEqual(matches.map(m=>m[1]),names)
+  assert.equal((area.match(/class="gpir-region-dashboard-disclosure"/g)||[]).length,3)
+  for(const region of ['SEPA/Europe','Middle East','APAC']){
+    const pos=area.indexOf('data-gpir-region="'+region+'"')
+    assert.ok(pos>=0)
+    const subsection=area.slice(pos,area.indexOf('</ul></details></li>',pos))
+    assert.ok(subsection.includes('class="gpir-approved-matrix-list"'))
+    assert.ok(subsection.includes('gpir-approved-editions'))
+  }
+})
+test('every approved dashboard belongs to exactly one existing main menu with a readable title and description',()=>{
+  for(const entry of routes){
+    const href='href="'+entry.route+'"'
+    const location=nav.indexOf(href)
+    assert.ok(location>=0,entry.route)
+    assert.equal(nav.indexOf(href,location+1),-1,entry.route)
+    const anchor=nav.slice(location,nav.indexOf('</a>',location))
+    assert.match(anchor,/<strong>[^<]+<\\/strong>/)
+    assert.match(anchor,/<small>[^<]+<\\/small>/)
+  }
+})
+test('regional headings, subtitles and dashboard labels use one left-aligned typographic contract',async()=>{
+  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+  const marker='GPIR menu alignment acceptance: one left edge'
+  const start=css.indexOf(marker)
+  assert.ok(start>=0)
+  const rules=css.slice(start)
+  for(const required of ['.mega-col-desc-list > li','gpir-region-entry > a',
+    'gpir-region-dashboard-disclosure > summary','gpir-approved-domain-label',
+    'gpir-approved-editions > li > a','align-items: flex-start',
+    'text-align: left','font-size: 13px','font-size: 11.5px']){
+    assert.ok(rules.includes(required),required)
+  }
+})
