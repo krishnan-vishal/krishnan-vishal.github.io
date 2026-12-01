@@ -467,3 +467,17 @@ test('M44 rotates across all waiting candidates while preserving bounded batch s
   assert.notDeepEqual(a.map(x=>x.publicationId),b.map(x=>x.publicationId))
   assert.equal(new Set([...a,...b].map(x=>x.publicationId)).size,7)
 })
+
+test('M44 profile prompt requires topic-specific, corridor-correct and evidence-based narrative',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const source=await readFile(new URL('../scripts/m44/editorial-agent.mjs',import.meta.url),'utf8')
+  for(const text of [
+    'Build an individual executive profile of THIS publication',
+    'For country-specific inward C2C dashboards',
+    'never silently import outbound, B2B, B2C',
+    'Do not repeat a provider or MTO list from another country',
+    'not a generic country-remittance template'
+  ]) assert.ok(source.includes(text),text)
+  assert.ok(source.includes('INSUFFICIENT_APPROVED_TOPIC_RESEARCH'))
+  assert.ok(source.includes('PUBLISHED_EVIDENCED'))
+})
