@@ -73,29 +73,57 @@ test('existing Real Time Payments entry owns global RTP dashboard', () => {
   assert.ok(!money.includes('gpir-approved-domain-label">Domestic'))
 })
 
-test('market stablecoin dashboards share one existing Digital Currency heading', () => {
-  const start=money.indexOf('aria-label="Digital Currency"')
-  const end=money.indexOf('</section>',start)
-  const block=money.slice(start,end)
-  for(const route of [
-    '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
-    '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/'
-  ]) assert.ok(block.includes('href="'+route+'"'),route)
-  assert.equal((block.match(/gpir-approved-domain-label">Global Stable Coins/g) || []).length,1)
-  assert.ok(!money.includes('aria-label="Payment &amp; acceptance"'))
+const stablecoinRoutes = [
+  '/vk-gpir-stbl-c2c-2026-001/',
+  '/vk-gpir-stbl-nonc2c-2026-001/',
+  '/vk-gpir-bloom-stbl-2026-001/',
+  '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
+  '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
+  '/stable-coin-global-chain-09-07-2026/'
+]
+test('all six stablecoin dashboard routes share ONE existing Ecosystem Stable Coin & CBDC section',()=>{
+  const ecosystem=navGroup('Money Movement Ecosystem')
+  const sectionStart=ecosystem.indexOf('aria-label="Stable Coin &amp; CBDC"')
+  const sectionEnd=ecosystem.indexOf('</section>',sectionStart)
+  assert.ok(sectionStart>=0 && sectionEnd>sectionStart)
+  const section=ecosystem.slice(sectionStart,sectionEnd)
+  for(const route of stablecoinRoutes){
+    assert.ok(section.includes('href="'+route+'"'),route+' must be in canonical stablecoin section')
+    assert.equal(nav.split('href="'+route+'"').length-1,1,route+' single menu link')
+    assert.ok(!money.includes('href="'+route+'"'),route+' not in Money Movement Markets')
+    assert.ok(!navGroup('Payments Intelligence Library').includes('href="'+route+'"'),route+' not in Library')
+  }
+  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[]).length,1,'one canonical section heading')
+  for(const category of ['C2C Money Movements','Trade &amp; Non-C2C','Digital Finance',
+    'Global Stable Coins','Stable Coin adoption']){
+    assert.ok(section.includes('gpir-approved-domain-label">'+category),category)
+  }
+  assert.ok(!ecosystem.slice(ecosystem.indexOf('aria-label="Digital Finance"'),sectionStart)
+    .includes('href="/vk-gpir-bloom-stbl-2026-001/"'),'BLOOM is not duplicated')
+})
+test('existing digital finance and other categories remain, without redundant stablecoin navigation',()=>{
+  assert.ok(navGroup('Money Movement Ecosystem').includes('aria-label="Digital Finance"'))
+  assert.ok(money.includes('aria-label="Digital Currency"'))
+  assert.ok(!money.includes('gpir-approved-domain-label">Global Stable Coins'))
+  assert.ok(!money.includes('Stable Coin &amp; Crypto\'s flows'))
+  const library=navGroup('Payments Intelligence Library')
+  assert.ok(!library.includes('aria-label="Payment &amp; acceptance"'))
+  assert.ok(!library.includes('<strong>StableCoin Adoption</strong>'))
+  assert.ok(!library.includes('<strong>CBDC Landscape</strong>'))
 })
 
-test('Money Movement only changed: all other approved dashboards remain in their original top menu',()=>{
-  const topAliases = new Map([
+test('non-stablecoin dashboard links retain their original top-level menus',()=>{
+  const topAliases=new Map([
+    ['moneymovementmarkets','Money Movement Markets'],
     ['moneymovementecosystem','Money Movement Ecosystem'],
     ['paymenstintelligencelibrary','Payments Intelligence Library'],
     ['paymentsintelligencelibrary','Payments Intelligence Library'],
     ['globalriskregulationrisklicensing','Regulation, Risk & Licensing'],
     ['strategicintelligence','Payments Intelligence Library']
   ])
-  for(const p of routes.filter(p=>normalize(p.categoryPath?.[0]) !== 'moneymovementmarkets')) {
-    const expected = topAliases.get(normalize(p.categoryPath?.[0]))
-    assert.ok(expected,'known non-Money-Movement hierarchy '+p.route)
+  for(const p of routes.filter(p=>!stablecoinRoutes.includes(p.route))){
+    const expected=topAliases.get(normalize(p.categoryPath?.[0]))
+    assert.ok(expected,'known approved top menu '+p.route)
     assert.ok(navGroup(expected).includes('href="'+p.route+'"'),p.route)
   }
 })
