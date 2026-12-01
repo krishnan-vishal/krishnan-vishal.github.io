@@ -3709,3 +3709,45 @@ button.ticker-card{
 #main-nav summary.gpir-approved-domain-label::before {
   content: none;
 }
+
+/* Approved GPIR menu hierarchy — regions and expandable countries use
+   consistent subtle markers while retaining the existing parent layout. */
+#main-nav .gpir-money-markets-menu .gpir-region-entry > a {
+  position: relative;
+  padding-inline-start: 16px;
+  box-sizing: border-box;
+}
+#main-nav .gpir-money-markets-menu .gpir-region-entry > a::before {
+  content: "";
+  position: absolute;
+  display: block;
+  width: 7px;
+  height: 7px;
+  top: 13px;
+  inset-inline-start: 1px;
+  border-radius: 2px;
+  background: #c6a045;
+}
+#main-nav .gpir-money-markets-menu .gpir-region-entry .gpir-country-disclosure > summary.gpir-approved-domain-label {
+  position: relative;
+  box-sizing: border-box;
+  padding-inline-start: 20px !important;
+  text-align: left;
+}
+#main-nav .gpir-money-markets-menu .gpir-region-entry .gpir-country-disclosure > summary.gpir-approved-domain-label::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 2px;
+  left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #c6a045;
+}
+#main-nav .gpir-money-markets-menu .gpir-region-dashboard-disclosure > summary {
+  font-weight: 700;
+  text-align: left;
+}
