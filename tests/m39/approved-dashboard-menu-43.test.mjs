@@ -76,12 +76,11 @@ test('existing Real Time Payments entry owns global RTP dashboard', () => {
 const stablecoinRoutes = [
   '/vk-gpir-stbl-c2c-2026-001/',
   '/vk-gpir-stbl-nonc2c-2026-001/',
-  '/vk-gpir-bloom-stbl-2026-001/',
   '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
   '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
   '/stable-coin-global-chain-09-07-2026/'
 ]
-test('Digital Currency is the sole navigation home for six stablecoin dashboards',()=>{
+test('Digital Currency is the sole navigation home for five market stablecoin dashboards',()=>{
  const ecosystem=navGroup('Money Movement Ecosystem')
  const start=money.indexOf('aria-label="Digital Currency"')
  const end=money.indexOf('</section>',start)
@@ -101,6 +100,19 @@ test('Digital Currency is the sole navigation home for six stablecoin dashboards
  assert.ok(!ecosystem.includes('aria-label="Stable Coin &amp; CBDC"'))
  assert.ok(!money.includes('gpir-existing-use-case"><a href="/global-and-cross-border-payments-market-intelligence-report/"'))
 })
+test('BLOOM is exclusively under Cards → BLOOM Initiatives, not Digital Finance', () => {
+ const route='/vk-gpir-bloom-stbl-2026-001/'
+ const cards=navGroup('Cards')
+ const markets=navGroup('Money Movement Markets')
+ assert.equal(nav.split('href="'+route+'"').length-1,1,'exactly one homepage menu destination')
+ assert.ok(!markets.includes('href="'+route+'"'),'BLOOM absent from Money Movement Markets')
+ assert.ok(cards.includes('gpir-approved-domain-label">BLOOM Initiatives'))
+ const from=cards.indexOf('gpir-approved-domain-label">BLOOM Initiatives')
+ const end=cards.indexOf('</ul></li>',from)
+ assert.ok(from>=0 && end>from,'BLOOM section boundary')
+ assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM Initiatives')
+ assert.ok(!cards.includes('<strong>BLOOM Initiative</strong><small>Dedicated page pending'))
+});
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
