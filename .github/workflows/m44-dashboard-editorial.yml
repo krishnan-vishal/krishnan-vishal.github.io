@@ -114,6 +114,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
+      - name: Flag navigation topic duplicates for owner review (read only)
+        run: node scripts/m44/navigation-duplicate-audit.mjs | tee "$RUNNER_TEMP/m44-navigation-review.json"
       - name: Test bounded M44 evidence pipeline
         run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs
       - name: Prepare existing locked CMS image engine for offline M44 vision
@@ -162,6 +164,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gpir-m44-editorial-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/m44-editorial-results.json
+          path: |
+            ${{ runner.temp }}/m44-editorial-results.json
+            ${{ runner.temp }}/m44-navigation-review.json
           retention-days: 60
           if-no-files-found: warn
