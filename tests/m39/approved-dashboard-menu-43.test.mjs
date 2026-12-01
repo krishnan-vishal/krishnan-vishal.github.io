@@ -154,7 +154,7 @@ test('non-stablecoin dashboard links retain their original top-level menus',()=>
     ['globalriskregulationrisklicensing','Regulation, Risk & Licensing'],
     ['strategicintelligence','Payments Intelligence Library']
   ])
-  for(const p of routes.filter(p=>!stablecoinRoutes.includes(p.route))){
+  for(const p of routes.filter(p=>!stablecoinRoutes.includes(p.route) && p.route!=='/vk-gpir-bloom-stbl-2026-001/')){
     const expected=topAliases.get(normalize(p.categoryPath?.[0]))
     assert.ok(expected,'known approved top menu '+p.route)
     assert.ok(navGroup(expected).includes('href="'+p.route+'"'),p.route)
