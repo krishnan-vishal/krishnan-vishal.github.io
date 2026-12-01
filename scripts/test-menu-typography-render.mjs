@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
+import { findChromiumExecutable } from './find-chromium.mjs'
 const root=resolve(import.meta.dirname,'..')
 const html=readFileSync(join(root,'index.html'),'utf8')
 const names=['Money Movement Markets','Payment Infrastructure &amp; Library','Payments Intelligence Library']
 const menus=names.map(name=>{const at=html.indexOf('<span>'+name+'</span>');assert.ok(at>0,name);const start=html.indexOf('<div class="mega-menu mega-menu--headed mega-menu--wide',at);const end=html.indexOf('<li class="nav-item-mega">',start);assert.ok(start>0&&end>start,name);return html.slice(start,end)})
-const browser=['google-chrome','chromium','chromium-browser'].find(bin=>spawnSync('which',[bin],{encoding:'utf8'}).status===0)
-assert.ok(browser,'Chromium required for font-size validation')
-const temp=mkdtempSync(join('/tmp','gpir-font-gate-'))
+const browser=findChromiumExecutable()
+const temp=mkdtempSync(join(tmpdir(),'gpir-font-gate-'))
 const measurement=String.raw`(() => {
  const cases=[
  ['market header','.gpir-money-markets-menu .mega-col-heading strong'],

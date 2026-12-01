@@ -55,6 +55,7 @@ jobs:
           node --test tests/m39/approved-dashboard-menu-43.test.mjs
           node scripts/test-money-menu-render.mjs
           node scripts/test-menu-typography-render.mjs
+          node scripts/test-autonomous-ui-assurance.mjs
 
       - name: Check JavaScript syntax
         shell: bash
@@ -64,3 +65,31 @@ jobs:
 
       - name: Scan for high-confidence secret patterns
         run: node scripts/scan-high-confidence-secrets.js
+
+      - name: Check out the PR base for visual comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .gpir-ui-base
+          persist-credentials: false
+
+      - name: Capture independently rendered before and after screenshots
+        if: github.event_name == 'pull_request'
+        env:
+          GPIR_UI_SOURCE_ROOT: ${{ github.workspace }}/.gpir-ui-base
+          GPIR_UI_SCREENSHOT_DIR: ${{ runner.temp }}/gpir-ui-before
+        run: |
+          node scripts/test-autonomous-ui-assurance.mjs
+          GPIR_UI_SOURCE_ROOT="$GITHUB_WORKSPACE" GPIR_UI_SCREENSHOT_DIR="$RUNNER_TEMP/gpir-ui-after" node scripts/test-autonomous-ui-assurance.mjs
+
+      - name: Upload UI assurance evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-ui-assurance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gpir-ui-before
+            ${{ runner.temp }}/gpir-ui-after
+          retention-days: 60
+          if-no-files-found: error

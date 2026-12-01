@@ -1,5 +1,16 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-12-01 — M44 autonomous blueprint reconciled release candidate
+
+The release candidate repairs the existing MAS acquisition boundary, extends
+the existing rendered-browser gates with before/after evidence, supplies
+country/topic context to the governed editorial agent, records why CopilotKit
+is not production-compatible at zero cost, and enforces live reader p95
+budgets. Read-only production evidence proves a complete 100-confidence alert
+lifecycle and two evidenced Payload publications with verified Contentful BCP.
+Owner review, merge and the existing controlled function deployment remain
+required. See [the implementation and release evidence](M44-AUTONOMOUS-BLUEPRINT-IMPLEMENTATION.md).
+
 ## 2026-11-29 — M44 signed reader and source network acceptance
 
 The authenticated browser verified the approved Stablecoins C2C

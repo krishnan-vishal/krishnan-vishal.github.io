@@ -5,6 +5,7 @@ on:
       - 'supabase/functions/_shared/gpir-event-identity.mjs'
       - 'supabase/functions/_shared/gpir-operational-graph.ts'
       - 'supabase/functions/_shared/gpir-adaptive-acquisition.mjs'
+      - 'supabase/functions/_shared/gpir-mas-source.mjs'
       - 'supabase/functions/gpir-intelligence-fetch/index.ts'
       - 'supabase/functions/_shared/gpir-research-graph.ts'
       - 'supabase/functions/gpir-intelligence-publish/index.ts'
@@ -18,6 +19,7 @@ on:
       - 'tests/g1-r07-event-consolidation.test.mjs'
       - 'tests/g1/automated-intelligence-publication.test.mjs'
       - 'tests/m44-phase1-agentic-intelligence.test.mjs'
+      - 'tests/m44-mas-source-recovery.test.mjs'
       - 'tests/m44-operational-graph.test.ts'
       - 'tests/fixtures/m44-langsmith.json'
       - 'assets/js/gpir-governed-ask.mjs'
@@ -57,6 +59,7 @@ jobs:
         run: >-
           node --test tests/g1-r07-event-consolidation.test.mjs tests/m39/smart-intelligence.test.mjs tests/m39/fx-intelligence.test.mjs
           tests/m40-server-aggregates.test.mjs tests/m44-phase1-agentic-intelligence.test.mjs
+          tests/m44-mas-source-recovery.test.mjs
           tests/m40/gpir-governed-ask.test.mjs tests/m39-t3-automatic-publication.test.mjs
           tests/g1/automated-intelligence-publication.test.mjs
       - name: Exercise the publisher graph in Deno
