@@ -276,3 +276,47 @@ test('all six regions and country entries use consistent gold bullet markers',as
   assert.ok(rules.includes('content: none;'))
   assert.ok(!rules.includes('position: absolute;'), 'region/country bullets may never overlap titles')
 })
+
+test('all 43 reader-facing menu labels and published dashboard headings omit versions, dates and reference codes', async () => {
+  const map = await readFile(new URL('../../scripts/m35/approved-reader-title-map.json', import.meta.url), 'utf8').then(JSON.parse)
+  assert.equal(map.approvedCount, 43)
+  assert.equal(Object.keys(map.titles).length, 43)
+  const forbidden = [
+    /\b(?:v|ver|version)\s*\.?\s*\d+(?:\.\d+)?\b/i,
+    /\b(?:FY|CY)\s*(?:20)?\d{2}(?:\s*[-–]\s*\d{2})?\b/i,
+    /\b(?:VK-GPI|VK-GPIR)-/i,
+    /\b\d{1,3}[\s./-]+\d{1,2}[\s./-]+20\d{2}\b/
+  ]
+  for (const item of routes) {
+    const expected = map.titles[item.route]
+    assert.ok(expected, 'missing public title mapping for ' + item.route)
+    for (const pattern of forbidden) assert.doesNotMatch(expected, pattern, item.route)
+    const i = nav.indexOf('href="' + item.route + '"')
+    assert.ok(i >= 0, item.route)
+    const label = nav.slice(i).match(/<strong>([^<]+)<\/strong>/)?.[1]
+    assert.equal(label?.replace(/&amp;/g, '&'), expected, 'menu title: '+item.route)
+    const source = await readFile(new URL('../../'+item.route.slice(1)+'index.html', import.meta.url), 'utf8')
+    const hero = source.match(/<section class="gpir-publication-hero"[\s\S]*?<h1>([^<]+)<\/h1>/)?.[1]
+    const doc = source.match(/<title>([^<]+)<\/title>/)?.[1]
+    const htmlTitle = expected.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    assert.equal(hero, htmlTitle, 'dashboard heading: '+item.route)
+    assert.equal(doc, htmlTitle+' | GPIR | FINTECHOISIS', 'browser title: '+item.route)
+    const og = source.match(/<meta property="og:title" content="([^"]+)"/)?.[1]
+    assert.equal(og, htmlTitle, 'social title: '+item.route)
+  }
+  const renderer = await readFile(new URL('../../scripts/m35/contentful-publication-renderer.js', import.meta.url), 'utf8')
+  assert.match(renderer, /approved-reader-title-map\.json/)
+  assert.match(renderer, /const displayTitle = readerFacingTitle\(publication\)/)
+  assert.ok(renderer.includes('<h1>'+String.fromCharCode(36)+'{escapeHtml(displayTitle)}</h1>'))
+  const { createRequire } = await import('node:module')
+  const { readerFacingTitle } = createRequire(import.meta.url)('../../scripts/m35/contentful-publication-renderer.js')
+  assert.equal(readerFacingTitle({
+    canonicalUrl:'https://fintechoisis.com/corporate-chains-powering-global-money-transfers-c2a-v1-140-7-2026/',
+    title:'Corporate Chains Powering Global Money Transfers C2A V1 140 7 2026'
+  }), 'Corporate Chains Powering Global Money Transfers C2A')
+  assert.equal(readerFacingTitle({
+    canonicalUrl:'https://fintechoisis.com/vk-gpi-apac-ind-2026-005-v1/',
+    title:'VK-GPI-APAC-IND-2026-005-v1'
+  }), 'India — C2C Inward Remittances')
+
+});
