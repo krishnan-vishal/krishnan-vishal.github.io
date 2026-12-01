@@ -240,7 +240,7 @@ test('three affected menu fonts and placeholder typography share one style contr
  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
  for(const cls of ['gpir-money-markets-menu','gpir-payment-infra-menu','gpir-payment-library-menu'])
   assert.equal(html.split(' '+cls+'"').length-1,1,cls)
- assert.ok(html.includes('header.css?v=20261201-menu-dedup-typography'))
+ assert.ok(html.includes('header.css?v=20261201-digital-currency-taxonomy'))
  const styles=css.slice(css.indexOf('Shared typography for Markets, Infrastructure'))
  assert.ok(styles.includes('font-size: 14px'))
  assert.ok(styles.includes('font-size: 13px'))
