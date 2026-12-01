@@ -156,3 +156,35 @@ test('every approved matrix subheader-2 remains the actual enclosing domain or d
     assert.equal(normalize(actual), normalize(expected), item.route + ' matrix subheader-2');
   }
 });
+
+test('all 43 approved dashboard links are physically contained within their approved subheader section', () => {
+  const normal = value => String(value || '').replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const alias = new Map([
+    ['paymnetflows', 'Payment Flows'],
+    ['globalcorrospentbanking', 'Global Correspondent Banking']
+  ]);
+  const sections = [...nav.matchAll(/<section class="gpir-approved-taxonomy-section" aria-label="([^"]+)">([\s\S]*?)<\/section>/g)];
+  assert.equal(sections.length, 18, '18 approved subheader containers');
+  const seen = new Set();
+  for (const [, sectionTitle, contents] of sections) {
+    assert.match(contents, /^<div class="mega-col-header/);
+    assert.match(contents, /<ul class="mega-col-desc-list/);
+    for (const entry of routes) {
+      if (!contents.includes('href="' + entry.route + '"')) continue;
+      assert.equal(seen.has(entry.route), false, 'duplicate structural placement: ' + entry.route);
+      seen.add(entry.route);
+      const expected = normal(entry.categoryPath?.[0]) === 'strategicintelligence'
+        ? 'Strategic Intelligence' : alias.get(normal(entry.categoryPath?.[1])) || entry.categoryPath?.[1];
+      assert.equal(normal(sectionTitle), normal(expected), 'wrong subheader container: ' + entry.route);
+      const path = entry.categoryPath || [];
+      if (path[2]) {
+        const preceding = contents.slice(0, contents.indexOf('href="' + entry.route + '"'));
+        const labels = [...preceding.matchAll(/(?:gpir-approved-domain-label|gpir-approved-direction-label)">([^<]+)</g)];
+        assert.equal(normal(labels.at(-1)?.[1]),
+          normal(normal(path[0]) === 'strategicintelligence' ? path.slice(1).join(' / ') : path[2]),
+          'wrong third-level classification: ' + entry.route);
+      }
+    }
+  }
+  assert.equal(seen.size, 43, 'all 43 approved routes enclosed in matrix sections');
+});
