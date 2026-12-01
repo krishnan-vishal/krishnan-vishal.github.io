@@ -147,8 +147,8 @@ test('Regulatory panel has exactly one scroll surface and retains all categories
  const start=css.indexOf('/* Regulation menu: one scroll surface only.')
  assert.ok(start>=0,'scoped single-scroll contract exists')
  const block=css.slice(start)
- assert.match(block, /\\.gpir-regulatory-menu:has\\(\\.gpir-approved-editions\\)\\s*\\{\\s*max-height: none;\\s*overflow: visible;/)
- assert.match(block, /\\.gpir-regulatory-menu > \\.mega-menu-inner--headed\\s*\\{\\s*overflow-y: auto;/)
+ assert.ok(block.includes('.gpir-regulatory-menu:has(.gpir-approved-editions) {\\n    max-height: none;\\n    overflow: visible;'.replaceAll('\\n','\n')),'outer regulatory scrolling disabled')
+ assert.ok(block.includes('.gpir-regulatory-menu > .mega-menu-inner--headed {\\n    overflow-y: auto;'.replaceAll('\\n','\n')),'inner regulatory scrolling retained')
 });
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
