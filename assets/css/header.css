@@ -3035,3 +3035,42 @@ button.ticker-card{
 #main-nav .gpir-approved-taxonomy-section .gpir-country-disclosure > summary {
   font-weight: 750;
 }
+
+/* Money Movement Markets: reuse existing geographic entries and payment topics.
+   No alternative region headings and no new external destinations. */
+#main-nav .gpir-existing-region {
+  min-width: 0;
+  border-inline-start: 2px solid #c79d37;
+  padding-inline-start: 8px;
+  margin-block: 5px 10px;
+}
+#main-nav .gpir-existing-region > a {
+  margin: 0;
+}
+#main-nav .gpir-region-dashboard-disclosure {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 2px 0 7px;
+}
+#main-nav .gpir-region-dashboard-disclosure > summary {
+  cursor: pointer;
+  color: var(--hero-navy, #142d4f);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 8px;
+  border-radius: 6px;
+}
+#main-nav .gpir-region-dashboard-disclosure > summary:hover,
+#main-nav .gpir-region-dashboard-disclosure > summary:focus-visible {
+  background: #f4f7fb;
+}
+#main-nav .gpir-region-dashboard-disclosure > .gpir-approved-matrix-list {
+  margin: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #dce2eb;
+}
+#main-nav .gpir-existing-use-case > .gpir-approved-editions {
+  padding-inline-start: 12px;
+  margin: 0;
+  border-inline-start: 1px solid #dce2eb;
+}
