@@ -40,8 +40,8 @@ const measurement = `
     ['Digital Currency header/first item',
       '.mega-col--headed:nth-child(3) .mega-col-header .mega-col-heading strong',
       '.mega-col--headed:nth-child(3) .mega-item-soon strong'],
-    ['Cross Border parent/C2C dashboard',
-      'a[href="/global-and-cross-border-payments-market-intelligence-report/"] strong',
+    ['Stable Coin subtitle/C2C dashboard',
+      '.gpir-currency-tree .gpir-currency-topic:last-child > .gpir-currency-topic-label',
       'a[href="/vk-gpir-stbl-c2c-2026-001/"] strong'],
     ['Corporate Flows subtitle/dashboard',
       '.gpir-approved-domain-label',
@@ -93,8 +93,9 @@ try {
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))
   assert.equal(result.columns,3,'the menu retains three columns')
   for(const measure of result.measures) {
-    assert.ok(Math.abs(measure.dx)<=3,
-      measure.name+' is detached from its heading by '+measure.dx+'px')
+    const nested = measure.name === 'Stable Coin subtitle/C2C dashboard'
+    assert.ok(nested ? (measure.dx >= 0 && measure.dx <= 48) : Math.abs(measure.dx)<=3,
+      measure.name+' has unexpected parent-child horizontal offset '+measure.dx+'px')
   }
   assert.ok(Math.abs(result.dashboard.fontSize-13)<=0.5,'dashboard font must be 13px')
   assert.ok(Math.abs(result.caption.fontSize-11.5)<=0.5,'description font must be 11.5px')
