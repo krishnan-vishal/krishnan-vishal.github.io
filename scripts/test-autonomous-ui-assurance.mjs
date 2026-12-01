@@ -96,8 +96,10 @@ function inspect(label, width, height) {
 
 try {
     inspect('desktop-1440x900', 1440, 900)
-    // Chromium applies a 500px minimum layout viewport in CLI headless mode.
-    inspect('mobile-500x844', 518, 844)
+    // Windows Chromium rounds its 500px minimum layout viewport to 504px;
+    // Linux Chromium retains the requested 500px width. Both exercise the
+    // same approved mobile breakpoint and are accepted above.
+    inspect('mobile-500x844', 500, 844)
 } finally {
     rmSync(temp, { recursive: true, force: true })
 }
