@@ -3349,143 +3349,184 @@ button.ticker-card{
   align-items: flex-start;
 }
 
-/* GPIR Money Movement Markets — match approved Ecosystem menu reference.
-   Header icon (34px) + gap (10px) defines the SINGLE text column.
-   Do not cascade these overrides into other mega menus. */
-@media (min-width: 1101px) {
-  #main-nav .gpir-money-markets-menu .mega-col--headed {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    text-align: left;
-  }
-  #main-nav .gpir-money-markets-menu .mega-col--headed > .mega-col-desc-list,
-  #main-nav .gpir-money-markets-menu .gpir-approved-taxonomy-section > .mega-col-desc-list {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    margin: 0 0 10px;
-    padding: 0 0 0 44px;
-    border-inline-start: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    text-align: left;
-  }
+/* GPIR Markets: single scoped visual contract, matching the approved
+   Ecosystem menu. One 44px (34px icon + 10px gap) first-level baseline;
+   NO accumulated margins or padding at subordinate menu levels. */
+#main-nav .gpir-money-markets-menu .mega-menu-inner--headed {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 30px;
 }
-#main-nav .gpir-money-markets-menu .mega-col-header {
+#main-nav .gpir-money-markets-menu .mega-col--headed {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .mega-col-header {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 8px;
-  padding: 0 0 10px;
-  text-align: left;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
 }
-#main-nav .gpir-money-markets-menu .gpir-approved-taxonomy-section {
-  margin: 0 0 11px;
+#main-nav .gpir-money-markets-menu .mega-col--headed .mega-col-heading {
+  min-width: 0;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .mega-col-heading strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .mega-col-heading small {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-taxonomy-section {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 12px;
   padding: 0;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed > ul.mega-col-desc-list,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-taxonomy-section > ul.mega-col-desc-list {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 0 0 0 44px;
   border: 0;
-  min-width: 0;
-  text-align: left;
-}
-#main-nav .gpir-money-markets-menu .mega-col-desc-list > li,
-#main-nav .gpir-money-markets-menu .gpir-approved-domain,
-#main-nav .gpir-money-markets-menu .gpir-region-entry {
-  margin: 0 0 3px;
-  padding: 0;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: left;
-}
-#main-nav .gpir-money-markets-menu .mega-col-desc-list > li > a,
-#main-nav .gpir-money-markets-menu .gpir-region-entry > a,
-#main-nav .gpir-money-markets-menu .gpir-approved-editions > li > a {
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 7px 0;
-  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
   flex-direction: column;
-  justify-content: flex-start;
+  align-items: stretch;
   gap: 3px;
   text-align: left;
 }
-#main-nav .gpir-money-markets-menu .gpir-approved-domain-label,
-#main-nav .gpir-money-markets-menu .gpir-approved-direction-label {
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.mega-col-desc-list > li {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.mega-col-desc-list > li > a,
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.gpir-approved-editions > li > a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 7px 0;
+  text-align: left;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.gpir-approved-editions,
+#main-nav .gpir-money-markets-menu .mega-col--headed li.gpir-existing-use-case > ul.gpir-approved-editions,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-country-disclosure ul.gpir-approved-editions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-domain,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-region-entry {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-domain-label,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-direction-label {
   display: block;
   box-sizing: border-box;
   width: 100%;
   margin: 0;
   padding: 7px 0 4px;
-  border-inline-start: 0;
-  text-align: left;
+  border: 0;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
+  text-align: left;
 }
-#main-nav .gpir-money-markets-menu .gpir-approved-editions {
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.mega-col-desc-list a strong,
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.gpir-approved-editions a strong {
+  display: block;
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border-inline-start: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-#main-nav .gpir-money-markets-menu .mega-col-desc-list a > strong,
-#main-nav .gpir-money-markets-menu .gpir-approved-editions a > strong {
-  display: block;
-  width: 100%;
-  margin: 0;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
   text-align: left;
+  white-space: normal;
   overflow-wrap: break-word;
 }
-#main-nav .gpir-money-markets-menu .mega-col-desc-list a > small,
-#main-nav .gpir-money-markets-menu .gpir-approved-editions a > small {
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.mega-col-desc-list a small,
+#main-nav .gpir-money-markets-menu .mega-col--headed ul.gpir-approved-editions a small {
   display: block;
   width: 100%;
+  min-width: 0;
   margin: 0;
   font-size: 11.5px;
   font-weight: 400;
   line-height: 1.45;
   text-align: left;
+  white-space: normal;
   overflow-wrap: break-word;
 }
-/* Only deeper drill-downs (country and its C2C direction) indent; never
-   shift normal dashboard names away from the owning category heading. */
-#main-nav .gpir-money-markets-menu .gpir-region-entry {
-  border: 0;
-  padding: 0;
-}
-#main-nav .gpir-money-markets-menu .gpir-region-dashboard-disclosure {
-  margin: 0 0 5px;
-  padding: 0;
-}
-#main-nav .gpir-money-markets-menu .gpir-region-dashboard-disclosure > summary {
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-region-dashboard-disclosure,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-country-disclosure {
+  width: 100%;
+  box-sizing: border-box;
   margin: 0;
-  padding: 6px 0;
+  padding: 0;
   text-align: left;
 }
-#main-nav .gpir-money-markets-menu .gpir-region-dashboard-disclosure > .gpir-approved-matrix-list {
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-region-dashboard-disclosure > summary,
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-country-disclosure > summary {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
-  padding: 0 0 0 10px;
+  padding: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
 }
-#main-nav .gpir-money-markets-menu .gpir-existing-use-case > .gpir-approved-editions,
-#main-nav .gpir-money-markets-menu .gpir-country-disclosure .gpir-approved-country-direction {
-  padding-inline-start: 10px;
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-region-dashboard-disclosure > ul.gpir-approved-matrix-list {
+  padding: 0 0 0 8px;
+  margin: 0 0 5px;
+  border: 0;
+}
+#main-nav .gpir-money-markets-menu .mega-col--headed .gpir-country-disclosure .gpir-approved-country-direction {
+  padding: 0 0 0 8px;
+  margin: 0;
+  border-inline-start: 1px solid #dce2eb;
 }
 @media (max-width: 1100px) {
-  #main-nav .gpir-money-markets-menu .mega-col--headed > .mega-col-desc-list,
-  #main-nav .gpir-money-markets-menu .gpir-approved-taxonomy-section > .mega-col-desc-list {
+  #main-nav .gpir-money-markets-menu .mega-col--headed > ul.mega-col-desc-list,
+  #main-nav .gpir-money-markets-menu .mega-col--headed .gpir-approved-taxonomy-section > ul.mega-col-desc-list {
     padding-inline-start: 0;
   }
 }
