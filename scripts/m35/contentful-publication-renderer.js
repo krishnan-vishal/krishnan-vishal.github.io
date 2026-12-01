@@ -1,8 +1,23 @@
 'use strict';
 
 const { authorizePublication, resolveProviderAuthorization } = require('./contentful-auth-boundary');
+const { titles: approvedReaderTitles } = require('./approved-reader-title-map.json');
 const PROTECTED_PUBLICATION_ENDPOINT =
   'https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-protected-publication';
+
+
+function readerFacingTitle(publication) {
+  let route = '';
+  try { route = new URL(publication.canonicalUrl).pathname; } catch {}
+  if (!route && publication.slug) route = '/' + String(publication.slug).replace(/^\/|\/$/g, '') + '/';
+  const governedDisplayTitle = approvedReaderTitles[route];
+  if (governedDisplayTitle) return governedDisplayTitle;
+  // Preserve titles for other research, except filename-style suffixes.
+  const raw = String(publication.title || '').replace(/\s+/g, ' ').trim();
+  return raw.replace(/(?:\s*[-–—]?)\s*(?:v(?:ersion)?|ver)\s*\d+(?:\.\d+)?\s*$/i, '')
+    .replace(/(?:\s*[-–—]?)\s*\d{1,2}[\s./-]\d{1,2}[\s./-]20\d{2}\s*$/, '')
+    .trim() || raw;
+}
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -317,12 +332,16 @@ function renderReaderDiscovery(publication) {
 
 function renderPublicationPage(publication, options = {}) {
   const auth = authorizePublication(publication, options.authorization);
+  const displayTitle = readerFacingTitle(publication);
+  const relatedTradeResearch = new URL(publication.canonicalUrl).pathname === '/global-b2b-cross-border-money-movement-dashboard-10-07-2026/'
+    ? '<nav class="gpir-related-research" aria-label="Related research"><a href="/global-trade-payments-industry-b2b-gpir-research-fintechoisis/">Related research: Global Trade Payments Industry (B2B)</a></nav>'
+    : '';
   const description = publication.publicDescription ||
     (publication.accessClass === 'AUTHENTICATED'
       ? `${publication.title} — governed GPIR research publication. Authentication required.`
       : publication.summary || `${publication.title} — GPIR publication.`);
   const publicMetadata = metadataRows(publication);
-  const topicContext = renderTopicContext(publication.topicContext, publication.title);
+  const topicContext = renderTopicContext(publication.topicContext, displayTitle);
   const researchBody = publication.researchModules?.length
     ? renderResearchModules(publication.researchModules)
     : `<article class="gpir-publication-body">${renderRichText(publication.body)}</article>`;
@@ -338,7 +357,7 @@ function renderPublicationPage(publication, options = {}) {
 
 
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(publication.title)} | GPIR | FINTECHOISIS</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(publication.canonicalUrl)}"><meta property="og:type" content="article"><meta property="og:site_name" content="FINTECHOISIS | GPIR"><meta property="og:title" content="${escapeHtml(publication.title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(publication.canonicalUrl)}"><link rel="icon" href="/assets/favicon/favicon.ico" sizes="any"><link rel="stylesheet" href="/assets/css/variables.css"><link rel="stylesheet" href="/assets/css/typography.css"><link rel="stylesheet" href="/assets/css/layout.css"><link rel="stylesheet" href="/assets/css/components.css"><link rel="stylesheet" href="/assets/css/responsive.css"><link rel="stylesheet" href="/assets/css/header.css"><link rel="stylesheet" href="/assets/css/footer.css"><link rel="stylesheet" href="/assets/css/site-polish.css"><link rel="stylesheet" href="/assets/css/contentful-publication.css"><script src="/assets/js/gpir-supabase-public-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script><script src="/scripts/m34/supabase-browser-client.js"></script><script src="/scripts/m34/publication-authorization-provider.js"></script><script src="/assets/js/gpir-reader-auth.js"></script><script type="module" src="/assets/js/gpir-protected-publication.mjs"></script></head><body class="gpir-publication-page">${commonHeader()}<main id="chapter-content" class="gpir-publication" data-gpir-auth-authority="supabase" data-gpir-entitlement="gpir-publication" data-gpir-publication-id="${escapeHtml(publication.identity)}" data-gpir-supabase-record-id="${escapeHtml(publication.supabaseRecordId)}"${(publication.primaryDashboard || publication.internal?.asset?.state === 'RESOLVED') ? ' data-gpir-dashboard-edition="true"' : ''} data-gpir-edge-endpoint="${PROTECTED_PUBLICATION_ENDPOINT}" data-gpir-auth-result="${auth.allowed ? 'controlled-validation' : 'required'}"><section class="gpir-publication-hero"><div class="container">${topicContext}<span class="page-tag">${escapeHtml(publication.publicationType)}</span><h1>${escapeHtml(publication.title)}</h1><p>${escapeHtml(description)}</p><dl class="gpir-publication-meta">${publicMetadata}</dl></div></section><div class="container gpir-publication-layout">${protectedContent}${provenance}</div></main>${commonFooter()}</body></html>`;
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(displayTitle)} | GPIR | FINTECHOISIS</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(publication.canonicalUrl)}"><meta property="og:type" content="article"><meta property="og:site_name" content="FINTECHOISIS | GPIR"><meta property="og:title" content="${escapeHtml(displayTitle)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(publication.canonicalUrl)}"><link rel="icon" href="/assets/favicon/favicon.ico" sizes="any"><link rel="stylesheet" href="/assets/css/variables.css"><link rel="stylesheet" href="/assets/css/typography.css"><link rel="stylesheet" href="/assets/css/layout.css"><link rel="stylesheet" href="/assets/css/components.css"><link rel="stylesheet" href="/assets/css/responsive.css"><link rel="stylesheet" href="/assets/css/header.css"><link rel="stylesheet" href="/assets/css/footer.css"><link rel="stylesheet" href="/assets/css/site-polish.css"><link rel="stylesheet" href="/assets/css/contentful-publication.css"><script src="/assets/js/gpir-supabase-public-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script><script src="/scripts/m34/supabase-browser-client.js"></script><script src="/scripts/m34/publication-authorization-provider.js"></script><script src="/assets/js/gpir-reader-auth.js"></script><script type="module" src="/assets/js/gpir-protected-publication.mjs"></script></head><body class="gpir-publication-page">${commonHeader()}<main id="chapter-content" class="gpir-publication" data-gpir-auth-authority="supabase" data-gpir-entitlement="gpir-publication" data-gpir-publication-id="${escapeHtml(publication.identity)}" data-gpir-supabase-record-id="${escapeHtml(publication.supabaseRecordId)}"${(publication.primaryDashboard || publication.internal?.asset?.state === 'RESOLVED') ? ' data-gpir-dashboard-edition="true"' : ''} data-gpir-edge-endpoint="${PROTECTED_PUBLICATION_ENDPOINT}" data-gpir-auth-result="${auth.allowed ? 'controlled-validation' : 'required'}"><section class="gpir-publication-hero"><div class="container">${topicContext}<span class="page-tag">${escapeHtml(publication.publicationType)}</span><h1>${escapeHtml(displayTitle)}</h1><p>${escapeHtml(description)}</p><dl class="gpir-publication-meta">${publicMetadata}</dl>${relatedTradeResearch}</div></section><div class="container gpir-publication-layout">${protectedContent}${provenance}</div></main>${commonFooter()}</body></html>`;
 }
 
 async function renderPublicationPageWithProvider(publication, provider) {
@@ -350,7 +369,7 @@ function renderNotFoundPage() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>404 | GPIR | FINTECHOISIS</title><link rel="stylesheet" href="/assets/css/variables.css"><link rel="stylesheet" href="/assets/css/contentful-publication.css"></head><body><main class="gpir-not-found"><h1>404</h1><h2>Publication not found</h2><p>The requested GPIR publication route is not available.</p><a href="/">Return home</a></main></body></html>';
 }
 
-module.exports = { askGpirHref, escapeHtml, renderNotFoundPage, renderPublicationPage,
+module.exports = { askGpirHref, escapeHtml, readerFacingTitle, renderNotFoundPage, renderPublicationPage,
   renderPublicationPageWithProvider, renderPrimaryDashboard, renderResearchModules,
   renderRichText, renderTopicContext, safeHref, tablePresentation,
   PROTECTED_PUBLICATION_ENDPOINT };

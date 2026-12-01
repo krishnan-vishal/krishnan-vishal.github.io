@@ -28,6 +28,13 @@ test('derive topic from approved GPIR dashboard identity, not generic corpus sca
   assert.deepEqual(researchTopics({title:'Other',sourceFileName:'VK-GPIR-Stable_Coin-Dashboard.jpg'}),['stablecoin'])
   assert.deepEqual(researchTopics({title:'Stable-Coin liquidity and cross-border transfers'}),['stablecoin','cross-border'])
   assert.equal(researchTopics({title:'unrelated'}).length,0)
+  assert.deepEqual(researchTopics({
+    publicationId:'VK-GPIR-P-000000000073-7', title:'VK-GPI-APAC-IND-2026-005-v1'
+  }),['India','remittance'])
+  assert.deepEqual(researchTopics({
+    publicationId:'VK-GPIR-P-000000000074-5', title:'UAE P2P Remittances',
+    canonicalUrl:'https://fintechoisis.com/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/'
+  }),['UAE','stablecoin','remittance'])
 })
 test('approved and registry GREEN research retained with exact content hash and diverse publishers', () => {
   const result=verifiedResearchCandidates(records,registry,['stablecoin'])

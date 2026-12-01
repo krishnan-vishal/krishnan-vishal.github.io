@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const target = fileURLToPath(new URL('../src/release/generated-renderer/', import.meta.url))
-const files = ['m41/research-edition.cjs','m35/contentful-publication-adapter.js','m35/contentful-publication-renderer.js','m35/research-publication-model.js','m35/contentful-auth-boundary.js','m39/build-fx-editorial-bridge.js']
+const files = ['m41/research-edition.cjs','m35/contentful-publication-adapter.js','m35/contentful-publication-renderer.js','m35/approved-reader-title-map.json','m35/research-publication-model.js','m35/contentful-auth-boundary.js','m39/build-fx-editorial-bridge.js']
 mkdirSync(target, { recursive: true })
 writeFileSync(join(target,'package.json'), JSON.stringify({type:'commonjs'}))
 for (const file of files) {

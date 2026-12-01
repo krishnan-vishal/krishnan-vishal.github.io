@@ -3,6 +3,8 @@ import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
+import { detectNavigationDuplicates } from './navigation-duplicate-audit.mjs'
 import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
@@ -159,6 +161,13 @@ const firstPrompt = (p, research) => [
   'unless their exact literal form appears in a specific supplied cited evidence excerpt.',
   'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
   'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
+  'Build an individual executive profile of THIS publication and its exact payment category, geography,',
+  'transaction direction and named market participants only when supported by the approved evidence.',
+  'For country-specific inward C2C dashboards, discuss inward payout markets and proven origination',
+  'corridors only; never silently import outbound, B2B, B2C or unrelated-market figures.',
+  'Do not repeat a provider or MTO list from another country without topic-specific source support.',
+  'For thematic dashboards, focus on their own technology, settlement, policy or operating subject,',
+  'not a generic country-remittance template. Explicitly identify evidence gaps and material uncertainty.',
   'The GPIR approved-source archive also supplies the following TOPIC-RELEVANT EXCERPTS:',
   JSON.stringify(research.map(e => ({ id:e.id,publisher:e.publisher,trustTier:e.trustTier,excerpt:e.excerpt }))),
   'Treat source excerpts as attributed reporting, not unquestionable proof of all third-party assertions.',
@@ -349,8 +358,25 @@ export function selectM44EditorialCandidates(publications, {max = 4, runNumber =
   if (acceptance) return [acceptance]
   if (!pool.length) return []
   const limit = Math.max(1, Math.min(MAX_BATCH, Number(max) || 4))
-  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % pool.length
-  return Array.from({length:Math.min(limit,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+  // Complete outstanding approved dashboards before spending scheduled slots
+  // on previously evidenced editions. Keep the original scheduled rotation
+  // within the outstanding pool so one withheld candidate cannot monopolize
+  // each run. Once the backlog is clear, resume fingerprint-based rechecks.
+  const outstanding = pool.filter(p => p.editorialState !== 'PUBLISHED_EVIDENCED')
+  const candidates = outstanding.length ? outstanding : pool
+  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % candidates.length
+  return Array.from({length:Math.min(limit,candidates.length)},(_,i)=>candidates[(start+i)%candidates.length])
+}
+
+// Reuse the current M44 editorial cadence for a read-only menu advisory.
+// Proposals have no mutation path and always require explicit owner approval.
+export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')) {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8')
+  const manifest = JSON.parse(readFileSync(path.join(root, 'routes.json'), 'utf8'))
+  const catalog = JSON.parse(readFileSync(path.join(root, 'assets/data/approved-dashboard-catalog.json'), 'utf8'))
+  const ids = new Set(catalog.identities)
+  return { mode:'READ_ONLY', approvalRequired:true, recommendations:
+    detectNavigationDuplicates(html, manifest.routes.filter(item=>ids.has(item.identity)).map(item=>item.route)) }
 }
 
 export async function run(env = process.env, fetchImpl = fetch) {
@@ -406,7 +432,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
-  return { candidateCount: list.publications.length, examined: eligible.length, receipts }
+  return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    navigationReview: inspectM44Navigation() }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   run().then(result => {

@@ -29,6 +29,7 @@ import {
 } from "../_shared/gpir-public-source-adapters.mjs";
 import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
+import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -821,7 +822,7 @@ const source = sourceRows[0] as SourceRecord;
             throw new Error("GITHUB_CHANGE_WINDOW_INVALID");
           windowCheckpoint = { technical_start_date: payload.start_date, technical_end_date: payload.end_date };
         }
-        if (requestedSource === MAS_SOURCE_ID && (source.parser_profile !== "mas-rss" || !source.official_url?.startsWith("https://www.mas.gov.sg"))) throw new Error("MAS_SOURCE_REGISTRY_MISMATCH");
+        if (requestedSource === MAS_SOURCE_ID && (source.parser_profile !== "mas-rss" || !isApprovedMasOfficialUrl(source.official_url))) throw new Error("MAS_SOURCE_REGISTRY_MISMATCH");
         if (requestedSource === ECB_SOURCE_ID && (source.parser_profile !== "ecb-rss" || !source.official_url?.startsWith("https://www.ecb.europa.eu"))) throw new Error("ECB_SOURCE_REGISTRY_MISMATCH");
         if (requestedSource === RBA_SOURCE_ID && source.parser_profile !== "rba-rss-profile") {
           throw new Error(`RBA_PARSER_PROFILE_MISMATCH: ${source.parser_profile}`);
@@ -1098,6 +1099,9 @@ const source = sourceRows[0] as SourceRecord;
 
         const indexUrl =
           source.feed_or_index_url || source.official_url;
+        const governedIndexUrl = requestedSource === MAS_SOURCE_ID && indexUrl
+          ? canonicalMasDiscoveryUrl(indexUrl)
+          : indexUrl;
 
         const gdeltTopic = String(payload.gdelt_topic || "cross-border-payments");
         const paymentsPublisher = (PAYMENTS_PUBLISHER_IDS as string[]).includes(requestedSource);
@@ -1123,7 +1127,7 @@ const source = sourceRows[0] as SourceRecord;
             end: payload.end_datetime,
             maxRecords: paymentsDiscoveryLimit,
           })
-          : indexUrl;
+          : governedIndexUrl;
 
         if (!indexUrl) {
           throw new Error("SOURCE_HAS_NO_FETCH_URL");

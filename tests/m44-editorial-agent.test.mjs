@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -433,4 +433,63 @@ test('existing Stable Coin 078 gets one push-only acceptance slot without changi
   assert.deepEqual(selectM44EditorialCandidates([
     {...approvedPilot,sourceFingerprint:null},older,other],{
     max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[approvedPilot.publicationId])
+})
+
+test('M44 prioritizes pending executive summaries before already published research rechecks', () => {
+  const completed = {...p,publicationId:'VK-GPIR-P-000000000084-4',
+    sourceFingerprint:'a'.repeat(64),editorialState:'PUBLISHED_EVIDENCED'}
+  const waiting = [
+    {...p,publicationId:'VK-GPIR-P-000000000086-9',
+      sourceFingerprint:null,editorialState:null},
+    {...p,publicationId:'VK-GPIR-P-000000000087-7',
+      sourceFingerprint:null,editorialState:'VALIDATED_DRAFT'}
+  ]
+  // Exclude special one-time 099/078 pilot paths from this backlog test.
+  for (const eventName of ['schedule','workflow_dispatch']) {
+    const result = selectM44EditorialCandidates([completed,...waiting],
+      {max:4,runNumber:4,eventName})
+    assert.deepEqual(new Set(result.map(x=>x.publicationId)),
+      new Set(waiting.map(x=>x.publicationId)))
+    assert.equal(result.length,2)
+  }
+  assert.deepEqual(selectM44EditorialCandidates([completed],{max:4,runNumber:5,eventName:'schedule'})
+    .map(x=>x.publicationId),[completed.publicationId])
+})
+test('M44 rotates across all waiting candidates while preserving bounded batch size',()=>{
+  const candidates = Array.from({length:7},(_,i)=>({
+    ...p,publicationId:'VK-GPIR-P-'+String(120+i).padStart(12,'0')+'-1',
+    sourceFingerprint:null,editorialState:null
+  }))
+  const a=selectM44EditorialCandidates(candidates,{max:4,runNumber:1,eventName:'schedule'})
+  const b=selectM44EditorialCandidates(candidates,{max:4,runNumber:2,eventName:'schedule'})
+  assert.equal(a.length,4)
+  assert.equal(b.length,4)
+  assert.notDeepEqual(a.map(x=>x.publicationId),b.map(x=>x.publicationId))
+  assert.equal(new Set([...a,...b].map(x=>x.publicationId)).size,7)
+})
+
+test('M44 profile prompt requires topic-specific, corridor-correct and evidence-based narrative',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const source=await readFile(new URL('../scripts/m44/editorial-agent.mjs',import.meta.url),'utf8')
+  for(const text of [
+    'Build an individual executive profile of THIS publication',
+    'For country-specific inward C2C dashboards',
+    'never silently import outbound, B2B, B2C',
+    'Do not repeat a provider or MTO list from another country',
+    'not a generic country-remittance template'
+  ]) assert.ok(source.includes(text),text)
+  assert.ok(source.includes('INSUFFICIENT_APPROVED_TOPIC_RESEARCH'))
+  assert.ok(source.includes('PUBLISHED_EVIDENCED'))
+})
+
+test('M44 navigation advisory is read-only, owner-gated and uses approved routes',()=>{
+ const r=inspectM44Navigation()
+ assert.equal(r.mode,'READ_ONLY')
+ assert.equal(r.approvalRequired,true)
+ assert.ok(Array.isArray(r.recommendations))
+ for(const item of r.recommendations){
+   assert.equal(item.decision,'OWNER_REVIEW')
+   assert.equal(item.approvalRequired,true)
+   assert.equal(item.mutationsApplied,0)
+ }
 })
