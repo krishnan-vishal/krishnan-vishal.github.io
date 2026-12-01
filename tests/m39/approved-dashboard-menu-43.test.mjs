@@ -42,7 +42,7 @@ test('country dashboards are inside original Country-Dashboards regional entries
   const nextColumn = money.indexOf('<div class="mega-col mega-col--headed">', countryHeader)
   const area = money.slice(countryHeader, nextColumn < 0 ? undefined : nextColumn)
   for (const {key,name,count} of regions) {
-    const startTag = '<li class="gpir-existing-region" data-gpir-region="' + key + '">'
+    const startTag = '<li class="gpir-existing-region gpir-region-entry" data-gpir-region="' + key + '">'
     const from = area.indexOf(startTag)
     assert.ok(from >= 0, name + ' existing regional entry')
     const until = area.indexOf('</ul></details></li>', from)
