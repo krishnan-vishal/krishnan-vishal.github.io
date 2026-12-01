@@ -3599,3 +3599,113 @@ button.ticker-card{
     padding-inline-start: 0;
   }
 }
+
+/* Approved GPIR navigation hierarchy: parent section diamond, shaded level-one
+   marker, smaller level-two dot. All text remains left-aligned and readable. */
+#main-nav .gpir-currency-tree > .gpir-currency-topic {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 7px 0 12px;
+  padding: 0;
+}
+#main-nav .gpir-currency-tree > .gpir-currency-topic > .gpir-currency-topic-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 0 6px;
+  margin: 0;
+  color: #142d4f;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+#main-nav .gpir-currency-tree > .gpir-currency-topic > .gpir-currency-topic-label::before {
+  content: "◆";
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: #f7f2e6;
+  color: #ad8629;
+  font-size: 8px;
+}
+#main-nav .gpir-currency-tree .gpir-currency-subtopics {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 0 0 12px;
+  margin: 0;
+}
+#main-nav .gpir-currency-tree .gpir-currency-subtopics > li {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+#main-nav .gpir-currency-tree .gpir-currency-topic > .gpir-approved-editions,
+#main-nav .gpir-currency-tree .gpir-currency-subtopics .gpir-approved-editions {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border: 0;
+}
+#main-nav .gpir-currency-tree .gpir-approved-editions > li > a {
+  padding: 6px 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+#main-nav .gpir-currency-tree .gpir-approved-editions a strong {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 700;
+  text-align: left;
+}
+#main-nav .gpir-currency-tree .gpir-approved-editions a small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-weight: 400;
+  text-align: left;
+}
+/* Second-level domain and direction labels across GPIR share a quiet dot.
+   They are labels, not links: markers do not introduce extra navigation. */
+#main-nav .gpir-approved-domain-label,
+#main-nav .gpir-approved-direction-label {
+  position: relative;
+  box-sizing: border-box;
+  padding-inline-start: 15px !important;
+  text-align: left;
+}
+#main-nav .gpir-approved-domain-label::before,
+#main-nav .gpir-approved-direction-label::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  transform: translateY(-50%);
+  background: #c6a045;
+}
+/* Disclosure summaries keep their own native triangle and do not receive
+   an additional pseudo-marker. */
+#main-nav summary.gpir-approved-domain-label::before {
+  content: none;
+}
