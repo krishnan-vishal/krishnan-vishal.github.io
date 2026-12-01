@@ -9,14 +9,13 @@ const PROTECTED_PUBLICATION_ENDPOINT =
 function readerFacingTitle(publication) {
   let route = '';
   try { route = new URL(publication.canonicalUrl).pathname; } catch {}
-  if (!route && publication.slug) route = '/' + String(publication.slug).replace(/^\\/|\\/$/g, '') + '/';
+  if (!route && publication.slug) route = '/' + String(publication.slug).replace(/^\/|\/$/g, '') + '/';
   const governedDisplayTitle = approvedReaderTitles[route];
   if (governedDisplayTitle) return governedDisplayTitle;
-  // Leave unapproved or non-dashboard research headings unchanged, unless
-  // they contain a filename-style trailing date or version suffix.
-  const raw = String(publication.title || '').replace(/\\s+/g, ' ').trim();
-  return raw.replace(/(?:\\s*[-–—]?)\\s*(?:v(?:ersion)?|ver)\\s*\\d+(?:\\.\\d+)?\\s*$/i, '')
-    .replace(/(?:\\s*[-–—]?)\\s*\\d{1,2}[\\s./-]\\d{1,2}[\\s./-]20\\d{2}\\s*$/, '')
+  // Preserve titles for other research, except filename-style suffixes.
+  const raw = String(publication.title || '').replace(/\s+/g, ' ').trim();
+  return raw.replace(/(?:\s*[-–—]?)\s*(?:v(?:ersion)?|ver)\s*\d+(?:\.\d+)?\s*$/i, '')
+    .replace(/(?:\s*[-–—]?)\s*\d{1,2}[\s./-]\d{1,2}[\s./-]20\d{2}\s*$/, '')
     .trim() || raw;
 }
 
