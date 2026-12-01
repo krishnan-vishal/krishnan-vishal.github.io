@@ -3006,3 +3006,32 @@ button.ticker-card{
   margin-inline-start: 12px;
   padding-inline-start: 12px;
 }
+
+/* M44-independent GPIR navigation integrity: each approved matrix subheader
+   owns its dashboard list as a single visual and semantic section. */
+#main-nav .gpir-approved-taxonomy-section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 14px;
+  padding: 0;
+}
+#main-nav .gpir-approved-taxonomy-section > .mega-col-header {
+  margin-bottom: 8px;
+  padding-bottom: 9px;
+}
+#main-nav .gpir-approved-taxonomy-section > .mega-col-desc-list {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 6px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid #dce2eb;
+}
+#main-nav .gpir-approved-taxonomy-section .gpir-approved-country {
+  margin-block: 3px;
+}
+#main-nav .gpir-approved-taxonomy-section .gpir-country-disclosure > summary {
+  font-weight: 750;
+}
