@@ -126,6 +126,17 @@ test('Global Banking Structure is retired from the navigation title under Global
  assert.equal(nav.split('href="'+path+'"').length-1,1)
  assert.equal(eco.split('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"').length-1,1)
 });
+test('Global Regulatory Landscape is one approved menu group with GCC dashboard and no pending duplicate',()=>{
+ const regulatory=navGroup('Regulation, Risk & Licensing')
+ const route='/gcc-regulatory-license-aml-landscape-09-07-2026/'
+ assert.equal((regulatory.match(/Global Regulatory Landscape/g)||[]).length,1,'one reader-facing subtitle')
+ assert.ok(!regulatory.includes('<strong>Global Regulatory Landscape</strong><small>Dedicated page pending'),'obsolete pending placeholder removed')
+ const from=regulatory.indexOf('gpir-approved-domain-label">Global Regulatory Landscape')
+ const to=regulatory.indexOf('</ul></li>',from)
+ assert.ok(from>=0&&to>from,'approved category present')
+ assert.ok(regulatory.slice(from,to).includes('href="'+route+'"'),'GCC approved dashboard belongs to category')
+ assert.equal(nav.split('href="'+route+'"').length-1,1,'canonical dashboard link appears once')
+});
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
