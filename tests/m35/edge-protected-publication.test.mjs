@@ -578,7 +578,7 @@ test('existing five country pages and immutable pilot route remain separate',()=
   }
   const homepage=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
   assert.match(homepage,/href="\/vk-gpir-stbl-c2c-2026-001\/"><strong>Stablecoins/);
-  assert.match(homepage,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"><strong>Stable Coin &amp; CBDC Research Chapter/);
+  assert.match(homepage,/href="\/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis\/"><strong>Digitalised Assets &amp; Tokenised Payments/);
 });
 
 test('native authorized reader contains only bounded M44 citations without raw provenance', () => {
