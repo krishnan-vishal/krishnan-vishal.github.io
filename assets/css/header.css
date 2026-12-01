@@ -3782,6 +3782,7 @@ button.ticker-card{
     max-height: min(60vh, calc(100vh - 190px));
     overflow-x: hidden;
     overflow-y: auto;
+    scroll-behavior: auto; /* Override the global smooth-scroll rule for predictable menu control. */
     overscroll-behavior-y: contain;
     padding-right: 8px;
     scrollbar-width: thin;
