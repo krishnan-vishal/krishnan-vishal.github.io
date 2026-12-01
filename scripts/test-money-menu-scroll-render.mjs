@@ -48,6 +48,7 @@ try {
  const d = JSON.parse(Buffer.from(m[1],'base64').toString('utf8'))
  assert.equal(d.columns,3)
  assert.equal(d.containerOverflow,'hidden','shared scrollbar must not displace short columns')
+ assert.equal(d.before[0].overflow,'auto','long column has its own scroll region')
  assert.ok(d.before[0].scrollHeight > d.before[0].clientHeight + 100,'first column has real overflow')
  assert.equal(d.after[0].scrollTop,350,'long first column scrolls independently')
  for(let i=1;i<3;i++){
