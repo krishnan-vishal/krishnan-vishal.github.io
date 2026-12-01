@@ -184,3 +184,30 @@ test('regional headings, subtitles and dashboard labels use one left-aligned typ
     assert.ok(rules.includes(required),required)
   }
 })
+
+test('Money Movement Markets alone matches the approved Ecosystem alignment and spacing',async()=>{
+  const html=await readFile(new URL('../../index.html',import.meta.url),'utf8')
+  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+  assert.equal(html.split('gpir-money-markets-menu').length-1,1,'only the Markets menu is scoped')
+  const marketHtml=navGroup('Money Movement Markets')
+  const ecosystemHtml=navGroup('Money Movement Ecosystem')
+  assert.ok(marketHtml.includes('gpir-money-markets-menu'))
+  assert.ok(!ecosystemHtml.includes('gpir-money-markets-menu'))
+  const start=css.indexOf('GPIR Money Movement Markets — match approved Ecosystem menu reference')
+  assert.ok(start>=0,'reference-alignment CSS must exist')
+  const scoped=css.slice(start)
+  for(const selector of ['.gpir-money-markets-menu .mega-col-header',
+    '.gpir-money-markets-menu .mega-col-desc-list > li > a',
+    '.gpir-money-markets-menu .gpir-approved-domain-label',
+    '.gpir-money-markets-menu .gpir-approved-editions > li > a',
+    '.gpir-money-markets-menu .gpir-region-dashboard-disclosure > summary']){
+    assert.ok(scoped.includes(selector),selector)
+  }
+  for(const rule of ['padding: 0 0 0 44px;','border-inline-start: 0;',
+    'font-size: 13px;','font-size: 11.5px;','text-align: left;',
+    '@media (max-width: 1100px)']){
+    assert.ok(scoped.includes(rule),'reference typography / spacing: '+rule)
+  }
+  assert.ok(!scoped.includes('#main-nav .mega-col--headed >'),
+    'new correction must not change other top-level menus')
+})
