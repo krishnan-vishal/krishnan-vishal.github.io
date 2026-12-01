@@ -3150,3 +3150,201 @@ button.ticker-card{
   padding-inline-start: 12px;
   border-inline-start: 1px solid #dce2eb;
 }
+
+/* GPIR menu alignment acceptance: one left edge, one text scale, and a
+   parent-owned content stack for all market regions and approved editions.
+   The six existing Country-Dashboards regions use the same row contract.
+   Scope: #main-nav mega menus only; no dashboard/page typography changes. */
+#main-nav .mega-menu-inner--headed > .mega-col--headed {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+}
+#main-nav .mega-col--headed > .mega-col-header,
+#main-nav .mega-col--headed > .gpir-approved-taxonomy-section,
+#main-nav .mega-col--headed > .mega-col-desc-list {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  margin-inline: 0;
+  text-align: left;
+}
+#main-nav .mega-col--headed .mega-col-header,
+#main-nav .mega-col--headed .mega-col-heading,
+#main-nav .mega-col--headed .mega-col-heading > strong,
+#main-nav .mega-col--headed .mega-col-heading > small {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  align-self: flex-start;
+}
+#main-nav .mega-col--headed .mega-col-heading > strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hero-navy, #142d4f);
+}
+#main-nav .mega-col--headed .mega-col-heading > small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+#main-nav .mega-col--headed .mega-col-desc-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-inline: 0;
+  padding-inline: 0;
+  text-align: left;
+}
+#main-nav .mega-col--headed .mega-col-desc-list > li {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+  box-sizing: border-box;
+  align-self: stretch;
+  text-align: left;
+}
+#main-nav .mega-col--headed .mega-col-desc-list > li > a,
+#main-nav .mega-col--headed .gpir-region-entry > a {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 3px;
+  text-align: left;
+}
+#main-nav .mega-col--headed .mega-col-desc-list a > strong,
+#main-nav .mega-col--headed .mega-col-desc-list a > small {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: 0;
+  text-align: left;
+  align-self: flex-start;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+#main-nav .mega-col--headed .mega-col-desc-list a > strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+#main-nav .mega-col--headed .mega-col-desc-list a > small {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+#main-nav .mega-col--headed .gpir-region-entry,
+#main-nav .mega-col--headed .gpir-existing-region.gpir-region-entry {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 5px;
+  padding: 0;
+  border-inline-start: 0;
+  text-align: left;
+}
+#main-nav .mega-col--headed .gpir-region-entry > a {
+  margin: 0;
+  padding: 8px 8px;
+}
+#main-nav .mega-col--headed .gpir-region-entry .gpir-region-dashboard-disclosure {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  padding: 0 8px;
+  text-align: left;
+}
+#main-nav .mega-col--headed .gpir-region-dashboard-disclosure > summary {
+  display: list-item;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 5px 0;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#main-nav .mega-col--headed .gpir-region-dashboard-disclosure > .gpir-approved-matrix-list {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 2px 0 7px;
+  padding: 0 0 0 10px;
+  border-inline-start: 1px solid #dce2eb;
+  text-align: left;
+}
+#main-nav .mega-col--headed .gpir-approved-domain,
+#main-nav .mega-col--headed .gpir-country-disclosure,
+#main-nav .mega-col--headed .gpir-approved-country-direction {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: 0;
+  text-align: left;
+}
+#main-nav .mega-col--headed .gpir-approved-domain-label,
+#main-nav .mega-col--headed .gpir-approved-direction-label {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+#main-nav .mega-col--headed .gpir-country-disclosure > summary.gpir-approved-domain-label {
+  display: list-item;
+  list-style-position: inside;
+  padding: 7px 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+#main-nav .mega-col--headed .gpir-country-disclosure .gpir-approved-country-direction {
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-inline-start: 1px solid #dce2eb;
+}
+#main-nav .mega-col--headed .gpir-approved-editions,
+#main-nav .mega-col--headed .gpir-approved-editions > li,
+#main-nav .mega-col--headed .gpir-approved-editions > li > a {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: 0;
+  align-self: stretch;
+  text-align: left;
+}
+#main-nav .mega-col--headed .gpir-approved-editions > li > a {
+  padding: 7px 8px;
+  align-items: flex-start;
+}
