@@ -434,3 +434,36 @@ test('existing Stable Coin 078 gets one push-only acceptance slot without changi
     {...approvedPilot,sourceFingerprint:null},older,other],{
     max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[approvedPilot.publicationId])
 })
+
+test('M44 prioritizes pending executive summaries before already published research rechecks', () => {
+  const completed = {...p,publicationId:'VK-GPIR-P-000000000084-4',
+    sourceFingerprint:'a'.repeat(64),editorialState:'PUBLISHED_EVIDENCED'}
+  const waiting = [
+    {...p,publicationId:'VK-GPIR-P-000000000086-9',
+      sourceFingerprint:null,editorialState:null},
+    {...p,publicationId:'VK-GPIR-P-000000000087-7',
+      sourceFingerprint:null,editorialState:'VALIDATED_DRAFT'}
+  ]
+  // Exclude special one-time 099/078 pilot paths from this backlog test.
+  for (const eventName of ['schedule','workflow_dispatch']) {
+    const result = selectM44EditorialCandidates([completed,...waiting],
+      {max:4,runNumber:4,eventName})
+    assert.deepEqual(new Set(result.map(x=>x.publicationId)),
+      new Set(waiting.map(x=>x.publicationId)))
+    assert.equal(result.length,2)
+  }
+  assert.deepEqual(selectM44EditorialCandidates([completed],{max:4,runNumber:5,eventName:'schedule'})
+    .map(x=>x.publicationId),[completed.publicationId])
+})
+test('M44 rotates across all waiting candidates while preserving bounded batch size',()=>{
+  const candidates = Array.from({length:7},(_,i)=>({
+    ...p,publicationId:'VK-GPIR-P-'+String(120+i).padStart(12,'0')+'-1',
+    sourceFingerprint:null,editorialState:null
+  }))
+  const a=selectM44EditorialCandidates(candidates,{max:4,runNumber:1,eventName:'schedule'})
+  const b=selectM44EditorialCandidates(candidates,{max:4,runNumber:2,eventName:'schedule'})
+  assert.equal(a.length,4)
+  assert.equal(b.length,4)
+  assert.notDeepEqual(a.map(x=>x.publicationId),b.map(x=>x.publicationId))
+  assert.equal(new Set([...a,...b].map(x=>x.publicationId)).size,7)
+})

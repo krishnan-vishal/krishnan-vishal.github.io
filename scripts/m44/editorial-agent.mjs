@@ -349,8 +349,14 @@ export function selectM44EditorialCandidates(publications, {max = 4, runNumber =
   if (acceptance) return [acceptance]
   if (!pool.length) return []
   const limit = Math.max(1, Math.min(MAX_BATCH, Number(max) || 4))
-  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % pool.length
-  return Array.from({length:Math.min(limit,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+  // Complete outstanding approved dashboards before spending scheduled slots
+  // on previously evidenced editions. Keep the original scheduled rotation
+  // within the outstanding pool so one withheld candidate cannot monopolize
+  // each run. Once the backlog is clear, resume fingerprint-based rechecks.
+  const outstanding = pool.filter(p => p.editorialState !== 'PUBLISHED_EVIDENCED')
+  const candidates = outstanding.length ? outstanding : pool
+  const start = ((Math.max(1, Number(runNumber) || 1) - 1) * limit) % candidates.length
+  return Array.from({length:Math.min(limit,candidates.length)},(_,i)=>candidates[(start+i)%candidates.length])
 }
 
 export async function run(env = process.env, fetchImpl = fetch) {
