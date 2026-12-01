@@ -91,7 +91,7 @@ jobs:
           GPIR_UI_SOURCE_ROOT="$GITHUB_WORKSPACE" GPIR_UI_SCREENSHOT_DIR="$RUNNER_TEMP/gpir-ui-after" node scripts/test-autonomous-ui-assurance.mjs
 
       - name: Upload UI assurance evidence
-        if: always() && github.event_name == 'pull_request'
+        if: success() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: gpir-ui-assurance-${{ github.run_id }}-${{ github.run_attempt }}
