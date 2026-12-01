@@ -192,3 +192,63 @@ export function buildTopicContext(alert, records, now = Date.now()) {
     currentTotal: current.length, historicalTotal: historical.length
   });
 }
+
+
+// M44 editorial navigation governance. A shared subject is not evidence that two
+// independently entitled publications are duplicate records. This detector only
+// proposes an owner review; it never updates, merges, redirects or deletes content.
+const DUPLICATE_SUBJECT_ALIASES = Object.freeze({
+  'global-b2b-trade-payments': [
+    'global b2b cross border payments', 'global b2b cross border money movement',
+    'trade payments b2b', 'global trade payments industry b2b'
+  ]
+});
+function canonicalEditorialSubject(value) {
+  const normalized = String(value || '').toLowerCase().replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  for (const [subject, aliases] of Object.entries(DUPLICATE_SUBJECT_ALIASES)) {
+    if (aliases.includes(normalized)) return subject;
+  }
+  return normalized;
+}
+
+/**
+ * Non-destructive M44 topic overlap review. Canonical links and entitlement
+ * identities remain immutable until a separate, explicitly approved release.
+ * Input records: {id, title, kind, canonicalUrl, entitlementId}.
+ */
+export function detectEditorialTopicOverlaps(records) {
+  if (!Array.isArray(records)) throw new TypeError('records must be an array');
+  const groups = new Map();
+  for (const record of records) {
+    if (!record || typeof record.title !== 'string' || !record.title.trim()) continue;
+    const subject = canonicalEditorialSubject(record.title);
+    if (!groups.has(subject)) groups.set(subject, []);
+    groups.get(subject).push({
+      id: String(record.id || ''), title: record.title,
+      kind: String(record.kind || '').toLowerCase(),
+      canonicalUrl: String(record.canonicalUrl || ''),
+      entitlementId: String(record.entitlementId || '')
+    });
+  }
+  return [...groups.entries()].filter(([, items]) => items.length > 1)
+    .map(([subject, items]) => {
+      const kinds = new Set(items.map(item => item.kind));
+      const relatedResearch = kinds.has('dashboard') && kinds.has('research');
+      return {
+        subject, items, classification: relatedResearch ? 'RELATED_RESEARCH' : 'POTENTIAL_DUPLICATE',
+        action: relatedResearch ? 'KEEP_CANONICAL_PAGES_LINK_RESEARCH' : 'OWNER_REVIEW',
+        requiresOwnerApprovalForDestructiveChange: true,
+        destructiveChangeAuthorized: false
+      };
+    });
+}
+
+export function assertOwnerApprovalForTopicDestruction(review, approval) {
+  if (!review || !review.requiresOwnerApprovalForDestructiveChange ||
+    approval?.decision !== 'APPROVED' || approval?.subject !== review.subject ||
+    !approval?.ownerId || !approval?.evidenceId) {
+    throw new Error('M44_TOPIC_DESTRUCTIVE_CHANGE_REQUIRES_OWNER_APPROVAL');
+  }
+  return true;
+}
