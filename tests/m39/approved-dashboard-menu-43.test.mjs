@@ -137,6 +137,19 @@ test('Global Regulatory Landscape is one approved menu group with GCC dashboard 
  assert.ok(regulatory.slice(from,to).includes('href="'+route+'"'),'GCC approved dashboard belongs to category')
  assert.equal(nav.split('href="'+route+'"').length-1,1,'canonical dashboard link appears once')
 });
+test('Regulatory panel has exactly one scroll surface and retains all categories',async()=>{
+ const reg=navGroup('Regulation, Risk & Licensing')
+ const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+ assert.ok(reg.includes('mega-menu--wide gpir-regulatory-menu'), 'specificity-scoped regulatory panel')
+ assert.equal((reg.match(/class="gpir-regulatory-menu"/g)||[]).length,0, 'no nested regulatory panels')
+ for(const label of ['Regulatory','Licensing','Compliance','Emerging Tech adoption','RISK'])
+   assert.ok(reg.includes('<strong>'+label+'</strong>'),label+' remains in approved menu')
+ const start=css.indexOf('/* Regulation menu: one scroll surface only.')
+ assert.ok(start>=0,'scoped single-scroll contract exists')
+ const block=css.slice(start)
+ assert.ok(block.includes('.gpir-regulatory-menu:has(.gpir-approved-editions) {\\n    max-height: none;\\n    overflow: visible;'.replaceAll('\\n','\n')),'outer regulatory scrolling disabled')
+ assert.ok(block.includes('.gpir-regulatory-menu > .mega-menu-inner--headed {\\n    overflow-y: auto;'.replaceAll('\\n','\n')),'inner regulatory scrolling retained')
+});
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
