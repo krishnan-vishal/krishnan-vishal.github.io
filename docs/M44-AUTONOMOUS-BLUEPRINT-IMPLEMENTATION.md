@@ -2,7 +2,7 @@
 
 Date: 1 December 2026
 
-Base: `origin/main` at `4057ec34757ea82f759b78ad78885aee04c6ab7a`
+Current reconciled base: `origin/main` at `e21056892b1e4209ee473f49b836079f8ad048cf`
 
 Release authority: Vishal Krishnan
 

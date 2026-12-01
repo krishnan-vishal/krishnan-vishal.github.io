@@ -3651,8 +3651,11 @@ intelligence Edge deployment.
 
 ## 2026-12-01 — M44 autonomous blueprint reconciliation and implementation
 
-The implementation was based on `origin/main` SHA
+The implementation began from `origin/main` SHA
 `4057ec34757ea82f759b78ad78885aee04c6ab7a` in an isolated feature worktree.
+When `main` advanced, SHA `e21056892b1e4209ee473f49b836079f8ad048cf`
+was merged without rewriting feature history and the affected reader checks
+were repeated.
 Production inspection found 171 successful and eight failed acquisition runs
 in 24 hours; all failures were the existing MAS no-`www` DNS endpoint. The
 publisher completed 144 of 144 ten-minute runs. A 100-confidence PYMNTS record
