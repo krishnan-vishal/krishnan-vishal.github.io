@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run } from '../scripts/m44/editorial-agent.mjs'
+import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -480,4 +480,16 @@ test('M44 profile prompt requires topic-specific, corridor-correct and evidence-
   ]) assert.ok(source.includes(text),text)
   assert.ok(source.includes('INSUFFICIENT_APPROVED_TOPIC_RESEARCH'))
   assert.ok(source.includes('PUBLISHED_EVIDENCED'))
+})
+
+test('M44 navigation advisory is read-only, owner-gated and uses approved routes',()=>{
+ const r=inspectM44Navigation()
+ assert.equal(r.mode,'READ_ONLY')
+ assert.equal(r.approvalRequired,true)
+ assert.ok(Array.isArray(r.recommendations))
+ for(const item of r.recommendations){
+   assert.equal(item.decision,'OWNER_REVIEW')
+   assert.equal(item.approvalRequired,true)
+   assert.equal(item.mutationsApplied,0)
+ }
 })
