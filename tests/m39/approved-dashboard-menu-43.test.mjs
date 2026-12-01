@@ -156,7 +156,7 @@ test('all six original region rows share the same parent-child contract',()=>{
     const pos=area.indexOf('data-gpir-region="'+region+'"')
     assert.ok(pos>=0)
     const subsection=area.slice(pos,area.indexOf('</ul></details></li>',pos))
-    assert.ok(subsection.includes('class="gpir-approved-matrix-list"'))
+    assert.ok(subsection.includes('gpir-approved-matrix-list'))
     assert.ok(subsection.includes('gpir-approved-editions'))
   }
 })
