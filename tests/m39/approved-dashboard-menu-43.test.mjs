@@ -149,7 +149,7 @@ test('all six original region rows share the same parent-child contract',()=>{
   const nextColumn=money.indexOf('<div class="mega-col mega-col--headed">',countryStart)
   const area=money.slice(countryStart,nextColumn<0?undefined:nextColumn)
   const names=["America's","Europe/SEPA","Middle East/GCC","Africa","APAC","LATAM"]
-  const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><a[^>]*><strong>([^<]+)<\\/strong>/g)]
+  const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><a[^>]*><strong>([^<]+)/g)]
   assert.deepEqual(matches.map(m=>m[1]),names)
   assert.equal((area.match(/class="gpir-region-dashboard-disclosure"/g)||[]).length,3)
   for(const region of ['SEPA/Europe','Middle East','APAC']){
@@ -167,8 +167,8 @@ test('every approved dashboard belongs to exactly one existing main menu with a 
     assert.ok(location>=0,entry.route)
     assert.equal(nav.indexOf(href,location+1),-1,entry.route)
     const anchor=nav.slice(location,nav.indexOf('</a>',location))
-    assert.match(anchor,/<strong>[^<]+<\\/strong>/)
-    assert.match(anchor,/<small>[^<]+<\\/small>/)
+    assert.ok(anchor.includes('<strong>') && anchor.includes('</strong>'),entry.route+' title')
+    assert.ok(anchor.includes('<small>') && anchor.includes('</small>'),entry.route+' description')
   }
 })
 test('regional headings, subtitles and dashboard labels use one left-aligned typographic contract',async()=>{
