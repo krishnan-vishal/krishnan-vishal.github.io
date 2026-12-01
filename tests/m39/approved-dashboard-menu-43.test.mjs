@@ -183,7 +183,7 @@ test('Money Movement Markets uses one scoped CSS contract without touching Ecosy
   assert.equal(html.split('gpir-money-markets-menu').length-1,1)
   assert.ok(navGroup('Money Movement Markets').includes('gpir-money-markets-menu'))
   assert.ok(!navGroup('Money Movement Ecosystem').includes('gpir-money-markets-menu'))
-  assert.ok(html.includes('assets/css/header.css?v=20261201-digital-currency-taxonomy'),
+  assert.ok(html.includes('assets/css/header.css?v=20261201-regional-bullets'),
     'changed stylesheet requires an updated cache version')
   const start=css.indexOf('GPIR Markets: single scoped visual contract')
   assert.ok(start>=0)
@@ -240,7 +240,7 @@ test('three affected menu fonts and placeholder typography share one style contr
  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
  for(const cls of ['gpir-money-markets-menu','gpir-payment-infra-menu','gpir-payment-library-menu'])
   assert.equal(html.split(' '+cls+'"').length-1,1,cls)
- assert.ok(html.includes('header.css?v=20261201-digital-currency-taxonomy'))
+ assert.ok(html.includes('header.css?v=20261201-regional-bullets'))
  const styles=css.slice(css.indexOf('Shared typography for Markets, Infrastructure'))
  assert.ok(styles.includes('font-size: 14px'))
  assert.ok(styles.includes('font-size: 13px'))
@@ -257,4 +257,19 @@ test('subheader 1 and subheader 2 have distinct shaded markers without changing 
  assert.ok(css.includes('.gpir-approved-direction-label::before'))
  assert.ok(css.includes('summary.gpir-approved-domain-label::before'))
  assert.equal(nav.split('href="/vk-gpir-bloom-stbl-2026-001/"').length-1,1)
+})
+
+test('all six regions and country entries use consistent gold bullet markers',async()=>{
+  const html=await readFile(new URL('../../index.html',import.meta.url),'utf8')
+  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+  const list=['America\'s','Europe/SEPA','Middle East/GCC','Africa','APAC','LATAM']
+  const area=navGroup('Money Movement Markets')
+  for(const name of list)assert.ok(area.includes('<strong>'+name+'</strong>'),name)
+  assert.equal((area.match(/class="gpir-country-disclosure"/g)||[]).length,19)
+  assert.ok(html.includes('header.css?v=20261201-regional-bullets'))
+  const rules=css.slice(css.indexOf('Approved GPIR menu hierarchy — regions'))
+  assert.ok(rules.includes('.gpir-region-entry > a::before'))
+  assert.ok(rules.includes('.gpir-country-disclosure > summary.gpir-approved-domain-label::before'))
+  assert.ok(rules.includes('background: #c6a045'))
+  assert.ok(rules.includes('border-radius: 50%'))
 })
