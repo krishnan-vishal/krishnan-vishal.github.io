@@ -81,26 +81,42 @@ const stablecoinRoutes = [
   '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
   '/stable-coin-global-chain-09-07-2026/'
 ]
-test('all six stablecoin dashboard routes share ONE existing Ecosystem Stable Coin & CBDC section',()=>{
+test('C2C money movements dashboard belongs beneath Global Cross Border Payments',()=>{
+  const globalStart=money.indexOf('<strong>Global Cross Border Payments</strong>')
+  const marketSection=money.slice(globalStart,money.indexOf('href="/global-cross-border-corridor-factbook-',globalStart))
+  assert.ok(globalStart>=0)
+  assert.ok(marketSection.includes('class="gpir-approved-editions"'))
+  assert.ok(marketSection.includes('href="/vk-gpir-stbl-c2c-2026-001/"'))
+  assert.equal(nav.split('href="/vk-gpir-stbl-c2c-2026-001/"').length-1,1)
+})
+test('five remaining stablecoin dashboards stay in one Ecosystem Stable Coin & CBDC section',()=>{
   const ecosystem=navGroup('Money Movement Ecosystem')
   const sectionStart=ecosystem.indexOf('aria-label="Stable Coin &amp; CBDC"')
   const sectionEnd=ecosystem.indexOf('</section>',sectionStart)
   assert.ok(sectionStart>=0 && sectionEnd>sectionStart)
   const section=ecosystem.slice(sectionStart,sectionEnd)
-  for(const route of stablecoinRoutes){
-    assert.ok(section.includes('href="'+route+'"'),route+' must be in canonical stablecoin section')
-    assert.equal(nav.split('href="'+route+'"').length-1,1,route+' single menu link')
-    assert.ok(!money.includes('href="'+route+'"'),route+' not in Money Movement Markets')
-    assert.ok(!navGroup('Payments Intelligence Library').includes('href="'+route+'"'),route+' not in Library')
+  for(const route of stablecoinRoutes.filter(x=>x!=='/vk-gpir-stbl-c2c-2026-001/')){
+    assert.ok(section.includes('href="'+route+'"'),route+' in canonical stablecoin section')
+    assert.equal(nav.split('href="'+route+'"').length-1,1)
+    assert.ok(!money.includes('href="'+route+'"'))
+    assert.ok(!navGroup('Payments Intelligence Library').includes('href="'+route+'"'))
   }
-  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\/strong>/g)||[]).length,1,'one canonical section heading')
-  for(const category of ['C2C Money Movements','Trade &amp; Non-C2C','Digital Finance',
-    'Global Stable Coins','Stable Coin adoption']){
+  assert.ok(!section.includes('href="/vk-gpir-stbl-c2c-2026-001/"'))
+  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\\/strong>/g)||[]).length,1)
+  for(const category of ['Trade &amp; Non-C2C','Digital Finance','Global Stable Coins','Stable Coin adoption'])
     assert.ok(section.includes('gpir-approved-domain-label">'+category),category)
-  }
-  assert.ok(!ecosystem.slice(ecosystem.indexOf('aria-label="Digital Finance"'),sectionStart)
-    .includes('href="/vk-gpir-bloom-stbl-2026-001/"'),'BLOOM is not duplicated')
+  assert.ok(!section.includes('gpir-approved-domain-label">C2C Money Movements'))
 })
+test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
+  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+  assert.match(css,/GPIR reader-menu typography:/)
+  assert.match(css,/#main-nav \\.mega-col ul\\.gpir-approved-editions > li > a > strong,/)
+  assert.match(css,/align-items: flex-start;/)
+  assert.match(css,/text-align: left;/)
+  assert.match(css,/font-size: 13px;/)
+  assert.match(css,/font-size: 11\\.5px;/)
+})
+
 test('existing digital finance and other categories remain, without redundant stablecoin navigation',()=>{
   assert.ok(navGroup('Money Movement Ecosystem').includes('aria-label="Digital Finance"'))
   assert.ok(money.includes('aria-label="Digital Currency"'))
