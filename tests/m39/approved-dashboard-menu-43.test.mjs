@@ -191,7 +191,7 @@ test('Money Movement Markets uses one scoped CSS contract without touching Ecosy
   assert.equal(html.split('gpir-money-markets-menu').length-1,1)
   assert.ok(navGroup('Money Movement Markets').includes('gpir-money-markets-menu'))
   assert.ok(!navGroup('Money Movement Ecosystem').includes('gpir-money-markets-menu'))
-  assert.ok(html.includes('assets/css/header.css?v=20261201-markets-alignment'),
+  assert.ok(html.includes('assets/css/header.css?v=20261201-menu-dedup-typography'),
     'changed stylesheet requires an updated cache version')
   const start=css.indexOf('GPIR Markets: single scoped visual contract')
   assert.ok(start>=0)
