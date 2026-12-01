@@ -52,7 +52,7 @@ jobs:
 
       - name: Verify M44 duplicate-topic owner-approval audit
         run: |
-          node --test tests/m44-navigation-duplicate-audit.test.mjs
+          node --test tests/m44-navigation-duplicate-audit.test.mjs tests/m44-editorial-agent.test.mjs
           node scripts/m44/navigation-duplicate-audit.mjs
 
       - name: Validate approved menu structure and rendered Markets alignment
