@@ -3,6 +3,8 @@ import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
+import { detectNavigationDuplicates } from './navigation-duplicate-audit.mjs'
 import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
@@ -366,6 +368,17 @@ export function selectM44EditorialCandidates(publications, {max = 4, runNumber =
   return Array.from({length:Math.min(limit,candidates.length)},(_,i)=>candidates[(start+i)%candidates.length])
 }
 
+// Reuse the current M44 editorial cadence for a read-only menu advisory.
+// Proposals have no mutation path and always require explicit owner approval.
+export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')) {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8')
+  const manifest = JSON.parse(readFileSync(path.join(root, 'routes.json'), 'utf8'))
+  const catalog = JSON.parse(readFileSync(path.join(root, 'assets/data/approved-dashboard-catalog.json'), 'utf8'))
+  const ids = new Set(catalog.identities)
+  return { mode:'READ_ONLY', approvalRequired:true, recommendations:
+    detectNavigationDuplicates(html, manifest.routes.filter(item=>ids.has(item.identity)).map(item=>item.route)) }
+}
+
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -419,7 +432,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
-  return { candidateCount: list.publications.length, examined: eligible.length, receipts }
+  return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    navigationReview: inspectM44Navigation() }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   run().then(result => {

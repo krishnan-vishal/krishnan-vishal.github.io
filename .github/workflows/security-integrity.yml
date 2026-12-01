@@ -50,6 +50,11 @@ jobs:
       - name: Validate internal HTML links
         run: node scripts/validate-links.js
 
+      - name: Verify M44 duplicate-topic owner-approval audit
+        run: |
+          node --test tests/m44-navigation-duplicate-audit.test.mjs tests/m44-editorial-agent.test.mjs
+          node scripts/m44/navigation-duplicate-audit.mjs
+
       - name: Validate approved menu structure and rendered Markets alignment
         run: |
           node --test tests/m39/approved-dashboard-menu-43.test.mjs
