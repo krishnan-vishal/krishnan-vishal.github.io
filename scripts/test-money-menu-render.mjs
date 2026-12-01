@@ -88,7 +88,7 @@ try {
     '--window-size=1440,950','--virtual-time-budget=2000',
     '--dump-dom',pathToFileURL(filename).href
   ],{encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024,stdio:['ignore','pipe','ignore']})
-  const found=output.match(/<pre id="gpir-layout-report">([A-Za-z0-9+/=]+)<\\/pre>/)
+  const found=output.match(new RegExp('<pre id="gpir-layout-report">([A-Za-z0-9+/=]+)</pre>'))
   assert.ok(found,'Chrome did not return computed layout measurements')
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))
   assert.equal(result.columns,3,'the menu retains three columns')
