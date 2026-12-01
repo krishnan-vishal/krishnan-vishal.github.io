@@ -191,7 +191,7 @@ test('Money Movement Markets uses one scoped CSS contract without touching Ecosy
   assert.equal(html.split('gpir-money-markets-menu').length-1,1)
   assert.ok(navGroup('Money Movement Markets').includes('gpir-money-markets-menu'))
   assert.ok(!navGroup('Money Movement Ecosystem').includes('gpir-money-markets-menu'))
-  assert.ok(html.includes('assets/css/header.css?v=20261201-markets-alignment'),
+  assert.ok(html.includes('assets/css/header.css?v=20261201-menu-dedup-typography'),
     'changed stylesheet requires an updated cache version')
   const start=css.indexOf('GPIR Markets: single scoped visual contract')
   assert.ok(start>=0)
@@ -207,4 +207,52 @@ test('Money Movement Markets uses one scoped CSS contract without touching Ecosy
     'text-align: left;','padding: 7px 0;'])assert.ok(scope.includes(value),value)
   assert.ok(!scope.includes('#main-nav .mega-col--headed >'),
     'Markets rules must not alter other menu headers')
+})
+
+test('POBO and COBO occur only once, inside Payments Intelligence Library',()=>{
+ const lib=navGroup('Payments Intelligence Library')
+ const markets=navGroup('Money Movement Markets')
+ const infra=navGroup('Payment Infrastructure &amp; Library')
+ for(const item of ['POBO','COBO']){
+   assert.equal((nav.match(new RegExp('<strong>'+item+'</strong>','g'))||[]).length,1,item+' single menu home')
+   assert.ok(lib.includes('<strong>'+item+'</strong>'),item+' under Library')
+   assert.ok(!markets.includes('<strong>'+item+' flows</strong>'))
+   assert.ok(!markets.includes('<strong>'+item+' Flows</strong>'))
+   assert.ok(!infra.includes('<strong>'+item+'</strong>'))
+ }
+})
+test('G2G, G2C, C2C and B2B payment topics are not stranded under SWIFT Messaging Network',()=>{
+ const lib=navGroup('Payments Intelligence Library')
+ const infra=navGroup('Payment Infrastructure &amp; Library')
+ const topics=[
+  'Government-to-Government (G2G) Money Movement',
+  'Government-to-Consumer (G2C) Money Movement',
+  'Consumer-to-Consumer (C2C) Money Movements',
+  'Business-to-Business (B2B) Money Movements'
+ ]
+ const payments=lib.indexOf('<strong>Payments &amp; Acceptance</strong>')
+ const next=lib.indexOf('</ul>',payments)
+ assert.ok(payments>=0&&next>payments)
+ const block=lib.slice(payments,next)
+ for(const name of topics){
+   assert.ok(block.includes('<strong>'+name+'</strong>'),name)
+   assert.equal(nav.split('<strong>'+name+'</strong>').length-1,1,name+' single home')
+ }
+ for(const old of ['G2G Product - Money Movement','G2C -Money Movement',
+  'C2C Money Movements','B2B -Money Movements']){
+   assert.ok(!infra.includes('<strong>'+old+'</strong>'),old)
+ }
+})
+test('three affected menu fonts and placeholder typography share one style contract',async()=>{
+ const html=await readFile(new URL('../../index.html',import.meta.url),'utf8')
+ const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+ for(const cls of ['gpir-money-markets-menu','gpir-payment-infra-menu','gpir-payment-library-menu'])
+  assert.equal(html.split(' '+cls+'"').length-1,1,cls)
+ assert.ok(html.includes('header.css?v=20261201-menu-dedup-typography'))
+ const styles=css.slice(css.indexOf('Shared typography for Markets, Infrastructure'))
+ assert.ok(styles.includes('font-size: 14px'))
+ assert.ok(styles.includes('font-size: 13px'))
+ assert.ok(styles.includes('font-size: 11.5px'))
+ assert.ok(styles.includes('.mega-col-desc-list > li > :is(a, span) > strong'))
+ assert.ok(styles.includes('.mega-col-desc-list > li > :is(a, span) > small'))
 })
