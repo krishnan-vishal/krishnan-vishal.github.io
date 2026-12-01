@@ -3074,3 +3074,79 @@ button.ticker-card{
   margin: 0;
   border-inline-start: 1px solid #dce2eb;
 }
+
+/* GPIR reader-menu typography: keep headings, dashboard titles and descriptions
+   in one left-aligned column at the original navigation font scale. */
+#main-nav .mega-col .gpir-approved-taxonomy-section,
+#main-nav .mega-col .gpir-approved-domain,
+#main-nav .mega-col .gpir-approved-editions,
+#main-nav .mega-col .gpir-existing-use-case {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+#main-nav .mega-col .gpir-approved-domain-label,
+#main-nav .mega-col .gpir-approved-direction-label {
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  margin-inline: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+#main-nav .mega-col ul.gpir-approved-editions {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+#main-nav .mega-col ul.gpir-approved-editions > li {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+#main-nav .mega-col ul.gpir-approved-editions > li > a {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  margin: 0;
+  padding: 8px;
+  gap: 3px;
+}
+#main-nav .mega-col ul.gpir-approved-editions > li > a > strong,
+#main-nav .mega-col ul.gpir-approved-editions > li > a > small {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  align-self: flex-start;
+  text-align: left;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#main-nav .mega-col ul.gpir-approved-editions > li > a > strong {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+#main-nav .mega-col ul.gpir-approved-editions > li > a > small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+#main-nav .mega-col .gpir-existing-use-case > ul.gpir-approved-editions {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid #dce2eb;
+}
