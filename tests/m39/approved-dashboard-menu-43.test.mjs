@@ -102,7 +102,7 @@ test('five remaining stablecoin dashboards stay in one Ecosystem Stable Coin & C
     assert.ok(!navGroup('Payments Intelligence Library').includes('href="'+route+'"'))
   }
   assert.ok(!section.includes('href="/vk-gpir-stbl-c2c-2026-001/"'))
-  assert.equal((nav.match(/<strong>Stable Coin &amp; CBDC<\\/strong>/g)||[]).length,1)
+  assert.equal(nav.split('<strong>Stable Coin &amp; CBDC</strong>').length-1,1)
   for(const category of ['Trade &amp; Non-C2C','Digital Finance','Global Stable Coins','Stable Coin adoption'])
     assert.ok(section.includes('gpir-approved-domain-label">'+category),category)
   assert.ok(!section.includes('gpir-approved-domain-label">C2C Money Movements'))
@@ -110,11 +110,11 @@ test('five remaining stablecoin dashboards stay in one Ecosystem Stable Coin & C
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
-  assert.match(css,/#main-nav \\.mega-col ul\\.gpir-approved-editions > li > a > strong,/)
+  assert.ok(css.includes('#main-nav .mega-col ul.gpir-approved-editions > li > a > strong,'))
   assert.match(css,/align-items: flex-start;/)
   assert.match(css,/text-align: left;/)
   assert.match(css,/font-size: 13px;/)
-  assert.match(css,/font-size: 11\\.5px;/)
+  assert.ok(css.includes('font-size: 11.5px;'))
 })
 
 test('existing digital finance and other categories remain, without redundant stablecoin navigation',()=>{
