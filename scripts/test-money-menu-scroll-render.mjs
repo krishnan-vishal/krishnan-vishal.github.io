@@ -8,6 +8,10 @@ import { findChromiumExecutable } from './find-chromium.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const source = readFileSync(join(root, 'index.html'), 'utf8')
+const controller = readFileSync(join(root, 'assets/js/script.js'), 'utf8')
+assert.ok(controller.includes('menu.classList.contains("gpir-money-markets-menu")'), 'menu open specifically resets Markets columns')
+assert.ok(controller.includes('menu.querySelectorAll(":scope > .mega-menu-inner > .mega-col--headed")'), 'controller locates all three scroll columns')
+assert.match(controller, /menu\.querySelectorAll\(":scope > \.mega-menu-inner > \.mega-col--headed"\)\.forEach\(column => \{\s*column\.scrollTop = 0;\s*column\.scrollLeft = 0;/, 'menu controller resets vertical and horizontal positions before open')
 const start = source.indexOf('<div class="mega-menu mega-menu--headed mega-menu--wide gpir-money-markets-menu">')
 const end = source.indexOf('<li class="nav-item-mega">', start)
 assert.ok(start > 0 && end > start, 'Money Movement Markets fragment exists')
