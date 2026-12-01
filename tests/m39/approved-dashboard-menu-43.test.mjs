@@ -312,6 +312,14 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     /\b(?:VK-GPI|VK-GPIR)-/i,
     /\b\d{1,3}[\s./-]+\d{1,2}[\s./-]+20\d{2}\b/
   ]
+  // Navigation taxonomy may use one owner-approved label distinct from the
+  // immutable publication title. All publication headings and canonical
+  // identities must continue to match the original 43-title registry.
+  const approvedMenuAliases = new Map([
+    ['/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/',
+      'Global Correspondent Banking — Cross-Border P2P']
+  ])
+  assert.equal(approvedMenuAliases.size, 1, 'only one approved menu-title exception')
   for (const item of routes) {
     const expected = map.titles[item.route]
     assert.ok(expected, 'missing public title mapping for ' + item.route)
@@ -319,7 +327,7 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     const i = nav.indexOf('href="' + item.route + '"')
     assert.ok(i >= 0, item.route)
     const label = nav.slice(i).match(/<strong>([^<]+)<\/strong>/)?.[1]
-    assert.equal(label?.replace(/&amp;/g, '&'), expected, 'menu title: '+item.route)
+    assert.equal(label?.replace(/&amp;/g, '&'), approvedMenuAliases.get(item.route) || expected, 'menu title: '+item.route)
     const source = await readFile(new URL('../../'+item.route.slice(1)+'index.html', import.meta.url), 'utf8')
     const hero = source.match(/<section class="gpir-publication-hero"[\s\S]*?<h1>([^<]+)<\/h1>/)?.[1]
     const doc = source.match(/<title>([^<]+)<\/title>/)?.[1]
