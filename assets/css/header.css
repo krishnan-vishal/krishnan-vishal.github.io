@@ -3755,10 +3755,11 @@ button.ticker-card{
 }
 
 
-/* Approved Money Movement Markets B2B/B2C subheadings: line up their
-   text with the titled "Use cases - Global flows" row (34px icon + 10px
-   gap), without shifting the dashboard rows or altering other menus. */
-#main-nav .mega-col--headed .mega-col-header.gpir-money-movement-flow-heading {
+/* Every iconless subheading in Money Movement Markets uses the same text
+   origin as its icon-bearing category headings (34px icon + 10px gap).
+   One shared contract prevents Bill/High-Risk/Regional drift as well as
+   the B2B/B2C drift; dashboard links and list nesting remain untouched. */
+#main-nav .gpir-money-markets-menu .mega-col-header.gpir-money-markets-subheading {
   padding-inline-start: 44px;
   box-sizing: border-box;
 }
