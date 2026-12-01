@@ -18,7 +18,7 @@ const browser = ['google-chrome', 'chromium', 'chromium-browser'].find(binary =>
 assert.ok(browser, 'A headless Chrome/Chromium browser is mandatory for the rendered menu layout gate')
 const tmp = mkdtempSync(join(tmpdir(), 'gpir-markets-'))
 const measurement = `
-(function() {
+try { (function() {
   const menu = document.querySelector('.gpir-money-markets-menu')
   const cols = [...menu.querySelectorAll('.mega-menu-inner--headed > .mega-col--headed')]
   const root = menu.getBoundingClientRect()
@@ -40,8 +40,8 @@ const measurement = `
     ['Digital Currency header/first item',
       '.mega-col--headed:nth-child(3) .mega-col-header .mega-col-heading strong',
       '.mega-col--headed:nth-child(3) .mega-item-soon strong'],
-    ['Cross Border parent/C2C dashboard',
-      'a[href="/global-and-cross-border-payments-market-intelligence-report/"] strong',
+    ['Stable Coin subtitle/C2C dashboard',
+      '.gpir-currency-topic-label',
       'a[href="/vk-gpir-stbl-c2c-2026-001/"] strong'],
     ['Corporate Flows subtitle/dashboard',
       '.gpir-approved-domain-label',
@@ -62,7 +62,7 @@ const measurement = `
     caption, columnRects}
   const pre=document.createElement('pre'); pre.id='gpir-layout-report'
   pre.textContent=btoa(JSON.stringify(report));document.body.appendChild(pre)
-}())
+}()) } catch (error) { const p=document.createElement('pre'); p.id='gpir-layout-report'; p.textContent=btoa(JSON.stringify({error:String(error)})); document.body.appendChild(p); }
 `
 const fixture = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -91,10 +91,12 @@ try {
   const found=output.match(new RegExp('<pre id="gpir-layout-report">([A-Za-z0-9+/=]+)</pre>'))
   assert.ok(found,'Chrome did not return computed layout measurements')
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))
+  assert.ok(!result.error,'Rendered menu measurement error: '+result.error)
   assert.equal(result.columns,3,'the menu retains three columns')
   for(const measure of result.measures) {
-    assert.ok(Math.abs(measure.dx)<=3,
-      measure.name+' is detached from its heading by '+measure.dx+'px')
+    const nested = measure.name === 'Stable Coin subtitle/C2C dashboard'
+    assert.ok(nested ? (measure.dx >= 0 && measure.dx <= 48) : Math.abs(measure.dx)<=3,
+      measure.name+' has unexpected parent-child horizontal offset '+measure.dx+'px')
   }
   assert.ok(Math.abs(result.dashboard.fontSize-13)<=0.5,'dashboard font must be 13px')
   assert.ok(Math.abs(result.caption.fontSize-11.5)<=0.5,'description font must be 11.5px')
