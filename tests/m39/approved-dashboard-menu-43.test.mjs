@@ -308,4 +308,15 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
   assert.match(renderer, /approved-reader-title-map\.json/)
   assert.match(renderer, /const displayTitle = readerFacingTitle\(publication\)/)
   assert.ok(renderer.includes('<h1>'+String.fromCharCode(36)+'{escapeHtml(displayTitle)}</h1>'))
+  const { createRequire } = await import('node:module')
+  const { readerFacingTitle } = createRequire(import.meta.url)('../../scripts/m35/contentful-publication-renderer.js')
+  assert.equal(readerFacingTitle({
+    canonicalUrl:'https://fintechoisis.com/corporate-chains-powering-global-money-transfers-c2a-v1-140-7-2026/',
+    title:'Corporate Chains Powering Global Money Transfers C2A V1 140 7 2026'
+  }), 'Corporate Chains Powering Global Money Transfers C2A')
+  assert.equal(readerFacingTitle({
+    canonicalUrl:'https://fintechoisis.com/vk-gpi-apac-ind-2026-005-v1/',
+    title:'VK-GPI-APAC-IND-2026-005-v1'
+  }), 'India — C2C Inward Remittances')
+
 });
