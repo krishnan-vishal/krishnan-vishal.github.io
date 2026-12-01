@@ -113,6 +113,19 @@ test('BLOOM is exclusively under Cards → BLOOM Initiatives, not Digital Financ
  assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM Initiatives')
  assert.ok(!cards.includes('<strong>BLOOM Initiative</strong><small>Dedicated page pending'))
 });
+test('Global Banking Structure is retired from the navigation title under Global Correspondent Banking',()=>{
+ const eco=navGroup('Money Movement Ecosystem')
+ const path='/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/'
+ const from=eco.indexOf('aria-label="Global Correspondent Banking"')
+ const end=eco.indexOf('</section>',from)
+ assert.ok(from>=0&&end>from)
+ const block=eco.slice(from,end)
+ assert.ok(!eco.includes('<strong>Global Banking Structure — Cross-Border P2P</strong>'))
+ assert.ok(block.includes('href="'+path+'"><strong>Global Correspondent Banking — Cross-Border P2P</strong>'))
+ assert.ok(block.includes('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"'))
+ assert.equal(nav.split('href="'+path+'"').length-1,1)
+ assert.equal(eco.split('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"').length-1,1)
+});
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
