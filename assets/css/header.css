@@ -3710,42 +3710,44 @@ button.ticker-card{
   content: none;
 }
 
-/* Approved GPIR menu hierarchy — regions and expandable countries use
-   consistent subtle markers while retaining the existing parent layout. */
+/* GPIR region and country bullets: inline markers are part of the text flow,
+   never absolutely positioned over the regional or country names. */
 #main-nav .gpir-money-markets-menu .gpir-region-entry > a {
-  position: relative;
-  padding-inline-start: 16px;
+  position: static;
+  padding-inline-start: 0;
   box-sizing: border-box;
 }
 #main-nav .gpir-money-markets-menu .gpir-region-entry > a::before {
+  content: none;
+  display: none;
+}
+#main-nav .gpir-money-markets-menu .gpir-region-entry > a > strong::before {
   content: "";
-  position: absolute;
-  display: block;
+  display: inline-block;
   width: 7px;
   height: 7px;
-  top: 13px;
-  inset-inline-start: 1px;
+  flex: none;
+  margin-inline-end: 9px;
   border-radius: 2px;
   background: #c6a045;
+  vertical-align: 2px;
 }
 #main-nav .gpir-money-markets-menu .gpir-region-entry .gpir-country-disclosure > summary.gpir-approved-domain-label {
-  position: relative;
-  box-sizing: border-box;
-  padding-inline-start: 20px !important;
+  position: static;
+  padding-inline-start: 0 !important;
   text-align: left;
 }
 #main-nav .gpir-money-markets-menu .gpir-region-entry .gpir-country-disclosure > summary.gpir-approved-domain-label::before {
   content: "";
-  display: block;
-  position: absolute;
-  top: 50%;
-  inset-inline-start: 2px;
-  left: auto;
+  display: inline-block;
+  position: static;
   width: 7px;
   height: 7px;
+  margin-inline-end: 9px;
   border-radius: 50%;
-  transform: translateY(-50%);
+  transform: none;
   background: #c6a045;
+  vertical-align: 2px;
 }
 #main-nav .gpir-money-markets-menu .gpir-region-dashboard-disclosure > summary {
   font-weight: 700;

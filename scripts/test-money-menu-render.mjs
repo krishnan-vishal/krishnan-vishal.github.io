@@ -58,8 +58,24 @@ try { (function() {
   const dashboard = get('a[href="/vk-gpir-stbl-c2c-2026-001/"] strong')
   const caption = get('a[href="/vk-gpir-stbl-c2c-2026-001/"] small')
   const columnRects = cols.map(x=>{const b=x.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}})
+  const region = menu.querySelector('.gpir-region-entry > a > strong')
+  const regionLink = menu.querySelector('.gpir-region-entry > a')
+  const country = menu.querySelector('.gpir-country-disclosure > summary.gpir-approved-domain-label')
+  if (!region || !regionLink || !country) throw Error('REGIONAL_MARKER_TARGET_MISSING')
+  const regionMarker = getComputedStyle(region,'::before')
+  const anchorMarker = getComputedStyle(regionLink,'::before')
+  const countryMarker = getComputedStyle(country,'::before')
+  const markers = {
+    regionPosition:regionMarker.position,
+    regionDisplay:regionMarker.display,
+    regionWidth:parseFloat(regionMarker.width),
+    anchorContent:anchorMarker.content,
+    countryPosition:countryMarker.position,
+    countryDisplay:countryMarker.display,
+    countryWidth:parseFloat(countryMarker.width),
+  }
   const report = {columns:cols.length, width:root.width, measures, dashboard,
-    caption, columnRects}
+    caption, columnRects, markers}
   const pre=document.createElement('pre'); pre.id='gpir-layout-report'
   pre.textContent=btoa(JSON.stringify(report));document.body.appendChild(pre)
 }()) } catch (error) { const p=document.createElement('pre'); p.id='gpir-layout-report'; p.textContent=btoa(JSON.stringify({error:String(error)})); document.body.appendChild(p); }
@@ -92,7 +108,13 @@ try {
   assert.ok(found,'Chrome did not return computed layout measurements')
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))
   assert.ok(!result.error,'Rendered menu measurement error: '+result.error)
-  assert.equal(result.columns,3,'the menu retains three columns')
+  assert.equal(result.markers.regionPosition,'static','region bullet must stay in text flow')
+  assert.equal(result.markers.countryPosition,'static','country bullet must stay in text flow')
+  assert.equal(result.markers.regionDisplay,'inline-block')
+  assert.equal(result.markers.countryDisplay,'inline-block')
+  assert.ok(result.markers.regionWidth>=6 && result.markers.regionWidth<=8)
+  assert.ok(result.markers.countryWidth>=6 && result.markers.countryWidth<=8)
+    assert.equal(result.columns,3,'the menu retains three columns')
   for(const measure of result.measures) {
     const nested = measure.name === 'Stable Coin subtitle/C2C dashboard'
     assert.ok(nested ? (measure.dx >= 0 && measure.dx <= 48) : Math.abs(measure.dx)<=3,
