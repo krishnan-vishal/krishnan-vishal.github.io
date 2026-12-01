@@ -301,6 +301,8 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     const htmlTitle = expected.replace(/&/g, '&amp;').replace(/</g, '&lt;')
     assert.equal(hero, htmlTitle, 'dashboard heading: '+item.route)
     assert.equal(doc, htmlTitle+' | GPIR | FINTECHOISIS', 'browser title: '+item.route)
+    const og = source.match(/<meta property="og:title" content="([^"]+)"/)?.[1]
+    assert.equal(og, htmlTitle, 'social title: '+item.route)
   }
   const renderer = await readFile(new URL('../../scripts/m35/contentful-publication-renderer.js', import.meta.url), 'utf8')
   assert.match(renderer, /approved-reader-title-map\.json/)
