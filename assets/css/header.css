@@ -3753,3 +3753,12 @@ button.ticker-card{
   font-weight: 700;
   text-align: left;
 }
+
+
+/* Approved Money Movement Markets B2B/B2C subheadings: line up their
+   text with the titled "Use cases - Global flows" row (34px icon + 10px
+   gap), without shifting the dashboard rows or altering other menus. */
+#main-nav .mega-col--headed .mega-col-header.gpir-money-movement-flow-heading {
+  padding-inline-start: 44px;
+  box-sizing: border-box;
+}
