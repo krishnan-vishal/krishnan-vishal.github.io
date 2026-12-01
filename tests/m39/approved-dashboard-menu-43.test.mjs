@@ -81,31 +81,25 @@ const stablecoinRoutes = [
   '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
   '/stable-coin-global-chain-09-07-2026/'
 ]
-test('C2C money movements dashboard belongs beneath Global Cross Border Payments',()=>{
-  const globalStart=money.indexOf('<strong>Global Cross Border Payments</strong>')
-  const marketSection=money.slice(globalStart,money.indexOf('href="/global-cross-border-corridor-factbook-',globalStart))
-  assert.ok(globalStart>=0)
-  assert.ok(marketSection.includes('class="gpir-approved-editions"'))
-  assert.ok(marketSection.includes('href="/vk-gpir-stbl-c2c-2026-001/"'))
-  assert.equal(nav.split('href="/vk-gpir-stbl-c2c-2026-001/"').length-1,1)
-})
-test('five remaining stablecoin dashboards stay in one Ecosystem Stable Coin & CBDC section',()=>{
-  const ecosystem=navGroup('Money Movement Ecosystem')
-  const sectionStart=ecosystem.indexOf('aria-label="Stable Coin &amp; CBDC"')
-  const sectionEnd=ecosystem.indexOf('</section>',sectionStart)
-  assert.ok(sectionStart>=0 && sectionEnd>sectionStart)
-  const section=ecosystem.slice(sectionStart,sectionEnd)
-  for(const route of stablecoinRoutes.filter(x=>x!=='/vk-gpir-stbl-c2c-2026-001/')){
-    assert.ok(section.includes('href="'+route+'"'),route+' in canonical stablecoin section')
-    assert.equal(nav.split('href="'+route+'"').length-1,1)
-    assert.ok(!money.includes('href="'+route+'"'))
-    assert.ok(!navGroup('Payments Intelligence Library').includes('href="'+route+'"'))
-  }
-  assert.ok(!section.includes('href="/vk-gpir-stbl-c2c-2026-001/"'))
-  assert.equal(nav.split('<strong>Stable Coin &amp; CBDC</strong>').length-1,1)
-  for(const category of ['Trade &amp; Non-C2C','Digital Finance','Global Stable Coins','Stable Coin adoption'])
-    assert.ok(section.includes('gpir-approved-domain-label">'+category),category)
-  assert.ok(!section.includes('gpir-approved-domain-label">C2C Money Movements'))
+test('Digital Currency is the sole navigation home for six stablecoin dashboards',()=>{
+ const ecosystem=navGroup('Money Movement Ecosystem')
+ const start=money.indexOf('aria-label="Digital Currency"')
+ const end=money.indexOf('</section>',start)
+ assert.ok(start>=0&&end>start)
+ const block=money.slice(start,end)
+ assert.ok(block.includes('gpir-currency-topic-label">Digital Finance'))
+ assert.ok(block.includes('gpir-currency-topic-label">Stable Coin &amp; CBDC'))
+ for(const route of stablecoinRoutes){
+   assert.ok(block.includes('href="'+route+'"'),route+' inside Digital Currency')
+   assert.equal(nav.split('href="'+route+'"').length-1,1)
+   assert.ok(!ecosystem.includes('href="'+route+'"'),route+' not in Ecosystem')
+ }
+ for(const sub of ['C2C Money Movements','Trade &amp; Non-C2C','Global Stable Coins','Stable Coin adoption'])
+   assert.ok(block.includes('gpir-approved-domain-label">'+sub),sub)
+ assert.ok(block.includes('href="/stablecoins-cbdcs-tokenized-money-digital-asset-payments-gpir-research-fintechoisis/"'))
+ assert.ok(!ecosystem.includes('aria-label="Digital Finance"'))
+ assert.ok(!ecosystem.includes('aria-label="Stable Coin &amp; CBDC"'))
+ assert.ok(!money.includes('gpir-existing-use-case"><a href="/global-and-cross-border-payments-market-intelligence-report/"'))
 })
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
@@ -117,17 +111,15 @@ test('dashboard labels and descriptions retain consistent left-aligned menu typo
   assert.ok(css.includes('font-size: 11.5px;'))
 })
 
-test('existing digital finance and other categories remain, without redundant stablecoin navigation',()=>{
-  assert.ok(navGroup('Money Movement Ecosystem').includes('aria-label="Digital Finance"'))
-  assert.ok(money.includes('aria-label="Digital Currency"'))
-  assert.ok(!money.includes('gpir-approved-domain-label">Global Stable Coins'))
-  assert.ok(!money.includes('Stable Coin &amp; Crypto\'s flows'))
-  const library=navGroup('Payments Intelligence Library')
-  assert.ok(!library.includes('aria-label="Payment &amp; acceptance"'))
-  assert.ok(!library.includes('<strong>StableCoin Adoption</strong>'))
-  assert.ok(!library.includes('<strong>CBDC Landscape</strong>'))
+test('Digital Currency preserves unrelated market topics and published routes',()=>{
+ assert.ok(money.includes('<strong>Global Crypto Volumes</strong>'))
+ assert.ok(money.includes('<strong>Global Fiat to Fiat Currency Vol</strong>'))
+ assert.ok(money.includes('<strong>The Payment Narratives</strong>'))
+ assert.ok(navGroup('Money Movement Ecosystem').includes('<strong>Global Settlements</strong>'))
+ assert.ok(navGroup('Money Movement Ecosystem').includes('<strong>Global Banking</strong>'))
+ const library=navGroup('Payments Intelligence Library')
+ assert.ok(!library.includes('aria-label="Payment &amp; acceptance"'))
 })
-
 test('non-stablecoin dashboard links retain their original top-level menus',()=>{
   const topAliases=new Map([
     ['moneymovementmarkets','Money Movement Markets'],
@@ -191,7 +183,7 @@ test('Money Movement Markets uses one scoped CSS contract without touching Ecosy
   assert.equal(html.split('gpir-money-markets-menu').length-1,1)
   assert.ok(navGroup('Money Movement Markets').includes('gpir-money-markets-menu'))
   assert.ok(!navGroup('Money Movement Ecosystem').includes('gpir-money-markets-menu'))
-  assert.ok(html.includes('assets/css/header.css?v=20261201-menu-dedup-typography'),
+  assert.ok(html.includes('assets/css/header.css?v=20261201-digital-currency-taxonomy'),
     'changed stylesheet requires an updated cache version')
   const start=css.indexOf('GPIR Markets: single scoped visual contract')
   assert.ok(start>=0)
@@ -255,4 +247,14 @@ test('three affected menu fonts and placeholder typography share one style contr
  assert.ok(styles.includes('font-size: 11.5px'))
  assert.ok(styles.includes('.mega-col-desc-list > li > :is(a, span) > strong'))
  assert.ok(styles.includes('.mega-col-desc-list > li > :is(a, span) > small'))
+})
+
+test('subheader 1 and subheader 2 have distinct shaded markers without changing nav destinations',async()=>{
+ const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+ assert.ok(css.includes('Approved GPIR navigation hierarchy: parent section diamond'))
+ assert.ok(css.includes('.gpir-currency-topic-label::before'))
+ assert.ok(css.includes('.gpir-approved-domain-label::before'))
+ assert.ok(css.includes('.gpir-approved-direction-label::before'))
+ assert.ok(css.includes('summary.gpir-approved-domain-label::before'))
+ assert.equal(nav.split('href="/vk-gpir-bloom-stbl-2026-001/"').length-1,1)
 })
