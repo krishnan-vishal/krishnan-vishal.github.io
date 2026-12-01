@@ -1,9 +1,10 @@
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import { findChromiumExecutable } from './find-chromium.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const source = readFileSync(join(root, 'index.html'), 'utf8')
@@ -13,9 +14,7 @@ assert.ok(start > 0, 'Money Movement Markets menu must exist')
 const end = source.indexOf('<li class="nav-item-mega">', start)
 assert.ok(end > start, 'next main menu must exist')
 const fragment = source.slice(start, end)
-const browser = ['google-chrome', 'chromium', 'chromium-browser'].find(binary =>
-  spawnSync('which', [binary], {encoding:'utf8'}).status === 0)
-assert.ok(browser, 'A headless Chrome/Chromium browser is mandatory for the rendered menu layout gate')
+const browser = findChromiumExecutable()
 const tmp = mkdtempSync(join(tmpdir(), 'gpir-markets-'))
 const measurement = `
 try { (function() {

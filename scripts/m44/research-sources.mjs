@@ -6,6 +6,16 @@ const hash = text => createHash('sha256').update(text).digest('hex')
 const SHA = /^[a-f0-9]{64}$/i
 const SOURCE = /^[A-Za-z0-9_-]{3,90}$/
 const MAX_SOURCES = 6
+// Approved dashboard identities whose legacy titles and image filenames do not
+// expose their country or flow. This is a search profile only: returned records
+// must still be published GPIR intelligence from GREEN registry sources, and
+// Payload independently revalidates every selected record before publication.
+const APPROVED_PUBLICATION_CONTEXT = new Map([
+  ['VK-GPIR-P-000000000075-2', ['Europe', 'remittance']],
+  ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
+  ['VK-GPIR-P-000000000073-7', ['India', 'remittance']],
+  ['VK-GPIR-P-000000000072-9', ['UAE', 'remittance']],
+])
 const articleText = item => [
   String(item.title || '').trim(),
   String(item.summary_narration || '').trim(),
@@ -19,8 +29,9 @@ const safeLink = value => {
   } catch { return false }
 }
 export function researchTopics(publication) {
-  const raw = [publication.title, publication.sourceFileName].filter(Boolean).join(' ').toLowerCase()
-  const terms = []
+  const raw = [publication.title, publication.sourceFileName, publication.canonicalUrl]
+    .filter(Boolean).join(' ').toLowerCase()
+  const terms = [...(APPROVED_PUBLICATION_CONTEXT.get(publication.publicationId) || [])]
   for (const [pattern, term] of [
     // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
     [/stable[\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],

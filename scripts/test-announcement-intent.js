@@ -116,7 +116,15 @@ function makeMockElement(tag){
   return el;
 }
 
-const scriptSource = fs.readFileSync(path.join(ROOT, "assets/js/script.js"), "utf8");
+// The production assistant loads the governed ASK adapter through a browser
+// dynamic import. The VM harness has no browser module loader, so replace only
+// that import binding with an equivalent injected adapter; production source
+// and its API contract remain unchanged.
+const scriptSource = fs.readFileSync(path.join(ROOT, "assets/js/script.js"), "utf8")
+  .replace(
+    'const { fetchGovernedAskPage } = await import("/assets/js/gpir-governed-ask.mjs");',
+    'const fetchGovernedAskPage = globalThis.__testFetchGovernedAskPage;'
+  );
 
 function buildAskGpirSandbox(datasetAvailability){
   const overlay = makeMockElement("div");
@@ -171,7 +179,13 @@ function buildAskGpirSandbox(datasetAvailability){
     fetch: fetchStub,
     console: { log(){}, error(){}, warn(){} },
     setTimeout,
-    clearTimeout
+    clearTimeout,
+    __testFetchGovernedAskPage: async (origin) => {
+      const response = await fetchStub(origin + "/functions/v1/gpir-public-intelligence?view=ask&limit=1000");
+      if(!response.ok) throw new Error(`announcement repository unavailable (HTTP ${response.status})`);
+      const payload = await response.json();
+      return { records: Array.isArray(payload.records) ? payload.records : [] };
+    }
   });
 
   vm.runInContext(scriptSource, context, { filename: "script.js" });
@@ -198,7 +212,7 @@ async function askGpirAnnouncementQuery(datasetAvailability, query){
 async function runAskGpirResilienceTests(){
   const countListItems = (html) => (html.match(/<li>/g) || []).length;
   const isUnavailable = (html) => html.includes("temporarily unavailable");
-  const isNoMatch = (html) => html.includes("No validated GPIR announcement record is available for this query");
+  const isNoMatch = (html) => /No validated GPIR announcement(?: or published research)? record is available for this query/.test(html);
 
   const scenarios = [
     ["A: registry failure", { registry: false }, "show india announcements", html => {
