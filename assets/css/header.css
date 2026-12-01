@@ -3794,6 +3794,7 @@ button.ticker-card{
    smooth-scroll animation from a previously visited position. Applies
    to the existing scroll container in Regulation/Library/Cards and
    preserves the dedicated Markets-column rule. */
+#main-nav .mega-menu,
 #main-nav .mega-menu-inner,
 #main-nav .mega-menu-inner--headed {
   scroll-behavior: auto;
