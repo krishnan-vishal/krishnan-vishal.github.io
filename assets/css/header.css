@@ -3763,3 +3763,28 @@ button.ticker-card{
   padding-inline-start: 44px;
   box-sizing: border-box;
 }
+
+
+/* Money Movement Markets desktop: each of the three approved topic columns
+   scrolls independently. The previous shared grid scroll moved the short
+   second/third columns into blank space while the longer first column
+   continued, hiding navigation categories from readers.
+   Keep DOM order, category groupings, links and responsive accordion intact. */
+@media (min-width: 1101px) {
+  #main-nav .gpir-money-markets-menu > .mega-menu-inner--headed {
+    max-height: min(60vh, calc(100vh - 190px));
+    overflow: hidden;
+    align-items: start;
+    padding-right: 8px;
+  }
+  #main-nav .gpir-money-markets-menu > .mega-menu-inner--headed > .mega-col--headed {
+    min-height: 0;
+    max-height: min(60vh, calc(100vh - 190px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-behavior: auto; /* Override the global smooth-scroll rule for predictable menu control. */
+    overscroll-behavior-y: contain;
+    padding-right: 8px;
+    scrollbar-width: thin;
+  }
+}
