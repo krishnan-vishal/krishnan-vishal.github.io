@@ -536,6 +536,15 @@ function initializeMegaMenuHoverIntent(){
                     menuScrollRegion.scrollTop = 0;
                     menuScrollRegion.scrollLeft = 0;
                 }
+                // The Markets menu has three independently scrolling columns.
+                // Reset all of them when reopening; otherwise the old scroll
+                // offsets survive a close and hide the middle/right headings.
+                if(menu.classList.contains("gpir-money-markets-menu")){
+                    menu.querySelectorAll(":scope > .mega-menu-inner > .mega-col--headed").forEach(column => {
+                        column.scrollTop = 0;
+                        column.scrollLeft = 0;
+                    });
+                }
                 applyEdgeGuard();
                 item.classList.add("is-open");
                 trigger.setAttribute("aria-expanded","true");
