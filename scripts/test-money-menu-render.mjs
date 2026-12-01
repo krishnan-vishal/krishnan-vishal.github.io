@@ -41,7 +41,7 @@ try { (function() {
       '.mega-col--headed:nth-child(3) .mega-col-header .mega-col-heading strong',
       '.mega-col--headed:nth-child(3) .mega-item-soon strong'],
     ['Stable Coin subtitle/C2C dashboard',
-      '.gpir-currency-tree .gpir-currency-topic:last-child > .gpir-currency-topic-label',
+      '.gpir-currency-topic-label',
       'a[href="/vk-gpir-stbl-c2c-2026-001/"] strong'],
     ['Corporate Flows subtitle/dashboard',
       '.gpir-approved-domain-label',
