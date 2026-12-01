@@ -366,7 +366,7 @@ function renderNotFoundPage() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>404 | GPIR | FINTECHOISIS</title><link rel="stylesheet" href="/assets/css/variables.css"><link rel="stylesheet" href="/assets/css/contentful-publication.css"></head><body><main class="gpir-not-found"><h1>404</h1><h2>Publication not found</h2><p>The requested GPIR publication route is not available.</p><a href="/">Return home</a></main></body></html>';
 }
 
-module.exports = { askGpirHref, escapeHtml, renderNotFoundPage, renderPublicationPage,
+module.exports = { askGpirHref, escapeHtml, readerFacingTitle, renderNotFoundPage, renderPublicationPage,
   renderPublicationPageWithProvider, renderPrimaryDashboard, renderResearchModules,
   renderRichText, renderTopicContext, safeHref, tablePresentation,
   PROTECTED_PUBLICATION_ENDPOINT };
