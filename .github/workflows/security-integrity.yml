@@ -50,6 +50,11 @@ jobs:
       - name: Validate internal HTML links
         run: node scripts/validate-links.js
 
+      - name: Validate approved menu structure and rendered Markets alignment
+        run: |
+          node --test tests/m39/approved-dashboard-menu-43.test.mjs
+          node scripts/test-money-menu-render.mjs
+
       - name: Check JavaScript syntax
         shell: bash
         run: |
