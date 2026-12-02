@@ -326,24 +326,26 @@ function retryStore(rows, audits, source = T3, requests = []) {
     } });
 }
 
-test('a recent T3 threshold review made without an evidence fetch is reconsidered once, within bounds', async () => {
+test('recent T3 threshold reviews without reassessment are reconsidered once, within bounds', async () => {
   const completed = new Date(NOW - HOUR).toISOString();
   const row = (digit, overrides = {}) => candidate({ id: `33333333-3333-4333-8333-33333333333${digit}`,
     candidate_status: 'REVIEW', confidence_score: 40, ...overrides });
   const legacy = row(1);
   const attempted = row(2);
   const notAttempted = row(3);
+  const reassessed = row(5);
   const stale = row(4, { published_at: new Date(NOW - 20 * HOUR).toISOString() });
   const audit = (item, payload) => ({ candidate_id: item.id, decision: 'REVIEW', reason_code: 'AUTO_PUBLICATION_THRESHOLD_NOT_MET',
     completed_at: completed, validation_payload: payload });
   const audits = [audit(legacy, { source_verified: false }),
     audit(attempted, { evidence_verification: { attempted: true, status: 'SUCCEEDED' } }),
     audit(notAttempted, { evidence_verification: { attempted: false, status: 'NOT_ATTEMPTED' } }),
-    audit(stale, { source_verified: false })];
+    audit(stale, { source_verified: false }),
+    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80 } })];
   const requests = [];
-  const selected = await retryStore([legacy, attempted, notAttempted, stale], audits, T3, requests).candidates({ limit: 5, now: NOW });
-  assert.deepEqual(selected.map(item => item.id), [legacy.id, notAttempted.id],
-    'confidence is irrelevant; only an unattempted fetch inside the live window qualifies');
+  const selected = await retryStore([legacy, attempted, notAttempted, stale, reassessed], audits, T3, requests).candidates({ limit: 5, now: NOW });
+  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id],
+    'legacy reviews qualify regardless of fetch history; completed reassessment does not');
   assert.match(requests.find(request => request.pathname.endsWith('/intelligence_publication_audits')).searchParams.get('select'), /validation_payload/);
   const recent = audits.map(item => ({ ...item, completed_at: new Date(NOW - 5 * 60000).toISOString() }));
   assert.deepEqual(await retryStore([legacy], recent).candidates({ limit: 5, now: NOW }), [], '30-minute backoff applies');
@@ -411,4 +413,19 @@ test('a published T3 article reaches both tickers, the Smart Intelligence view a
   assert.equal(expired[0].tickerEligible, false);
   assert.equal(expired[0].publishedAt, live.published_at);
   assert.deepEqual(eligibleLiveRecords(normalizeSmartRecords({ status: 'OK', records: expired }), later), []);
+});
+
+ test('verified evidence reassessment preserves strict T3 gates', async () => {
+  const item = candidate({ confidence_score: 80 });
+  for (const score of [94, 95]) {
+    const result = await validateCandidateSource({ candidate: item, source: T3,
+      fetchImpl: fetchPage(item), now: () => NOW, reassess: async () => ({ score, attempted: true }) });
+    assert.equal(result.decision, score === 95 ? 'PUBLISHED' : 'REVIEW');
+  }
+  let called = false;
+  const thin = await validateCandidateSource({ candidate: item, source: T3,
+    fetchImpl: fetchPage(item, { body: SHORT_BODY }), now: () => NOW,
+    reassess: async () => { called = true; return { score: 100 }; } });
+  assert.equal(thin.decision, 'REVIEW');
+  assert.equal(called, false);
 });
