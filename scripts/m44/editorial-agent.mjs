@@ -43,6 +43,8 @@ export function evidenceFingerprint(p, research = []) {
     publicationId: p.publicationId, sourceSha256: p.sourceHash,
     reconciliationHash: p.reconciliationHash,
     ...(editorialScope(p)==='GLOBAL_THEMATIC' ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
+    ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(p.publicationId)
+      ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
     citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
