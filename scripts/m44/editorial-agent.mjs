@@ -347,15 +347,9 @@ export function buildReviewedSubmission(p, model, analysis, review, research = [
 // publication authority remain unchanged downstream.
 export function selectM44EditorialCandidates(publications, {max = 4, runNumber = 1, eventName = ''} = {}) {
   const pool = publications.filter(candidateReady)
-  pool.sort((a,b) => Number(b.publicationId === 'VK-GPIR-P-000000000099-2') -
-    Number(a.publicationId === 'VK-GPIR-P-000000000099-2'))
-  const original = pool.find(p => p.publicationId === 'VK-GPIR-P-000000000099-2' &&
-    !p.sourceFingerprint)
-  if (original) return [original]
-  const acceptance = eventName === 'push'
-    ? pool.find(p => p.publicationId === 'VK-GPIR-P-000000000078-6' && !p.sourceFingerprint)
-    : null
-  if (acceptance) return [acceptance]
+  // The one-off 099 pilot and 078 acceptance routes have completed their
+  // role. Do not let them monopolize further governed batch executions.
+  // Continue with the bounded pending-publication rotation below.
   if (!pool.length) return []
   const limit = Math.max(1, Math.min(MAX_BATCH, Number(max) || 4))
   // Complete outstanding approved dashboards before spending scheduled slots
