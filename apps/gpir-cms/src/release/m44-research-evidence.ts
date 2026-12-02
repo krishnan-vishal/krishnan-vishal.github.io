@@ -65,6 +65,72 @@ function rpwExcerpt(row:any):string|null {
  ].join('\n')
 }
 
+// Recover missing reader citation headlines from the original independently
+// governed source rows. Never accept an unverified model title or a homepage
+// substitution. This ONLY returns metadata for already cited/approved sources;
+// it does not create citations, change claims or promote intelligence records.
+export async function recoverM44CitationMetadata(
+ refs: any[], citedIds: string[], env: Record<string,string|undefined>,
+ fetchImpl: typeof fetch = fetch): Promise<any[]|null> {
+ if(!Array.isArray(refs) || refs.length<2 || refs.length>6 ||
+    !Array.isArray(citedIds) || refs.some(ref=>!citedIds.includes(ref.id))) return null
+ const base=String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
+ const key=String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base)||!key)return null
+ const identities=new Set<string>()
+ const publishers=new Set<string>()
+ const recovered:any[]=[]
+ for(const ref of refs){
+   if(!ref || !HASH.test(ref.sourceSha256||'') || !ref.url ||
+      identities.has(ref.id))return null
+   let url:URL
+   try {url=new URL(ref.url)}catch{return null}
+   if(url.protocol!=='https:' || url.username || url.password ||
+      /^(?:localhost|127\.0\.0\.1|::1)$/.test(url.hostname))return null
+   const news=/^SRC:([A-Za-z0-9_-]{3,90}):([a-f0-9]{10})$/.exec(ref.id||'')
+   const stat=/^STAT:(WORLD-BANK-RPW-001):([0-9a-f-]{36})$/i.exec(ref.id||'')
+   if(!news&&!stat)return null
+   const sourceId=(news||stat)![1]
+   const reg=await rows(base,key,'source_registry',new URLSearchParams({
+     select:'source_id,source_name,source_status,trust_tier',
+     source_id:'eq.'+sourceId,limit:'2'
+   }),fetchImpl)
+   if(reg.length!==1 || reg[0].source_status!=='GREEN' ||
+      !['T1','T1.5','T2','T3'].includes(reg[0].trust_tier))return null
+   let title:string
+   if(news){
+     if(sha(ref.url).slice(0,10)!==news[2])return null
+     const found=await rows(base,key,'global_announcements',new URLSearchParams({
+       select:'title,summary_narration,canonical_url,published_at',
+       source_id:'eq.'+sourceId,canonical_url:'eq.'+ref.url,
+       publication_status:'eq.approved',limit:'2'
+     }),fetchImpl)
+     if(found.length!==1)return null
+     const record=found[0]
+     const excerpt=[String(record.title||'').trim(),String(record.summary_narration||'').trim(),
+        String(record.published_at||'').trim()].join('\n')
+     if(!record.title?.trim() || sha(excerpt).toLowerCase()!==ref.sourceSha256.toLowerCase())
+       return null
+     title=String(record.title).trim().slice(0,180)
+   }else{
+     if(ref.url!==RPW_CATALOG || reg[0].trust_tier!=='T1')return null
+     const found=await rows(base,key,'intelligence_raw_ingestion',new URLSearchParams({
+       select:'id,source_id,raw_content,metadata,canonical_url,ingestion_status',
+       id:'eq.'+stat![2],source_id:'eq.'+sourceId,
+       ingestion_status:'eq.PROCESSED',limit:'2'
+     }),fetchImpl)
+     if(found.length!==1)return null
+     const excerpt=rpwExcerpt(found[0])
+     if(!excerpt || sha(excerpt).toLowerCase()!==ref.sourceSha256.toLowerCase())return null
+     title=excerpt.split('\n')[0].slice(0,180)
+   }
+   identities.add(ref.id);publishers.add(sourceId)
+   recovered.push({...ref,title,publisher:String(reg[0].source_name||sourceId).slice(0,120)})
+ }
+ if(publishers.size<2)return null
+ return recovered
+}
+
 export async function verifyM44PublishedResearch(evidence: M44Evidence[], env: Record<string,string|undefined>,
   fetchImpl: typeof fetch = fetch): Promise<boolean> {
   if (!Array.isArray(evidence) || evidence.length < 3 || evidence.length > 7) return false
