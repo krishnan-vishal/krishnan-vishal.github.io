@@ -428,14 +428,22 @@ export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToP
 export async function selectEvidenceReadyEditorial(publications, {max=8,runNumber=1}={}, researchFor) {
   const pool=publications.filter(candidateReady)
   const pending=pool.filter(p=>p.editorialState!=='PUBLISHED_EVIDENCED')
-  const candidates=pending.length?pending:pool
+  // Owner-reported published edition defects require controlled reassessment,
+  // not indefinite priority behind the remaining backlog. Already-corrected
+  // fingerprints are skipped before any multimodal model usage.
+  const correctionIds=new Set(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'])
+  const correction=pool.filter(p=>correctionIds.has(p.publicationId) &&
+    p.editorialState==='PUBLISHED_EVIDENCED')
+  const regular=(pending.length?pending:pool).filter(p=>!correctionIds.has(p.publicationId))
   const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
-  const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,candidates.length)
+  const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,regular.length)
+  const rotated=Array.from({length:regular.length},(_,i)=>regular[(start+i)%regular.length])
+  const candidates=[...correction,...rotated]
   const cap=Math.min(candidates.length,batch*3)
   const eligible=[], researched=new Map()
   let screened=0, lackingEvidence=0, preflightErrors=0
   for(let i=0;i<cap && eligible.length<batch;i++) {
-    const p=candidates[(start+i)%candidates.length]
+    const p=candidates[i]
     screened++
     try {
       const evidence=await researchFor(p)
@@ -443,6 +451,9 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       // revalidator. Never count multiple observations from one publisher.
       const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
       if(institutions.size<2) {lackingEvidence++;continue}
+      if(correctionIds.has(p.publicationId) &&
+         p.editorialState==='PUBLISHED_EVIDENCED' &&
+         p.sourceFingerprint===evidenceFingerprint(p,evidence)) continue
       researched.set(p.publicationId,evidence)
       eligible.push(p)
     } catch {preflightErrors++}
