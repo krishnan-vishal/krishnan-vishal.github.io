@@ -32,6 +32,11 @@ on:
       - 'tests/m39/smart-intelligence.test.mjs'
       - 'tests/m39/fx-intelligence.test.mjs'
       - 'tests/m40-server-aggregates.test.mjs'
+      - 'assets/js/gpir-topic-intelligence.mjs'
+      - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
+      - 'scripts/m44/assessment-topic-context.sql'
+      - 'scripts/m44/sync-assessment-taxonomy.mjs'
+      - 'tests/m44-assessment-taxonomy.test.mjs'
       - '.github/workflows/g1-r07-tests.yml'
   workflow_dispatch:
 jobs:
@@ -55,6 +60,10 @@ jobs:
           node --check assets/js/fx-intelligence.mjs
           node --check assets/js/fx-ticker.js
           node --check assets/js/smart-intelligence.mjs
+      - name: Verify governed taxonomy release consistency
+        run: |
+          node scripts/m44/sync-assessment-taxonomy.mjs --check
+          node --test tests/m44-assessment-taxonomy.test.mjs
       - name: Run G1 R07 tests
         run: >-
           node --test tests/g1-r07-event-consolidation.test.mjs tests/m39/smart-intelligence.test.mjs tests/m39/fx-intelligence.test.mjs
