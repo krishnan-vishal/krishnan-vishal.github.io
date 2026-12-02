@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch, discoverM44EvidenceInventory } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -146,4 +146,41 @@ test('bounded M44 evidence discovery sees multiple existing sources but never pu
  assert.ok(calls.some(url=>url.includes('intelligence_raw_ingestion?')))
  assert.ok(calls.some(url=>url.includes('intelligence_candidates?')))
  assert.ok(calls.every(url=>!url.includes('global_announcements?')))
+})
+
+test('official World Bank RPW inward cost evidence remains a separate survey reference',async()=>{
+ const row={id:'3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19',
+  source_id:'WORLD-BANK-RPW-001',ingestion_status:'PROCESSED',
+  canonical_url:'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide',
+  metadata:{data_class:'STATISTICAL_REFERENCE',provider:'WORLD_BANK_RPW',
+    record_type:'RPW_CORRIDOR_QUARTER',publication_eligible:false,alert_eligible:false,
+    metric:'cc1_total_cost_percent',observation_period:'2025-Q3',receiving_country_code:'KHM',
+    sending_country_code:'SGP',value:5.2,quote_count:8},
+  raw_content:JSON.stringify({metric:'cc1_total_cost_percent',denomination_usd:200,
+    aggregation:'unweighted_mean_of_surveyed_service_quotes',
+    observation_date_basis:'quarter_end_not_survey_date',period:'2025-Q3',
+    sending_country:{code:'SGP',name:'Singapore'},
+    receiving_country:{code:'KHM',name:'Cambodia'},
+    average_total_cost_percent:5.2,quote_count:8})}
+ const excerpt=rpwReferenceExcerpt(row)
+ assert.match(excerpt,/historical surveyed cost, NOT remittance transaction volume/)
+ assert.equal(rpwReferenceExcerpt({...row,metadata:{...row.metadata,publication_eligible:true}}),null)
+ assert.equal(rpwReferenceExcerpt({...row,raw_content:'not json'}),null)
+ const registry=[{source_id:'WORLD-BANK-RPW-001',source_name:'World Bank',source_status:'GREEN',trust_tier:'T1'}]
+ const calls=[]
+ const fetchImpl=async url=>{calls.push(url);return new Response(JSON.stringify([row]))}
+ const data=await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000094-3'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',registry,fetchImpl)
+ assert.equal(data.length,1)
+ assert.equal(data[0].evidenceKind,'OFFICIAL')
+ assert.equal(data[0].sourceSha256,hash(excerpt))
+ assert.match(data[0].id,/^STAT:WORLD-BANK-RPW-001:/)
+ assert.ok(calls[0].includes('receiving_country_code'))
+ assert.deepEqual(await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000071-1'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',registry,fetchImpl),[])
+ assert.deepEqual(await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000094-3'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',[{...registry[0],source_status:'AMBER'}],fetchImpl),[])
 })
