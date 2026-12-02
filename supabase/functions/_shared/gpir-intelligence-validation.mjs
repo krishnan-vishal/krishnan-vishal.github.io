@@ -196,7 +196,7 @@ function reject(reasonCode, evidence = {}) {
 // Evidence verification is recorded separately from the confidence gate so that an
 // unattempted fetch (NOT_ATTEMPTED) is never mistaken for a failed verification (FAILED).
 // Confidence is never changed by fetching an article; it only gates publication.
-async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence }) {
+async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence, reassess }) {
   if (!source || source.source_status !== 'GREEN' || !source.official_url)
     return review('SOURCE_NOT_APPROVED');
   if (!candidate?.canonical_url || !isOfficialUrl(candidate.canonical_url, source.official_url))
@@ -209,11 +209,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   // automatic threshold; every evidence check below still applies to it.
   const editorialRoute = source.trust_tier === 'T3' && isVerifiedEditorialApproval(editorialApproval);
   const threshold = AUTO_PUBLICATION_THRESHOLDS[source.trust_tier];
-  const confidence = Number(candidate.confidence_score);
+  let confidence = Number(candidate.confidence_score);
   const t3Profile = source.trust_tier === 'T3' && !editorialRoute;
-  const t3Automatic = t3Profile && Number.isFinite(confidence) &&
+  let t3Automatic = t3Profile && Number.isFinite(confidence) &&
     confidence >= T3_AUTOMATIC_PUBLICATION.minConfidence;
-  const confidenceGateMet = editorialRoute || t3Automatic ||
+  let confidenceGateMet = editorialRoute || t3Automatic ||
     Boolean(threshold && Number.isFinite(confidence) && confidence >= threshold);
   const thresholdReview = (extra = {}) => review('AUTO_PUBLICATION_THRESHOLD_NOT_MET', {
     canonicalUrl: candidate.canonical_url,
@@ -308,6 +308,18 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (editorialRoute && editorialApproval.sourceUrl !== editorialUrlKey(canonical))
     return review('EDITORIAL_CANONICAL_URL_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
+  let reassessment = null;
+  if (!confidenceGateMet && typeof reassess === 'function' && t3Profile &&
+      content.length >= T3_AUTOMATIC_PUBLICATION.minContentLength &&
+      sentences.length >= T3_AUTOMATIC_PUBLICATION.minSentences &&
+      relevanceTerms.length >= T3_AUTOMATIC_PUBLICATION.minRelevanceTerms) {
+    reassessment = await reassess(candidate, content, contentFingerprint);
+    if (Number.isFinite(reassessment?.score) && reassessment.score >= 95) {
+      confidence = reassessment.score;
+      t3Automatic = true;
+      confidenceGateMet = true;
+    }
+  }
   evidence.status = 'SUCCEEDED';
   evidence.reason = null;
   const verified = {
@@ -329,6 +341,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       summary_grounded: true,
       source_trust_tier: source.trust_tier,
       confidence_score: confidence,
+      evidence_reassessment: reassessment || { attempted: typeof reassess === 'function' },
       validator: 'GPIR-G1-PUBLICATION-1',
       ...(t3Automatic ? {
         t3_auto_verified: true,
@@ -348,10 +361,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 }
 
 export async function validateCandidateSource({ candidate, source, fetchImpl = fetch,
-  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null }) {
+  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null }) {
   const evidence = { attempted: false, status: 'NOT_ATTEMPTED', reason: 'SOURCE_NOT_ELIGIBLE' };
   const result = await validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs,
-    editorialApproval, evidence });
+    editorialApproval, evidence, reassess });
   if (evidence.status === 'FAILED') evidence.reason = result.reasonCode;
   return { ...result, evidenceVerification: { ...evidence },
     validationPayload: { ...result.validationPayload, evidence_verification: { ...evidence } } };
