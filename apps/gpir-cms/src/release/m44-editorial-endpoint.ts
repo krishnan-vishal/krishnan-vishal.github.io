@@ -111,7 +111,7 @@ export const m44EditorialEndpoint: Endpoint = {
       return reply({ status: 'WITHHELD', reason: 'RESEARCH_SOURCE_REVALIDATION_FAILED' }, 409)
     if (!draft.claims?.some((claim: any) =>
       Array.isArray(claim.evidenceIds) &&
-      claim.evidenceIds.some((id: string) => id.startsWith('SRC:'))))
+      claim.evidenceIds.some((id: string) => id.startsWith('SRC:') || id.startsWith('STAT:'))))
       return reply({ status: 'WITHHELD', reason: 'MULTISOURCE_ANALYSIS_REQUIRED' }, 409)
     const policy = { publication_id: doc.gpirPublicationId, access_class: decision.accessClass,
       status: decision.policyStatus, review_state: decision.reviewState }
@@ -119,13 +119,15 @@ export const m44EditorialEndpoint: Endpoint = {
     if (outcome.status !== 'VALIDATED_DRAFT') return reply(outcome, outcome.status === 'UNCHANGED' ? 200 : 409)
     const patch = prepareM44PayloadEditorialPatch(doc, outcome)
     // Persist only independently revalidated, actually cited research sources.
+    // Official RPW reference observations keep their distinct STAT identity; they
+    // are never represented as approved news or Global Alerts.
     // This is the publication-specific reader bibliography; never use a
     // hardcoded source list shared between unrelated dashboard editions.
     const citedIds = new Set(outcome.claims.flatMap(claim => claim.evidenceIds))
     ;(patch.sourceLineage.m44Editorial as any).sourceReferences = evidence
       .filter(item => item.id !== 'DASHBOARD' && citedIds.has(item.id) &&
         item.verified && item.redistributionCleared &&
-        item.evidenceKind === 'VERIFIED_RESEARCH')
+        ['VERIFIED_RESEARCH','OFFICIAL'].includes(item.evidenceKind))
       .slice(0, 6)
       .map(item => ({
         id: item.id, url: item.url, sourceSha256: item.sourceSha256,

@@ -159,6 +159,79 @@ async function readJson(base, key, route, fetchImpl) {
   if (!Array.isArray(rows)) throw Error('GPIR_RESEARCH_SOURCE_INVALID')
   return rows
 }
+// Official RPW observations are a different evidence class from news. They
+// remain publication_eligible=false and never become Global Alerts. The
+// existing governing CMS endpoint independently rechecks their full row.
+const INWARD_RECEIVERS = new Map([
+  ['VK-GPIR-P-000000000073-7','IND'],
+  ['VK-GPIR-P-000000000081-0','IDN'],
+  ['VK-GPIR-P-000000000082-8','LBN'],
+  ['VK-GPIR-P-000000000084-4','PHL'],
+  ['VK-GPIR-P-000000000094-3','KHM'],
+  ['VK-GPIR-P-000000000095-0','CHN'],
+  ['VK-GPIR-P-000000000102-4','CHN'],
+  ['VK-GPIR-P-000000000076-0','THA'],
+])
+const RPW_SOURCE_ID = 'WORLD-BANK-RPW-001'
+const RPW_CATALOG = 'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide'
+export function rpwReferenceExcerpt(record) {
+  const m = record?.metadata || {}
+  let value
+  try { value = JSON.parse(record.raw_content) } catch { return null }
+  if (record.source_id !== RPW_SOURCE_ID || record.ingestion_status !== 'PROCESSED' ||
+      !/^[0-9a-f-]{36}$/i.test(record.id || '') ||
+      m.data_class !== 'STATISTICAL_REFERENCE' || m.provider !== 'WORLD_BANK_RPW' ||
+      m.record_type !== 'RPW_CORRIDOR_QUARTER' || m.publication_eligible !== false ||
+      m.alert_eligible !== false || m.metric !== 'cc1_total_cost_percent' ||
+      record.canonical_url !== RPW_CATALOG ||
+      value.metric !== 'cc1_total_cost_percent' || value.denomination_usd !== 200 ||
+      value.aggregation !== 'unweighted_mean_of_surveyed_service_quotes' ||
+      value.observation_date_basis !== 'quarter_end_not_survey_date' ||
+      !/^\d{4}-Q[1-4]$/.test(m.observation_period || '') ||
+      m.observation_period !== value.period ||
+      !/^[A-Z]{3}$/.test(m.receiving_country_code || '') ||
+      m.receiving_country_code !== value.receiving_country?.code ||
+      !/^[A-Z]{3}$/.test(m.sending_country_code || '') ||
+      m.sending_country_code !== value.sending_country?.code ||
+      !Number.isFinite(value.average_total_cost_percent) ||
+      value.average_total_cost_percent !== m.value ||
+      !Number.isInteger(value.quote_count) || value.quote_count < 1 ||
+      value.quote_count !== m.quote_count) return null
+  return [
+    'World Bank Remittance Prices Worldwide (RPW) — survey-based statistical reference',
+    'Period: ' + m.observation_period + ' (quarter end is not the individual survey date)',
+    'Sending: ' + value.sending_country.name + ' (' + m.sending_country_code + ')',
+    'Receiving: ' + value.receiving_country.name + ' (' + m.receiving_country_code + ')',
+    'Mean quoted total cost for USD 200 transfer: ' + value.average_total_cost_percent + '%',
+    'Observed service quotes: ' + value.quote_count + '; aggregation: unweighted mean',
+    'This is a historical surveyed cost, NOT remittance transaction volume or live settlement telemetry.',
+    'Catalog: ' + RPW_CATALOG
+  ].join('\n')
+}
+export async function retrieveRpwEditorialReference(publication, base, key, registry, fetchImpl) {
+  const iso = INWARD_RECEIVERS.get(publication.publicationId)
+  if (!iso || !registry.some(s=>s.source_id === RPW_SOURCE_ID && validRegistry(s) && s.trust_tier === 'T1')) return []
+  const query=new URLSearchParams({
+    select:'id,source_id,raw_title,raw_content,metadata,canonical_url,ingestion_status',
+    source_id:'eq.'+RPW_SOURCE_ID,ingestion_status:'eq.PROCESSED',
+    'metadata->>receiving_country_code':'eq.'+iso,
+    order:'created_at.desc',limit:'120'
+  })
+  const rows=await readJson(base,key,'intelligence_raw_ingestion?'+query,fetchImpl)
+  const eligible=rows.map(row=>({row,excerpt:rpwReferenceExcerpt(row)}))
+    .filter(item=>item.excerpt && item.row.metadata?.receiving_country_code===iso)
+    .sort((a,b)=>String(b.row.metadata.observation_period).localeCompare(String(a.row.metadata.observation_period)))
+  if (!eligible.length) return []
+  const {row,excerpt}=eligible[0]
+  return [{
+    id:'STAT:'+RPW_SOURCE_ID+':'+row.id,
+    url:RPW_CATALOG,sourceSha256:hash(excerpt),
+    verified:true,redistributionCleared:true,evidenceKind:'OFFICIAL',
+    excerpt, title:'World Bank RPW survey quote: '+row.metadata.observation_period,
+    publisher:'World Bank Remittance Prices Worldwide',trustTier:'T1'
+  }]
+}
+
 export async function retrieveGPIRResearch(publication, env = process.env, fetchImpl = fetch) {
   const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
   const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
@@ -180,7 +253,11 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
     })
     articles.push(...await readJson(origin,key,'global_announcements?' + query.toString(),fetchImpl))
   }
-  return verifiedResearchCandidates(articles,registry,topics)
+  const approved = verifiedResearchCandidates(articles,registry,topics)
+  // Official survey observations may corroborate approved reporting but are
+  // never silently promoted into the approved-news collection.
+  const official = await retrieveRpwEditorialReference(publication,origin,key,registry,fetchImpl)
+  return [...approved,...official].slice(0,MAX_SOURCES)
 }
 // Bounded, read-only discovery across existing GPIR acquisition and review
 // stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
