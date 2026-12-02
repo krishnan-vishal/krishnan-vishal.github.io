@@ -134,7 +134,7 @@ export const m44EditorialEndpoint: Endpoint = {
         // The excerpt's headline was already checked byte-for-byte against
         // the authoritative GPIR row. Do not rely on client/model metadata;
         // previous submissions omitted title and displayed a generic link.
-        title: String(item.excerpt || '').split('\\n')[0].trim().slice(0,180),
+        title: String(item.excerpt || '').split('\n')[0].trim().slice(0,180),
         publisher: typeof (item as any).publisher === 'string'
           ? (item as any).publisher.slice(0, 120) : ''
       }))
