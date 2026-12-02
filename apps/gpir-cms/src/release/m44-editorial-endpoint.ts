@@ -16,6 +16,50 @@ function verifiedSource(doc: any) {
     typeof doc.sourceLineage?.sourceFileId === 'string' &&
     /^[A-Za-z0-9_-]{15,100}$/.test(doc.sourceLineage.sourceFileId)
 }
+// Read-only, authenticated screening of the complete approved 43-record CMS
+// catalogue. This flags observable editorial defects; it is NOT a claim that
+// automated text screening independently verifies every factual assertion.
+export function m44EditorialQualityAudit(doc: any) {
+  const editorial=doc?.sourceLineage?.m44Editorial
+  const summary=String(doc?.executiveSummary || '')
+  const title=String(doc?.publicationTitle || '')
+  const id=String(doc?.gpirPublicationId || '')
+  const issues: string[]=[]
+  const published=editorial?.state==='PUBLISHED_EVIDENCED'
+  if(!published) issues.push('SUMMARY_NOT_GOVERNED_PUBLISHED')
+  if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
+  if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
+    issues.push('TITLE_EDITORIAL_TYPO')
+  if(published && /\b(?:tbd|lorem ipsum|\[citation needed\])\b/i.test(summary))
+    issues.push('UNRESOLVED_EDITORIAL_PLACEHOLDER')
+  if(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(id)
+    && /\b(?:bloom initiative|bloom framework|visa and nium|m-daq|stablecoin settlement pilot)\b/i.test(summary))
+    issues.push('OFF_TOPIC_DIGITAL_MONEY_NARRATIVE')
+  if(id==='VK-GPIR-P-000000000086-9' && published &&
+     !/\b(?:fraud|fraudulent|scam|phishing|impersonation|money mule|account takeover)\b/i.test(summary))
+    issues.push('FRAUD_SUBJECT_MISSING')
+  if(id==='VK-GPIR-P-000000000083-6' && published &&
+     !/\b(?:g2g|government.to.government|intergovernmental|sovereign|public.sector|government treasury)\b/i.test(summary))
+    issues.push('G2G_SUBJECT_MISSING')
+  if(published) {
+    const refs=Array.isArray(editorial?.sourceReferences)?editorial.sourceReferences:[]
+    const claims=Array.isArray(editorial?.claimEvidence)?editorial.claimEvidence:[]
+    const cited=new Set(claims.flatMap((claim:any)=>Array.isArray(claim?.evidenceIds)?claim.evidenceIds:[]))
+    if(!refs.length)issues.push('RESEARCH_CITATIONS_MISSING')
+    if(refs.some((ref:any)=>!String(ref?.title || '').trim()))
+      issues.push('ARTICLE_TITLE_MISSING')
+    if(refs.some((ref:any)=>!cited.has(ref?.id)))
+      issues.push('SOURCE_NOT_CITED_BY_CLAIM')
+    const publishers=new Set(refs.map((ref:any)=>String(ref?.id||'').split(':')[1]).filter(Boolean))
+    if(publishers.size<2)issues.push('INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED')
+    if(refs.some((ref:any)=>!/^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(String(ref?.id||''))))
+      issues.push('CITATION_IDENTITY_INVALID')
+  }
+  return { publicationId:id, governedPublished:published,
+    auditStatus:issues.length?'REVIEW_REQUIRED':'AUTOMATED_SCREEN_PASS',
+    issues, sourceCount:Array.isArray(editorial?.sourceReferences)?editorial.sourceReferences.length:0 }
+}
+
 function candidate(doc: any) {
   return {
     publicationId: doc.gpirPublicationId, payloadId: doc.id,
@@ -27,6 +71,7 @@ function candidate(doc: any) {
     sourceFileName: doc.sourceLineage.sourceFileName || '',
     sourceFingerprint: doc.sourceLineage?.m44Editorial?.sourceFingerprint || null,
     editorialState: doc.sourceLineage?.m44Editorial?.state || null,
+    qualityAudit: m44EditorialQualityAudit(doc),
     updatedAt: doc.updatedAt,
   }
 }
