@@ -165,20 +165,33 @@ export function protectedReaderSources(value) {
   }).slice(0, 6);
 }
 
+// Last-line reader safeguard for old editions created before the M44 topical
+// revalidation gate. Keep the approved image, entitlement and original URL;
+// suppress only a provably off-topic executive narrative until re-reviewed.
+export function editorialSummaryQualityHold(publicationId, summary) {
+  const value=String(summary || '')
+  if (!value) return false
+  const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|stablecoin settlement pilot)\b/i
+  if (publicationId==='VK-GPIR-P-000000000086-9' ||
+      publicationId==='VK-GPIR-P-000000000083-6') return unrelated.test(value)
+  return false
+}
+
 function normalizedPayload(entry, publicationId, supabaseRecordId, collection = null, mediaOrigin = null) {
   const fields = entry?.fields;
   if (!fields || scalar(fields.gpirPublicationId) !== publicationId ||
       scalar(fields.supabaseRecordId) !== supabaseRecordId) return null;
+  const offTopic = editorialSummaryQualityHold(publicationId,scalar(fields.executiveSummary))
   return Object.freeze({
     identity: publicationId,
     supabaseRecordId,
     title: scalar(fields.publicationTitle),
     publicationType: scalar(fields.publicationType),
-    summary: scalar(fields.executiveSummary),
+    summary: offTopic ? '' : scalar(fields.executiveSummary),
     body: fields.editorialBody ?? null,
-    researchSources: mediaOrigin
+    researchSources: offTopic ? [] : (mediaOrigin
       ? protectedReaderSources(entry.presentation?.researchSources)
-      : approvedEditorialSources(fields.sourceLineage),
+      : approvedEditorialSources(fields.sourceLineage)),
     primaryDashboard: payloadDashboard(entry.presentation?.primaryDashboard, mediaOrigin) || resolvedDashboard(fields, collection),
     provenance: Object.freeze({
       validationSummary: scalar(fields.sourceValidationSummary),
