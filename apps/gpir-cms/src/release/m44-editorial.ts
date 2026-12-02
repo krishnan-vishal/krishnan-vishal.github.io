@@ -184,6 +184,8 @@ export function validateM44Editorial({
     ...(/^global\b/i.test(String(publication.publicationTitle || '').trim()) ||
       /^https:\/\/fintechoisis\.com\/global-/i.test(String(publication.canonicalUrl || ''))
         ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
+    ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(publication.gpirPublicationId)
+      ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
     citedSourceHashes: evidence.map(e => [e.id, e.sourceSha256]).sort((a, b) =>
       String(a[0]).localeCompare(String(b[0])))
   })
