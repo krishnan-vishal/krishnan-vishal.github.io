@@ -93,17 +93,34 @@ export const m44EditorialEndpoint: Endpoint = {
     if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations'].includes(input.action))
       return reply({ error: 'INVALID_ACTION' }, 400)
     if (input.action === 'candidates') {
-      const result = await req.payload.find({
-        collection: 'research-publications',
-        where: { and: [
-          { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
-          { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
-        ] },
-        limit: 100, page: 1, depth: 0, req, overrideAccess: false,
-      })
-      if (result.hasNextPage) return reply({ error: 'CANDIDATES_NOT_BOUNDED' }, 409)
-      const eligible = result.docs.filter(verifiedSource).map(candidate)
-      return reply({ status: 'CANDIDATES', count: eligible.length, publications: eligible })
+      // The approved-country and domain publication universe exceeds the
+      // initial 43-record pilot. Use a deterministic, bounded six-page crawl
+      // of the existing authorized Payload collection; no new read service.
+      const eligible: ReturnType<typeof candidate>[] = []
+      const seen = new Set<string>()
+      for (let page = 1; page <= 6; page++) {
+        const result = await req.payload.find({
+          collection: 'research-publications',
+          where: { and: [
+            { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
+            { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
+          ] },
+          sort: 'id', limit: 100, page, depth: 0, req, overrideAccess: false,
+        })
+        if (!Array.isArray(result.docs) || result.docs.length > 100)
+          return reply({error:'CANDIDATES_UNVERIFIED'},409)
+        for (const doc of result.docs.filter(verifiedSource)) {
+          if (seen.has(doc.gpirPublicationId))
+            return reply({error:'CANDIDATE_IDENTITY_DUPLICATE'},409)
+          seen.add(doc.gpirPublicationId)
+          eligible.push(candidate(doc))
+        }
+        if (!result.hasNextPage)
+          return reply({ status:'CANDIDATES',count:eligible.length,publications:eligible })
+        if (!result.docs.length)
+          return reply({error:'CANDIDATES_PAGINATION_UNSTABLE'},409)
+      }
+      return reply({error:'CANDIDATES_EXCEED_GOVERNED_LIMIT'},409)
     }
     // Existing authenticated release service: independently repair the
     // bibliography of already-published editions without changing narrative,
