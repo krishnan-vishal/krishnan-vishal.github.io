@@ -36,6 +36,27 @@ test('derive topic from approved GPIR dashboard identity, not generic corpus sca
     canonicalUrl:'https://fintechoisis.com/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/'
   }),['UAE','stablecoin','remittance'])
 })
+test('all opaque approved country routes have approved search scope rather than generic news fallbacks',()=>{
+ const opaque=[
+  ['000000000063-8','Macau'],['000000000064-6','Taiwan'],
+  ['000000000067-9','Qatar'],['000000000068-7','Mongolia'],
+  ['000000000070-3','Hong Kong'],['000000000071-1','Japan'],
+  ['000000000100-8','South Korea'],['000000000102-4','China'],
+  ['000000000103-2','Timor-Leste']
+ ]
+ for(const [suffix,region] of opaque){
+  const id='VK-GPIR-P-'+suffix
+  assert.ok(researchTopics({publicationId:id,title:'VK-GPIR-'+suffix}).includes(region),id)
+ }
+ const generic=[{...records[0],title:'International remittance settlement policy',
+  canonical_url:'https://www.pymnts.com/generic'},
+  {...records[1],title:'Japan inbound remittances regulation',
+   summary_narration:'Japan inbound remittance market developments and regulation require local compliance practices.',
+   canonical_url:'https://www.bis.org/japan'}]
+ const candidates=verifiedResearchCandidates(generic,registry,['Japan','remittance'])
+ assert.equal(candidates.length,1,'unrelated generic article excluded from Japan dashboard')
+ assert.equal(candidates[0].title,'Japan inbound remittances regulation')
+})
 test('approved and registry GREEN research retained with exact content hash and diverse publishers', () => {
   const result=verifiedResearchCandidates(records,registry,['stablecoin'])
   assert.equal(result.length,2)
