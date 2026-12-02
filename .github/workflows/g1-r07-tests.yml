@@ -32,6 +32,20 @@ on:
       - 'tests/m39/smart-intelligence.test.mjs'
       - 'tests/m39/fx-intelligence.test.mjs'
       - 'tests/m40-server-aggregates.test.mjs'
+      - 'assets/js/gpir-topic-intelligence.mjs'
+      - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
+      - 'scripts/m44/assessment-topic-context.sql'
+      - 'scripts/m44/sync-assessment-taxonomy.mjs'
+      - 'tests/m44-assessment-taxonomy.test.mjs'
+      - '.github/workflows/g1-r07-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/js/gpir-topic-intelligence.mjs'
+      - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
+      - 'scripts/m44/assessment-topic-context.sql'
+      - 'scripts/m44/sync-assessment-taxonomy.mjs'
+      - 'supabase/functions/gpir-intelligence-publish/**'
       - '.github/workflows/g1-r07-tests.yml'
   workflow_dispatch:
 jobs:
@@ -55,6 +69,11 @@ jobs:
           node --check assets/js/fx-intelligence.mjs
           node --check assets/js/fx-ticker.js
           node --check assets/js/smart-intelligence.mjs
+      - name: Verify governed taxonomy release consistency
+        run: |
+          node scripts/m44/sync-assessment-taxonomy.mjs
+          node scripts/m44/sync-assessment-taxonomy.mjs --check
+          node --test tests/m44-assessment-taxonomy.test.mjs
       - name: Run G1 R07 tests
         run: >-
           node --test tests/g1-r07-event-consolidation.test.mjs tests/m39/smart-intelligence.test.mjs tests/m39/fx-intelligence.test.mjs
@@ -66,3 +85,43 @@ jobs:
         run: >-
           npx --yes deno@2.9.6 test --allow-env --allow-read=tests/fixtures/m44-langsmith.json
           --no-lock --node-modules-dir=none tests/m44-operational-graph.test.ts
+
+  release-taxonomy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: targeted
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gpir-m44-taxonomy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate approved SQL
+        run: |
+          node scripts/m44/sync-assessment-taxonomy.mjs
+          node --test tests/m44-assessment-taxonomy.test.mjs
+      - name: Apply scoped assessment SQL
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
+          jq -Rs '{query: .}' "$RUNNER_TEMP/assessment.sql" > "$RUNNER_TEMP/assessment.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/assessment.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Deploy matching publisher
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-intelligence-publish --project-ref qlnvhfapctcpzqyuhhth --use-api

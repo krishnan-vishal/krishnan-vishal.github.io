@@ -117,7 +117,7 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
   // stored confidence: a verified article below its threshold remains in REVIEW.
   async function reconsiderationDue(audit, candidate, now) {
     if (audit.decision !== 'REVIEW' || audit.reason_code !== THRESHOLD_REASON ||
-        audit.validation_payload?.evidence_reassessment) return false;
+        audit.validation_payload?.evidence_reassessment?.method === 'GOVERNED_CONTEXT_V2') return false;
     const published = Date.parse(candidate.published_at || '');
     const completed = Date.parse(audit.completed_at || '');
     if (!Number.isFinite(published) || !Number.isFinite(completed) ||
@@ -199,7 +199,7 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
     async reassess(candidate, content, fingerprint) {
       const assessment = await jsonFetch(fetchImpl, `${base}/rpc/gpir_intelligence_assessment`, {
         method: 'POST', headers, body: JSON.stringify({ p_title: candidate.title,
-          p_url: candidate.canonical_url, p_summary: content.slice(0, 2000) })
+          p_url: candidate.canonical_url, p_summary: content.slice(0, 12000) })
       });
       const score = Number(assessment?.score);
       const previous = Number(candidate.confidence_score);
