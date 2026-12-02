@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch, discoverM44EvidenceInventory } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -115,3 +115,32 @@ test('read-only GPIR registry and approved archive only; no unverified source in
   assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
     .every(call=>call.url.includes('publication_status=eq.approved')))
 });
+
+test('bounded M44 evidence discovery sees multiple existing sources but never publishes RAW or REVIEW',async()=>{
+ const calls=[]
+ const fetchImpl=async (url)=>{
+  calls.push(url)
+  if(url.includes('source_registry?'))return new Response(JSON.stringify(registry),{status:200})
+  if(url.includes('intelligence_raw_ingestion?'))return new Response(JSON.stringify([
+    {source_id:'CB-GLOBAL-001',raw_title:'Japan settlement infrastructure',
+     canonical_url:'https://www.bis.org/japan/report',metadata:{data_class:'STATISTICAL_REFERENCE',publication_eligible:false}},
+    {source_id:'UNKNOWN-123',raw_title:'Japan invention',
+     canonical_url:'https://example.org/invented',metadata:{editorial_reference_only:true}}
+  ]),{status:200})
+  if(url.includes('intelligence_candidates?'))return new Response(JSON.stringify([
+    {source_id:'PYMNTS-GLOBAL-004',title:'Japan instant payments report'}
+  ]),{status:200})
+  throw Error('Unexpected: '+url)
+ }
+ const output=await discoverM44EvidenceInventory({
+  publicationId:'VK-GPIR-P-000000000071-1',
+  title:'Japan inward remittances'},{
+  GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},fetchImpl)
+ assert.equal(output.potentialSources,2)
+ assert.deepEqual(output.sourceIds,['CB-GLOBAL-001','PYMNTS-GLOBAL-004'])
+ assert.equal(output.classification,'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION')
+ assert.ok(calls.some(url=>url.includes('intelligence_raw_ingestion?')))
+ assert.ok(calls.some(url=>url.includes('intelligence_candidates?')))
+ assert.ok(calls.every(url=>!url.includes('global_announcements?')))
+})
