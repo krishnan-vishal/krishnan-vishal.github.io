@@ -61,6 +61,9 @@ export function researchTopics(publication) {
   const raw = [publication.title, publication.sourceFileName, publication.canonicalUrl]
     .filter(Boolean).join(' ').toLowerCase()
   const terms = [...(APPROVED_PUBLICATION_CONTEXT.get(publication.publicationId) || [])]
+  // Scope-bound subjects do not inherit generic news search from their slug.
+  if (publication.publicationId === 'VK-GPIR-P-000000000086-9') return ['fraud']
+  if (publication.publicationId === 'VK-GPIR-P-000000000083-6') return ['government payment']
   for (const [pattern, term] of [
     // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
     [/stable[\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
@@ -85,6 +88,20 @@ function validRegistry(row) {
   return SOURCE.test(row?.source_id || '') &&
     row.source_status === 'GREEN' &&
     ['T1','T1.5','T2','T3'].includes(row.trust_tier)
+}
+// Require substantive subject alignment, not merely a generic payments term.
+// The approved thematic dashboard remains the authority for the subject;
+// unrelated BLOOM, stablecoin or banking articles cannot fill G2G/fraud slots.
+export function matchingEditorialSubject(text,topics) {
+  const value=String(text||'').toLowerCase()
+  if(topics.includes('fraud'))
+    return /\b(?:fraud|fraudulent|scam|scamming|phishing|impersonation|money mule|account takeover)\b/i.test(value)
+      && /\b(?:payment|money|remittance|transfer|transaction|bank|financ|card|wallet|consumer)\w*/i.test(value)
+  if(topics.includes('government payment'))
+    return /\b(?:government.to.government|g2g|intergovernmental|sovereign|public.sector|government treasury|government payment|public treasury)\b/i.test(value)
+      && /\b(?:payment|money|transfer|settlement|fund|treasury)\w*/i.test(value)
+  if(topics.includes('BLOOM')) return /\bbloom\b/i.test(value)
+  return true
 }
 export function verifiedResearchCandidates(articles, registry, topics) {
   const sources = new Map(registry.filter(validRegistry).map(s => [s.source_id, s]))
@@ -120,6 +137,7 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
     const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
     const hit = topics.some(topic => text.includes(topic.toLowerCase()))
+    if (!matchingEditorialSubject(text,topics)) return false
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
     seen.add(article.canonical_url)
     return true
