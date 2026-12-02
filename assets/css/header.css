@@ -3788,3 +3788,31 @@ button.ticker-card{
     scrollbar-width: thin;
   }
 }
+
+
+/* Opened navigation must start at the section headings, not retain a
+   smooth-scroll animation from a previously visited position. Applies
+   to the existing scroll container in Regulation/Library/Cards and
+   preserves the dedicated Markets-column rule. */
+#main-nav .mega-menu,
+#main-nav .mega-menu-inner,
+#main-nav .mega-menu-inner--headed {
+  scroll-behavior: auto;
+}
+
+
+/* Regulation menu: one scroll surface only. A generic :has(approved-editions)
+   rule also made the OUTER panel scrollable, while .mega-menu-inner had its
+   own scrollbar. Nested scrolling displaced column headers and kept top
+   categories clipped. Preserve the existing inner scroll and menu taxonomy. */
+@media (min-width: 1101px) {
+  #main-nav .mega-menu.gpir-regulatory-menu:has(.gpir-approved-editions) {
+    max-height: none;
+    overflow: visible;
+  }
+  #main-nav .gpir-regulatory-menu > .mega-menu-inner--headed {
+    overflow-y: auto;
+    max-height: min(60vh, calc(100vh - 190px));
+    scroll-behavior: auto;
+  }
+}

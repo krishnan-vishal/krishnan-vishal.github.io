@@ -532,19 +532,16 @@ function initializeMegaMenuHoverIntent(){
                         other.closeInstant();
                     }
                 });
-                if(menuScrollRegion){
-                    menuScrollRegion.scrollTop = 0;
-                    menuScrollRegion.scrollLeft = 0;
-                }
-                // The Markets menu has three independently scrolling columns.
-                // Reset all of them when reopening; otherwise the old scroll
-                // offsets survive a close and hide the middle/right headings.
-                if(menu.classList.contains("gpir-money-markets-menu")){
-                    menu.querySelectorAll(":scope > .mega-menu-inner > .mega-col--headed").forEach(column => {
-                        column.scrollTop = 0;
-                        column.scrollLeft = 0;
-                    });
-                }
+                // Reset every actual menu scroll surface. The outer .mega-menu
+                // itself becomes scrollable when it contains approved editions,
+                // while Markets has three independently scrollable columns.
+                // Resetting only .mega-menu-inner left Regulatory headings clipped.
+                [menu, menuScrollRegion, ...menu.querySelectorAll(
+                    ":scope > .mega-menu-inner > .mega-col--headed"
+                )].filter(Boolean).forEach(region => {
+                    region.scrollTop = 0;
+                    region.scrollLeft = 0;
+                });
                 applyEdgeGuard();
                 item.classList.add("is-open");
                 trigger.setAttribute("aria-expanded","true");

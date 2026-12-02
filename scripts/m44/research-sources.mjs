@@ -59,8 +59,17 @@ export function verifiedResearchCandidates(articles, registry, topics) {
       article.summary_narration.trim().length < 70 ||
       !String(article.title || '').trim() || !article.published_at) return false
     const text = (article.title + ' ' + article.summary_narration).toLowerCase()
+    // Country-specific dashboards require country-specific research.
+    // A generic remittance or stablecoin article cannot satisfy that anchor.
+    const regional = topics.find(topic => ['UAE', 'India', 'Europe'].includes(topic))
+    const regionalAliases = {
+      UAE: ['uae', 'united arab emirates', 'emirati'],
+      India: ['india', 'indian'],
+      Europe: ['europe', 'european', 'sepa'],
+    }
+    const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
     const hit = topics.some(topic => text.includes(topic.toLowerCase()))
-    if (!hit || seen.has(article.canonical_url)) return false
+    if (!anchored || !hit || seen.has(article.canonical_url)) return false
     seen.add(article.canonical_url)
     return true
   }).sort((a,b) => {
@@ -82,6 +91,7 @@ export function verifiedResearchCandidates(articles, registry, topics) {
       verified: true, redistributionCleared: true,
       evidenceKind: 'VERIFIED_RESEARCH',
       excerpt,
+      title: String(article.title || '').trim().slice(0, 180),
       publisher: registryItem.source_name || article.source_id,
       trustTier: registryItem.trust_tier,
     }

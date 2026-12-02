@@ -137,6 +137,7 @@ export function approvedEditorialSources(lineage) {
     return [{ id: ref.id, url: url.href,
       name: typeof ref.publisher === 'string' && ref.publisher.trim()
         ? ref.publisher.trim().slice(0, 120) : url.hostname,
+      title: typeof ref.title === 'string' ? ref.title.trim().slice(0, 180) : '',
       category: 'research' }];
   }).slice(0, 6);
 }
@@ -159,6 +160,7 @@ export function protectedReaderSources(value) {
         ['localhost','127.0.0.1','::1'].includes(url.hostname)) return [];
     seen.add(item.id);
     return [{ id: item.id, url: url.href, name: item.name.trim().slice(0, 120),
+      title: typeof item.title === 'string' ? item.title.trim().slice(0, 180) : '',
       category: 'research' }];
   }).slice(0, 6);
 }

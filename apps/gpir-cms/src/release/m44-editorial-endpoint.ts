@@ -129,6 +129,8 @@ export const m44EditorialEndpoint: Endpoint = {
       .slice(0, 6)
       .map(item => ({
         id: item.id, url: item.url, sourceSha256: item.sourceSha256,
+        title: typeof (item as any).title === 'string'
+          ? (item as any).title.slice(0, 180) : '',
         publisher: typeof (item as any).publisher === 'string'
           ? (item as any).publisher.slice(0, 120) : ''
       }))

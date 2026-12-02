@@ -76,12 +76,11 @@ test('existing Real Time Payments entry owns global RTP dashboard', () => {
 const stablecoinRoutes = [
   '/vk-gpir-stbl-c2c-2026-001/',
   '/vk-gpir-stbl-nonc2c-2026-001/',
-  '/vk-gpir-bloom-stbl-2026-001/',
   '/global-stable-coin-on-ram-off-ramp-dashboard-cy2025-vs-cy-2026-ytd-09-07-2026/',
   '/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/',
   '/stable-coin-global-chain-09-07-2026/'
 ]
-test('Digital Currency is the sole navigation home for six stablecoin dashboards',()=>{
+test('Digital Currency is the sole navigation home for five market stablecoin dashboards',()=>{
  const ecosystem=navGroup('Money Movement Ecosystem')
  const start=money.indexOf('aria-label="Digital Currency"')
  const end=money.indexOf('</section>',start)
@@ -101,6 +100,56 @@ test('Digital Currency is the sole navigation home for six stablecoin dashboards
  assert.ok(!ecosystem.includes('aria-label="Stable Coin &amp; CBDC"'))
  assert.ok(!money.includes('gpir-existing-use-case"><a href="/global-and-cross-border-payments-market-intelligence-report/"'))
 })
+test('BLOOM is exclusively under Cards → BLOOM Initiatives, not Digital Finance', () => {
+ const route='/vk-gpir-bloom-stbl-2026-001/'
+ const cards=navGroup('Cards')
+ const markets=navGroup('Money Movement Markets')
+ assert.equal(nav.split('href="'+route+'"').length-1,1,'exactly one homepage menu destination')
+ assert.ok(!markets.includes('href="'+route+'"'),'BLOOM absent from Money Movement Markets')
+ assert.ok(cards.includes('gpir-approved-domain-label">BLOOM Initiatives'))
+ const from=cards.indexOf('gpir-approved-domain-label">BLOOM Initiatives')
+ const end=cards.indexOf('</ul></li>',from)
+ assert.ok(from>=0 && end>from,'BLOOM section boundary')
+ assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM Initiatives')
+ assert.ok(!cards.includes('<strong>BLOOM Initiative</strong><small>Dedicated page pending'))
+});
+test('Global Banking Structure is retired from the navigation title under Global Correspondent Banking',()=>{
+ const eco=navGroup('Money Movement Ecosystem')
+ const path='/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/'
+ const from=eco.indexOf('aria-label="Global Correspondent Banking"')
+ const end=eco.indexOf('</section>',from)
+ assert.ok(from>=0&&end>from)
+ const block=eco.slice(from,end)
+ assert.ok(!eco.includes('<strong>Global Banking Structure — Cross-Border P2P</strong>'))
+ assert.ok(block.includes('href="'+path+'"><strong>Global Correspondent Banking — Cross-Border P2P</strong>'))
+ assert.ok(block.includes('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"'))
+ assert.equal(nav.split('href="'+path+'"').length-1,1)
+ assert.equal(eco.split('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"').length-1,1)
+});
+test('Global Regulatory Landscape is one approved menu group with GCC dashboard and no pending duplicate',()=>{
+ const regulatory=navGroup('Regulation, Risk & Licensing')
+ const route='/gcc-regulatory-license-aml-landscape-09-07-2026/'
+ assert.equal((regulatory.match(/Global Regulatory Landscape/g)||[]).length,1,'one reader-facing subtitle')
+ assert.ok(!regulatory.includes('<strong>Global Regulatory Landscape</strong><small>Dedicated page pending'),'obsolete pending placeholder removed')
+ const from=regulatory.indexOf('gpir-approved-domain-label">Global Regulatory Landscape')
+ const to=regulatory.indexOf('</ul></li>',from)
+ assert.ok(from>=0&&to>from,'approved category present')
+ assert.ok(regulatory.slice(from,to).includes('href="'+route+'"'),'GCC approved dashboard belongs to category')
+ assert.equal(nav.split('href="'+route+'"').length-1,1,'canonical dashboard link appears once')
+});
+test('Regulatory panel has exactly one scroll surface and retains all categories',async()=>{
+ const reg=navGroup('Regulation, Risk & Licensing')
+ const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+ assert.ok(reg.includes('mega-menu--wide gpir-regulatory-menu'), 'specificity-scoped regulatory panel')
+ assert.equal((reg.match(/class="gpir-regulatory-menu"/g)||[]).length,0, 'no nested regulatory panels')
+ for(const label of ['Regulatory','Licensing','Compliance','Emerging Tech adoption','RISK'])
+   assert.ok(reg.includes('<strong>'+label+'</strong>'),label+' remains in approved menu')
+ const start=css.indexOf('/* Regulation menu: one scroll surface only.')
+ assert.ok(start>=0,'scoped single-scroll contract exists')
+ const block=css.slice(start)
+ assert.ok(block.includes('.gpir-regulatory-menu:has(.gpir-approved-editions) {\\n    max-height: none;\\n    overflow: visible;'.replaceAll('\\n','\n')),'outer regulatory scrolling disabled')
+ assert.ok(block.includes('.gpir-regulatory-menu > .mega-menu-inner--headed {\\n    overflow-y: auto;'.replaceAll('\\n','\n')),'inner regulatory scrolling retained')
+});
 test('dashboard labels and descriptions retain consistent left-aligned menu typography',async()=>{
   const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
   assert.match(css,/GPIR reader-menu typography:/)
@@ -129,7 +178,7 @@ test('non-stablecoin dashboard links retain their original top-level menus',()=>
     ['globalriskregulationrisklicensing','Regulation, Risk & Licensing'],
     ['strategicintelligence','Payments Intelligence Library']
   ])
-  for(const p of routes.filter(p=>!stablecoinRoutes.includes(p.route))){
+  for(const p of routes.filter(p=>!stablecoinRoutes.includes(p.route) && p.route!=='/vk-gpir-bloom-stbl-2026-001/')){
     const expected=topAliases.get(normalize(p.categoryPath?.[0]))
     assert.ok(expected,'known approved top menu '+p.route)
     assert.ok(navGroup(expected).includes('href="'+p.route+'"'),p.route)
@@ -287,6 +336,14 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     /\b(?:VK-GPI|VK-GPIR)-/i,
     /\b\d{1,3}[\s./-]+\d{1,2}[\s./-]+20\d{2}\b/
   ]
+  // Navigation taxonomy may use one owner-approved label distinct from the
+  // immutable publication title. All publication headings and canonical
+  // identities must continue to match the original 43-title registry.
+  const approvedMenuAliases = new Map([
+    ['/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/',
+      'Global Correspondent Banking — Cross-Border P2P']
+  ])
+  assert.equal(approvedMenuAliases.size, 1, 'only one approved menu-title exception')
   for (const item of routes) {
     const expected = map.titles[item.route]
     assert.ok(expected, 'missing public title mapping for ' + item.route)
@@ -294,7 +351,7 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     const i = nav.indexOf('href="' + item.route + '"')
     assert.ok(i >= 0, item.route)
     const label = nav.slice(i).match(/<strong>([^<]+)<\/strong>/)?.[1]
-    assert.equal(label?.replace(/&amp;/g, '&'), expected, 'menu title: '+item.route)
+    assert.equal(label?.replace(/&amp;/g, '&'), approvedMenuAliases.get(item.route) || expected, 'menu title: '+item.route)
     const source = await readFile(new URL('../../'+item.route.slice(1)+'index.html', import.meta.url), 'utf8')
     const hero = source.match(/<section class="gpir-publication-hero"[\s\S]*?<h1>([^<]+)<\/h1>/)?.[1]
     const doc = source.match(/<title>([^<]+)<\/title>/)?.[1]

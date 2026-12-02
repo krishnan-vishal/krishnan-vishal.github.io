@@ -1368,6 +1368,15 @@ const source = sourceRows[0] as SourceRecord;
                 ].join("|").toLowerCase(),
               );
 
+            // Reuse the bounded article extractor only for approved publisher pages
+            // whose discovered, fetched and canonical hosts match the registry.
+            const publisherEvidence = requestedSource !== RBA_SOURCE_ID &&
+              matchGdeltPublisherSource(item.url, [articleSource]) &&
+              matchGdeltPublisherSource(pageResponse.url, [articleSource]) &&
+              matchGdeltPublisherSource(meta.canonicalUrl || pageResponse.url, [articleSource])
+              ? extractRbaArticleBody(pageHtml)
+              : null;
+
             const rawRecord = {
               source_id: articleSource.source_id,
               discovered_url: item.url,
@@ -1376,11 +1385,11 @@ const source = sourceRows[0] as SourceRecord;
 
               raw_title: meta.title,
 
-              // Keep phase-one content intentionally bounded.
+              // Keep source evidence bounded; preserve the strict RBA path.
               raw_content:
                 requestedSource === RBA_SOURCE_ID
                   ? rbaArticleBody
-                  : meta.description || null,
+                  : publisherEvidence || meta.description || null,
 
               source_published_at:
                 resolvedPublishedAt,
@@ -1460,6 +1469,7 @@ if (gate1Decision === "PASS") {
     {
       p_title: rawRecord.raw_title,
       p_url: rawRecord.canonical_url,
+      p_summary: rawRecord.raw_content,
     },
   );
 

@@ -9,9 +9,19 @@ import { findChromiumExecutable } from './find-chromium.mjs'
 const root = resolve(import.meta.dirname, '..')
 const source = readFileSync(join(root, 'index.html'), 'utf8')
 const controller = readFileSync(join(root, 'assets/js/script.js'), 'utf8')
-assert.ok(controller.includes('menu.classList.contains("gpir-money-markets-menu")'), 'menu open specifically resets Markets columns')
-assert.ok(controller.includes('menu.querySelectorAll(":scope > .mega-menu-inner > .mega-col--headed")'), 'controller locates all three scroll columns')
-assert.match(controller, /menu\.querySelectorAll\(":scope > \.mega-menu-inner > \.mega-col--headed"\)\.forEach\(column => \{\s*column\.scrollTop = 0;\s*column\.scrollLeft = 0;/, 'menu controller resets vertical and horizontal positions before open')
+const stylesheet = readFileSync(join(root, 'assets/css/header.css'), 'utf8')
+const openStart = controller.indexOf('const open = () =>')
+const openEnd = controller.indexOf('const close = () =>', openStart)
+assert.ok(openStart >= 0 && openEnd > openStart, 'existing navigation open controller')
+const openHandler = controller.slice(openStart, openEnd)
+assert.ok(openHandler.includes('[menu, menuScrollRegion, ...menu.querySelectorAll('),
+  'all menu scroll surfaces include the outer panel and inner scroll region')
+assert.ok(openHandler.includes('":scope > .mega-menu-inner > .mega-col--headed"'),
+  'all independent Markets columns must reset alongside other menus')
+assert.match(openHandler, /region\.scrollTop = 0;\s*region\.scrollLeft = 0;/,
+  'reopening resets both scroll axes before showing menu')
+assert.match(stylesheet, /#main-nav \.mega-menu,\s*#main-nav \.mega-menu-inner,\s*#main-nav \.mega-menu-inner--headed\s*\{\s*scroll-behavior: auto;/,
+  'scrollable Regulatory outer menu and inner region reset immediately')
 const start = source.indexOf('<div class="mega-menu mega-menu--headed mega-menu--wide gpir-money-markets-menu">')
 const end = source.indexOf('<li class="nav-item-mega">', start)
 assert.ok(start > 0 && end > start, 'Money Movement Markets fragment exists')
