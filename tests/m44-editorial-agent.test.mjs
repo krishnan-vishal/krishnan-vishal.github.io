@@ -524,10 +524,10 @@ test('M44 editorial slots are reserved for independently corroborated evidence, 
    : [{id:'SRC:ABC-001:1234567890'},{id:'SRC:ABC-001:abcdef1234'}]
  })
  assert.equal(eligible.eligible.length,3)
- assert.equal(eligible.screened,7)
- assert.equal(eligible.lackingEvidence,4)
+ assert.equal(eligible.screened,9)
+ assert.equal(eligible.lackingEvidence,6)
  assert.equal(eligible.preflightErrors,0)
- assert.equal(searched.length,7)
+ assert.equal(searched.length,9)
  assert.equal(eligible.researched.size,3)
  assert.ok(eligible.eligible.every(item=>Number(item.publicationId.match(/-(\d{12})-1$/)[1])%3===0))
 })
