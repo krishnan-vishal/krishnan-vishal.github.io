@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -183,4 +183,18 @@ test('official World Bank RPW inward cost evidence remains a separate survey ref
  assert.deepEqual(await retrieveRpwEditorialReference(
   {publicationId:'VK-GPIR-P-000000000094-3'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
   'test-key',[{...registry[0],source_status:'AMBER'}],fetchImpl),[])
+})
+
+test('fraud and government payment research cannot be satisfied by unrelated BLOOM coverage',()=>{
+ const fraud=researchTopics({publicationId:'VK-GPIR-P-000000000086-9',title:'Global Fraud Intelligence'})
+ const g2g=researchTopics({publicationId:'VK-GPIR-P-000000000083-6',title:'Global Government to Government Payments'})
+ assert.deepEqual(fraud,['fraud'])
+ assert.deepEqual(g2g,['government payment'])
+ const unrelated={...records[0],title:'MAS BLOOM payments launched',
+  summary_narration:'The Monetary Authority of Singapore launched a stablecoin settlement project with Visa and Nium under a digital currency research initiative.',
+  canonical_url:'https://www.pymnts.com/mas-bloom'}
+ assert.equal(verifiedResearchCandidates([unrelated],registry,fraud).length,0)
+ assert.equal(verifiedResearchCandidates([unrelated],registry,g2g).length,0)
+ assert.equal(matchingEditorialSubject('Cross-border remittance scam and payment fraud prevention',fraud),true)
+ assert.equal(matchingEditorialSubject('G2G sovereign government treasury payments and settlement',g2g),true)
 })
