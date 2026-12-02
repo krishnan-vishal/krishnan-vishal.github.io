@@ -80,12 +80,15 @@ function technicalWindow(runs, now) {
     return { start_date: iso(start).slice(0, 10), end_date: iso(last).slice(0, 10), max_pages: 3 };
 }
 
-function due(run, now) {
+function due(run, now, live) {
     const started = Date.parse(run?.started_at || '');
     if (!Number.isFinite(started)) return true;
     if (run.run_status === 'RUNNING') return now - started >= HALF_HOUR;
     if (/HTTP_(401|403)$/.test(run.error_message || '')) return now - started >= 7 * DAY;
-    const backoff = run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
+    if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
+    const retryAfter = Date.parse(run.metadata?.retry_after || '');
+    if (Number.isFinite(retryAfter) && now < retryAfter) return false;
+    const backoff = live ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
     return now - started >= backoff;
 }
 
@@ -93,9 +96,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
     return async ({ config, apiKey }) => {
         if (!apiKey) return null;
         const time = now();
-        // The existing ten-minute publisher remains the only trigger. One of
-        // its three slots per half hour may spend the bounded acquisition budget.
-        if (Math.floor(time / 600_000) % 3 !== 0) return null;
+        // Reuse the ten-minute trigger; each live source retains its own cooldown.
+        const liveSource = id => LIVE_SOURCES.some(([sourceId]) => sourceId === id);
         const deadline = time + 25_000;
         const headers = new Headers();
         headers.set('apikey', config.key);
@@ -128,12 +130,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             .map(row => row.source_id);
 
         const attempts = [];
-        const oldestFirst = checkpoints.filter(({ runs }) => due(runs[0], time)).sort((left, right) =>
+        const oldestFirst = checkpoints.filter(({ sourceId, runs }) => due(runs[0], time, liveSource(sourceId))).sort((left, right) =>
+            Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
         for (const { sourceId, runs } of oldestFirst) {
             const remaining = Math.min(10_000, deadline - now());
-            if (remaining < 1_000 || attempts.length >= 2) break;
+            if (remaining < 1_000 || attempts.length >= 5) break;
             const window = HISTORY_SOURCES.includes(sourceId) ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
             if (!window) continue;
@@ -155,6 +158,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 if (result.status === 'ACQUIRED') {
                     result.inserted = stats.raw_records_inserted;
                     result.unseenRemaining = stats.unseen_remaining;
+                    if (result.inserted === 0) result.status = 'NO_NEW_RECORDS';
                 }
             } catch {
                 // If the caller times out, the source lease and run record own
@@ -162,7 +166,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 result.status = 'UNCONFIRMED';
             }
             attempts.push(result);
-            if (result.inserted > 0) break;
+            // A productive source must not suppress other overdue sources.
         }
         return attempts.length || unavailableSources.length ? { attempts, unavailableSources } : null;
     };
