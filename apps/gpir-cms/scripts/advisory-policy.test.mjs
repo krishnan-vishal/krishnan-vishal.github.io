@@ -20,8 +20,8 @@ test('transitive ws and terser security fixes are pinned consistently',()=>{
  assert.equal(manifest.overrides.ws,'8.23.0');
  assert.equal(manifest.overrides.terser,'5.51.4');
  for(const [name,item] of Object.entries(lock.packages)){
-  if(/(?:^|\\/)node_modules\\/ws$/.test(name)) assert.ok(item.version==='8.23.0','unpatched ws: '+name);
-  if(/(?:^|\\/)node_modules\\/terser$/.test(name)) assert.ok(item.version==='5.51.4','unpatched terser: '+name);
+  if(name==='node_modules/ws'||name.endsWith('/node_modules/ws')) assert.ok(item.version==='8.23.0','unpatched ws: '+name);
+  if(name==='node_modules/terser'||name.endsWith('/node_modules/terser')) assert.ok(item.version==='5.51.4','unpatched terser: '+name);
  }
  assert.equal(manifest.devDependencies['@opennextjs/cloudflare'],'1.20.17');
  assert.equal(manifest.devDependencies.wrangler,'4.162.0');
