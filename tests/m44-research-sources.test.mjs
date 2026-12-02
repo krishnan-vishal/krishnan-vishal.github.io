@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
@@ -56,6 +57,21 @@ test('all opaque approved country routes have approved search scope rather than 
  const candidates=verifiedResearchCandidates(generic,registry,['Japan','remittance'])
  assert.equal(candidates.length,1,'unrelated generic article excluded from Japan dashboard')
  assert.equal(candidates[0].title,'Japan inbound remittances regulation')
+})
+test('every one of the 43 approved dashboard identities has an evidence search topic',()=>{
+ const routes=JSON.parse(readFileSync(new URL('../routes.json',import.meta.url),'utf8')).routes
+ const catalog=JSON.parse(readFileSync(new URL('../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'))
+ const approved=routes.filter(r=>catalog.identities.includes(r.identity))
+ assert.equal(approved.length,43)
+ for(const route of approved){
+   const topics=researchTopics({
+     publicationId:route.identity,
+     title:route.title || '',
+     canonicalUrl:'https://fintechoisis.com'+route.route,
+   })
+   assert.ok(topics.length>0,route.identity+' missing research search context')
+   assert.ok(topics.length<=3,route.identity+' exceeded approved topic boundary')
+ }
 })
 test('approved and registry GREEN research retained with exact content hash and diverse publishers', () => {
   const result=verifiedResearchCandidates(records,registry,['stablecoin'])
