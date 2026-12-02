@@ -66,7 +66,8 @@ export function verifiedReaderResearchSources(publication: any) {
     seen.add(source.id)
     return [{ id: source.id, sourceSha256: source.sourceSha256,
       url: uri.href, name: typeof source.publisher === 'string' && source.publisher.trim()
-        ? source.publisher.trim().slice(0, 120) : uri.hostname }]
+        ? source.publisher.trim().slice(0, 120) : uri.hostname,
+      title: typeof source.title === 'string' ? source.title.trim().slice(0, 180) : '' }]
   }).slice(0, 6)
 }
 
