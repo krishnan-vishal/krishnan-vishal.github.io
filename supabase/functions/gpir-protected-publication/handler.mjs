@@ -126,7 +126,7 @@ export function approvedEditorialSources(lineage) {
     Array.isArray(claim?.evidenceIds) ? claim.evidenceIds : []));
   const seen = new Set();
   return editorial.sourceReferences.slice(0, 12).flatMap(ref => {
-    if (!ref || typeof ref.id !== 'string' || !/^SRC:[A-Za-z0-9:_-]+$/.test(ref.id) ||
+    if (!ref || typeof ref.id !== 'string' || ! /^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(ref.id) ||
         !cited.has(ref.id) || seen.has(ref.id) ||
         !/^[a-f0-9]{64}$/i.test(ref.sourceSha256 || '')) return [];
     let url;
@@ -150,7 +150,7 @@ export function protectedReaderSources(value) {
   const seen = new Set();
   return value.slice(0, 12).flatMap(item => {
     if (!item || typeof item.id !== 'string' ||
-        !/^SRC:[A-Za-z0-9:_-]+$/.test(item.id) ||
+        ! /^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(item.id) ||
         !/^[a-f0-9]{64}$/i.test(item.sourceSha256 || '') ||
         typeof item.name !== 'string' || !item.name.trim() ||
         seen.has(item.id)) return [];
