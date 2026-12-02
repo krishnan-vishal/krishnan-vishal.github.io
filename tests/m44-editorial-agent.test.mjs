@@ -408,31 +408,27 @@ test('M44 does not regenerate when independent original review was withheld',asy
   assert.equal(result.draft,draft)
 })
 
-test('existing Stable Coin 078 gets one push-only acceptance slot without changing scheduled rotation', () => {
-  const approvedPilot={...p,sourceFingerprint:'c'.repeat(64)}
-  const older={
-    ...p,publicationId:'VK-GPIR-P-000000000078-6',
+test('M44 advances the pending editorial backlog instead of replaying the two pilot exceptions', () => {
+  const pilot={...p,sourceFingerprint:'c'.repeat(64),editorialState:'PUBLISHED_EVIDENCED'}
+  const acceptance={...p,publicationId:'VK-GPIR-P-000000000078-6',
     canonicalUrl:'https://fintechoisis.com/stable-coin-global-chain-09-07-2026/',
-    title:'Stable Coin Global Chain 09 07 2026',sourceFileName:'stablecoin-on-offramp.jpg',
-    sourceFingerprint:null
+    title:'Stable Coin Global Chain',sourceFileName:'stablecoin-on-offramp.jpg',
+    sourceFingerprint:'d'.repeat(64),editorialState:'PUBLISHED_EVIDENCED'}
+  const pending=Array.from({length:5},(_,i)=>({
+    ...p, publicationId:'VK-GPIR-P-'+String(180+i).padStart(12,'0')+'-1',
+    title:'Approved Payments Dashboard '+i,sourceFileName:'approved-dashboard-'+i+'.jpg',
+    sourceFingerprint:null,editorialState:null
+  }))
+  for(const eventName of ['push','schedule','workflow_dispatch']){
+    const result=selectM44EditorialCandidates([pilot,acceptance,...pending],
+      {max:4,runNumber:1,eventName})
+    assert.equal(result.length,4)
+    assert.ok(result.every(item=>pending.some(x=>x.publicationId===item.publicationId)),
+      'published acceptance editions cannot displace the pending batch')
   }
-  const other={...p,publicationId:'VK-GPIR-P-000000000083-6',
-    canonicalUrl:'https://fintechoisis.com/global-g2g-cross-border-money-movement-fiat-only-v3-14-07-2026/',
-    sourceFingerprint:'d'.repeat(64)}
-  assert.equal(candidateReady(older),true)
-  const records=[approvedPilot,older,other]
-  assert.deepEqual(selectM44EditorialCandidates(records,{
-    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[older.publicationId])
-  assert.equal(selectM44EditorialCandidates(records,{
-    max:4,runNumber:27,eventName:'schedule'}).length,3)
-  assert.equal(selectM44EditorialCandidates(records,{
-    max:4,runNumber:27,eventName:'workflow_dispatch'}).length,3)
-  assert.equal(selectM44EditorialCandidates(records.map(x=>x.publicationId===older.publicationId?
-    {...x,sourceFingerprint:'e'.repeat(64)}:x),{
-    max:4,runNumber:27,eventName:'push'}).length,3)
-  assert.deepEqual(selectM44EditorialCandidates([
-    {...approvedPilot,sourceFingerprint:null},older,other],{
-    max:4,runNumber:27,eventName:'push'}).map(x=>x.publicationId),[approvedPilot.publicationId])
+  const allDone=[pilot,acceptance].map(item=>({...item,sourceFingerprint:'f'.repeat(64)}))
+  assert.equal(selectM44EditorialCandidates(allDone,{max:4,runNumber:1,eventName:'push'}).length,2,
+    'completed catalogue can be rechecked once backlog clears')
 })
 
 test('M44 prioritizes pending executive summaries before already published research rechecks', () => {
@@ -444,7 +440,7 @@ test('M44 prioritizes pending executive summaries before already published resea
     {...p,publicationId:'VK-GPIR-P-000000000087-7',
       sourceFingerprint:null,editorialState:'VALIDATED_DRAFT'}
   ]
-  // Exclude special one-time 099/078 pilot paths from this backlog test.
+  // The normal backlog rotation must work for every event type.
   for (const eventName of ['schedule','workflow_dispatch']) {
     const result = selectM44EditorialCandidates([completed,...waiting],
       {max:4,runNumber:4,eventName})
