@@ -54,7 +54,7 @@ test('country dashboard sources must match its geography and retain article-spec
    summary_narration:'The UAE digital asset settlement framework describes remittance constraints and banking oversight.',
    canonical_url:'https://www.bis.org/uae/example'},
   {...records[0],title:'Indian remittances and stablecoins',
-   summary_narration:'Indian remittances and stablecoin developments are distinct from the United Arab Emirates.',
+   summary_narration:'Indian remittances and stablecoin developments concern domestic Indian payment providers.',
    canonical_url:'https://www.pymnts.com/india'},
  ]
  const selected=verifiedResearchCandidates(sources,registry,['UAE','stablecoin','remittance'])
