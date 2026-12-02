@@ -13,10 +13,36 @@ const imageSizeLimit = 16 * 1024 * 1024
 const MAX_BATCH = 8
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+// Publication scope is controlled by the approved dashboard identity, not by
+// the geographic distribution of retrieved editorial news excerpts.
+export function editorialScope(p) {
+  const title=String(p?.title || '').trim()
+  const route=String(p?.canonicalUrl || '')
+  const scopeText=title || route.split('/').filter(Boolean).pop()?.replace(/[-_]/g,' ') || ''
+  if (/^global\b/i.test(scopeText) || /^https:\/\/fintechoisis\.com\/global-/i.test(route))
+    return 'GLOBAL_THEMATIC'
+  if (/\b(?:SEPA|Europe|APAC|GCC|ASEAN|Africa|LATAM|Middle East)\b/i.test(scopeText))
+    return 'REGIONAL'
+  return 'PUBLICATION_SPECIFIC'
+}
+
+// A global dashboard cannot be presented as primarily two regional stories.
+// This fail-closed scope check is in addition to the independent visual
+// and numerical-source evidence reviews; it never creates claims or citations.
+export function globalScopeMismatch(p, draft) {
+  if (editorialScope(p)!=='GLOBAL_THEMATIC') return false
+  const paragraphs=(draft?.claims || []).map(c=>String(c?.text || ''))
+  const globallyAnchored=paragraphs.filter(c=>/\b(?:global|worldwide|international|multilateral|cross.border (?:network|ecosystem|interoperability)|multi.region|multi.jurisdiction|interoperab)/i.test(c)).length
+  const regionOnly=paragraphs.filter(c=>/\b(?:APAC|GCC|ASEAN|Middle East|Saudi Arabia|UAE|Singapore)\b/i.test(c)
+    && !/\b(?:global|worldwide|international|multi.region|multi.jurisdiction|interoperab)/i.test(c)).length
+  return globallyAnchored < 2 || regionOnly > Math.floor(paragraphs.length / 2)
+}
+
 export function evidenceFingerprint(p, research = []) {
   return sha(Buffer.from(JSON.stringify({
     publicationId: p.publicationId, sourceSha256: p.sourceHash,
     reconciliationHash: p.reconciliationHash,
+    ...(editorialScope(p)==='GLOBAL_THEMATIC' ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
     citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
@@ -154,6 +180,16 @@ export async function governedVision(model, geminiKey, openrouterKey, image, pro
 
 const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
+  'The APPROVED DASHBOARD coverage scope is ' + editorialScope(p) + '; this governs the entire article.',
+  ...(editorialScope(p)==='GLOBAL_THEMATIC' ? [
+    'CRITICAL GLOBAL SCOPE: analyze worldwide payment-system developments, cross-border network',
+    'interoperability, corridor coverage, institutional operating models, settlement and regulatory',
+    'fragmentation across markets; these are themes, not license to invent geography-specific facts.',
+    'APAC, GCC or any one named geography may be used ONLY as a sourced case study, not as the main',
+    'scope or an implied worldwide proxy. Balance regional evidence with the global dashboard subject.',
+    'Provide multiple substantive globally framed claims anchored in the approved dashboard and',
+    'independently cited sources; if global claims cannot be supported, withhold them, do not fabricate.',
+  ] : []),
   'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
   'inventory, or line-by-line paraphrase of this approved dashboard image.',
   'Use only readable, validated dashboard facts as contextual anchors; numbers are optional, never mandatory.',
@@ -193,6 +229,9 @@ const firstPrompt = (p, research) => [
 ].join(' ')
 const reviewPrompt = (p, claims, research) => [
   'You are an independent second-pass GPIR image evidence reviewer. Reinspect the entire attached image',
+  'The approved publication coverage scope is ' + editorialScope(p) + '.',
+  'A GLOBAL_THEMATIC dashboard must be assessed as a global phenomenon, not rewritten as APAC/GCC.',
+  'Dispute unsupported generalizations from one or two regional examples to worldwide claims.',
   'without relying on the first analyst. The approved image SHA-256 is ' + p.sourceHash + '.',
   'Here are proposed claims:', JSON.stringify(claims),
   'Approved contextual research excerpts and citation IDs:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
@@ -415,6 +454,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
       }))
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
+      if (globalScopeMismatch(p, draft)) throw Error('GLOBAL_DASHBOARD_SCOPE_MISMATCH')
       const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,

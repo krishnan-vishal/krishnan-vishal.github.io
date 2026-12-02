@@ -97,12 +97,26 @@ ${fragment}</ul></nav><script>${measurement}</script></body></html>`
 const filename=join(tmp,'market-menu.html')
 writeFileSync(filename, fixture)
 try {
-  const output=execFileSync(browser,[
-    '--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
-    '--allow-file-access-from-files','--hide-scrollbars',
-    '--window-size=1440,950','--virtual-time-budget=2000',
-    '--dump-dom',pathToFileURL(filename).href
-  ],{encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024,stdio:['ignore','pipe','ignore']})
+  // The CI runner can stall before Chrome starts, independently of any
+  // rendered layout. Use a fresh profile and allow exactly one bounded retry
+  // for process-startup timeouts. Real layout/assertion errors still fail.
+  let output
+  for (let attempt=0; attempt<2; attempt++) {
+    try {
+      output=execFileSync(browser,[
+        '--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
+        '--no-first-run','--no-default-browser-check','--disable-background-networking',
+        '--disable-extensions','--allow-file-access-from-files','--hide-scrollbars',
+        '--user-data-dir='+join(tmp,'chrome-profile-'+attempt),
+        '--window-size=1440,950','--virtual-time-budget=2000',
+        '--dump-dom',pathToFileURL(filename).href
+      ],{encoding:'utf8',timeout:45000,maxBuffer:8*1024*1024,stdio:['ignore','pipe','ignore']})
+      break
+    } catch (error) {
+      if (error?.code !== 'ETIMEDOUT' || attempt !== 0) throw error
+      process.stderr.write('Chrome startup timed out; retrying once with isolated profile.\\n')
+    }
+  }
   const found=output.match(new RegExp('<pre id="gpir-layout-report">([A-Za-z0-9+/=]+)</pre>'))
   assert.ok(found,'Chrome did not return computed layout measurements')
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))

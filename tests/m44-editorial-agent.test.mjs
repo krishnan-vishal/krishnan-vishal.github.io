@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -488,4 +488,25 @@ test('M44 navigation advisory is read-only, owner-gated and uses approved routes
    assert.equal(item.approvalRequired,true)
    assert.equal(item.mutationsApplied,0)
  }
+})
+
+test('global RTP publication scope follows dashboard identity, not APAC/GCC news excerpts',()=>{
+ const global={...p,publicationId:'VK-GPIR-P-000000000091-9',
+  title:'Global Cross-Border RTP Corridors Dashboard',
+  canonicalUrl:'https://fintechoisis.com/global-cross-border-rtp-corrdiors-dashboard-10-07-2026/'}
+ assert.equal(editorialScope(global),'GLOBAL_THEMATIC')
+ assert.equal(editorialScope({...p,title:'UAE P2P Remittances Overview'}),'PUBLICATION_SPECIFIC')
+ assert.equal(editorialScope({...p,title:'Europe / SEPA — Inward C2C Payments Overview'}),'REGIONAL')
+ const local=Array.from({length:7},(_,i)=>({text:i%2?'GCC payments routing':'APAC settlement partners'}))
+ assert.equal(globalScopeMismatch(global,{claims:local}),true)
+ const relevant=[
+  {text:'Global cross-border RTP interoperability depends on multi-jurisdictional network standards.'},
+  {text:'Worldwide instant-payment connectivity requires settlement and liquidity coordination.'},
+  {text:'APAC adoption is a regional case study, not a proxy for the entire market.'},
+  {text:'GCC participants illustrate regional design limitations.'},
+  {text:'A relevant central-bank source discusses settlement risk.'},
+ ]
+ assert.equal(globalScopeMismatch(global,{claims:relevant}),false)
+ assert.equal(globalScopeMismatch({...p,title:'UAE P2P Remittances Overview'}, {claims:local}),false)
+ assert.notEqual(evidenceFingerprint(global),evidenceFingerprint({...global,title:'Regional RTP Overview',canonicalUrl:'https://fintechoisis.com/regional-rtp-overview/'}))
 })
