@@ -174,11 +174,57 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
       publication_status:'eq.approved',
       or:'(title.ilike.*' + topic + '*,summary_narration.ilike.*' + topic + '*)',
       order:'published_at.desc',
-      limit:'40',
+      // A publisher-heavy archive must not hide otherwise approved independent
+      // research below the first forty hits. Keep the fetch bounded.
+      limit:'160',
     })
     articles.push(...await readJson(origin,key,'global_announcements?' + query.toString(),fetchImpl))
   }
   return verifiedResearchCandidates(articles,registry,topics)
+}
+// Bounded, read-only discovery across existing GPIR acquisition and review
+// stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
+// pass these unapproved source texts to the model or to Payload publication.
+export async function discoverM44EvidenceInventory(publication, env = process.env, fetchImpl = fetch) {
+  const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\\/$/,'')
+  const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+  if (!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/.test(origin) || !key)
+    throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
+  const topics = researchTopics(publication)
+  if (!topics.length) return {potentialSources:0,processed:0,inReview:0,sourceIds:[]}
+  const registry = await readJson(origin,key,
+    'source_registry?select=source_id,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
+  const permitted = new Set(registry.filter(validRegistry).map(s=>s.source_id))
+  const processed = new Map(), review = new Map()
+  for (const topic of topics) {
+    const a = new URLSearchParams({
+      select:'source_id,raw_title,metadata,canonical_url',ingestion_status:'eq.PROCESSED',
+      raw_title:'ilike.*'+topic+'*',order:'created_at.desc',limit:'80'
+    })
+    for (const item of await readJson(origin,key,'intelligence_raw_ingestion?'+a,fetchImpl)) {
+      if (!permitted.has(item.source_id) || item.metadata?.editorial_reference_only === true) continue
+      // Official statistics remain references even when the raw record is
+      // PROCESSED. Neither they nor general acquisition rows are approved here.
+      if (!safeLink(item.canonical_url)) continue
+      const count = processed.get(item.source_id)||0
+      processed.set(item.source_id,count+1)
+    }
+    const b = new URLSearchParams({
+      select:'source_id,title',candidate_status:'eq.REVIEW',
+      title:'ilike.*'+topic+'*',order:'created_at.desc',limit:'80'
+    })
+    for (const item of await readJson(origin,key,'intelligence_candidates?'+b,fetchImpl)) {
+      if (!permitted.has(item.source_id)) continue
+      review.set(item.source_id,(review.get(item.source_id)||0)+1)
+    }
+  }
+  return {
+    potentialSources: new Set([...processed.keys(),...review.keys()]).size,
+    processed:[...processed.values()].reduce((n,v)=>n+v,0),
+    inReview:[...review.values()].reduce((n,v)=>n+v,0),
+    sourceIds:[...new Set([...processed.keys(),...review.keys()])].sort().slice(0,20),
+    classification:'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION'
+  }
 }
 export function m44ResearchFingerprint(evidence) {
   if (!evidence.every(item => SHA.test(item.sourceSha256 || ''))) throw Error('EVIDENCE_HASH_MISSING')
