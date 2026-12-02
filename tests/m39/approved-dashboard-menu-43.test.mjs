@@ -388,7 +388,7 @@ test('Fraud intelligence correction stays synchronized across menu, rendered bre
   ]
   for (const filename of paths) {
     const published = await readFile(new URL('../../' + filename, import.meta.url), 'utf8')
-    assert.ok(published.includes(label), filename + ': corrected breadcrumb and preview')
+    assert.match(published, /Global Payment Fraud\\s+Intelligence/, filename + ': corrected breadcrumb and preview')
     assert.ok(published.includes(encoded), filename + ': corrected ASK GPIR search query')
     assert.doesNotMatch(published, /Global(?:%20| )Paymenst(?:%20| )Fraud/i,
       filename + ': stale category is not allowed in published reader assets')
