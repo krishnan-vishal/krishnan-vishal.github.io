@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { detectNavigationDuplicates } from './navigation-duplicate-audit.mjs'
-import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
+import { retrieveGPIRResearch, discoverM44EvidenceInventory, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -462,7 +462,16 @@ export async function run(env = process.env, fetchImpl = fetch) {
     } catch (error) {
       // Do not retry unauthorized or quota-limited provider responses in loops.
       const code = String(error?.message || 'UNKNOWN').slice(0, 110)
-      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code })
+      // Only when approved editorial research is missing, inspect existing
+      // broader acquisition/review inventories. Never make review candidates
+      // or reference statistics eligible by merely discovering them.
+      let discovery = undefined
+      if (code === 'INSUFFICIENT_APPROVED_TOPIC_RESEARCH') {
+        try { discovery = await discoverM44EvidenceInventory(p, env, fetchImpl) }
+        catch { discovery = { classification:'DISCOVERY_UNAVAILABLE_NO_GOVERNANCE_BYPASS' } }
+      }
+      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code,
+        ...(discovery ? {evidenceDiscovery:discovery} : {}) })
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
