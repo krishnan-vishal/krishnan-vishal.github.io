@@ -156,8 +156,8 @@ export function validateM44Editorial({
   const sourceFingerprint = fingerprint({
     publicationId: draft.publicationId, sourceSha256: draft.dashboardSha256,
     reconciliationHash: draft.reconciliationHash,
-    ...(/^global\\b/i.test(String(publication.publicationTitle || '').trim()) ||
-      /^https:\\/\\/fintechoisis\\.com\\/global-/i.test(String(publication.canonicalUrl || ''))
+    ...(/^global\b/i.test(String(publication.publicationTitle || '').trim()) ||
+      /^https:\/\/fintechoisis\.com\/global-/i.test(String(publication.canonicalUrl || ''))
         ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
     citedSourceHashes: evidence.map(e => [e.id, e.sourceSha256]).sort((a, b) =>
       String(a[0]).localeCompare(String(b[0])))
