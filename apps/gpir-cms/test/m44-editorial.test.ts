@@ -142,3 +142,19 @@ test('preparation for existing Payload is non-mutating and only accepts validate
   assert.throws(() => prepareM44PayloadEditorialPatch(publication,
     { status: 'WITHHELD', reason: 'NO_EVIDENCE' }))
 })
+
+test('global editorial scope fingerprint is versioned consistently with governed executor',()=>{
+ const global={...publication,publicationTitle:'Global Cross-Border RTP Corridors Dashboard',
+  canonicalUrl:'https://fintechoisis.com/global-cross-border-rtp-corrdiors-dashboard-10-07-2026/'}
+ const first=validateM44Editorial({publication:global,policy,draft,evidence})
+ assert.equal(first.status,'VALIDATED_DRAFT')
+ if(first.status!=='VALIDATED_DRAFT')return
+ const published={...global,sourceLineage:{...global.sourceLineage,
+  m44Editorial:{sourceFingerprint:first.fingerprint}}}
+ assert.equal(validateM44Editorial({publication:published,policy,draft,evidence}).status,'UNCHANGED')
+ const region={...published,publicationTitle:'UAE P2P Remittances Overview',
+  canonicalUrl:'https://fintechoisis.com/uae-p2p-remittances-overview/'}
+ const distinct=validateM44Editorial({publication:region,policy,draft,evidence})
+ assert.equal(distinct.status,'VALIDATED_DRAFT')
+ if(distinct.status==='VALIDATED_DRAFT')assert.notEqual(distinct.fingerprint,first.fingerprint)
+})
