@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { verifyM44PublishedResearch } from '../src/release/m44-research-evidence'
+import { verifyM44PublishedResearch, recoverM44CitationMetadata } from '../src/release/m44-research-evidence'
 
 const hash = (value:string) => createHash('sha256').update(value).digest('hex')
 function item(sourceId:string,url:string, title:string) {
@@ -116,4 +116,38 @@ test('Payload independently checks processed official RPW sample and separate pu
  }
  assert.equal(await verifyM44PublishedResearch(
   [dashboard,a.evidence,official],env,tampered as any),false)
+})
+
+test('independent provenance recheck recovers two missing source titles without changing citation identity',async()=>{
+ const refs=[a,b].map(x=>({id:x.evidence.id,url:x.evidence.url,
+   sourceSha256:x.evidence.sourceSha256,title:'',publisher:'unknown'}))
+ const calls:string[]=[]
+ const fetchMock=async (url:any)=>{
+   const u=new URL(String(url));calls.push(u.href)
+   const source=u.searchParams.get('source_id')?.replace(/^eq\./,'')
+   if(u.pathname.endsWith('source_registry'))
+     return new Response(JSON.stringify([{source_id:source,source_name:'Verified '+source,
+        source_status:'GREEN',trust_tier:'T1'}]))
+   if(u.pathname.endsWith('global_announcements')){
+     const item=source===a.article.source_id?a:b
+     return new Response(JSON.stringify([item.article]))
+   }
+   throw Error('Unexpected GPIR evidence lookup')
+ }
+ const repaired=await recoverM44CitationMetadata(refs,refs.map(r=>r.id),env,fetchMock as any)
+ assert.equal(repaired?.length,2)
+ assert.equal(repaired?.[0].title,a.article.title)
+ assert.equal(repaired?.[1].title,b.article.title)
+ assert.equal(repaired?.[0].sourceSha256,refs[0].sourceSha256)
+ assert.equal(repaired?.[1].id,refs[1].id)
+ assert.ok(calls.every(url=>url.includes('source_registry')||url.includes('global_announcements')))
+ assert.equal(await recoverM44CitationMetadata(refs,[refs[0].id],env,fetchMock as any),null)
+ const altered=[{...refs[0],sourceSha256:'f'.repeat(64)},refs[1]]
+ assert.equal(await recoverM44CitationMetadata(altered,refs.map(r=>r.id),env,fetchMock as any),null)
+ const revoked=async (url:any)=>{
+   if(String(url).includes('source_registry'))
+     return new Response(JSON.stringify([{source_id:'revoked',source_status:'AMBER',trust_tier:'T1'}]))
+   return fetchMock(url)
+ }
+ assert.equal(await recoverM44CitationMetadata(refs,refs.map(r=>r.id),env,revoked as any),null)
 })
