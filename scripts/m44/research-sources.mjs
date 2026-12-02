@@ -11,10 +11,39 @@ const MAX_SOURCES = 6
 // must still be published GPIR intelligence from GREEN registry sources, and
 // Payload independently revalidates every selected record before publication.
 const APPROVED_PUBLICATION_CONTEXT = new Map([
-  ['VK-GPIR-P-000000000075-2', ['Europe', 'remittance']],
-  ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
-  ['VK-GPIR-P-000000000073-7', ['India', 'remittance']],
+  // Opaque approved dashboard titles otherwise carry no usable topic to the
+  // existing GREEN-source archive retrieval. These are search contexts, not
+  // independent evidence or authorization to publish claims.
+  ['VK-GPIR-P-000000000062-0', ['banking', 'cross-border']],
+  ['VK-GPIR-P-000000000063-8', ['Macau', 'remittance']],
+  ['VK-GPIR-P-000000000064-6', ['Taiwan', 'remittance']],
+  ['VK-GPIR-P-000000000065-3', ['North Korea', 'remittance']],
+  ['VK-GPIR-P-000000000066-1', ['stablecoin', 'card']],
+  ['VK-GPIR-P-000000000067-9', ['Qatar', 'remittance']],
+  ['VK-GPIR-P-000000000068-7', ['Mongolia', 'remittance']],
+  ['VK-GPIR-P-000000000069-5', ['Saudi Arabia', 'remittance']],
+  ['VK-GPIR-P-000000000070-3', ['Hong Kong', 'remittance']],
+  ['VK-GPIR-P-000000000071-1', ['Japan', 'remittance']],
   ['VK-GPIR-P-000000000072-9', ['UAE', 'remittance']],
+  ['VK-GPIR-P-000000000073-7', ['India', 'remittance']],
+  ['VK-GPIR-P-000000000075-2', ['Europe', 'remittance']],
+  ['VK-GPIR-P-000000000098-4', ['stablecoin', 'cross-border']],
+  ['VK-GPIR-P-000000000099-2', ['stablecoin', 'remittance']],
+  ['VK-GPIR-P-000000000100-8', ['South Korea', 'remittance']],
+  ['VK-GPIR-P-000000000101-6', ['APAC', 'remittance']],
+  ['VK-GPIR-P-000000000102-4', ['China', 'remittance']],
+  ['VK-GPIR-P-000000000103-2', ['Timor-Leste', 'remittance']],
+  ['VK-GPIR-P-000000000076-0', ['Thailand', 'remittance']],
+  ['VK-GPIR-P-000000000079-4', ['UAE', 'remittance']],
+  ['VK-GPIR-P-000000000081-0', ['Indonesia', 'remittance']],
+  ['VK-GPIR-P-000000000082-8', ['Lebanon', 'remittance']],
+  ['VK-GPIR-P-000000000084-4', ['Philippines', 'remittance']],
+  ['VK-GPIR-P-000000000092-7', ['Australia', 'remittance']],
+  ['VK-GPIR-P-000000000094-3', ['Cambodia', 'remittance']],
+  ['VK-GPIR-P-000000000095-0', ['China', 'remittance']],
+  ['VK-GPIR-P-000000000097-6', ['GCC', 'compliance']],
+  ['VK-GPIR-P-000000000104-0', ['Thailand', 'marketplace']],
+  ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
 ])
 const articleText = item => [
   String(item.title || '').trim(),
@@ -42,6 +71,13 @@ export function researchTopics(publication) {
     [/cbdc|digital.currency/, 'CBDC'],
     [/interoperab|instant|rtp/, 'instant payment'],
     [/sanctions?|aml|fatf|compliance/, 'compliance'],
+    [/frauds?|scams?|safe.send.safe/, 'fraud'],
+    [/market.?place|merchant|acquiring/, 'marketplace'],
+    [/wallet|virtual.account|iban|\bva\b/, 'wallet'],
+    [/cards?|bloom/, 'card'],
+    [/ai.regulation|artificial.intelligence/, 'AI regulation'],
+    [/g2g|government.to.government/, 'government payment'],
+    [/corp(orate)?|c2a/, 'corporate payment'],
   ]) if (pattern.test(raw)) terms.push(term)
   return [...new Set(terms)].slice(0,3)
 }
@@ -61,12 +97,27 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     const text = (article.title + ' ' + article.summary_narration).toLowerCase()
     // Country-specific dashboards require country-specific research.
     // A generic remittance or stablecoin article cannot satisfy that anchor.
-    const regional = topics.find(topic => ['UAE', 'India', 'Europe'].includes(topic))
+    // Geography remains an independent scope requirement for every approved
+    // country/region search profile; no generic international payments story
+    // can satisfy a Cambodia or Japan dashboard merely by saying remittance.
     const regionalAliases = {
-      UAE: ['uae', 'united arab emirates', 'emirati'],
-      India: ['india', 'indian'],
-      Europe: ['europe', 'european', 'sepa'],
+      UAE:['uae','united arab emirates','emirati'],
+      India:['india','indian'], Europe:['europe','european','sepa'],
+      Macau:['macau','macao'], Taiwan:['taiwan','taiwanese'],
+      'North Korea':['north korea','dprk'], Qatar:['qatar','qatari'],
+      Mongolia:['mongolia','mongolian'],
+      'Saudi Arabia':['saudi arabia','saudi','ksa'],
+      'Hong Kong':['hong kong','hongkong'],
+      Japan:['japan','japanese'],'South Korea':['south korea','korean','republic of korea'],
+      China:['china','chinese'], 'Timor-Leste':['timor-leste','east timor'],
+      Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
+      Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
+      Philippines:['philippines','philippine','filipino'],
+      Australia:['australia','australian'],
+      APAC:['apac','asia pacific','asia-pacific'],
+      GCC:['gcc','gulf cooperation council','gulf states'],
     }
+    const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
     const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
     const hit = topics.some(topic => text.includes(topic.toLowerCase()))
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
