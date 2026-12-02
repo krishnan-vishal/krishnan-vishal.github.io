@@ -199,6 +199,19 @@ const firstPrompt = (p, research) => [
   'unless their exact literal form appears in a specific supplied cited evidence excerpt.',
   'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
   'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
+  ...(p.publicationId==='VK-GPIR-P-000000000086-9' ? [
+    'FRAUD AND SCAM INTELLIGENCE: distinguish cross-border consumer transfer fraud, account takeover,',
+    'impersonation, mule activity, prevention and recovery; discuss the international exposure across',
+    'jurisdictions using only verified examples. Do not substitute MAS BLOOM stablecoin content.',
+    'For worldwide scope include at least two distinct, supported globally framed implications;',
+    'where global evidence is lacking, withhold instead of inventing an international fraud statistic.',
+  ] : []),
+  ...(p.publicationId==='VK-GPIR-P-000000000083-6' ? [
+    'SOVEREIGN G2G ONLY: focus on government treasury transfers, intergovernmental payment flows,',
+    'public settlement controls and cross-border sovereign policy constraints; do not discuss',
+    'private-sector stablecoin BLOOM pilots or general digital money absent direct G2G evidence.',
+    'Differentiate public-sector fiscal payments from consumer remittances and private B2B flows.',
+  ] : []),
   'Build an individual executive profile of THIS publication and its exact payment category, geography,',
   'transaction direction and named market participants only when supported by the approved evidence.',
   'For country-specific inward C2C dashboards, discuss inward payout markets and proven origination',
@@ -460,6 +473,21 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
   }
   return {eligible,researched,screened,lackingEvidence,preflightErrors,scanLimit:cap}
 }
+// Audits every authenticated approved CMS candidate on each existing M44 run.
+// These are deterministic screening findings, not claims of full semantic or
+// independent factual verification. No extra model, endpoint or scheduler.
+export function summarizeM44EditorialQuality(publications) {
+ const all=Array.isArray(publications)?publications:[]
+ const findings=all.filter(p=>p.qualityAudit?.issues?.length).map(p=>({
+   publicationId:p.publicationId,issues:[...p.qualityAudit.issues].slice(0,12)
+ }))
+ const counts={}
+ for(const row of findings) for(const issue of row.issues)
+   counts[issue]=(counts[issue]||0)+1
+ return {reviewed:all.length,governedPublished:all.filter(p=>p.qualityAudit?.governedPublished).length,
+   screensPassed:all.length-findings.length,reviewRequired:findings.length,
+   issueCounts:counts,findings,method:'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION'}
+}
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -525,6 +553,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
     }
   }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    editorialQualityAudit:summarizeM44EditorialQuality(list.publications),
     evidencePreflight: {screened:preflight.screened,lackingEvidence:preflight.lackingEvidence,
       errors:preflight.preflightErrors,scanLimit:preflight.scanLimit},
     navigationReview: inspectM44Navigation() }
