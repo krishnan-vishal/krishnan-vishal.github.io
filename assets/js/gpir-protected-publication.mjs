@@ -268,18 +268,18 @@ export function publishedDashboardSources(publication) {
       !Array.isArray(publication.researchSources)) return [];
   const seen = new Set();
   return publication.researchSources.slice(0, 12).flatMap(source => {
+    // A domain alone cannot substantiate a dashboard-specific claim. Only
+    // independently revalidated article-level headlines are reader citations.
     if (!source || typeof source.name !== 'string' || !source.name.trim() ||
+        typeof source.title !== 'string' || !source.title.trim() ||
         typeof source.url !== 'string') return [];
     let url;
     try { url = new URL(source.url); } catch { return []; }
     if (url.protocol !== 'https:' || url.username || url.password ||
         ['localhost','127.0.0.1','::1'].includes(url.hostname) || seen.has(url.href)) return [];
     seen.add(url.href);
-    return [{ name: source.name.trim().slice(0,120),
-      // Only independently validated article titles cross the protected
-      // editorial adapter. Legacy sources have no verified headline.
-      context: typeof source.title === 'string' && source.title.trim()
-        ? source.title.trim().slice(0,180) : 'Cited publication source',
+    return [{ name: source.title.trim().slice(0,180),
+      context: 'Publisher: ' + source.name.trim().slice(0,120),
       category: 'research', url: url.href }];
   }).slice(0,6);
 }

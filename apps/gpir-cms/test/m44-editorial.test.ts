@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch } from '../src/release/m44-editorial'
+import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch, m44EditorialSubjectDefect } from '../src/release/m44-editorial'
 
 const id = 'VK-GPIR-P-000000000062-0'
 const a = 'a'.repeat(64)
@@ -157,4 +157,16 @@ test('global editorial scope fingerprint is versioned consistently with governed
  const distinct=validateM44Editorial({publication:region,policy,draft,evidence})
  assert.equal(distinct.status,'VALIDATED_DRAFT')
  if(distinct.status==='VALIDATED_DRAFT')assert.notEqual(distinct.fingerprint,first.fingerprint)
+})
+
+test('M44 final release blocks irrelevant digital-money commentary on fraud and sovereign G2G dashboards',()=>{
+ const claims=(value:string)=>Array.from({length:5},()=>({text:value,kind:'OBSERVED' as const,evidenceIds:['DASHBOARD']}))
+ const fraud={...publication,gpirPublicationId:'VK-GPIR-P-000000000086-9'}
+ const g2g={...publication,gpirPublicationId:'VK-GPIR-P-000000000083-6'}
+ assert.equal(m44EditorialSubjectDefect(fraud,claims('The MAS BLOOM framework is developing stablecoin settlement infrastructure.')),
+  'FRAUD_DASHBOARD_SUBJECT_MISSING')
+ assert.equal(m44EditorialSubjectDefect(g2g,claims('The Monetary Authority joined the BLOOM initiative.')),
+  'G2G_DASHBOARD_SUBJECT_MISSING')
+ assert.equal(m44EditorialSubjectDefect(fraud,claims('Cross-border payment scams and fraud exposure require controls.')),null)
+ assert.equal(m44EditorialSubjectDefect(g2g,claims('Sovereign G2G payment settlement requires treasury coordination.')),null)
 })

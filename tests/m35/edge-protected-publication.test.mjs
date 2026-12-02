@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
+import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload, editorialSummaryQualityHold } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
 test('publication source cards render uniform article-level citations rather than implied dashboard sources', async()=>{
@@ -15,10 +15,11 @@ test('publication source cards render uniform article-level citations rather tha
   {name:'Older publication',url:'https://example.org/older'},
  ]
  const sources=publishedDashboardSources({hasProtectedDashboard:true,researchSources:references})
- assert.equal(sources.length,3)
- assert.equal(sources[0].context,'SEPA payments assessment')
- assert.equal(sources[1].context,'UAE remittance overview')
- assert.equal(sources[2].context,'Cited publication source')
+ assert.equal(sources.length,2,'unknown-title sources cannot appear as article citations')
+ assert.equal(sources[0].name,'SEPA payments assessment')
+ assert.equal(sources[0].context,'Publisher: European Central Bank')
+ assert.equal(sources[1].name,'UAE remittance overview')
+ assert.equal(sources[1].context,'Publisher: Central Bank of the UAE')
  const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
  const css=fs.readFileSync(new URL('../../assets/css/contentful-publication.css',import.meta.url),'utf8')
  assert.ok(js.includes("heading.textContent = 'Editorial research citations'"))
@@ -635,4 +636,15 @@ test('native authorized reader contains only bounded M44 citations without raw p
   assert.deepEqual(protectedReaderSources(null),[])
   assert.deepEqual(protectedReaderSources([{id:'SRC:OFFICIAL:1234567890',
     name:'Unsafe',url:'https://localhost/source',sourceSha256:'a'.repeat(64)}]),[])
+})
+
+test('legacy unrelated BLOOM references are withheld only for affected G2G/fraud reader summaries',()=>{
+ assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000086-9',
+  'The Monetary Authority of Singapore launched the BLOOM initiative.'),true)
+ assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000083-6',
+  'Bank Negara Malaysia joined the BLOOM framework.'),true)
+ assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000086-9',
+  'Payment fraud, account takeovers and scams require controls.'),false)
+ assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000099-2',
+  'The BLOOM initiative advances stablecoin settlement.'),false)
 })

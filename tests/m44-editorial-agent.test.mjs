@@ -543,3 +543,25 @@ test('M44 evidence preflight honors owner exclusions and does not bypass unavail
  assert.equal(result.preflightErrors,1)
  assert.equal(result.screened,1)
 })
+
+test('M44 rechecks known corrupted fraud/G2G editions without displacing the approved backlog',async()=>{
+ const fraud={...p,publicationId:'VK-GPIR-P-000000000086-9',
+  title:'Global Cross-Border Money Movement Fraud & Scam Intelligence Dashboard',
+  editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:'old'}
+ const g2g={...p,publicationId:'VK-GPIR-P-000000000083-6',
+  title:'Global G2G Cross Border Money Movement (Fiat Only)',
+  editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:'old'}
+ const regular={...p,publicationId:'VK-GPIR-P-000000000084-4',editorialState:null}
+ const inspected=[]
+ const result=await selectEvidenceReadyEditorial([regular,g2g,fraud],{max:2,runNumber:46},async item=>{
+  inspected.push(item.publicationId)
+  return item.publicationId===g2g.publicationId?[]:[
+   {id:'SRC:PYMNTS-GLOBAL-004:1111111111',sourceSha256:'1'.repeat(64)},
+   {id:'SRC:FINTECHNEWS-SG-008:2222222222',sourceSha256:'2'.repeat(64)}
+  ]
+ })
+ assert.equal(inspected[0],g2g.publicationId)
+ assert.equal(inspected[1],fraud.publicationId)
+ assert.equal(result.eligible[0].publicationId,fraud.publicationId)
+ assert.equal(result.eligible[1].publicationId,regular.publicationId)
+})

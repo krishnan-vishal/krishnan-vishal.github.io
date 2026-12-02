@@ -126,7 +126,7 @@ export function approvedEditorialSources(lineage) {
     Array.isArray(claim?.evidenceIds) ? claim.evidenceIds : []));
   const seen = new Set();
   return editorial.sourceReferences.slice(0, 12).flatMap(ref => {
-    if (!ref || typeof ref.id !== 'string' || !/^SRC:[A-Za-z0-9:_-]+$/.test(ref.id) ||
+    if (!ref || typeof ref.id !== 'string' || ! /^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(ref.id) ||
         !cited.has(ref.id) || seen.has(ref.id) ||
         !/^[a-f0-9]{64}$/i.test(ref.sourceSha256 || '')) return [];
     let url;
@@ -150,7 +150,7 @@ export function protectedReaderSources(value) {
   const seen = new Set();
   return value.slice(0, 12).flatMap(item => {
     if (!item || typeof item.id !== 'string' ||
-        !/^SRC:[A-Za-z0-9:_-]+$/.test(item.id) ||
+        ! /^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(item.id) ||
         !/^[a-f0-9]{64}$/i.test(item.sourceSha256 || '') ||
         typeof item.name !== 'string' || !item.name.trim() ||
         seen.has(item.id)) return [];
@@ -165,20 +165,33 @@ export function protectedReaderSources(value) {
   }).slice(0, 6);
 }
 
+// Last-line reader safeguard for old editions created before the M44 topical
+// revalidation gate. Keep the approved image, entitlement and original URL;
+// suppress only a provably off-topic executive narrative until re-reviewed.
+export function editorialSummaryQualityHold(publicationId, summary) {
+  const value=String(summary || '')
+  if (!value) return false
+  const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|stablecoin settlement pilot)\b/i
+  if (publicationId==='VK-GPIR-P-000000000086-9' ||
+      publicationId==='VK-GPIR-P-000000000083-6') return unrelated.test(value)
+  return false
+}
+
 function normalizedPayload(entry, publicationId, supabaseRecordId, collection = null, mediaOrigin = null) {
   const fields = entry?.fields;
   if (!fields || scalar(fields.gpirPublicationId) !== publicationId ||
       scalar(fields.supabaseRecordId) !== supabaseRecordId) return null;
+  const offTopic = editorialSummaryQualityHold(publicationId,scalar(fields.executiveSummary))
   return Object.freeze({
     identity: publicationId,
     supabaseRecordId,
     title: scalar(fields.publicationTitle),
     publicationType: scalar(fields.publicationType),
-    summary: scalar(fields.executiveSummary),
+    summary: offTopic ? '' : scalar(fields.executiveSummary),
     body: fields.editorialBody ?? null,
-    researchSources: mediaOrigin
+    researchSources: offTopic ? [] : (mediaOrigin
       ? protectedReaderSources(entry.presentation?.researchSources)
-      : approvedEditorialSources(fields.sourceLineage),
+      : approvedEditorialSources(fields.sourceLineage)),
     primaryDashboard: payloadDashboard(entry.presentation?.primaryDashboard, mediaOrigin) || resolvedDashboard(fields, collection),
     provenance: Object.freeze({
       validationSummary: scalar(fields.sourceValidationSummary),
