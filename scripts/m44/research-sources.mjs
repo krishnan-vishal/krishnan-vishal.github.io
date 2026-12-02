@@ -186,9 +186,9 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
 // stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
 // pass these unapproved source texts to the model or to Payload publication.
 export async function discoverM44EvidenceInventory(publication, env = process.env, fetchImpl = fetch) {
-  const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\\/$/,'')
+  const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
   const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
-  if (!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/.test(origin) || !key)
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
     throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
   const topics = researchTopics(publication)
   if (!topics.length) return {potentialSources:0,processed:0,inReview:0,sourceIds:[]}
