@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -579,4 +579,26 @@ test('43-edition quality screening reports each approved candidate and exact cit
  assert.equal(audit.issueCounts.ARTICLE_TITLE_MISSING,5)
  assert.equal(audit.findings.length,5)
  assert.equal(audit.method,'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION')
+})
+
+test('owner approval only for strategic or destructive editorial changes; routine defects auto-route',()=>{
+ const routine=classifyM44EditorialException(['ARTICLE_TITLE_MISSING','SUMMARY_NOT_GOVERNED_PUBLISHED'])
+ assert.equal(routine.route,'AUTONOMOUS_REMEDIATION')
+ const strategic=classifyM44EditorialException(['TITLE_EDITORIAL_TYPO','CHANGE_CANONICAL_TAXONOMY'])
+ assert.equal(strategic.route,'OWNER_APPROVAL_REQUIRED')
+ assert.deepEqual(strategic.issues,['CHANGE_CANONICAL_TAXONOMY'])
+})
+test('M44 selects eight evidence-cited published editions for automatic citation metadata repair without owner approval',()=>{
+ const all=Array.from({length:22},(_,i)=>({
+  ...p,publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',
+  editorialState:'PUBLISHED_EVIDENCED',
+  qualityAudit:{governedPublished:true,issues:['ARTICLE_TITLE_MISSING']}
+ }))
+ const selected=selectM44CitationRepairs(all,{max:8,runNumber:1})
+ assert.equal(selected.length,8)
+ assert.equal(new Set(selected.map(x=>x.publicationId)).size,8)
+ assert.equal(selectM44CitationRepairs(all,{max:8,runNumber:2})[0].publicationId,all[8].publicationId)
+ const safe={...all[0],qualityAudit:{governedPublished:true,issues:[]}}
+ const draft={...all[1],qualityAudit:{governedPublished:false,issues:['ARTICLE_TITLE_MISSING']}}
+ assert.deepEqual(selectM44CitationRepairs([safe,draft],{max:8,runNumber:1}),[])
 })
