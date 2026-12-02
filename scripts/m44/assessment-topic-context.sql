@@ -7,3 +7,35 @@ FROM jsonb_array_elements($taxonomy$[{"id":"regulatory","aliases":["regulation",
 WHERE EXISTS (SELECT 1 FROM jsonb_array_elements_text(topic->'aliases') alias
 WHERE strpos(lower(coalesce(p_title,'') || ' ' || left(coalesce(p_summary,''),12000)),lower(alias))>0)
 $fn$;
+
+CREATE OR REPLACE FUNCTION public.gpir_intelligence_assessment(p_title text, p_url text, p_summary text)
+RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'pg_catalog'
+AS $g1$
+WITH original AS (
+ SELECT public.gpir_intelligence_assessment(p_title,p_url) AS assessment
+), signals AS (
+ SELECT assessment, lower(coalesce(p_title,'')) AS headline,
+ lower(left(coalesce(p_summary,''),2000)) AS evidence FROM original
+), scoring AS (
+ SELECT assessment,
+ CASE
+ WHEN length(btrim(evidence)) < 70 THEN 0
+ WHEN headline ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
+ AND evidence ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
+ AND evidence ~ '(launch|regulat|approv|deploy|integrat|rollout|licen|operat|transact|adopt|expand|partner|compliance|fraud|security)'
+ THEN 20
+ WHEN headline ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
+ AND evidence ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
+ THEN 10
+ ELSE 0 END AS evidence_bonus FROM signals
+), final AS (
+ SELECT assessment,evidence_bonus,least(100,((assessment->>'score')::int + evidence_bonus)) AS final_score FROM scoring
+)
+SELECT (assessment || jsonb_build_object(
+ 'score',final_score,
+ 'decision',CASE WHEN final_score>=60 THEN 'CANDIDATE' WHEN final_score>=30 THEN 'REVIEW' ELSE 'REJECT' END,
+ 'assessment_method','TITLE_URL_PLUS_BOUNDED_SUMMARY_CONTEXT',
+ 'summary_evidence_bonus',evidence_bonus,
+ 'governed_topic_ids',public.gpir_assessment_topic_context(p_title,p_summary)
+)) FROM final
+$g1$;
