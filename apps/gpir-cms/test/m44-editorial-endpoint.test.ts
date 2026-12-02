@@ -48,3 +48,44 @@ test('existing governed CMS audit screens full publication quality, never upgrad
        {id:'SRC:FINTECHNEWS-SG-008:2222222222',title:'Independent fraud study'}]}}})
  assert.equal(clean.auditStatus,'AUTOMATED_SCREEN_PASS')
 })
+
+test('authorized M44 candidate audit pages through 320 approved country and domain dashboards, then stops',async()=>{
+ const pages:number[]=[]
+ const doc=(n:number)=>({
+  id:'payload-'+n,gpirPublicationId:'VK-GPIR-P-'+String(n).padStart(12,'0')+'-1',
+  _status:'published',validationStatus:'PASS',publicationStatus:'CURRENT',
+  accessClass:'ENTITLED',sourceHash:'a'.repeat(64),
+  sourceLineage:{source:'google-drive',sourceFileId:'abcdefghijklmnopqrstuvwxyz012345',
+   reconciliationHash:'b'.repeat(64),sourceFileName:'approved.jpg'},
+  updatedAt:'2026-12-02T10:00:00Z'
+ })
+ const req:any={...validAuth,payload:{find:async (q:any)=>{
+  pages.push(q.page)
+  assert.equal(q.sort,'id')
+  assert.equal(q.limit,100)
+  assert.equal(q.overrideAccess,false)
+  const start=(q.page-1)*100
+  return {docs:Array.from({length:Math.max(0,Math.min(100,320-start))},(_,i)=>doc(start+i+1)),
+    hasNextPage:q.page<4}
+ }}}
+ const response=await m44EditorialEndpoint.handler(req)
+ assert.equal(response.status,200)
+ const result=await response.json()
+ assert.equal(result.count,320)
+ assert.equal(result.publications.length,320)
+ assert.deepEqual(pages,[1,2,3,4])
+})
+test('authorized M44 catalog fails closed above six bounded pages rather than silently truncating',async()=>{
+ const req:any={...validAuth,payload:{find:async (q:any)=>({
+  docs:Array.from({length:100},(_,i)=>({
+   id:'p'+q.page+'-'+i,gpirPublicationId:'VK-GPIR-P-'+String((q.page-1)*100+i+1).padStart(12,'0')+'-1',
+   _status:'published',validationStatus:'PASS',publicationStatus:'CURRENT',
+   accessClass:'ENTITLED',sourceHash:'a'.repeat(64),
+   sourceLineage:{source:'google-drive',sourceFileId:'abcdefghijklmnopqrstuvwxyz012345',
+     reconciliationHash:'b'.repeat(64)}})),
+  hasNextPage:true
+ })}}
+ const response=await m44EditorialEndpoint.handler(req)
+ assert.equal(response.status,409)
+ assert.equal((await response.json()).error,'CANDIDATES_EXCEED_GOVERNED_LIMIT')
+})

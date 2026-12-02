@@ -526,7 +526,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
   const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.5-flash-lite')
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
-  if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
+  if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 600)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
   const preflight = await selectEvidenceReadyEditorial(list.publications, {
