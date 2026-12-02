@@ -140,7 +140,7 @@ jobs:
           GPIR_CORE_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GPIR_M44_EDITORIAL_MODEL: gemini-3.5-flash-lite
           GPIR_M44_EDITORIAL_APPLY: 'true'
-          GPIR_M44_EDITORIAL_BATCH: '4'
+          GPIR_M44_EDITORIAL_BATCH: '8'
           GPIR_M44_IMAGE_OPTIMIZE: 'true'
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
