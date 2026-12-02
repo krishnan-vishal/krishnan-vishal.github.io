@@ -114,6 +114,9 @@ test('read-only GPIR registry and approved archive only; no unverified source in
   assert.ok(calls.every(call=>call.opts.redirect==='error'))
   assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
     .every(call=>call.url.includes('publication_status=eq.approved')))
+  assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
+    .every(call=>call.url.includes('limit=160')),
+    'expand bounded discovery past one-publisher top-forty truncation')
 });
 
 test('bounded M44 evidence discovery sees multiple existing sources but never publishes RAW or REVIEW',async()=>{
