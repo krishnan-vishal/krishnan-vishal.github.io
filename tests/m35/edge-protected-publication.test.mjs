@@ -7,6 +7,17 @@ import { createRequire } from 'node:module';
 import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
+test('protected sources retain only authored publication-specific article titles',()=>{
+ const record={m44Editorial:{state:'PUBLISHED_EVIDENCED',
+  claimEvidence:[{evidenceIds:['SRC:OFFICIAL:0123456789']}],
+  sourceReferences:[{id:'SRC:OFFICIAL:0123456789',
+   url:'https://www.bis.org/example',sourceSha256:'a'.repeat(64),
+   publisher:'Official publisher',title:'Specific UAE remittance policy'}]}}
+ const approved=approvedEditorialSources(record)
+ assert.equal(approved[0].title,'Specific UAE remittance policy')
+ const projected=protectedReaderSources(approved.map(ref=>({...ref,sourceSha256:'a'.repeat(64)})))
+ assert.equal(projected[0].title,'Specific UAE remittance policy')
+})
 test('legacy protected shells initialize the shared reader and keep a missing session gated', async () => {
   const keys = ['GPIRReaderAuth', 'GPIR_SUPABASE_CLIENT', 'GPIR_SUPABASE_PUBLIC_CONFIG', 'GPIR_M34', 'supabase'];
   const original = new Map(keys.map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
