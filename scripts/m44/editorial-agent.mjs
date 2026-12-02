@@ -486,8 +486,36 @@ export function summarizeM44EditorialQuality(publications) {
    counts[issue]=(counts[issue]||0)+1
  return {reviewed:all.length,governedPublished:all.filter(p=>p.qualityAudit?.governedPublished).length,
    screensPassed:all.length-findings.length,reviewRequired:findings.length,
-   issueCounts:counts,findings,method:'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION'}
+   issueCounts:counts,findings,
+   autonomousQueue:findings.filter(row=>classifyM44EditorialException(row.issues).route==='AUTONOMOUS_REMEDIATION').length,
+   ownerApprovalQueue:findings.filter(row=>classifyM44EditorialException(row.issues).route==='OWNER_APPROVAL_REQUIRED').length,
+   method:'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION'}
 }
+// Policy: ordinary citation/grammar/research faults stay within Agentic
+// operations. Only a material change of subject, taxonomy, access policy or
+// destructive publication structure requires owner approval.
+const OWNER_APPROVAL_ISSUES = new Set([
+ 'CHANGE_APPROVED_SCOPE','CHANGE_CANONICAL_TAXONOMY',
+ 'CHANGE_READER_ENTITLEMENT','DESTRUCTIVE_PUBLICATION_CHANGE'
+])
+export function classifyM44EditorialException(issues=[]) {
+ const owner=issues.filter(issue=>OWNER_APPROVAL_ISSUES.has(issue))
+ return owner.length
+  ? {route:'OWNER_APPROVAL_REQUIRED',issues:owner}
+  : {route:'AUTONOMOUS_REMEDIATION',issues:[...issues]}
+}
+// Bounded automatic metadata repair on the existing four-times-daily editorial
+// schedule. Repair does not invoke an LLM, reapprove research or modify claims.
+export function selectM44CitationRepairs(publications,{max=8,runNumber=1}={}) {
+ const pool=publications.filter(p=>candidateReady(p) &&
+   p.qualityAudit?.governedPublished===true &&
+   p.qualityAudit?.issues?.includes('ARTICLE_TITLE_MISSING'))
+ const cap=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
+ if(!pool.length)return []
+ const start=((Math.max(1,Number(runNumber)||1)-1)*cap)%pool.length
+ return Array.from({length:Math.min(cap,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+}
+
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -552,7 +580,28 @@ export async function run(env = process.env, fetchImpl = fetch) {
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
+  // Routine editorial citation-title correction needs no owner approval.
+  // Preserve every claim, title identity, dashboard image, URL and entitlement.
+  const repairCandidates=selectM44CitationRepairs(list.publications,{
+    max:MAX_BATCH,runNumber:env.GITHUB_RUN_NUMBER
+  })
+  const citationRepairReceipts=[]
+  for(const p of repairCandidates){
+    try {
+      const receipt=await postPayload(origin,key,{
+        action:'repair-citations',publicationId:p.publicationId,
+        payloadId:p.payloadId,updatedAt:p.updatedAt
+      },fetchImpl)
+      citationRepairReceipts.push({publicationId:p.publicationId,status:receipt.status,
+        repairedCount:receipt.repairedCount||0})
+    }catch(error){
+      citationRepairReceipts.push({publicationId:p.publicationId,status:'WITHHELD',
+        reason:String(error?.message||'CITATION_REPAIR_FAILED').slice(0,100)})
+    }
+  }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    citationRepairReceipts,
+    operatingPolicy:'AUTONOMOUS_BY_DEFAULT_EVIDENCE_GOVERNED_OWNER_BY_EXCEPTION',
     editorialQualityAudit:summarizeM44EditorialQuality(list.publications),
     evidencePreflight: {screened:preflight.screened,lackingEvidence:preflight.lackingEvidence,
       errors:preflight.preflightErrors,scanLimit:preflight.scanLimit},
