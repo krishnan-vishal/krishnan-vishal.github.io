@@ -276,8 +276,11 @@ export function publishedDashboardSources(publication) {
         ['localhost','127.0.0.1','::1'].includes(url.hostname) || seen.has(url.href)) return [];
     seen.add(url.href);
     return [{ name: source.name.trim().slice(0,120),
-      context: 'Verified publication research source', category: 'research',
-      url: url.href }];
+      // Only independently validated article titles cross the protected
+      // editorial adapter. Legacy sources have no verified headline.
+      context: typeof source.title === 'string' && source.title.trim()
+        ? source.title.trim().slice(0,180) : 'Cited publication source',
+      category: 'research', url: url.href }];
   }).slice(0,6);
 }
 
