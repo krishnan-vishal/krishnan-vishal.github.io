@@ -7,6 +7,25 @@ import { createRequire } from 'node:module';
 import { createProtectedPublicationHandler, approvedEditorialSources, protectedReaderSources, normalizedPayload } from '../../supabase/functions/gpir-protected-publication/handler.mjs';
 import { hydrateProtectedPublication, requestProtectedPublication, requestProtectedMedia } from '../../assets/js/gpir-protected-publication.mjs';
 
+test('publication source cards render uniform article-level citations rather than implied dashboard sources', async()=>{
+ const { publishedDashboardSources }=await import('../../assets/js/gpir-protected-publication.mjs')
+ const references=[
+  {name:'European Central Bank', title:'SEPA payments assessment',url:'https://www.ecb.europa.eu/example'},
+  {name:'Central Bank of the UAE',title:'UAE remittance overview',url:'https://www.centralbank.ae/example'},
+  {name:'Older publication',url:'https://example.org/older'},
+ ]
+ const sources=publishedDashboardSources({hasProtectedDashboard:true,researchSources:references})
+ assert.equal(sources.length,3)
+ assert.equal(sources[0].context,'SEPA payments assessment')
+ assert.equal(sources[1].context,'UAE remittance overview')
+ assert.equal(sources[2].context,'Cited publication source')
+ const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
+ const css=fs.readFileSync(new URL('../../assets/css/contentful-publication.css',import.meta.url),'utf8')
+ assert.ok(js.includes("heading.textContent = 'Editorial research citations'"))
+ assert.ok(js.includes('The dashboard image carries its own source list'))
+ assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chips\s*\{\s*display: grid;/)
+ assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research\s*\{\s*display: flex;\s*flex-direction: column;/)
+})
 test('protected sources retain only authored publication-specific article titles',()=>{
  const record={m44Editorial:{state:'PUBLISHED_EVIDENCED',
   claimEvidence:[{evidenceIds:['SRC:OFFICIAL:0123456789']}],
