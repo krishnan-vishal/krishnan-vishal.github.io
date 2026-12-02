@@ -14,7 +14,7 @@ AS $g1$
 WITH original AS (
  SELECT public.gpir_intelligence_assessment(p_title,p_url) AS assessment
 ), signals AS (
- SELECT assessment, lower(left(coalesce(p_summary,''),12000)) AS evidence,
+ SELECT assessment, public.gpir_intelligence_assessment(left(coalesce(p_summary,''),12000),'') AS contextual_assessment, lower(left(coalesce(p_summary,''),12000)) AS evidence,
  public.gpir_assessment_topic_context('',p_summary) AS evidence_topics
  FROM original
 ), contextual AS (
@@ -22,7 +22,7 @@ WITH original AS (
  OR evidence_topics ?| ARRAY['remittances','corporate-payments','payment-gateways','pobo','cobo','cards-money-movements','real-time','bnpl','payments-licensing','diaspora-payments','immigrant-payments']) AS financial_context
  FROM signals
 ), scoring AS (
- SELECT assessment, financial_context,
+ SELECT CASE WHEN financial_context AND length(btrim(evidence)) >= 70 AND (contextual_assessment->>'score')::int > (assessment->>'score')::int THEN contextual_assessment ELSE assessment END AS assessment, financial_context,
  CASE WHEN length(btrim(evidence)) < 70 OR NOT financial_context THEN 0
  WHEN evidence ~ '(launch|regulat|approv|deploy|integrat|rollout|licen|operat|transact|adopt|expand|partner|compliance|fraud|security|consultation|issuance|pilot)' THEN 20
  ELSE 10 END AS evidence_bonus FROM contextual
