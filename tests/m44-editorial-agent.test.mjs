@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -509,4 +509,37 @@ test('global RTP publication scope follows dashboard identity, not APAC/GCC news
  assert.equal(globalScopeMismatch(global,{claims:relevant}),false)
  assert.equal(globalScopeMismatch({...p,title:'UAE P2P Remittances Overview'}, {claims:local}),false)
  assert.notEqual(evidenceFingerprint(global),evidenceFingerprint({...global,title:'Regional RTP Overview',canonicalUrl:'https://fintechoisis.com/regional-rtp-overview/'}))
+})
+
+test('M44 editorial slots are reserved for independently corroborated evidence, not withheld rotation',async()=>{
+ const publication=(n)=>({...p,publicationId:'VK-GPIR-P-'+String(n).padStart(12,'0')+'-1',
+  title:'Global cross border remittance',sourceFileName:'global.jpg',editorialState:null})
+ const publications=Array.from({length:12},(_,i)=>publication(i+1))
+ const searched=[]
+ const eligible=await selectEvidenceReadyEditorial(publications,{max:3,runNumber:1},async item=>{
+  searched.push(item.publicationId)
+  const n=Number(item.publicationId.match(/-(\d{12})-1$/)[1])
+  return n%3===0
+   ? [{id:'SRC:ABC-001:1234567890'},{id:'STAT:WORLD-BANK-RPW-001:3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19'}]
+   : [{id:'SRC:ABC-001:1234567890'},{id:'SRC:ABC-001:abcdef1234'}]
+ })
+ assert.equal(eligible.eligible.length,3)
+ assert.equal(eligible.screened,7)
+ assert.equal(eligible.lackingEvidence,4)
+ assert.equal(eligible.preflightErrors,0)
+ assert.equal(searched.length,7)
+ assert.equal(eligible.researched.size,3)
+ assert.ok(eligible.eligible.every(item=>Number(item.publicationId.match(/-(\d{12})-1$/)[1])%3===0))
+})
+test('M44 evidence preflight honors owner exclusions and does not bypass unavailable source authority',async()=>{
+ let calls=0
+ const approved={...p,editorialState:null}
+ const excluded={...p,publicationId:'VK-GPIR-P-000000000088-1',title:'Singapore C2C'}
+ const result=await selectEvidenceReadyEditorial([excluded,approved],{max:8,runNumber:1},async()=>{
+  calls++;throw Error('source unavailable')
+ })
+ assert.equal(calls,1)
+ assert.equal(result.eligible.length,0)
+ assert.equal(result.preflightErrors,1)
+ assert.equal(result.screened,1)
 })
