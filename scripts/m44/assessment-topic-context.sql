@@ -14,28 +14,29 @@ AS $g1$
 WITH original AS (
  SELECT public.gpir_intelligence_assessment(p_title,p_url) AS assessment
 ), signals AS (
- SELECT assessment, lower(coalesce(p_title,'')) AS headline,
- lower(left(coalesce(p_summary,''),2000)) AS evidence FROM original
+ SELECT assessment, lower(left(coalesce(p_summary,''),12000)) AS evidence,
+ public.gpir_assessment_topic_context('',p_summary) AS evidence_topics
+ FROM original
+), contextual AS (
+ SELECT *, (evidence ~ '\m(payments?|settlement|clearing|remittances?|money transfers?|payment rails?|banking|banks?|stablecoins?|tokeni[sz]ed deposits?|card networks?|merchant acquiring|fednow|sepa|upi|pix|financial institutions?)\M'
+ OR evidence_topics ?| ARRAY['remittances','corporate-payments','payment-gateways','pobo','cobo','cards-money-movements','real-time','bnpl','payments-licensing','diaspora-payments','immigrant-payments']) AS financial_context
+ FROM signals
 ), scoring AS (
- SELECT assessment,
- CASE
- WHEN length(btrim(evidence)) < 70 THEN 0
- WHEN headline ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
- AND evidence ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
- AND evidence ~ '(launch|regulat|approv|deploy|integrat|rollout|licen|operat|transact|adopt|expand|partner|compliance|fraud|security)'
- THEN 20
- WHEN headline ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
- AND evidence ~ '(payment|settlement|clearing|remittance|money transfer|fednow|sepa|upi|pix|merchant acquir|payment rail|payment network)'
- THEN 10
- ELSE 0 END AS evidence_bonus FROM signals
+ SELECT assessment, financial_context,
+ CASE WHEN length(btrim(evidence)) < 70 OR NOT financial_context THEN 0
+ WHEN evidence ~ '(launch|regulat|approv|deploy|integrat|rollout|licen|operat|transact|adopt|expand|partner|compliance|fraud|security|consultation|issuance|pilot)' THEN 20
+ ELSE 10 END AS evidence_bonus FROM contextual
 ), final AS (
- SELECT assessment,evidence_bonus,least(100,((assessment->>'score')::int + evidence_bonus)) AS final_score FROM scoring
+ SELECT assessment,evidence_bonus,financial_context,
+ CASE WHEN NOT financial_context AND length(btrim(coalesce(p_summary,''))) >= 70 THEN least(94,(assessment->>'score')::int)
+ ELSE least(100,((assessment->>'score')::int + evidence_bonus)) END AS final_score FROM scoring
 )
-SELECT (assessment || jsonb_build_object(
+SELECT assessment || jsonb_build_object(
  'score',final_score,
  'decision',CASE WHEN final_score>=60 THEN 'CANDIDATE' WHEN final_score>=30 THEN 'REVIEW' ELSE 'REJECT' END,
- 'assessment_method','TITLE_URL_PLUS_BOUNDED_SUMMARY_CONTEXT',
+ 'assessment_method','GOVERNED_CONTEXT_V2',
  'summary_evidence_bonus',evidence_bonus,
+ 'financial_context',financial_context,
  'governed_topic_ids',public.gpir_assessment_topic_context(p_title,p_summary)
-)) FROM final
+) FROM final
 $g1$;
