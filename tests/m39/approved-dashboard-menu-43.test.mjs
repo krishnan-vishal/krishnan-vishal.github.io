@@ -377,3 +377,24 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
   }), 'India — C2C Inward Remittances')
 
 });
+
+test('Fraud intelligence correction stays synchronized across menu, rendered breadcrumb, ASK GPIR and preview', async () => {
+  const label = 'Global Payment Fraud Intelligence'
+  const encoded = 'Global%20Payment%20Fraud'
+  assert.ok(nav.includes(label), 'approved menu label must contain corrected fraud category')
+  const paths = [
+    'stay-safe-send-safe-protect-your-money-v1-14-07-2027/index.html',
+    'global-cross-border-money-movement-frauds-scams-intelligence-dashboard-v12-14-07-2026/index.html',
+  ]
+  for (const filename of paths) {
+    const published = await readFile(new URL('../../' + filename, import.meta.url), 'utf8')
+    assert.match(published, /Global Payment Fraud\s+Intelligence/, filename + ': corrected breadcrumb and preview')
+    assert.ok(published.includes(encoded), filename + ': corrected ASK GPIR search query')
+    assert.doesNotMatch(published, /Global(?:%20| )Paymenst(?:%20| )Fraud/i,
+      filename + ': stale category is not allowed in published reader assets')
+  }
+  for (const item of routes.filter(item => paths.some(p => item.route === '/' + p.replace(/index\.html$/, '')))) {
+    assert.ok(item.categoryPath.includes('Global Payment Fraud   Intelligence'),
+      item.route + ': stable approved taxonomy path')
+  }
+})
