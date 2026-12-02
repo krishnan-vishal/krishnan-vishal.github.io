@@ -10,3 +10,19 @@ test('unrelated high blocked',()=>assert.equal(classify(report(entry('picomatch'
 test('critical blocked',()=>assert.equal(classify(report(entry('picomatch',[{...direct,severity:'critical'}],'critical'))),'BLOCK'));
 test('cycle without advisory blocked',()=>assert.equal(classify(report(entry('a',['b']),entry('b',['a']))),'BLOCK'));
 test('malformed report blocked',()=>{assert.throws(()=>classify({error:'registry unavailable'}));assert.throws(()=>classify(report(entry('a',['missing']))));});
+
+// These pinned transitive versions remove current ws/terser advisories without
+// upgrading Payload/OpenNext/Wrangler or bypassing the native npm audit gate.
+import {readFileSync} from 'node:fs';
+const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url),'utf8'));
+test('transitive ws and terser security fixes are pinned consistently',()=>{
+ assert.equal(manifest.overrides.ws,'8.23.0');
+ assert.equal(manifest.overrides.terser,'5.51.4');
+ for(const [name,item] of Object.entries(lock.packages)){
+  if(/(?:^|\\/)node_modules\\/ws$/.test(name)) assert.ok(item.version==='8.23.0','unpatched ws: '+name);
+  if(/(?:^|\\/)node_modules\\/terser$/.test(name)) assert.ok(item.version==='5.51.4','unpatched terser: '+name);
+ }
+ assert.equal(manifest.devDependencies['@opennextjs/cloudflare'],'1.20.17');
+ assert.equal(manifest.devDependencies.wrangler,'4.162.0');
+});
