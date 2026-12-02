@@ -1722,3 +1722,41 @@ body.gpir-publication-page footer#footer.gpir-publication-footer a:focus-visible
     width: calc(100% - 28px);
   }
 }
+
+
+/* One consistent GPIR M44 citation-card contract across all published dashboard
+   regions. The number of citations is evidence-driven, not padded to match
+   the dashboard image's separately declared source bibliography. */
+.gpir-publication .gpir-publication-source-strip .gpir-source-chips {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+}
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .15rem;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #a5c8d9;
+  border-radius: 9px;
+  padding: .58rem .72rem;
+}
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research strong {
+  font-size: .84rem;
+  line-height: 1.35;
+}
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research span {
+  display: block;
+  font-size: .78rem;
+  line-height: 1.45;
+  color: #334f65;
+  overflow-wrap: anywhere;
+}
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip--research {
+  padding: .58rem .72rem;
+}

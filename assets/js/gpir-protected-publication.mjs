@@ -276,8 +276,11 @@ export function publishedDashboardSources(publication) {
         ['localhost','127.0.0.1','::1'].includes(url.hostname) || seen.has(url.href)) return [];
     seen.add(url.href);
     return [{ name: source.name.trim().slice(0,120),
-      context: 'Verified publication research source', category: 'research',
-      url: url.href }];
+      // Only independently validated article titles cross the protected
+      // editorial adapter. Legacy sources have no verified headline.
+      context: typeof source.title === 'string' && source.title.trim()
+        ? source.title.trim().slice(0,180) : 'Cited publication source',
+      category: 'research', url: url.href }];
   }).slice(0,6);
 }
 
@@ -331,7 +334,7 @@ export function renderProtectedPublication({ document, container, publication })
     sourceStrip.setAttribute('aria-label', 'Research sources');
     const heading = document.createElement('span');
     heading.className = 'gpir-source-strip-label';
-    heading.textContent = 'Research sources';
+    heading.textContent = 'Editorial research citations';
     const chips = document.createElement('div');
     chips.className = 'gpir-source-chips';
     for (const source of sources) {
@@ -349,7 +352,7 @@ export function renderProtectedPublication({ document, container, publication })
     }
     const note = document.createElement('p');
     note.className = 'gpir-source-caveat';
-    note.textContent = 'Source attribution does not independently validate every dashboard estimate or forecast.';
+    note.textContent = 'These links support the executive commentary. The dashboard image carries its own source list, which is distinct from the independently reviewed editorial citations. Neither validates every estimate or forecast.';
     sourceStrip.append(heading, chips, note);
     fragment.append(sourceStrip);
   }

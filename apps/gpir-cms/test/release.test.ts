@@ -127,7 +127,7 @@ test('native M44 reader receives only published, actually cited verified researc
     claimEvidence: [{ evidenceIds: ['DASHBOARD', 'SRC:CENTRAL:0123456789'] }],
     sourceReferences: [
       { id: 'SRC:CENTRAL:0123456789', url: 'https://official.example/stablecoin',
-        sourceSha256: hash, publisher: 'Official Authority' },
+        sourceSha256: hash, title: 'Official stablecoin regulatory publication', publisher: 'Official Authority' },
       { id: 'SRC:OTHER:0123456789', url: 'https://unrelated.example/',
         sourceSha256: hash, publisher: 'Uncited outlet' },
       { id: 'SRC:CENTRAL:0123456789', url: 'https://official.example/stablecoin',
@@ -136,6 +136,7 @@ test('native M44 reader receives only published, actually cited verified researc
   }, privateManifest: { internal: 'do not serialize' } } }
   const sources = verifiedReaderResearchSources(item)
   assert.equal(sources.length, 1)
+  assert.equal(sources[0].title,'Official stablecoin regulatory publication')
   assert.equal(sources[0].name, 'Official Authority')
   assert.equal(legacyRecord(item).presentation.researchSources.length, 1)
   assert.equal((legacyRecord(item).fields as any).sourceLineage, undefined)
