@@ -46,6 +46,22 @@ test('approved and registry GREEN research retained with exact content hash and 
     assert.ok(e.id.startsWith('SRC:'))
   }
 })
+test('country dashboard sources must match its geography and retain article-specific headline', () => {
+ const sources=[
+  {...records[0],title:'Generic stablecoin settlement worldwide',
+   canonical_url:'https://www.pymnts.com/generic'},
+  {...records[1],title:'UAE digital asset settlement policies',
+   summary_narration:'The UAE digital asset settlement framework describes remittance constraints and banking oversight.',
+   canonical_url:'https://www.bis.org/uae/example'},
+  {...records[0],title:'Indian remittances and stablecoins',
+   summary_narration:'Indian remittances and stablecoin developments are distinct from the United Arab Emirates.',
+   canonical_url:'https://www.pymnts.com/india'},
+ ]
+ const selected=verifiedResearchCandidates(sources,registry,['UAE','stablecoin','remittance'])
+ assert.equal(selected.length,1)
+ assert.equal(selected[0].title,'UAE digital asset settlement policies')
+ assert.ok(selected[0].excerpt.startsWith(selected[0].title))
+})
 test('read-only GPIR registry and approved archive only; no unverified source injection',async()=>{
   const calls=[]
   const fetchImpl=async (url,opts)=>{
