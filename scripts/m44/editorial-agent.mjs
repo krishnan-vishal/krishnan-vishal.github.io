@@ -412,6 +412,34 @@ export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToP
     detectNavigationDuplicates(html, manifest.routes.filter(item=>ids.has(item.identity)).map(item=>item.route)) }
 }
 
+// Existing M44 only: preflight independently eligible research before spending
+// multimodal calls. Bounded coverage scans the backlog in rotating order; the
+// eligibility criterion remains >=2 independently validated source institutions.
+// Discovery-only / REVIEW / statistical rows do not satisfy this function.
+export async function selectEvidenceReadyEditorial(publications, {max=8,runNumber=1}={}, researchFor) {
+  const pool=publications.filter(candidateReady)
+  const pending=pool.filter(p=>p.editorialState!=='PUBLISHED_EVIDENCED')
+  const candidates=pending.length?pending:pool
+  const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
+  const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,candidates.length)
+  const cap=Math.min(candidates.length,batch*3)
+  const eligible=[], researched=new Map()
+  let screened=0, lackingEvidence=0, preflightErrors=0
+  for(let i=0;i<cap && eligible.length<batch;i++) {
+    const p=candidates[(start+i)%candidates.length]
+    screened++
+    try {
+      const evidence=await researchFor(p)
+      // Distinct source identities are required by the independent Payload
+      // revalidator. Never count multiple observations from one publisher.
+      const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      if(institutions.size<2) {lackingEvidence++;continue}
+      researched.set(p.publicationId,evidence)
+      eligible.push(p)
+    } catch {preflightErrors++}
+  }
+  return {eligible,researched,screened,lackingEvidence,preflightErrors,scanLimit:cap}
+}
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -425,13 +453,14 @@ export async function run(env = process.env, fetchImpl = fetch) {
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const eligible = selectM44EditorialCandidates(list.publications, {
-    max, runNumber:env.GITHUB_RUN_NUMBER, eventName:env.GITHUB_EVENT_NAME
-  })
+  const preflight = await selectEvidenceReadyEditorial(list.publications, {
+    max, runNumber:env.GITHUB_RUN_NUMBER
+  }, p=>retrieveGPIRResearch(p,env,fetchImpl))
+  const {eligible,researched}=preflight
   const receipts = []
   for (const p of eligible) {
     try {
-      const research = await retrieveGPIRResearch(p, env, fetchImpl)
+      const research = researched.get(p.publicationId) || []
       if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
       if (p.sourceFingerprint === evidenceFingerprint(p, research)) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
@@ -476,6 +505,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
     }
   }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    evidencePreflight: {screened:preflight.screened,lackingEvidence:preflight.lackingEvidence,
+      errors:preflight.preflightErrors,scanLimit:preflight.scanLimit},
     navigationReview: inspectM44Navigation() }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
