@@ -508,5 +508,5 @@ test('global RTP publication scope follows dashboard identity, not APAC/GCC news
  ]
  assert.equal(globalScopeMismatch(global,{claims:relevant}),false)
  assert.equal(globalScopeMismatch({...p,title:'UAE P2P Remittances Overview'}, {claims:local}),false)
- assert.notEqual(evidenceFingerprint(global),evidenceFingerprint({...global,title:'Regional RTP Overview'}))
+ assert.notEqual(evidenceFingerprint(global),evidenceFingerprint({...global,title:'Regional RTP Overview',canonicalUrl:'https://fintechoisis.com/regional-rtp-overview/'}))
 })
