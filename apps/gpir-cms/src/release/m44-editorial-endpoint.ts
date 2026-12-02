@@ -131,8 +131,10 @@ export const m44EditorialEndpoint: Endpoint = {
       .slice(0, 6)
       .map(item => ({
         id: item.id, url: item.url, sourceSha256: item.sourceSha256,
-        title: typeof (item as any).title === 'string'
-          ? (item as any).title.slice(0, 180) : '',
+        // The excerpt's headline was already checked byte-for-byte against
+        // the authoritative GPIR row. Do not rely on client/model metadata;
+        // previous submissions omitted title and displayed a generic link.
+        title: String(item.excerpt || '').split('\\n')[0].trim().slice(0,180),
         publisher: typeof (item as any).publisher === 'string'
           ? (item as any).publisher.slice(0, 120) : ''
       }))
