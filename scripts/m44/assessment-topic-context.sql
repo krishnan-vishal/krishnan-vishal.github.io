@@ -18,8 +18,8 @@ WITH original AS (
  public.gpir_assessment_topic_context('',p_summary) AS evidence_topics
  FROM original
 ), contextual AS (
- SELECT *, (evidence ~ '\m(payments?|settlement|clearing|remittances?|money transfers?|payment rails?|banking|banks?|stablecoins?|tokeni[sz]ed deposits?|card networks?|merchant acquiring|fednow|sepa|upi|pix|financial institutions?)\M'
- OR evidence_topics ?| ARRAY['remittances','corporate-payments','payment-gateways','pobo','cobo','cards-money-movements','real-time','bnpl','payments-licensing','diaspora-payments','immigrant-payments']) AS financial_context
+ SELECT *, (evidence ~ '\m(payments?|settlement|clearing|remittances?|money transfers?|payment rails?|banking|banks?|stablecoins?|tokeni[sz]ed deposits?|card networks?|card schemes?|merchant acquiring|fednow|sepa|upi|pix|financial institutions?)\M'
+ OR evidence_topics ?| ARRAY['remittances','corporate-payments','payment-gateways','pobo','cobo','cards-money-movements','bnpl','payments-licensing','diaspora-payments','immigrant-payments']) AS financial_context
  FROM signals
 ), scoring AS (
  SELECT CASE WHEN financial_context AND length(btrim(evidence)) >= 70 AND (contextual_assessment->>'score')::int > (assessment->>'score')::int THEN contextual_assessment ELSE assessment END AS assessment, financial_context,
