@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -564,4 +564,19 @@ test('M44 rechecks known corrupted fraud/G2G editions without displacing the app
  assert.equal(inspected[1],fraud.publicationId)
  assert.equal(result.eligible[0].publicationId,fraud.publicationId)
  assert.equal(result.eligible[1].publicationId,regular.publicationId)
+})
+
+test('43-edition quality screening reports each approved candidate and exact citation defects',()=>{
+ const all=Array.from({length:43},(_,i)=>({
+   publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',
+   qualityAudit:{governedPublished:i<20,issues:i<5?['ARTICLE_TITLE_MISSING']:[]}
+ }))
+ const audit=summarizeM44EditorialQuality(all)
+ assert.equal(audit.reviewed,43)
+ assert.equal(audit.governedPublished,20)
+ assert.equal(audit.reviewRequired,5)
+ assert.equal(audit.screensPassed,38)
+ assert.equal(audit.issueCounts.ARTICLE_TITLE_MISSING,5)
+ assert.equal(audit.findings.length,5)
+ assert.equal(audit.method,'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION')
 })
