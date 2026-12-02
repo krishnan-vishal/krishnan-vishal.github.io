@@ -326,7 +326,7 @@ function retryStore(rows, audits, source = T3, requests = []) {
     } });
 }
 
-test('recent T3 threshold reviews without reassessment are reconsidered once, within bounds', async () => {
+test('recent T3 threshold reviews are reconsidered once per assessment version, within bounds', async () => {
   const completed = new Date(NOW - HOUR).toISOString();
   const row = (digit, overrides = {}) => candidate({ id: `33333333-3333-4333-8333-33333333333${digit}`,
     candidate_status: 'REVIEW', confidence_score: 40, ...overrides });
@@ -334,6 +334,7 @@ test('recent T3 threshold reviews without reassessment are reconsidered once, wi
   const attempted = row(2);
   const notAttempted = row(3);
   const reassessed = row(5);
+  const currentVersion = row(6);
   const stale = row(4, { published_at: new Date(NOW - 20 * HOUR).toISOString() });
   const audit = (item, payload) => ({ candidate_id: item.id, decision: 'REVIEW', reason_code: 'AUTO_PUBLICATION_THRESHOLD_NOT_MET',
     completed_at: completed, validation_payload: payload });
@@ -341,11 +342,12 @@ test('recent T3 threshold reviews without reassessment are reconsidered once, wi
     audit(attempted, { evidence_verification: { attempted: true, status: 'SUCCEEDED' } }),
     audit(notAttempted, { evidence_verification: { attempted: false, status: 'NOT_ATTEMPTED' } }),
     audit(stale, { source_verified: false }),
-    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80 } })];
+    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80, method: 'TITLE_URL_PLUS_BOUNDED_SUMMARY_CONTEXT' } }),
+    audit(currentVersion, { evidence_reassessment: { attempted: true, score: 80, method: 'GOVERNED_CONTEXT_V2' } })];
   const requests = [];
-  const selected = await retryStore([legacy, attempted, notAttempted, stale, reassessed], audits, T3, requests).candidates({ limit: 5, now: NOW });
-  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id],
-    'legacy reviews qualify regardless of fetch history; completed reassessment does not');
+  const selected = await retryStore([legacy, attempted, notAttempted, stale, reassessed, currentVersion], audits, T3, requests).candidates({ limit: 5, now: NOW });
+  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id, reassessed.id],
+    'legacy and old-version reviews qualify; current-version reassessment does not');
   assert.match(requests.find(request => request.pathname.endsWith('/intelligence_publication_audits')).searchParams.get('select'), /validation_payload/);
   const recent = audits.map(item => ({ ...item, completed_at: new Date(NOW - 5 * 60000).toISOString() }));
   assert.deepEqual(await retryStore([legacy], recent).candidates({ limit: 5, now: NOW }), [], '30-minute backoff applies');
