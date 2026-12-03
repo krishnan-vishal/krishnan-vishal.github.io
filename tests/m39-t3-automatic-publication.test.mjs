@@ -469,3 +469,23 @@ test('a published T3 article reaches both tickers, the Smart Intelligence view a
   assert.equal(thin.decision, 'REVIEW');
   assert.equal(called, false);
 });
+
+test('automatic media validation excludes unbounded page content but accepts structured article evidence', async () => {
+  const item = candidate();
+  const validate = html => validateCandidateSource({ candidate: item, source: T3, now: () => NOW,
+    fetchImpl: async () => ({ ok: true, status: 200, url: URL_A,
+      headers: new Headers({ 'content-type': 'text/html' }), text: async () => html }) });
+  const structured = page(item).replace(/<article>[\s\S]*?<\/article>/, '');
+  assert.equal((await validate(structured)).decision, 'PUBLISHED');
+  const unbounded = page(item).replace(/<script[\s\S]*?<\/script>/, '').replace(/<article>/, '<main>').replace(/<\/article>/, '</main>');
+  assert.equal((await validate(unbounded)).reasonCode, 'INSUFFICIENT_SOURCE_EVIDENCE');
+});
+test('historical low-confidence media evidence can be independently reassessed', async () => {
+  const item = candidate({ confidence_score: 80, published_at: new Date(NOW - 48 * HOUR).toISOString() });
+  let called = false;
+  const result = await validateCandidateSource({ candidate: item, source: T3, now: () => NOW,
+    fetchImpl: fetchPage(item), reassess: async () => { called = true; return { score: 94 }; } });
+  assert.equal(called, true);
+  assert.equal(result.decision, 'REVIEW');
+  assert.equal(result.reasonCode, 'AUTO_PUBLICATION_THRESHOLD_NOT_MET');
+});
