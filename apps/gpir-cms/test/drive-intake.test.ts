@@ -184,10 +184,10 @@ test('M44 G2G replacement is scoped to original identity and exact owner-approve
  const bytes=Buffer.from('ffd8ff','hex')
  const review:any={
   action:'replace-g2g', publicationId:'VK-GPIR-P-000000000083-6',
-  previousHash:'0bd494432f002b10d9b35f8bd71ddacabc4b9196e7d955819476813f55f46b61',
-  hash:'ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd',
-  sourceFileId:'15PGQLXH8N-0GOXT3gmrdbEg8FIIxWjt-',
-  sourceFileName:'GPIR_G2G_Approved_Replacement_20261203.jpg',
+  previousHash:'ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd',
+  hash:'496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b',
+  sourceFileId:'1s_lmFYRmyjj-hGg1X21A9I06nFMGMXAM',
+  sourceFileName:'VK-GPIR-G2G-2026-001-APPROVED.jpg',
   summary:'Sovereign payment research '.repeat(50), body:'G2G narrative '.repeat(70)
  }
  let touched=0
