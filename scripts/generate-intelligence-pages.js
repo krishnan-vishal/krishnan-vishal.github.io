@@ -651,10 +651,9 @@ function generateArchive(allRecords, publishedRecords, footerBlock, headerBlockT
         </div>
         <p data-archive-preview>Public preview · <a href="/reader/my-gpir/">Open My GPIR for full subscriber access</a></p>
         <script type="application/json" data-canonical-announcements>${embeddedRecords}</script>
-        <div class="announcement-lifecycle-panels">
+        <div class="announcement-lifecycle-panels" style="display:block">
           <section id="latest-12-hours" class="announcement-dashboard-live"><h2>Current Alerts · Latest 12 hours</h2><div class="announcement-dashboard-grid" data-live>${cards(liveRecords)}</div></section>
-          <section class="announcement-dashboard-history"><h2>Historical Publications</h2><a href="#historical-publications">Browse repository archive →</a></section>
-          <section id="awaiting-verification" class="announcement-dashboard-pending"><h2>Awaiting Verification</h2><p>${pending.length ? `${pending.length} developing record(s) remain excluded from public results pending source and publication validation.` : "No records are awaiting verification in this snapshot."}</p></section>
+          <section id="awaiting-verification" class="announcement-dashboard-pending" role="status" style="margin-block:1rem;padding:.75rem 1rem"><p><strong>Awaiting verification:</strong> ${pending.length ? `${pending.length} developing record(s) remain excluded from public results pending source and publication validation.` : "No records are awaiting verification in this snapshot."}</p></section>
         </div>
         <nav class="announcement-period-nav" data-period-nav aria-label="Archive Month and Year">
           <div class="announcement-period-years" data-year-options>${yearButtons}</div>
