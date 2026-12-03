@@ -326,7 +326,7 @@ function retryStore(rows, audits, source = T3, requests = []) {
     } });
 }
 
-test('recent T3 threshold reviews are reconsidered once per assessment version, within bounds', async () => {
+test('T3 threshold reviews are reconsidered once per assessment version, including historical recovery', async () => {
   const completed = new Date(NOW - HOUR).toISOString();
   const row = (digit, overrides = {}) => candidate({ id: `33333333-3333-4333-8333-33333333333${digit}`,
     candidate_status: 'REVIEW', confidence_score: 40, ...overrides });
@@ -349,6 +349,7 @@ test('recent T3 threshold reviews are reconsidered once per assessment version, 
   assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id, reassessed.id],
     'legacy and old-version reviews qualify; current-version reassessment does not');
   assert.match(requests.find(request => request.pathname.endsWith('/intelligence_publication_audits')).searchParams.get('select'), /validation_payload/);
+  assert.deepEqual((await retryStore([stale], audits).candidates({ limit: 5, now: NOW })).map(item => item.id), [stale.id], 'historical threshold review is eligible when live work is exhausted');
   const recent = audits.map(item => ({ ...item, completed_at: new Date(NOW - 5 * 60000).toISOString() }));
   assert.deepEqual(await retryStore([legacy], recent).candidates({ limit: 5, now: NOW }), [], '30-minute backoff applies');
   assert.deepEqual(await retryStore([legacy], audits, { ...T3, trust_tier: 'T2' }).candidates({ limit: 5, now: NOW }), [],
