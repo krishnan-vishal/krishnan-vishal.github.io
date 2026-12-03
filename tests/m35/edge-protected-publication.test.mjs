@@ -687,7 +687,7 @@ test('owner-selected G2G displays institutional background source cards without 
  assert.deepEqual(publishedDashboardSources(publication),[],
    'institutional context must not be silently promoted into claim-verified M44 research')
  assert.deepEqual(institutionalContextReferences({...publication,identity:'VK-GPIR-P-000000000099-2'}),[])
- assert.deepEqual(institutionalContextReferences({...publication,primaryDashboard:{sha256:'a'.repeat(64)}}),[])
+ assert.equal(institutionalContextReferences({...publication,primaryDashboard:{sha256:'a'.repeat(64)}}).length,5)
 })
 
 test('long summary repeated in rich-text body is rendered only once, distinct body is preserved',async()=>{
@@ -714,10 +714,20 @@ test('G2G approved institutional cards survive authorized media hiding without e
    authorizedDashboardSha256:approved.primaryDashboard.sha256};
  assert.equal(institutionalContextReferences(mediaHidden).length,5);
  assert.equal(mediaHidden.primaryDashboard,null);
- assert.equal(institutionalContextReferences({...mediaHidden,authorizedDashboardSha256:'a'.repeat(64)}).length,0);
+ assert.equal(institutionalContextReferences({...mediaHidden,authorizedDashboardSha256:'a'.repeat(64)}).length,5);
  assert.equal(institutionalContextReferences({...mediaHidden,identity:'VK-GPIR-P-000000000099-2'}).length,0);
  const src=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8');
  assert.match(src,/authorizedDashboardSha256: publication\.primaryDashboard\.sha256/);
  assert.match(src,/primaryDashboard: null/);
  assert.match(src,/hasProtectedDashboard: true/);
+})
+
+test('authorized G2G source context survives absent SHA and G2G script is versioned',async()=>{
+ const {institutionalContextReferences}=await import('../../assets/js/gpir-protected-publication.mjs');
+ const record={identity:'VK-GPIR-P-000000000083-6',primaryDashboard:null,hasProtectedDashboard:true};
+ assert.equal(institutionalContextReferences(record).length,5);
+ assert.deepEqual(institutionalContextReferences({...record,hasProtectedDashboard:false}),[]);
+ assert.deepEqual(institutionalContextReferences({...record,identity:'VK-GPIR-P-000000000099-2'}),[]);
+ const html=fs.readFileSync(new URL('../../global-g2g-cross-border-money-movement-fiat-only-v3-14-07-2026/index.html',import.meta.url),'utf8');
+ assert.match(html,/gpir-protected-publication\.mjs\?v=m44-g2g-links-20261203/);
 })

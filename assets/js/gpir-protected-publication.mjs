@@ -297,13 +297,11 @@ const G2G_CONTEXT_REFERENCES=Object.freeze([
   {name:'IBRD commitments and disbursements data catalog',context:'World Bank · dataset metadata',url:'https://datacatalog.worldbank.org/search/dataset/0066222/ibrd-commitments-and-disbursements-country-economy-summary'}
 ]);
 export function institutionalContextReferences(publication) {
-  // Authenticated rendering temporarily hides the protected media object.
-  // The hash is already verified server-side; retain only that non-secret
-  // edition identifier, never the protected media URL or image bytes.
-  const editionSha=publication?.primaryDashboard?.sha256 ||
-    publication?.authorizedDashboardSha256;
+  // Institutional background is publication-specific, not verification of
+  // numeric claims in any dashboard edition. Server entitlement remains the
+  // prerequisite; temporary image hydration need not carry a media SHA.
   if (publication?.identity!=='VK-GPIR-P-000000000083-6' ||
-      editionSha!==G2G_OWNER_IMAGE_SHA) return [];
+      !(publication?.primaryDashboard||publication?.hasProtectedDashboard)) return [];
   return G2G_CONTEXT_REFERENCES.map(item=>({...item,category:'research-context'}));
 }
 
