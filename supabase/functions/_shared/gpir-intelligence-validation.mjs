@@ -292,6 +292,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     return review('UNSUPPORTED_SOURCE_CONTENT_TYPE', { sourceHttpStatus: response.status });
 
   const html = await response.text();
+  const sourceRetrievedAt = new Date(now()).toISOString();
   if (html.length > 2_000_000) return review('SOURCE_DOCUMENT_TOO_LARGE', { sourceHttpStatus: response.status });
   const canonical = canonicalUrl(html, responseUrl);
   if (!canonical || !isOfficialUrl(canonical, source.official_url) ||
@@ -324,7 +325,8 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
-  const summary = evidenceSummary(source.source_name || source.source_id, sentences);
+  const summarySentences = t3Profile ? [...new Set(sentences)].filter(sentence => PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, ''))) : [...new Set(sentences)];
+  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences);
   if (!summary || summary.length < 120)
     return review('SUMMARY_GROUNDING_FAILED', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
@@ -353,9 +355,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     sourceHttpStatus: response.status,
     contentFingerprint,
     summary,
-    evidenceExcerpt: sentences.slice(0, 2).join(' ').slice(0, 1000),
+    evidenceExcerpt: summarySentences.slice(0, 2).join(' ').slice(0, 1000),
     relevanceTerms,
     validationPayload: {
+      source_retrieved_at: sourceRetrievedAt,
       source_verified: true,
       canonical_verified: true,
       timestamp_verified: true,
