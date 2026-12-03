@@ -411,12 +411,14 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       .sort((a,b) => String(a.effective_date).localeCompare(String(b.effective_date)))
       .map(d => ({date:d.effective_date,eventType:d.event_type,summary:d.summary,outcomeStatus:d.outcome_status}));
     const live = row.ticker_eligible === true && isWithinLiveWindow(published.toISOString(), now);
-    const category = Array.isArray(row.topic_headers) && row.topic_headers[0]
+    const categoryId = Array.isArray(row.topic_headers) && row.topic_headers[0]
       ? row.topic_headers[0] : 'Payments';
+    const labels = { STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
+    const category = labels[categoryId] || categoryId;
     return [{
       id: row.id,
       status: 'GPIR_CLASSIFIED',
-      contentStatus: 'CONTENT_VERIFIED',
+      contentStatus: verifiedDevelopments.length ? 'CONTENT_VERIFIED' : 'SOURCE_VERIFIED',
       lifecycleStatus: live ? 'LIVE' : 'HISTORICAL',
       displayLifecycleStatus: live ? 'LIVE' : 'ARCHIVED',
       headline: title,
