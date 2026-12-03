@@ -138,9 +138,9 @@ export async function ensureDriveAccessPolicy(
 
 const G2G_PUBLICATION='VK-GPIR-P-000000000083-6'
 const G2G_ROUTE='/global-g2g-cross-border-money-movement-fiat-only-v3-14-07-2026/'
-const G2G_ORIGINAL_HASH='0bd494432f002b10d9b35f8bd71ddacabc4b9196e7d955819476813f55f46b61'
-const G2G_APPROVED_IMAGE_HASH='ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd'
-const G2G_IMAGE_DRIVE_ID='15PGQLXH8N-0GOXT3gmrdbEg8FIIxWjt-'
+const G2G_ORIGINAL_HASH='ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd'
+const G2G_APPROVED_IMAGE_HASH='496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'
+const G2G_IMAGE_DRIVE_ID='1s_lmFYRmyjj-hGg1X21A9I06nFMGMXAM'
 
 type G2GReplacement={
  action:'replace-g2g'
