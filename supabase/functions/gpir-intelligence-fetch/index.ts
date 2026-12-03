@@ -30,6 +30,7 @@ import {
 import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
+import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -1099,9 +1100,13 @@ const source = sourceRows[0] as SourceRecord;
 
         const indexUrl =
           source.feed_or_index_url || source.official_url;
-        const governedIndexUrl = requestedSource === MAS_SOURCE_ID && indexUrl
-          ? canonicalMasDiscoveryUrl(indexUrl)
-          : indexUrl;
+        const institutionalIndex=governedInstitutionalDiscovery(source);
+        // For these three GREEN institutions, use the official publication
+        // discovery endpoint instead of a generic homepage/stale RSS path.
+        // Other sources keep their previously authorized registry location.
+        const governedIndexUrl = institutionalIndex?.url ||
+          (requestedSource === MAS_SOURCE_ID && indexUrl
+            ? canonicalMasDiscoveryUrl(indexUrl) : indexUrl);
 
         const gdeltTopic = String(payload.gdelt_topic || "cross-border-payments");
         const paymentsPublisher = (PAYMENTS_PUBLISHER_IDS as string[]).includes(requestedSource);
@@ -1377,6 +1382,23 @@ const source = sourceRows[0] as SourceRecord;
               ? extractRbaArticleBody(pageHtml)
               : null;
 
+            const institutionalRawText=requestedSource===RBA_SOURCE_ID
+              ? rbaArticleBody
+              : publisherEvidence || meta.description || null;
+            // This hash identifies evidence actually extracted from the leaf,
+            // NOT the URL/title fingerprint used for deduplication.
+            const institutionalEvidenceHash=institutionalRawText
+              ? await sha256(institutionalRawText) : null;
+            const institutionalProvenance=institutionalIndex && institutionalEvidenceHash
+              ? institutionalDocumentProvenance({
+                  sourceId:articleSource.source_id,
+                  sourceUrl:meta.canonicalUrl||pageResponse.url,
+                  indexUrl:discoveryUrl,
+                  publishedAt:resolvedPublishedAt,
+                  contentHash:institutionalEvidenceHash,
+                  rawEvidence:institutionalRawText,
+                })
+              : null;
             const rawRecord = {
               source_id: articleSource.source_id,
               discovered_url: item.url,
@@ -1386,10 +1408,7 @@ const source = sourceRows[0] as SourceRecord;
               raw_title: meta.title,
 
               // Keep source evidence bounded; preserve the strict RBA path.
-              raw_content:
-                requestedSource === RBA_SOURCE_ID
-                  ? rbaArticleBody
-                  : publisherEvidence || meta.description || null,
+              raw_content: institutionalRawText,
 
               source_published_at:
                 resolvedPublishedAt,
@@ -1419,6 +1438,9 @@ const source = sourceRows[0] as SourceRecord;
                   requestedSource === GDELT_SOURCE_ID,
                 discovery_source_id: requestedSource === GDELT_SOURCE_ID ? GDELT_SOURCE_ID : null,
                 publisher_source_id: articleSource.source_id,
+                // RAW remains discovery-only; this additional provenance
+                // cannot authorize any downstream editorial claim or ticker.
+                ...(institutionalProvenance || {}),
               },
             };
 
