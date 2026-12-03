@@ -484,9 +484,17 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
   // not indefinite priority behind the remaining backlog. Already-corrected
   // fingerprints are skipped before any multimodal model usage.
   const correctionIds=new Set(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'])
-  const correction=pool.filter(p=>correctionIds.has(p.publicationId) &&
+  // A previously PUBLISHED country summary whose own approved jurisdiction
+  // is missing is a governed correction candidate, not a second publication.
+  const countryCorrections=new Set(pool.filter(p=>
+    p.editorialState==='PUBLISHED_EVIDENCED' &&
+    p.qualityAudit?.issues?.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING')
+  ).map(p=>p.publicationId))
+  const correction=pool.filter(p=>(correctionIds.has(p.publicationId) ||
+      countryCorrections.has(p.publicationId)) &&
     p.editorialState==='PUBLISHED_EVIDENCED')
-  const regular=(pending.length?pending:pool).filter(p=>!correctionIds.has(p.publicationId))
+  const regular=(pending.length?pending:pool).filter(p=>
+    !correctionIds.has(p.publicationId) && !countryCorrections.has(p.publicationId))
   const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
   const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,regular.length)
   const rotated=Array.from({length:regular.length},(_,i)=>regular[(start+i)%regular.length])
@@ -503,7 +511,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       // revalidator. Never count multiple observations from one publisher.
       const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
       if(institutions.size<2) {lackingEvidence++;continue}
-      if(correctionIds.has(p.publicationId) &&
+      if((correctionIds.has(p.publicationId) || countryCorrections.has(p.publicationId)) &&
          p.editorialState==='PUBLISHED_EVIDENCED' &&
          p.sourceFingerprint===evidenceFingerprint(p,evidence)) continue
       researched.set(p.publicationId,evidence)
