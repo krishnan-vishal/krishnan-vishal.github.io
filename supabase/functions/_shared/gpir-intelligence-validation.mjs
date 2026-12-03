@@ -151,7 +151,23 @@ function meaningfulSentences(content, title) {
 
 function relevantEvidence(title, content) {
   const text = `${title || ''} ${content || ''}`.toLowerCase();
-  return PAYMENT_TERMS.filter(term => text.includes(term));
+  // Whole terms, not substrings (e.g. "card" must not match "discard").
+  return PAYMENT_TERMS.filter(term =>
+    new RegExp(`\\b${term.replace(/ /g, '\\s+')}\\b`, 'i').test(text));
+}
+
+// Automatic T3 media publication needs an article ABOUT payments, not merely
+// three incidental financial words in unrelated retail or technology coverage.
+// Editorial approvals and the established institutional tiers retain their gates.
+const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?)\b/i;
+const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
+
+export function hasSubstantivePaymentsContext(title, sentences) {
+  const grounded = sentences.filter(sentence =>
+    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence));
+  // Two substantive article sentences corroborate a payments-focused headline.
+  // For an ambiguous headline, three independent substantive sentences are required.
+  return grounded.length >= (PAYMENT_SUBJECT.test(String(title || '')) ? 2 : 3);
 }
 
 async function sha256(value) {
@@ -298,6 +314,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   const relevanceTerms = relevantEvidence(candidate.title, content);
   if (relevanceTerms.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minRelevanceTerms : 2))
     return review('INSUFFICIENT_PAYMENTS_RELEVANCE', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
+  // Only automatic T3 publishing is tightened. A 100/100 score is never a
+  // substitute for substantive relevance in the verified article itself.
+  if (t3Profile && !hasSubstantivePaymentsContext(candidate.title, sentences))
+    return review('INSUFFICIENT_SUBSTANTIVE_PAYMENTS_CONTEXT', {
+      canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
