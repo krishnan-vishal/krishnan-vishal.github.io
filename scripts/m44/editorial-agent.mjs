@@ -277,7 +277,7 @@ export function unsupportedResearchNumericClaims(draft, research = []) {
   return (draft?.claims || []).flatMap((claim, index) => {
     const ids = Array.isArray(claim.evidenceIds) ? claim.evidenceIds : []
     if (ids.includes('DASHBOARD')) return []
-    const values = String(claim.text || '').match(/(?<![A-Za-z])\\d[\\d,]*(?:\\.\\d+)?%?/g) || []
+    const values = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
     if (!values.length) return []
     const cited = ids.filter(id => byId.has(id)).map(id => byId.get(id)).join(' ')
     return values.some(value => !cited.includes(value)) ? [index] : []
