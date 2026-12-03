@@ -124,3 +124,17 @@ test('M44 title repair refuses stale or unapproved editions and leaves CMS untou
  assert.equal((await result.json()).reason,'STALE_OR_UNAPPROVED_PUBLICATION')
  assert.equal(writes,0)
 })
+
+test('43-dashboard CMS audit identifies pre-existing country profile summary contamination without editorial promotion',()=>{
+ const base={gpirPublicationId:'VK-GPIR-P-000000000070-3',
+   publicationTitle:'Hong Kong C2C inward remittances',
+   executiveSummary:'Japan provides the primary market and shows Japan remittance corridors, payment infrastructure and inbound settlement trends.',
+   sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',
+    sourceReferences:[],claimEvidence:[]}}}
+ const a=m44EditorialQualityAudit(base)
+ assert.ok(a.issues.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING'))
+ const b=m44EditorialQualityAudit({...base,
+   executiveSummary:'Hong Kong inward remittances are independently assessed with source-specific sending corridors and local delivery networks.'})
+ assert.ok(!b.issues.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING'))
+ assert.equal(a.governedPublished,true)
+})
