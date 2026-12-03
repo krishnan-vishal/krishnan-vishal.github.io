@@ -198,3 +198,43 @@ test('fraud and government payment research cannot be satisfied by unrelated BLO
  assert.equal(matchingEditorialSubject('Cross-border remittance scam and payment fraud prevention',fraud),true)
  assert.equal(matchingEditorialSubject('G2G sovereign government treasury payments and settlement',g2g),true)
 })
+
+test('country remittance research requires BOTH jurisdiction and remittance subject, not country-name alone',()=>{
+ const pool=[{
+  source_id:'PYMNTS-GLOBAL-004',title:'India retail delivery update',
+  summary_narration:'A large domestic grocery retailer has expanded home delivery in India with mobile shopping and new store locations.',
+  canonical_url:'https://www.pymnts.com/india-grocery-expansion',
+  published_at:'2026-12-01T10:00:00Z'
+ },{
+  source_id:'PYMNTS-GLOBAL-004',title:'India remittance pricing update',
+  summary_narration:'Cross-border person-to-person remittance providers operating in India report changes to cash payout costs and disclosures for migrant transfers.',
+  canonical_url:'https://www.pymnts.com/india-remittance-pricing',
+  published_at:'2026-12-01T10:00:00Z'
+ }]
+ const relevant=verifiedResearchCandidates(pool,registry,['India','remittance'])
+ assert.deepEqual(relevant.map(x=>x.url),['https://www.pymnts.com/india-remittance-pricing'])
+ assert.equal(verifiedResearchCandidates(pool,registry,['Japan','remittance']).length,0)
+})
+
+test('India master country dashboard can reuse strictly verified incoming World Bank survey cost reference',async()=>{
+ const original={id:'3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19',
+  source_id:'WORLD-BANK-RPW-001',ingestion_status:'PROCESSED',
+  canonical_url:'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide',
+  metadata:{data_class:'STATISTICAL_REFERENCE',provider:'WORLD_BANK_RPW',record_type:'RPW_CORRIDOR_QUARTER',
+   publication_eligible:false,alert_eligible:false,metric:'cc1_total_cost_percent',
+   observation_period:'2025-Q3',receiving_country_code:'IND',sending_country_code:'SGP',value:4.1,quote_count:8},
+  raw_content:JSON.stringify({metric:'cc1_total_cost_percent',denomination_usd:200,
+    aggregation:'unweighted_mean_of_surveyed_service_quotes',
+    observation_date_basis:'quarter_end_not_survey_date',period:'2025-Q3',
+    sending_country:{code:'SGP',name:'Singapore'},receiving_country:{code:'IND',name:'India'},
+    average_total_cost_percent:4.1,quote_count:8})}
+ const calls=[]
+ const fetchImpl=async url=>{calls.push(url);return new Response(JSON.stringify([original]))}
+ const data=await retrieveRpwEditorialReference({publicationId:'VK-GPIR-P-000000000001-8'},
+   'https://qlnvhfapctcpzqyuhhth.supabase.co','dummy',
+   [{source_id:'WORLD-BANK-RPW-001',source_status:'GREEN',trust_tier:'T1'}],fetchImpl)
+ assert.equal(data.length,1)
+ assert.equal(data[0].evidenceKind,'OFFICIAL')
+ assert.match(data[0].excerpt,/NOT remittance transaction volume/)
+ assert.ok(calls[0].includes('receiving_country_code'))
+})
