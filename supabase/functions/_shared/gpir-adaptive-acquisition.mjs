@@ -1,11 +1,15 @@
+import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
+
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
 const HISTORY_FLOOR = Date.parse('2021-11-19T00:00:00Z');
 const LIVE_SOURCES = [
     ['CB-APAC-002', 'mas-rss'],
-    ['EPC-EUR-007', 'epc-news-html-v1'],
-    ['PAYMENTSDIVE-US-005', 'trade-rss-v1'],
-    ['FINEXTRA-PAY-006', 'trade-rss-v1'],
+    ...Object.entries(PAYMENTS_PUBLISHERS).filter(([, profile]) => !profile.historyApiUrl).map(([id, profile]) => [id, profile.parserProfile]),
+    ['CB-APAC-010', 'rbi-rss-profile'],
+    ['CB-EUR-001', 'ecb-rss'],
+    ['TEST-RBA-01', 'rba-rss-profile'],
+    ['SFA-APAC-001', 'universal-finance'],
     ['FS-GLOBAL-003', 'universal-finance']
 ];
 // Owner-revoked Hyperswitch: GitHub code commits are not GPIR intelligence.
@@ -85,9 +89,9 @@ function due(run, now, live) {
     if (!Number.isFinite(started)) return true;
     if (run.run_status === 'RUNNING') return now - started >= HALF_HOUR;
     if (/HTTP_(401|403)$/.test(run.error_message || '')) return now - started >= 7 * DAY;
-    if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
     const retryAfter = Date.parse(run.metadata?.retry_after || '');
     if (Number.isFinite(retryAfter) && now < retryAfter) return false;
+    if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
     const backoff = live ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
     return now - started >= backoff;
 }
