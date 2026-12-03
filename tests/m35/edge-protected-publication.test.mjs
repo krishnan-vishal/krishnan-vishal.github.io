@@ -23,7 +23,7 @@ test('publication source cards render uniform article-level citations rather tha
  const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
  const css=fs.readFileSync(new URL('../../assets/css/contentful-publication.css',import.meta.url),'utf8')
  assert.ok(js.includes("heading.textContent = 'Editorial research citations'"))
- assert.ok(js.includes('The dashboard image carries its own source list'))
+ assert.ok(js.includes('The dashboard image carries a separate source list'))
  assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chips\s*\{\s*display: grid;/)
  assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research\s*\{\s*display: flex;\s*flex-direction: column;/)
 })
@@ -647,4 +647,15 @@ test('legacy unrelated BLOOM references are withheld only for affected G2G/fraud
   'Payment fraud, account takeovers and scams require controls.'),false)
  assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000099-2',
   'The BLOOM initiative advances stablecoin settlement.'),false)
+})
+
+test('M44 source cards show an explicit pending state and never turn dashboard footnotes into citations', async () => {
+  const { renderProtectedPublication, publishedDashboardSources }=await import('../../assets/js/gpir-protected-publication.mjs')
+  assert.deepEqual(publishedDashboardSources({hasProtectedDashboard:true,researchSources:[]}),[])
+  const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
+  assert.match(js,/No independently verified article-level citations are currently available/)
+  assert.match(js,/Source coverage is pending, not assumed complete/)
+  assert.match(js,/sources\.length \?/)
+  assert.match(js,/slice\(0,12\)/)
+  assert.equal(typeof renderProtectedPublication,'function')
 })

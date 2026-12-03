@@ -146,3 +146,17 @@ test('native M44 reader receives only published, actually cited verified researc
   }}),[])
   assert.deepEqual(verifiedReaderResearchSources({...item,_status:'draft'}),[])
 })
+
+test('M44 Payload release projects independently cited World Bank statistical evidence', () => {
+  const stat='STAT:WORLD-BANK-RPW-001:11111111-1111-4111-8111-111111111111'
+  const item={...publication,sourceLineage:{m44Editorial:{
+    state:'PUBLISHED_EVIDENCED',
+    claimEvidence:[{evidenceIds:[stat]}],
+    sourceReferences:[{id:stat,url:'https://remittanceprices.worldbank.org/',
+      sourceSha256:'a'.repeat(64),title:'World Bank RPW cost observation',publisher:'World Bank'}]
+  }}}
+  const projected=verifiedReaderResearchSources(item)
+  assert.equal(projected.length,1)
+  assert.equal(projected[0].id,stat)
+  assert.equal(legacyRecord(item).presentation.researchSources.length,1)
+})
