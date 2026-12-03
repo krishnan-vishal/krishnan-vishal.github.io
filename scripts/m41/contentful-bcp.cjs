@@ -95,7 +95,7 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
             return true;
         }
         if (matches(inventory ? inventory.get(id) : await call('GET', route))) return;
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 5; attempt++) {
             try {
                 await call('PUT', route, { fields: { digest: { [locale]: digest }, body: { [locale]: body } } }, { 'x-contentful-content-type': TYPE });
                 break;
@@ -103,7 +103,7 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
                 if (!/HTTP (408|409|500|502|503|504); PUT entries;/.test(error.message) &&
                     !['TypeError', 'TimeoutError', 'AbortError'].includes(error.name)) throw error;
                 if (matches(await call('GET', route))) return;
-                if (attempt === 2 || /HTTP 409;/.test(error.message)) throw error;
+                if (attempt === 4 || /HTTP 409;/.test(error.message)) throw error;
                 await sleep(1000 * Math.pow(2, attempt));
             }
         }
@@ -280,7 +280,7 @@ async function storeDelta(remote, record, key, hash, locale) {
     for (let offset = 0; offset < unique.length; offset += 40) {
         const batch = unique.slice(offset, offset + 40);
         const present = await remote.inventory(batch.map(chunk => chunk.id));
-        await boundedMap(batch, 4, chunk => remote.store(chunk.id, chunk.body, locale, present));
+        await boundedMap(batch, 2, chunk => remote.store(chunk.id, chunk.body, locale, present));
     }
     const groups = [];
     for (let offset = 0; offset < archive.chunks.length; offset += 256) {
