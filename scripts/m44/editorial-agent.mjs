@@ -543,6 +543,14 @@ export function classifyM44EditorialException(issues=[]) {
   ? {route:'OWNER_APPROVAL_REQUIRED',issues:owner}
   : {route:'AUTONOMOUS_REMEDIATION',issues:[...issues]}
 }
+// Repair only high-confidence typographical defects discovered by the existing
+// CMS audit. The server independently rechecks title, release policy, identity
+// and canonical lineage before any mutation.
+export function selectM44TitleRepairs(publications,{max=4}={}) {
+  return publications.filter(p=>candidateReady(p) &&
+    p.qualityAudit?.issues?.includes('TITLE_EDITORIAL_TYPO'))
+    .slice(0,Math.max(1,Math.min(MAX_BATCH,Number(max)||4)))
+}
 // Bounded automatic metadata repair on the existing four-times-daily editorial
 // schedule. Repair does not invoke an LLM, reapprove research or modify claims.
 export function selectM44CitationRepairs(publications,{max=8,runNumber=1}={}) {
@@ -644,7 +652,22 @@ export async function run(env = process.env, fetchImpl = fetch) {
         reason:String(error?.message||'CITATION_REPAIR_FAILED').slice(0,100)})
     }
   }
+  const titleRepairReceipts=[]
+  for(const p of selectM44TitleRepairs(list.publications,{max:MAX_BATCH})) {
+    try {
+      const receipt=await postPayload(origin,key,{
+        action:'repair-title',publicationId:p.publicationId,
+        payloadId:p.payloadId,updatedAt:p.updatedAt
+      },fetchImpl)
+      titleRepairReceipts.push({publicationId:p.publicationId,status:receipt.status,
+        currentTitle:receipt.currentTitle||null})
+    }catch(error) {
+      titleRepairReceipts.push({publicationId:p.publicationId,status:'WITHHELD',
+        reason:String(error?.message||'TITLE_REPAIR_FAILED').slice(0,100)})
+    }
+  }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    titleRepairReceipts,
     citationRepairReceipts,
     operatingPolicy:'AUTONOMOUS_BY_DEFAULT_EVIDENCE_GOVERNED_OWNER_BY_EXCEPTION',
     editorialQualityAudit:summarizeM44EditorialQuality(list.publications),
@@ -661,7 +684,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const repaired = result.citationRepairReceipts.filter(item =>
         item.status === 'CITATIONS_REPAIRED' && item.repairedCount > 0).length
       appendFileSync(process.env.GITHUB_OUTPUT,
-        'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n')
+        'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n' +
+        'title_repaired_count=' + result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED').length + '\n')
     }
     // Withheld items stay visible in receipts; do not block completed editions.
   }).catch(error => {
