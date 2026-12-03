@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch, m44EditorialSubjectDefect } from '../src/release/m44-editorial'
+import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch, m44EditorialSubjectDefect, m44CountrySubjectDefect } from '../src/release/m44-editorial'
 
 const id = 'VK-GPIR-P-000000000062-0'
 const a = 'a'.repeat(64)
@@ -169,4 +169,30 @@ test('M44 final release blocks irrelevant digital-money commentary on fraud and 
   'G2G_DASHBOARD_SUBJECT_MISSING')
  assert.equal(m44EditorialSubjectDefect(fraud,claims('Cross-border payment scams and fraud exposure require controls.')),null)
  assert.equal(m44EditorialSubjectDefect(g2g,claims('Sovereign G2G payment settlement requires treasury coordination.')),null)
+})
+
+test('approved country profiles must identify their own receiving jurisdiction, not a neighboring dashboard',()=>{
+ for(const [id,valid,invalid] of [
+  ['VK-GPIR-P-000000000070-3','Hong Kong inbound C2C remittances','Japan inbound C2C remittances'],
+  ['VK-GPIR-P-000000000071-1','Japan inward remittance corridors','Singapore inward remittance corridors'],
+  ['VK-GPIR-P-000000000069-5','Saudi Arabia inward remittances','UAE inward remittances'],
+  ['VK-GPIR-P-000000000001-8','Indian remittance beneficiaries','Bangladesh remittance beneficiaries'],
+  ['VK-GPIR-P-000000000103-2','Timor-Leste cross-border C2C transfers','Indonesia cross-border C2C transfers']
+ ]){
+   assert.equal(m44CountrySubjectDefect(id,valid),null)
+   assert.equal(m44CountrySubjectDefect(id,invalid),'COUNTRY_DASHBOARD_SUBJECT_MISSING')
+ }
+ assert.equal(m44CountrySubjectDefect('VK-GPIR-P-000000000083-6','G2G sovereign transfers'),null)
+})
+test('independent final CMS release rejects an unrelated country narrative even when claim evidence hashes pass',()=>{
+ const country={...publication,gpirPublicationId:'VK-GPIR-P-000000000071-1'}
+ const out=validateM44Editorial({
+  publication:country,policy:{...policy,publication_id:country.gpirPublicationId},
+  draft:{...draft,publicationId:country.gpirPublicationId},evidence
+ })
+ assert.deepEqual(out,{status:'WITHHELD',reason:'COUNTRY_DASHBOARD_SUBJECT_MISSING'})
+ const supported={...draft,publicationId:country.gpirPublicationId,
+   claims:draft.claims.map((claim)=>({...claim,text:'Japan inward remittances: '+claim.text}))}
+ assert.equal(validateM44Editorial({publication:country,policy:{...policy,publication_id:country.gpirPublicationId},
+  draft:supported,evidence}).status,'VALIDATED_DRAFT')
 })
