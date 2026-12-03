@@ -675,3 +675,20 @@ test('M44 autonomously selects only authorized published typo candidates without
  const selected=selectM44TitleRepairs(rows,{max:4})
  assert.deepEqual(selected.map(x=>x.publicationId),rows.slice(0,2).map(x=>x.publicationId))
 })
+
+test('M44 prioritizes mismatched published country summaries for independently evidenced correction',async()=>{
+ const a='a'.repeat(64),b='b'.repeat(64)
+ const row=(id,published,issues=[])=>({publicationId:id,
+   title:'Country intelligence',canonicalUrl:'https://fintechoisis.com/country/',
+   sourceHash:a,reconciliationHash:b,sourceFileId:'abcdefghijklmnopqrstu',
+   editorialState:published?'PUBLISHED_EVIDENCED':null,
+   qualityAudit:{issues},sourceFingerprint:null})
+ const wrong=row('VK-GPIR-P-000000000070-3',true,['COUNTRY_DASHBOARD_SUBJECT_MISSING'])
+ const pending=row('VK-GPIR-P-000000000071-1',false,['SUMMARY_NOT_GOVERNED_PUBLISHED'])
+ const evidence=[
+   {id:'SRC:A:aaa',sourceSha256:'c'.repeat(64)},
+   {id:'SRC:B:bbb',sourceSha256:'d'.repeat(64)}
+ ]
+ const result=await selectEvidenceReadyEditorial([wrong,pending],{max:2,runNumber:1},async()=>evidence)
+ assert.deepEqual(result.eligible.map(p=>p.publicationId),[wrong.publicationId,pending.publicationId])
+})
