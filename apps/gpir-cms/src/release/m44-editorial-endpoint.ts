@@ -2,7 +2,7 @@ import type { Endpoint } from 'payload'
 import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
 import { releaseDecision } from './release'
-import { validateM44Editorial, prepareM44PayloadEditorialPatch } from './m44-editorial'
+import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
 import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-research-evidence'
 
@@ -35,6 +35,8 @@ export function m44EditorialQualityAudit(doc: any) {
   const published=editorial?.state==='PUBLISHED_EVIDENCED'
   if(!published) issues.push('SUMMARY_NOT_GOVERNED_PUBLISHED')
   if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
+  if(published && summary.trim() && m44CountrySubjectDefect(id,summary))
+    issues.push('COUNTRY_DASHBOARD_SUBJECT_MISSING')
   if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
     issues.push('TITLE_EDITORIAL_TYPO')
   // Record a remediation finding rather than publishing model/editorial provenance stamps.
