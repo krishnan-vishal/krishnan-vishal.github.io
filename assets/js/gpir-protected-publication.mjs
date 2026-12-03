@@ -281,7 +281,7 @@ export function publishedDashboardSources(publication) {
     return [{ name: source.title.trim().slice(0,180),
       context: 'Publisher: ' + source.name.trim().slice(0,120),
       category: 'research', url: url.href }];
-  }).slice(0,6);
+  }).slice(0,12);
 }
 
 export function renderProtectedPublication({ document, container, publication }) {
@@ -328,7 +328,10 @@ export function renderProtectedPublication({ document, container, publication })
     historical.append(historicalHeading, historicalList); fragment.append(historical);
   }
   const sources = publishedDashboardSources(publication);
-  if (sources.length) {
+  // Always expose the provenance state for an entitled dashboard reader.
+  // A missing approved citation set must not masquerade as a complete
+  // bibliography or imply that image-footnote names were independently checked.
+  if (publication.primaryDashboard || publication.hasProtectedDashboard) {
     const sourceStrip = document.createElement('section');
     sourceStrip.className = 'gpir-publication-source-strip';
     sourceStrip.setAttribute('aria-label', 'Research sources');
@@ -337,6 +340,12 @@ export function renderProtectedPublication({ document, container, publication })
     heading.textContent = 'Editorial research citations';
     const chips = document.createElement('div');
     chips.className = 'gpir-source-chips';
+    if (!sources.length) {
+      const pending = document.createElement('p');
+      pending.className = 'gpir-source-caveat';
+      pending.textContent = 'No independently verified article-level citations are currently available for this edition. Source names printed within the original dashboard image have not been automatically promoted into verified reader references.';
+      chips.append(pending);
+    }
     for (const source of sources) {
       const chip = document.createElement('a');
       chip.className = 'gpir-source-chip gpir-source-chip--' + source.category;
@@ -352,7 +361,7 @@ export function renderProtectedPublication({ document, container, publication })
     }
     const note = document.createElement('p');
     note.className = 'gpir-source-caveat';
-    note.textContent = 'These links support the executive commentary. The dashboard image carries its own source list, which is distinct from the independently reviewed editorial citations. Neither validates every estimate or forecast.';
+    note.textContent = sources.length ? `Showing ${sources.length} independently approved research citation${sources.length === 1 ? '' : 's'} supporting the executive commentary. The dashboard image carries a separate source list; full claim-by-claim verification of that image is not implied.` : 'Dashboard-image source references and independently verified executive-research citations are distinct. Source coverage is pending, not assumed complete.';
     sourceStrip.append(heading, chips, note);
     fragment.append(sourceStrip);
   }
