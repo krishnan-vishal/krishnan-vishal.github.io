@@ -703,3 +703,21 @@ test('long summary repeated in rich-text body is rendered only once, distinct bo
  assert.equal(repeatedExecutiveBody({...publication,body:{nodeType:'document',content:[paragraph('Unique in-depth research chapter, not the summary')]} }),false)
  assert.equal(repeatedExecutiveBody({...publication,summary:'Short'}),false)
 })
+
+test('G2G approved institutional cards survive authorized media hiding without exposing image URLs',async()=>{
+ const {institutionalContextReferences}=await import('../../assets/js/gpir-protected-publication.mjs');
+ const imageSha='496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b';
+ const approved={identity:'VK-GPIR-P-000000000083-6',
+   primaryDashboard:{sha256:imageSha,src:'https://cms.example/api/media/file/'+imageSha+'.jpg'}};
+ assert.equal(institutionalContextReferences(approved).length,5);
+ const mediaHidden={...approved,primaryDashboard:null,hasProtectedDashboard:true,
+   authorizedDashboardSha256:approved.primaryDashboard.sha256};
+ assert.equal(institutionalContextReferences(mediaHidden).length,5);
+ assert.equal(mediaHidden.primaryDashboard,null);
+ assert.equal(institutionalContextReferences({...mediaHidden,authorizedDashboardSha256:'a'.repeat(64)}).length,0);
+ assert.equal(institutionalContextReferences({...mediaHidden,identity:'VK-GPIR-P-000000000099-2'}).length,0);
+ const src=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8');
+ assert.match(src,/authorizedDashboardSha256: publication\.primaryDashboard\.sha256/);
+ assert.match(src,/primaryDashboard: null/);
+ assert.match(src,/hasProtectedDashboard: true/);
+})
