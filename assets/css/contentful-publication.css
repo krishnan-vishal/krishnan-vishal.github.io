@@ -1422,9 +1422,12 @@ body.gpir-publication-page .header .brand-logo {
 .gpir-publication .gpir-source-chip--payments { color: #236138; background: #f0faf2; }
 .gpir-publication .gpir-source-chip--regulatory { color: #754b13; background: #fff8e9; }
 /* M44 independently validated source cards; publication-wide, not pilot-only. */
-.gpir-publication .gpir-source-chip--research { color: #164c6c; background: #eaf5fc; border-color: #9ac6df; text-decoration: none; }
+.gpir-publication .gpir-source-chip--research,
+.gpir-publication .gpir-source-chip--research-context { color: #164c6c; background: #eaf5fc; border-color: #9ac6df; text-decoration: none; }
 .gpir-publication .gpir-source-chip--research:hover,
-.gpir-publication .gpir-source-chip--research:focus-visible { color: #102f50; background: #dceefa; border-color: #4b8eb4; text-decoration: underline; }
+.gpir-publication .gpir-source-chip--research:focus-visible,
+.gpir-publication .gpir-source-chip--research-context:hover,
+.gpir-publication .gpir-source-chip--research-context:focus-visible { color: #102f50; background: #dceefa; border-color: #4b8eb4; text-decoration: underline; }
 
 .gpir-publication .gpir-source-chip span { font-weight: 400; }
 .gpir-publication .gpir-source-caveat {
@@ -1732,7 +1735,8 @@ body.gpir-publication-page footer#footer.gpir-publication-footer a:focus-visible
   grid-template-columns: minmax(0, 1fr);
   gap: .5rem;
 }
-.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research {
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research,
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research-context {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1746,17 +1750,20 @@ body.gpir-publication-page footer#footer.gpir-publication-footer a:focus-visible
   border-radius: 9px;
   padding: .58rem .72rem;
 }
-.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research strong {
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research strong,
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research-context strong {
   font-size: .84rem;
   line-height: 1.35;
 }
-.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research span {
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research span,
+.gpir-publication .gpir-publication-source-strip .gpir-source-chip--research-context span {
   display: block;
   font-size: .78rem;
   line-height: 1.45;
   color: #334f65;
   overflow-wrap: anywhere;
 }
-.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip--research {
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip--research,
+.gpir-publication .gpir-dashboard-workspace .gpir-dashboard-intelligence-rail .gpir-source-chip--research-context {
   padding: .58rem .72rem;
 }

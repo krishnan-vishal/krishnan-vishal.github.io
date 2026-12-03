@@ -22,10 +22,10 @@ test('publication source cards render uniform article-level citations rather tha
  assert.equal(sources[1].context,'Publisher: Central Bank of the UAE')
  const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
  const css=fs.readFileSync(new URL('../../assets/css/contentful-publication.css',import.meta.url),'utf8')
- assert.ok(js.includes("heading.textContent = 'Editorial research citations'"))
- assert.ok(js.includes('The dashboard image carries a separate source list'))
+ assert.ok(js.includes("heading.textContent = verifiedSources.length ? 'Editorial research citations'"))
+ assert.ok(js.includes('Institutional background links, where present'))
  assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chips\s*\{\s*display: grid;/)
- assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research\s*\{\s*display: flex;\s*flex-direction: column;/)
+ assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research,\s*\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research-context\s*\{\s*display: flex;\s*flex-direction: column;/)
 })
 test('protected sources retain only authored publication-specific article titles',()=>{
  const record={m44Editorial:{state:'PUBLISHED_EVIDENCED',
@@ -446,6 +446,7 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
   assert.equal(result.status, 200);
   const body = await result.json();
   assert.equal(body.publication.primaryDashboard.src, src);
+  assert.equal(body.publication.primaryDashboard.sha256, hash, 'entitled reader receives verified media identity for edition-scoped source context');
   assert.equal(body.publication.primaryDashboard.width, 1200);
   // Media hydration must never replace the approved citation projection.
   assert.equal(body.publication.researchSources.length, 1);
@@ -655,7 +656,7 @@ test('M44 source cards show an explicit pending state and never turn dashboard f
   const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
   assert.match(js,/No independently verified article-level citations are currently available/)
   assert.match(js,/Source coverage is pending, not assumed complete/)
-  assert.match(js,/sources\.length \?/)
+  assert.match(js,/verifiedSources\.length/)
   assert.match(js,/slice\(0,12\)/)
   assert.equal(typeof renderProtectedPublication,'function')
 })
@@ -674,4 +675,31 @@ test('reader excludes explicit generation stamps without censoring genuine AI/pa
     'BIS research discusses the use of artificial intelligence in financial services.',
     'Bilateral public financing requires audited authorisation.'
   ])assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000099-2',summary),false,summary)
+})
+
+test('owner-selected G2G displays institutional background source cards without claiming figures are verified',async()=>{
+ const {institutionalContextReferences,publishedDashboardSources}=await import('../../assets/js/gpir-protected-publication.mjs')
+ const publication={identity:'VK-GPIR-P-000000000083-6',
+   primaryDashboard:{sha256:'496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'},researchSources:[]}
+ const refs=institutionalContextReferences(publication)
+ assert.equal(refs.length,5)
+ assert.ok(refs.every(x=>x.url.startsWith('https://')&&x.category==='research-context'))
+ assert.deepEqual(publishedDashboardSources(publication),[],
+   'institutional context must not be silently promoted into claim-verified M44 research')
+ assert.deepEqual(institutionalContextReferences({...publication,identity:'VK-GPIR-P-000000000099-2'}),[])
+ assert.deepEqual(institutionalContextReferences({...publication,primaryDashboard:{sha256:'a'.repeat(64)}}),[])
+})
+
+test('long summary repeated in rich-text body is rendered only once, distinct body is preserved',async()=>{
+ const {repeatedExecutiveBody}=await import('../../assets/js/gpir-protected-publication.mjs')
+ const summary='Sovereign payment evidence requires independent sources and treasury controls. '.repeat(11).trim()
+ const paragraph=(value)=>({nodeType:'paragraph',content:[{nodeType:'text',value}]})
+ const publication={primaryDashboard:{sha256:'496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'},
+   summary,body:{nodeType:'document',content:[
+      paragraph('# Global G2G Cross-Border Money Movement'),
+      paragraph(summary),
+      paragraph('Research references: https://www.fsb.org/...')]}}
+ assert.equal(repeatedExecutiveBody(publication),true)
+ assert.equal(repeatedExecutiveBody({...publication,body:{nodeType:'document',content:[paragraph('Unique in-depth research chapter, not the summary')]} }),false)
+ assert.equal(repeatedExecutiveBody({...publication,summary:'Short'}),false)
 })
