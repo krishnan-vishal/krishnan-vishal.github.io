@@ -108,7 +108,7 @@ function payloadDashboard(value, mediaOrigin) {
   return Object.freeze({
     reference: typeof value.reference === 'string' ? value.reference.slice(0,200) : '',
     role: 'PRIMARY_PUBLICATION_DASHBOARD', src: url.href,
-    highResolutionHref: url.href, alt,
+    highResolutionHref: url.href, alt, sha256: value.sha256.toLowerCase(),
     width: Number.isSafeInteger(value.width) && value.width > 0 ? value.width : null,
     height: Number.isSafeInteger(value.height) && value.height > 0 ? value.height : null
   });
