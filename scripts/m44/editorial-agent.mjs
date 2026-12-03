@@ -511,7 +511,10 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       // revalidator. Never count multiple observations from one publisher.
       const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
       if(institutions.size<2) {lackingEvidence++;continue}
-      if((correctionIds.has(p.publicationId) || countryCorrections.has(p.publicationId)) &&
+      // Existing G2G/fraud remediation still respects its source fingerprint.
+      // A confirmed mismatched country subject must get a fresh verified
+      // narrative even when source hashes themselves have not changed.
+      if(correctionIds.has(p.publicationId) &&
          p.editorialState==='PUBLISHED_EVIDENCED' &&
          p.sourceFingerprint===evidenceFingerprint(p,evidence)) continue
       researched.set(p.publicationId,evidence)
