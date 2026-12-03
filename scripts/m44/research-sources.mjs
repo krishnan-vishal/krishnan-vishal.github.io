@@ -136,7 +136,14 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     }
     const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
     const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
-    const hit = topics.some(topic => text.includes(topic.toLowerCase()))
+    // For country C2C/remittance profiles, a country name alone is NOT
+    // evidence that a source addresses remittances. Require subject terms as
+    // well as the jurisdiction and a separately approved GREEN publisher.
+    // Do not apply this rule to thematic or non-remittance dashboards.
+    const inwardSubject=regional && topics.includes('remittance')
+    const remittanceTopic=/\b(?:remittances?|money transfers?|person.to.person|p2p|c2c|migrant transfers?)\b/i.test(text)
+    const hit = inwardSubject ? remittanceTopic :
+      topics.some(topic => text.includes(topic.toLowerCase()))
     if (!matchingEditorialSubject(text,topics)) return false
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
     seen.add(article.canonical_url)
@@ -181,6 +188,9 @@ async function readJson(base, key, route, fetchImpl) {
 // remain publication_eligible=false and never become Global Alerts. The
 // existing governing CMS endpoint independently rechecks their full row.
 const INWARD_RECEIVERS = new Map([
+  // Canonical India master and the later approved country dashboards cover
+  // the same receiving market, but remain independent publication identities.
+  ['VK-GPIR-P-000000000001-8','IND'],
   ['VK-GPIR-P-000000000073-7','IND'],
   ['VK-GPIR-P-000000000081-0','IDN'],
   ['VK-GPIR-P-000000000082-8','LBN'],
@@ -273,9 +283,15 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   }
   const approved = verifiedResearchCandidates(articles,registry,topics)
   // Official survey observations may corroborate approved reporting but are
-  // never silently promoted into the approved-news collection.
+  // never silently promoted into the approved-news collection. Reserve a
+  // source-diversity slot BEFORE taking the bounded final shortlist, otherwise
+  // a six-publisher news batch can evict the independently revalidated World
+  // Bank RPW record. Exact PDF/source, scope, quarter and hash gates remain in
+  // the independent Payload verifier; RPW proves surveyed transfer COST only.
   const official = await retrieveRpwEditorialReference(publication,origin,key,registry,fetchImpl)
-  return [...approved,...official].slice(0,MAX_SOURCES)
+  const officialInstitutions=new Set(official.map(item=>item.id.split(':')[1]))
+  return [...official,...approved.filter(item=>!officialInstitutions.has(item.id.split(':')[1]))]
+    .slice(0,MAX_SOURCES)
 }
 // Bounded, read-only discovery across existing GPIR acquisition and review
 // stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
