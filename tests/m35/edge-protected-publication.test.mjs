@@ -446,6 +446,7 @@ test('approved Payload dashboard media resolves by verified ID only after entitl
   assert.equal(result.status, 200);
   const body = await result.json();
   assert.equal(body.publication.primaryDashboard.src, src);
+  assert.equal(body.publication.primaryDashboard.sha256, hash, 'entitled reader receives verified media identity for edition-scoped source context');
   assert.equal(body.publication.primaryDashboard.width, 1200);
   // Media hydration must never replace the approved citation projection.
   assert.equal(body.publication.researchSources.length, 1);
