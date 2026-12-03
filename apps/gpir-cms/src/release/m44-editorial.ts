@@ -103,10 +103,44 @@ export function prepareM44PayloadEditorialPatch(
 // Independent release-side relevance and editorial-language safeguards.
 // Claims can cite only evidence that is substantively relevant to the specific
 // approved dashboard. Grammar correction does not override topic verification.
+// Existing approved country-profile identities are the publication authority;
+// inference from filenames/slugs alone is not a reliable scope boundary.
+// This check establishes presence of the declared country in the *summary*,
+// not the truth of any transfer amount or sending-corridor assertion.
+const COUNTRY_EDITORIAL_SUBJECTS: Record<string,RegExp> = {
+ 'VK-GPIR-P-000000000001-8': /\b(?:india|indian)\b/i,
+ 'VK-GPIR-P-000000000063-8': /\b(?:macau|macao)\b/i,
+ 'VK-GPIR-P-000000000064-6': /\b(?:taiwan|taiwanese)\b/i,
+ 'VK-GPIR-P-000000000065-3': /\b(?:north korea|dprk)\b/i,
+ 'VK-GPIR-P-000000000067-9': /\b(?:qatar|qatari)\b/i,
+ 'VK-GPIR-P-000000000068-7': /\b(?:mongolia|mongolian)\b/i,
+ 'VK-GPIR-P-000000000069-5': /\b(?:saudi arabia|saudi|ksa)\b/i,
+ 'VK-GPIR-P-000000000070-3': /\b(?:hong kong|hongkong)\b/i,
+ 'VK-GPIR-P-000000000071-1': /\b(?:japan|japanese)\b/i,
+ 'VK-GPIR-P-000000000072-9': /\b(?:uae|united arab emirates|emirati)\b/i,
+ 'VK-GPIR-P-000000000073-7': /\b(?:india|indian)\b/i,
+ 'VK-GPIR-P-000000000079-4': /\b(?:uae|united arab emirates|emirati)\b/i,
+ 'VK-GPIR-P-000000000081-0': /\b(?:indonesia|indonesian)\b/i,
+ 'VK-GPIR-P-000000000082-8': /\b(?:lebanon|lebanese)\b/i,
+ 'VK-GPIR-P-000000000084-4': /\b(?:philippines|philippine|filipino)\b/i,
+ 'VK-GPIR-P-000000000092-7': /\b(?:australia|australian)\b/i,
+ 'VK-GPIR-P-000000000094-3': /\b(?:cambodia|cambodian)\b/i,
+ 'VK-GPIR-P-000000000095-0': /\b(?:china|chinese)\b/i,
+ 'VK-GPIR-P-000000000100-8': /\b(?:south korea|republic of korea|korean)\b/i,
+ 'VK-GPIR-P-000000000102-4': /\b(?:china|chinese)\b/i,
+ 'VK-GPIR-P-000000000103-2': /\b(?:timor.leste|east timor)\b/i,
+}
+export function m44CountrySubjectDefect(publicationId:string, narrative:string):string|null {
+ const required=COUNTRY_EDITORIAL_SUBJECTS[publicationId]
+ return required && !required.test(narrative) ? 'COUNTRY_DASHBOARD_SUBJECT_MISSING' : null
+}
+
 export function m44EditorialSubjectDefect(publication: M44Publication, claims: M44Claim[]) {
  const id=publication.gpirPublicationId
  const text=claims.map(c=>String(c.text||'')).join(' ').toLowerCase()
  const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|klarn[a-z]* geographic|stablecoin settlement pilot)\b/i
+ const countryDefect=m44CountrySubjectDefect(id,text)
+ if(countryDefect)return countryDefect
  if (id==='VK-GPIR-P-000000000086-9') {
    if (!/\b(?:fraud|fraudulent|scam|phishing|impersonation|money mule|account takeover)\b/i.test(text))
      return 'FRAUD_DASHBOARD_SUBJECT_MISSING'
