@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -661,4 +661,17 @@ test('M44 numeric preflight withholds unsupported corrections before any Payload
   await assert.rejects(preflightResearchNumbers({p,draft,research,
     regenerate:async()=>({claims:[{text:'Still 654321.',evidenceIds:['SRC:A']}]})}),
   /NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
+})
+
+test('M44 autonomously selects only authorized published typo candidates without duplicate title updates',()=>{
+ const record=(id,issues)=>({publicationId:id,publicationStatus:'CURRENT',validationStatus:'PASS',
+  publicationType:'Research Publication',sourceHash:'a'.repeat(64),
+  reconciliationHash:'b'.repeat(64),sourceFileId:'abcdefghijklmnop',
+  title:'Topic',canonicalUrl:'https://fintechoisis.com/topic/',
+  qualityAudit:{issues}})
+ const rows=[record('VK-GPIR-P-000000000091-9',['TITLE_EDITORIAL_TYPO']),
+  record('VK-GPIR-P-000000000086-9',['TITLE_EDITORIAL_TYPO']),
+  record('VK-GPIR-P-000000000083-6',['SUMMARY_NOT_GOVERNED_PUBLISHED'])]
+ const selected=selectM44TitleRepairs(rows,{max:4})
+ assert.deepEqual(selected.map(x=>x.publicationId),rows.slice(0,2).map(x=>x.publicationId))
 })
