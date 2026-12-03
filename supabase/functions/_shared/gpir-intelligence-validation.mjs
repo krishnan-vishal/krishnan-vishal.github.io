@@ -153,7 +153,7 @@ function relevantEvidence(title, content) {
   const text = `${title || ''} ${content || ''}`.toLowerCase();
   // Whole terms, not substrings (e.g. "card" must not match "discard").
   return PAYMENT_TERMS.filter(term =>
-    new RegExp(`\\b${term.replace(/ /g, '\\\\s+')}\\b`, 'i').test(text));
+    new RegExp(`\\b${term.replace(/ /g, '\\s+')}\\b`, 'i').test(text));
 }
 
 // Automatic T3 media publication needs an article ABOUT payments, not merely
