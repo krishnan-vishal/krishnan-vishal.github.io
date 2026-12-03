@@ -25,7 +25,7 @@ test('publication source cards render uniform article-level citations rather tha
  assert.ok(js.includes("heading.textContent = verifiedSources.length ? 'Editorial research citations'"))
  assert.ok(js.includes('Institutional background links, where present'))
  assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chips\s*\{\s*display: grid;/)
- assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research\s*\{\s*display: flex;\s*flex-direction: column;/)
+ assert.match(css,/\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research,\s*\.gpir-publication \.gpir-publication-source-strip \.gpir-source-chip--research-context\s*\{\s*display: flex;\s*flex-direction: column;/)
 })
 test('protected sources retain only authored publication-specific article titles',()=>{
  const record={m44Editorial:{state:'PUBLISHED_EVIDENCED',
