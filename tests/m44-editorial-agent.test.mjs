@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -612,4 +612,53 @@ test('M44 citation-only successful repairs trigger the existing governed Content
   assert.match(workflow, /steps\.publish\.outputs\.repaired_count != '0'/)
   assert.match(workflow, /steps\.publish\.outputs\.published_count != '0'/)
   assert.match(workflow, /node scripts\/m41\/sync-site-bcp\.cjs/)
+})
+
+test('M44 research numeric preflight accepts only exact numerals from cited approved evidence', () => {
+  const sources=[{id:'SRC:A',excerpt:'Bank report identifies 2025 corridor flows.'},
+    {id:'SRC:B',excerpt:'Survey measured 12% faster settlement.'}]
+  const draft={claims:[
+    {text:'The corridor assessment concerns 2025.',evidenceIds:['SRC:A']},
+    {text:'The corridor assessment claims 12% faster settlement.',evidenceIds:['SRC:A']},
+    {text:'The verified survey measures 12% faster settlement.',evidenceIds:['SRC:B']},
+    {text:'The dashboard shows 2026 settlement values.',evidenceIds:['DASHBOARD']},
+    {text:'The report asserts a 9999 transfer count.',evidenceIds:['SRC:UNKNOWN']},
+    {text:'Qualitative remittance interoperability supports payments.',evidenceIds:['SRC:A']}
+  ]}
+  assert.deepEqual(unsupportedResearchNumericClaims(draft,sources),[1,4])
+  assert.deepEqual(unsupportedResearchNumericClaims({claims:[draft.claims[3]]},sources),[],
+    'dashboard image numbers are not silently marked externally verified')
+})
+
+test('M44 repairs unsupported external numbers once before independent vision and never fabricates sources',async()=>{
+  const research=[{id:'SRC:A',excerpt:'Bank confirms remittance network interoperability.'},
+    {id:'SRC:B',excerpt:'Regulator confirms settlement governance.'}]
+  const draft={claims:Array.from({length:7},(_,i)=>({
+    text:i===0?'Unverified volume was 9999 transfers.':'Qualitative remittance interoperability.',
+    evidenceIds:i===0?['SRC:A']:[i===2?'SRC:B':'SRC:A']}))}
+  let calls=0
+  const result=await preflightResearchNumbers({p,draft,research,regenerate:async prompt=>{
+    calls++
+    assert.match(prompt,/EVIDENCE-BOUND NUMERIC CORRECTION/)
+    assert.match(prompt,/Do not invent external facts/)
+    return {claims:draft.claims.map((claim,i)=>i===0?{...claim,text:'The bank confirms network interoperability.'}:claim)}
+  }})
+  assert.equal(calls,1)
+  assert.equal(result.repaired,true)
+  assert.deepEqual(unsupportedResearchNumericClaims(result.draft,research),[])
+  assert.equal(result.draft.claims[2].evidenceIds[0],'SRC:B')
+  await assert.rejects(preflightResearchNumbers({p,draft,research,
+    regenerate:async()=>draft}),/NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
+  const clean=await preflightResearchNumbers({p,draft:result.draft,research,
+    regenerate:async()=>{throw Error('unexpected duplicate correction')}})
+  assert.equal(clean.repaired,false)
+})
+
+test('M44 numeric preflight withholds unsupported corrections before any Payload submission',async()=>{
+  const research=[{id:'SRC:A',excerpt:'The report documents payment operations.'}]
+  const draft={claims:[{text:'Invented statistic 654321.',evidenceIds:['SRC:A']},
+    ...Array.from({length:5},()=>({text:'The payments context is institutional.',evidenceIds:['SRC:A']}))]}
+  await assert.rejects(preflightResearchNumbers({p,draft,research,
+    regenerate:async()=>({claims:[{text:'Still 654321.',evidenceIds:['SRC:A']}]})}),
+  /NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
 })
