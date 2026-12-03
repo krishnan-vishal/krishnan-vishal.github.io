@@ -34,7 +34,8 @@ export function governedInstitutionalDiscovery(source) {
   // Never redirect an unverified registry to a new trust origin.
   const approvedHost=(url)=>url.protocol==='https:' && !url.username &&
     !url.password && (url.hostname===match.host ||
-      (match.host==='rbi.org.in' && url.hostname==='www.rbi.org.in'));
+      (match.host==='rbi.org.in' && url.hostname==='www.rbi.org.in') ||
+      (match.host==='www.mas.gov.sg' && url.hostname==='mas.gov.sg'));
   if(!approvedHost(official)||!approvedHost(declared)) return null;
   return {url:match.url,jurisdiction:match.jurisdiction,
     sourceId:source.source_id,parserProfile:source.parser_profile};
@@ -51,7 +52,8 @@ export function institutionalDocumentProvenance({
   try {document=new URL(sourceUrl);index=new URL(indexUrl)}catch{return null}
   const official=(url)=>url.protocol==='https:'&&!url.username&&!url.password &&
     (url.hostname===expected.host ||
-      (expected.host==='rbi.org.in'&&url.hostname==='www.rbi.org.in'));
+      (expected.host==='rbi.org.in'&&url.hostname==='www.rbi.org.in') ||
+      (expected.host==='www.mas.gov.sg'&&url.hostname==='mas.gov.sg'));
   if(!official(document)||!official(index) ||
      typeof rawEvidence!=='string' || rawEvidence.trim().length<60)
     return null;
