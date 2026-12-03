@@ -139,7 +139,7 @@ export function approvedEditorialSources(lineage) {
         ? ref.publisher.trim().slice(0, 120) : url.hostname,
       title: typeof ref.title === 'string' ? ref.title.trim().slice(0, 180) : '',
       category: 'research' }];
-  }).slice(0, 6);
+  }).slice(0, 12);
 }
 
 // A server-owned Payload editorial adapter already checked citations against
@@ -162,7 +162,7 @@ export function protectedReaderSources(value) {
     return [{ id: item.id, url: url.href, name: item.name.trim().slice(0, 120),
       title: typeof item.title === 'string' ? item.title.trim().slice(0, 180) : '',
       category: 'research' }];
-  }).slice(0, 6);
+  }).slice(0, 12);
 }
 
 // Last-line reader safeguard for old editions created before the M44 topical
