@@ -11,6 +11,7 @@ const MAX_SOURCES = 6
 // must still be published GPIR intelligence from GREEN registry sources, and
 // Payload independently revalidates every selected record before publication.
 const APPROVED_PUBLICATION_CONTEXT = new Map([
+  ['VK-GPIR-P-000000000001-8', ['India','remittance']],
   // Opaque approved dashboard titles otherwise carry no usable topic to the
   // existing GREEN-source archive retrieval. These are search contexts, not
   // independent evidence or authorization to publish claims.
