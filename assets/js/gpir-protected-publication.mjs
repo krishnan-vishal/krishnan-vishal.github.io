@@ -297,8 +297,13 @@ const G2G_CONTEXT_REFERENCES=Object.freeze([
   {name:'IBRD commitments and disbursements data catalog',context:'World Bank · dataset metadata',url:'https://datacatalog.worldbank.org/search/dataset/0066222/ibrd-commitments-and-disbursements-country-economy-summary'}
 ]);
 export function institutionalContextReferences(publication) {
+  // Authenticated rendering temporarily hides the protected media object.
+  // The hash is already verified server-side; retain only that non-secret
+  // edition identifier, never the protected media URL or image bytes.
+  const editionSha=publication?.primaryDashboard?.sha256 ||
+    publication?.authorizedDashboardSha256;
   if (publication?.identity!=='VK-GPIR-P-000000000083-6' ||
-      publication?.primaryDashboard?.sha256!==G2G_OWNER_IMAGE_SHA) return [];
+      editionSha!==G2G_OWNER_IMAGE_SHA) return [];
   return G2G_CONTEXT_REFERENCES.map(item=>({...item,category:'research-context'}));
 }
 
@@ -589,7 +594,8 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
     return rendered;
   }
   const authorizedBody = { ...publication, primaryDashboard: null,
-    hasProtectedDashboard: true };
+    hasProtectedDashboard: true,
+    authorizedDashboardSha256: publication.primaryDashboard.sha256 };
   renderProtectedPublication({ document, container, publication: authorizedBody });
   if (session?.user?.id) main.dataset.gpirAuthorizedReaderId = session.user.id;
   const loadingPanel = container.querySelector('.gpir-media-loading');
