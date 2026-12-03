@@ -497,3 +497,12 @@ test('generic payment mentions and repeated sentences do not establish substanti
   assert.equal(hasSubstantivePaymentsContext('Payment network', Array(3).fill('The payment network enables cross-border settlement.')), false);
   assert.equal(hasSubstantivePaymentsContext('Instant payments network expands', FULL_BODY.split('. ')), true);
 });
+
+
+test('verified article retrieval receipt records actual fetch clock', async () => {
+  const item = candidate();
+  const result = await validateCandidateSource({ candidate: item, source: T3, fetchImpl: fetchPage(item), now: () => NOW });
+  assert.equal(result.decision, 'PUBLISHED');
+  assert.equal(result.validationPayload.source_retrieved_at, new Date(NOW).toISOString());
+  assert.notEqual(result.validationPayload.source_retrieved_at, item.published_at);
+});
