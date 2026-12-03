@@ -128,15 +128,17 @@ function canonicalUrl(html, responseUrl) {
   return absoluteHttpsUrl(href || responseUrl, responseUrl);
 }
 
-function articleContent(html) {
+function articleContent(html, strict = false) {
   const jsonBody = jsonLdObjects(html)
     .map(item => typeof item.articleBody === 'string' ? cleanText(item.articleBody) : '')
     .sort((left, right) => right.length - left.length)[0];
   if (jsonBody && jsonBody.length >= 400) return jsonBody;
   const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1];
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
+  if (strict && !article) return '';
   const body = article || main || html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || '';
   return cleanText(body
+    .replace(/<(?:section|div)\b[^>]*(?:class|id)=["'][^"']*(?:related-posts|related-articles|recommended|advertisement|article-footer|newsletter)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div)>/gi, ' ')
     .replace(/<(?:nav|footer|header|aside)\b[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' '));
 }
 
@@ -146,7 +148,7 @@ function meaningfulSentences(content, title) {
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
     .filter(sentence => sentence.toLowerCase() !== normalizedTitle)
-    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved/i.test(sentence));
+    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|→/i.test(sentence));
 }
 
 function relevantEvidence(title, content) {
@@ -245,7 +247,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   });
   if (!confidenceGateMet) {
     const eligibleTier = Boolean(threshold) || source.trust_tier === 'T3';
-    if (!eligibleTier || !isWithinLiveWindow(candidate.published_at, now())) {
+    if (!eligibleTier || (!isWithinLiveWindow(candidate.published_at, now()) && !(t3Profile && typeof reassess === 'function' && Number.isFinite(Date.parse(candidate.published_at || '')) && Date.parse(candidate.published_at) <= now()))) {
       evidence.reason = eligibleTier ? 'OUTSIDE_LIVE_WINDOW' : 'SOURCE_TIER_NOT_ELIGIBLE';
       return thresholdReview();
     }
@@ -306,7 +308,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (Math.abs(publishedTime - candidateTime) > 36 * 60 * 60 * 1000)
     return review('SOURCE_TIMESTAMP_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
-  const content = articleContent(html);
+  const content = articleContent(html, t3Profile);
   const sentences = meaningfulSentences(content, candidate.title);
   if (content.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minContentLength : 600) ||
       sentences.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minSentences : 2))
