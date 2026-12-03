@@ -675,3 +675,30 @@ test('reader excludes explicit generation stamps without censoring genuine AI/pa
     'Bilateral public financing requires audited authorisation.'
   ])assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000099-2',summary),false,summary)
 })
+
+test('owner-selected G2G displays institutional background source cards without claiming figures are verified',async()=>{
+ const {institutionalContextReferences,publishedDashboardSources}=await import('../../assets/js/gpir-protected-publication.mjs')
+ const publication={identity:'VK-GPIR-P-000000000083-6',
+   primaryDashboard:{sha256:'496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'},researchSources:[]}
+ const refs=institutionalContextReferences(publication)
+ assert.equal(refs.length,5)
+ assert.ok(refs.every(x=>x.url.startsWith('https://')&&x.category==='research-context'))
+ assert.deepEqual(publishedDashboardSources(publication),[],
+   'institutional context must not be silently promoted into claim-verified M44 research')
+ assert.deepEqual(institutionalContextReferences({...publication,identity:'VK-GPIR-P-000000000099-2'}),[])
+ assert.deepEqual(institutionalContextReferences({...publication,primaryDashboard:{sha256:'a'.repeat(64)}}),[])
+})
+
+test('long summary repeated in rich-text body is rendered only once, distinct body is preserved',async()=>{
+ const {repeatedExecutiveBody}=await import('../../assets/js/gpir-protected-publication.mjs')
+ const summary='Sovereign payment evidence requires independent sources and treasury controls. '.repeat(11).trim()
+ const paragraph=(value)=>({nodeType:'paragraph',content:[{nodeType:'text',value}]})
+ const publication={primaryDashboard:{sha256:'496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'},
+   summary,body:{nodeType:'document',content:[
+      paragraph('# Global G2G Cross-Border Money Movement'),
+      paragraph(summary),
+      paragraph('Research references: https://www.fsb.org/...')]}}
+ assert.equal(repeatedExecutiveBody(publication),true)
+ assert.equal(repeatedExecutiveBody({...publication,body:{nodeType:'document',content:[paragraph('Unique in-depth research chapter, not the summary')]} }),false)
+ assert.equal(repeatedExecutiveBody({...publication,summary:'Short'}),false)
+})
