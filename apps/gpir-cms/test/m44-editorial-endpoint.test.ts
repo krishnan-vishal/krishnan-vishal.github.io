@@ -89,3 +89,14 @@ test('authorized M44 catalog fails closed above six bounded pages rather than si
  assert.equal(response.status,409)
  assert.equal((await response.json()).error,'CANDIDATES_EXCEED_GOVERNED_LIMIT')
 })
+
+test('M44 CMS audit flags internal generation-stamp leakage but preserves sector-specific AI narrative',()=>{
+ const base={gpirPublicationId:'VK-GPIR-P-000000000099-2',publicationTitle:'Digital Payments Research',
+ sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',claimEvidence:[],sourceReferences:[]}}}
+ const stamped=m44EditorialQualityAudit({...base,
+  executiveSummary:'This analysis was prepared with ChatGPT and published as an AI-generated report.'})
+ assert.ok(stamped.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
+ const ordinary=m44EditorialQualityAudit({...base,
+  executiveSummary:'Institutional research explores AI adoption in payments compliance and financial services without asserting any unverified market volume.'})
+ assert.ok(!ordinary.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
+})

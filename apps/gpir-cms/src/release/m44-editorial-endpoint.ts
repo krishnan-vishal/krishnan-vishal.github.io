@@ -30,6 +30,9 @@ export function m44EditorialQualityAudit(doc: any) {
   if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
   if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
     issues.push('TITLE_EDITORIAL_TYPO')
+  // Record a remediation finding rather than publishing model/editorial provenance stamps.
+  if(/(?:\b(?:generated|written|prepared|created|authored)\s+(?:by|with|using)\s+(?:an?\s+)?(?:ai|chatgpt|gemini|openai|claude|llm|large language model)\b|\b(?:ai|llm)[ -]generated\s+(?:dashboard|report|summary|publication|content)\b|\b(?:evidence[ -]governed|editorial)\s+(?:draft|hold|preflight)\b)/i.test(summary))
+    issues.push('READER_GENERATION_PROVENANCE_STAMP')
   if(published && /\b(?:tbd|lorem ipsum|\[citation needed\])\b/i.test(summary))
     issues.push('UNRESOLVED_EDITORIAL_PLACEHOLDER')
   if(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(id)

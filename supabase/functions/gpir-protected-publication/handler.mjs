@@ -171,6 +171,10 @@ export function protectedReaderSources(value) {
 export function editorialSummaryQualityHold(publicationId, summary) {
   const value=String(summary || '')
   if (!value) return false
+  // Generation/provenance stamps belong in internal audit logs, never in a reader summary.
+  // Institutional source citations and legitimate discussion of payments AI remain intact.
+  const internalAttribution=/(?:\b(?:generated|written|prepared|created|authored)\s+(?:by|with|using)\s+(?:an?\s+)?(?:ai|chatgpt|gemini|openai|claude|llm|large language model)\b|\b(?:ai|llm)[ -]generated\s+(?:dashboard|report|summary|publication|content)\b|\b(?:evidence[ -]governed|editorial)\s+(?:draft|hold|preflight)\b)/i
+  if (internalAttribution.test(value)) return true
   const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|stablecoin settlement pilot)\b/i
   if (publicationId==='VK-GPIR-P-000000000086-9' ||
       publicationId==='VK-GPIR-P-000000000083-6') return unrelated.test(value)
