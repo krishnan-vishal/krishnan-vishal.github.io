@@ -269,6 +269,45 @@ const reviewPrompt = (p, claims, research) => [
   'The imageTextExcerpt must be literal visible source text; never construct fake evidence.'
 ].join(' ')
 
+// Check exact numerals against ONLY the approved external source IDs cited by
+// each claim before spending an independent multimodal review. Dashboard-only
+// numbers must still be visually checked; this preflight cannot read the image.
+export function unsupportedResearchNumericClaims(draft, research = []) {
+  const byId = new Map(research.map(item => [item.id, String(item.excerpt || '')]))
+  return (draft?.claims || []).flatMap((claim, index) => {
+    const ids = Array.isArray(claim.evidenceIds) ? claim.evidenceIds : []
+    if (ids.includes('DASHBOARD')) return []
+    const values = String(claim.text || '').match(/(?<![A-Za-z])\\d[\\d,]*(?:\\.\\d+)?%?/g) || []
+    if (!values.length) return []
+    const cited = ids.filter(id => byId.has(id)).map(id => byId.get(id)).join(' ')
+    return values.some(value => !cited.includes(value)) ? [index] : []
+  })
+}
+
+// At most one bounded, evidence-restricted rewrite; no synthetic numeric
+// corroboration. A still-unverified draft is withheld before model review.
+// The existing separate vision review and Payload gate remain mandatory.
+export async function preflightResearchNumbers({p, draft, research, regenerate}) {
+  const unsupported = unsupportedResearchNumericClaims(draft, research)
+  if (!unsupported.length) return {draft, repaired:false}
+  const corrected = await regenerate([
+    firstPrompt(p, research),
+    'EVIDENCE-BOUND NUMERIC CORRECTION: the earlier draft contained numbers',
+    'not present in the exact approved source excerpts cited by those claims.',
+    'Replace unsupported numeric claims with DISTINCT substantiated qualitative',
+    'claims, without repeating the disputed numbers, quantities or years.',
+    'Never treat one source citation as authority for another source claim.',
+    'Cite only the supplied source IDs. The approved visual dashboard may still',
+    'contain numbers, but these must be independently verified on the image.',
+    'Do not invent external facts or citations. Return only valid claims JSON.'
+  ].join(' '))
+  if (!Array.isArray(corrected?.claims) || corrected.claims.length < 5 ||
+      corrected.claims.length > 35 ||
+      unsupportedResearchNumericClaims(corrected,research).length)
+    throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
+  return {draft:corrected,repaired:true}
+}
+
 // Mirror the established CMS numeric-evidence rule before any publication
 // request. Evidence IDs must bind the exact numeral to an approved excerpt.
 // Neither the model nor the runner may manufacture corroborating source text.
@@ -546,6 +585,12 @@ export async function run(env = process.env, fetchImpl = fetch) {
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       ;({draft} = await ensureStructuredClaims({
+        p, draft, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
+      // Resolve research-source numerals BEFORE independent review. This never
+      // substitutes for the dashboard vision check or Payload source revalidation.
+      ;({draft} = await preflightResearchNumbers({
         p, draft, research,
         regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
