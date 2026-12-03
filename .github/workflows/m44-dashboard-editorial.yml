@@ -118,7 +118,7 @@ jobs:
         with:
           node-version: '24.22.1'
       - name: Test bounded M44 evidence pipeline
-        run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs
+        run: node --test tests/m44-editorial-agent.test.mjs tests/m44-research-sources.test.mjs tests/m44-institutional-discovery.test.mjs
       - name: Prepare existing locked CMS image engine for offline M44 vision
         run: npm ci --prefix apps/gpir-cms --ignore-scripts
       - name: Existing authorized Drive WIF access
