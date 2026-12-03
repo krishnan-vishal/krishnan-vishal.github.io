@@ -12,6 +12,8 @@ on:
       - apps/gpir-cms/src/release/m44-research-evidence.ts
       - scripts/m44/research-sources.mjs
       - tests/m44-research-sources.test.mjs
+      - supabase/functions/_shared/gpir-institutional-discovery.mjs
+      - tests/m44-institutional-discovery.test.mjs
       - apps/gpir-cms/test/m44-research-evidence.test.ts
       - apps/gpir-cms/src/payload.config.ts
       - scripts/m44/editorial-agent.mjs
