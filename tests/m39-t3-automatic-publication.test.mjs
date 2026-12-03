@@ -489,3 +489,11 @@ test('historical low-confidence media evidence can be independently reassessed',
   assert.equal(result.decision, 'REVIEW');
   assert.equal(result.reasonCode, 'AUTO_PUBLICATION_THRESHOLD_NOT_MET');
 });
+
+
+test('generic payment mentions and repeated sentences do not establish substantive context', async () => {
+  const { hasSubstantivePaymentsContext } = await import('../supabase/functions/_shared/gpir-intelligence-validation.mjs');
+  assert.equal(hasSubstantivePaymentsContext('Retail delivery promotion', ['Customers can make payments for delivery.', 'The promotion accepts payments online.', 'Shoppers can make payments at checkout.']), false);
+  assert.equal(hasSubstantivePaymentsContext('Payment network', Array(3).fill('The payment network enables cross-border settlement.')), false);
+  assert.equal(hasSubstantivePaymentsContext('Instant payments network expands', FULL_BODY.split('. ')), true);
+});

@@ -165,8 +165,8 @@ const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.b
 const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
 
 export function hasSubstantivePaymentsContext(title, sentences) {
-  const grounded = sentences.filter(sentence =>
-    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence));
+  const grounded = [...new Set(sentences.map(sentence => sentence.trim()))].filter(sentence =>
+    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, '')));
   // Two substantive article sentences corroborate a payments-focused headline.
   // For an ambiguous headline, three independent substantive sentences are required.
   return grounded.length >= (PAYMENT_SUBJECT.test(String(title || '')) ? 2 : 3);
