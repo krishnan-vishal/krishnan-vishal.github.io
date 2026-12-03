@@ -613,7 +613,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(JSON.stringify(result))
     if (process.env.GITHUB_OUTPUT) {
       const published = result.receipts.filter(item => item.status === 'PUBLISHED_EVIDENCED').length
-      appendFileSync(process.env.GITHUB_OUTPUT, 'published_count=' + published + '\n')
+      const repaired = result.citationRepairReceipts.filter(item =>
+        item.status === 'CITATIONS_REPAIRED' && item.repairedCount > 0).length
+      appendFileSync(process.env.GITHUB_OUTPUT,
+        'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n')
     }
     // Withheld items stay visible in receipts; do not block completed editions.
   }).catch(error => {
