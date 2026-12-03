@@ -205,6 +205,43 @@ test('a missing source timestamp, thin evidence or weak relevance stays in revie
   assert.equal(t1.t3Automatic, false);
 });
 
+test('M44 regression: Instacart delivery promotion at confidence 100 is withheld despite incidental fintech words', async () => {
+  const item = candidate({ title: 'Instacart Courts Multi-Store Shoppers With Delivery Fee-Free Second Orders',
+    confidence_score: 100 });
+  const body = [
+    'Instacart introduced a delivery-fee promotion for shoppers placing multiple orders across eligible stores during the seasonal campaign.',
+    'Customers can add a second shop to their existing delivery basket while the company tests additional order incentives for household groceries.',
+    'The delivery service expects the promotion to support loyalty and improve the shopping experience as orders grow during the holiday season.',
+    'The retailer mentioned that payment options, card wallets and banking partners remain available at checkout, without announcing any change to those services.',
+    'Executives described store selection and customer convenience rather than new settlement rails, remittance corridors or financial infrastructure.',
+    'Marketing representatives explained that the delivery campaign is designed to encourage households to combine purchases from several grocery retailers.',
+    'Participating stores will retain existing fulfilment arrangements and customer service standards throughout the promotion in selected cities.',
+    'The grocery marketplace plans to monitor delivery demand and feedback before deciding whether the second-shop offer should continue next year.'
+  ].join(' ');
+  assert.ok(body.length >= T3_AUTOMATIC_PUBLICATION.minContentLength);
+  const repository = store();
+  const outcome = await run(item, repository, fetchPage(item, { body }));
+  assert.equal(outcome.decision, 'REVIEW');
+  assert.equal(outcome.reasonCode, 'INSUFFICIENT_SUBSTANTIVE_PAYMENTS_CONTEXT');
+  assert.equal(repository.published.length, 0);
+  assert.equal(repository.records.length, 1);
+});
+
+test('M44 preserves genuine card, stablecoin, cross-border and fraud reporting', async () => {
+  for (const headline of [
+    'Stripe enables stablecoin card payments for businesses',
+    'Banks introduce tokenized deposits and instant settlement',
+    'FIS and Adyen propose new payment fraud safeguards',
+    'Global cross-border remittance network adds wallet payouts'
+  ]) {
+    const item = candidate({ title: headline, confidence_score: 95 });
+    const repository = store();
+    const outcome = await run(item, repository);
+    assert.equal(outcome.decision, 'PUBLISHED', headline);
+    assert.equal(repository.published.length, 1, headline);
+  }
+});
+
 test('an inaccessible T3 article is never published and stays retryable review', async () => {
   const item = candidate();
   for (const [reasonCode, fetchImpl] of [
@@ -326,25 +363,30 @@ function retryStore(rows, audits, source = T3, requests = []) {
     } });
 }
 
-test('a recent T3 threshold review made without an evidence fetch is reconsidered once, within bounds', async () => {
+test('T3 threshold reviews are reconsidered once per assessment version, including historical recovery', async () => {
   const completed = new Date(NOW - HOUR).toISOString();
   const row = (digit, overrides = {}) => candidate({ id: `33333333-3333-4333-8333-33333333333${digit}`,
     candidate_status: 'REVIEW', confidence_score: 40, ...overrides });
   const legacy = row(1);
   const attempted = row(2);
   const notAttempted = row(3);
+  const reassessed = row(5);
+  const currentVersion = row(6);
   const stale = row(4, { published_at: new Date(NOW - 20 * HOUR).toISOString() });
   const audit = (item, payload) => ({ candidate_id: item.id, decision: 'REVIEW', reason_code: 'AUTO_PUBLICATION_THRESHOLD_NOT_MET',
     completed_at: completed, validation_payload: payload });
   const audits = [audit(legacy, { source_verified: false }),
     audit(attempted, { evidence_verification: { attempted: true, status: 'SUCCEEDED' } }),
     audit(notAttempted, { evidence_verification: { attempted: false, status: 'NOT_ATTEMPTED' } }),
-    audit(stale, { source_verified: false })];
+    audit(stale, { source_verified: false }),
+    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80, method: 'TITLE_URL_PLUS_BOUNDED_SUMMARY_CONTEXT' } }),
+    audit(currentVersion, { evidence_reassessment: { attempted: true, score: 80, method: 'GOVERNED_CONTEXT_V2' } })];
   const requests = [];
-  const selected = await retryStore([legacy, attempted, notAttempted, stale], audits, T3, requests).candidates({ limit: 5, now: NOW });
-  assert.deepEqual(selected.map(item => item.id), [legacy.id, notAttempted.id],
-    'confidence is irrelevant; only an unattempted fetch inside the live window qualifies');
+  const selected = await retryStore([legacy, attempted, notAttempted, stale, reassessed, currentVersion], audits, T3, requests).candidates({ limit: 5, now: NOW });
+  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id, reassessed.id],
+    'legacy and old-version reviews qualify; current-version reassessment does not');
   assert.match(requests.find(request => request.pathname.endsWith('/intelligence_publication_audits')).searchParams.get('select'), /validation_payload/);
+  assert.deepEqual((await retryStore([stale], audits).candidates({ limit: 5, now: NOW })).map(item => item.id), [stale.id], 'historical threshold review is eligible when live work is exhausted');
   const recent = audits.map(item => ({ ...item, completed_at: new Date(NOW - 5 * 60000).toISOString() }));
   assert.deepEqual(await retryStore([legacy], recent).candidates({ limit: 5, now: NOW }), [], '30-minute backoff applies');
   assert.deepEqual(await retryStore([legacy], audits, { ...T3, trust_tier: 'T2' }).candidates({ limit: 5, now: NOW }), [],
@@ -411,4 +453,39 @@ test('a published T3 article reaches both tickers, the Smart Intelligence view a
   assert.equal(expired[0].tickerEligible, false);
   assert.equal(expired[0].publishedAt, live.published_at);
   assert.deepEqual(eligibleLiveRecords(normalizeSmartRecords({ status: 'OK', records: expired }), later), []);
+});
+
+ test('verified evidence reassessment preserves strict T3 gates', async () => {
+  const item = candidate({ confidence_score: 80 });
+  for (const score of [94, 95]) {
+    const result = await validateCandidateSource({ candidate: item, source: T3,
+      fetchImpl: fetchPage(item), now: () => NOW, reassess: async () => ({ score, attempted: true }) });
+    assert.equal(result.decision, score === 95 ? 'PUBLISHED' : 'REVIEW');
+  }
+  let called = false;
+  const thin = await validateCandidateSource({ candidate: item, source: T3,
+    fetchImpl: fetchPage(item, { body: SHORT_BODY }), now: () => NOW,
+    reassess: async () => { called = true; return { score: 100 }; } });
+  assert.equal(thin.decision, 'REVIEW');
+  assert.equal(called, false);
+});
+
+test('automatic media validation excludes unbounded page content but accepts structured article evidence', async () => {
+  const item = candidate();
+  const validate = html => validateCandidateSource({ candidate: item, source: T3, now: () => NOW,
+    fetchImpl: async () => ({ ok: true, status: 200, url: URL_A,
+      headers: new Headers({ 'content-type': 'text/html' }), text: async () => html }) });
+  const structured = page(item).replace(/<article>[\s\S]*?<\/article>/, '');
+  assert.equal((await validate(structured)).decision, 'PUBLISHED');
+  const unbounded = page(item).replace(/<script[\s\S]*?<\/script>/, '').replace(/<article>/, '<main>').replace(/<\/article>/, '</main>');
+  assert.equal((await validate(unbounded)).reasonCode, 'INSUFFICIENT_SOURCE_EVIDENCE');
+});
+test('historical low-confidence media evidence can be independently reassessed', async () => {
+  const item = candidate({ confidence_score: 80, published_at: new Date(NOW - 48 * HOUR).toISOString() });
+  let called = false;
+  const result = await validateCandidateSource({ candidate: item, source: T3, now: () => NOW,
+    fetchImpl: fetchPage(item), reassess: async () => { called = true; return { score: 94 }; } });
+  assert.equal(called, true);
+  assert.equal(result.decision, 'REVIEW');
+  assert.equal(result.reasonCode, 'AUTO_PUBLICATION_THRESHOLD_NOT_MET');
 });

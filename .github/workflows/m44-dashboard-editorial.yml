@@ -140,13 +140,16 @@ jobs:
           GPIR_CORE_SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GPIR_M44_EDITORIAL_MODEL: gemini-3.5-flash-lite
           GPIR_M44_EDITORIAL_APPLY: 'true'
-          GPIR_M44_EDITORIAL_BATCH: '4'
+          GPIR_M44_EDITORIAL_BATCH: '8'
           GPIR_M44_IMAGE_OPTIMIZE: 'true'
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
       - name: Synchronize newly approved Payload editorial updates to existing passive Contentful BCP
-        if: steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0'
+        # Citation-only metadata updates must reach the same passive Contentful BCP.
+        if: >-
+          (steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0') ||
+          (steps.publish.outputs.repaired_count != '' && steps.publish.outputs.repaired_count != '0')
         env:
           GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}

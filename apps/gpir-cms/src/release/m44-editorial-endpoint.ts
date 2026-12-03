@@ -4,7 +4,7 @@ import { roleOf } from '../lib/access'
 import { releaseDecision } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
-import { verifyM44PublishedResearch } from './m44-research-evidence'
+import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-research-evidence'
 
 const SHA = /^[a-f0-9]{64}$/i
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
@@ -16,6 +16,53 @@ function verifiedSource(doc: any) {
     typeof doc.sourceLineage?.sourceFileId === 'string' &&
     /^[A-Za-z0-9_-]{15,100}$/.test(doc.sourceLineage.sourceFileId)
 }
+// Read-only, authenticated screening of the complete approved 43-record CMS
+// catalogue. This flags observable editorial defects; it is NOT a claim that
+// automated text screening independently verifies every factual assertion.
+export function m44EditorialQualityAudit(doc: any) {
+  const editorial=doc?.sourceLineage?.m44Editorial
+  const summary=String(doc?.executiveSummary || '')
+  const title=String(doc?.publicationTitle || '')
+  const id=String(doc?.gpirPublicationId || '')
+  const issues: string[]=[]
+  const published=editorial?.state==='PUBLISHED_EVIDENCED'
+  if(!published) issues.push('SUMMARY_NOT_GOVERNED_PUBLISHED')
+  if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
+  if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
+    issues.push('TITLE_EDITORIAL_TYPO')
+  // Record a remediation finding rather than publishing model/editorial provenance stamps.
+  if(/(?:\b(?:generated|written|prepared|created|authored)\s+(?:by|with|using)\s+(?:an?\s+)?(?:ai|chatgpt|gemini|openai|claude|llm|large language model)\b|\b(?:ai|llm)[ -]generated\s+(?:dashboard|report|summary|publication|content)\b|\b(?:evidence[ -]governed|editorial)\s+(?:draft|hold|preflight)\b)/i.test(summary))
+    issues.push('READER_GENERATION_PROVENANCE_STAMP')
+  if(published && /\b(?:tbd|lorem ipsum|\[citation needed\])\b/i.test(summary))
+    issues.push('UNRESOLVED_EDITORIAL_PLACEHOLDER')
+  if(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(id)
+    && /\b(?:bloom initiative|bloom framework|visa and nium|m-daq|stablecoin settlement pilot)\b/i.test(summary))
+    issues.push('OFF_TOPIC_DIGITAL_MONEY_NARRATIVE')
+  if(id==='VK-GPIR-P-000000000086-9' && published &&
+     !/\b(?:fraud|fraudulent|scam|phishing|impersonation|money mule|account takeover)\b/i.test(summary))
+    issues.push('FRAUD_SUBJECT_MISSING')
+  if(id==='VK-GPIR-P-000000000083-6' && published &&
+     !/\b(?:g2g|government.to.government|intergovernmental|sovereign|public.sector|government treasury)\b/i.test(summary))
+    issues.push('G2G_SUBJECT_MISSING')
+  if(published) {
+    const refs=Array.isArray(editorial?.sourceReferences)?editorial.sourceReferences:[]
+    const claims=Array.isArray(editorial?.claimEvidence)?editorial.claimEvidence:[]
+    const cited=new Set(claims.flatMap((claim:any)=>Array.isArray(claim?.evidenceIds)?claim.evidenceIds:[]))
+    if(!refs.length)issues.push('RESEARCH_CITATIONS_MISSING')
+    if(refs.some((ref:any)=>!String(ref?.title || '').trim()))
+      issues.push('ARTICLE_TITLE_MISSING')
+    if(refs.some((ref:any)=>!cited.has(ref?.id)))
+      issues.push('SOURCE_NOT_CITED_BY_CLAIM')
+    const publishers=new Set(refs.map((ref:any)=>String(ref?.id||'').split(':')[1]).filter(Boolean))
+    if(publishers.size<2)issues.push('INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED')
+    if(refs.some((ref:any)=>!/^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(String(ref?.id||''))))
+      issues.push('CITATION_IDENTITY_INVALID')
+  }
+  return { publicationId:id, governedPublished:published,
+    auditStatus:issues.length?'REVIEW_REQUIRED':'AUTOMATED_SCREEN_PASS',
+    issues, sourceCount:Array.isArray(editorial?.sourceReferences)?editorial.sourceReferences.length:0 }
+}
+
 function candidate(doc: any) {
   return {
     publicationId: doc.gpirPublicationId, payloadId: doc.id,
@@ -27,6 +74,7 @@ function candidate(doc: any) {
     sourceFileName: doc.sourceLineage.sourceFileName || '',
     sourceFingerprint: doc.sourceLineage?.m44Editorial?.sourceFingerprint || null,
     editorialState: doc.sourceLineage?.m44Editorial?.state || null,
+    qualityAudit: m44EditorialQualityAudit(doc),
     updatedAt: doc.updatedAt,
   }
 }
@@ -45,20 +93,95 @@ export const m44EditorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() }
     catch { return reply({ error: 'INVALID_JSON' }, 400) }
-    if (!input || typeof input !== 'object' || !['candidates', 'publish'].includes(input.action))
+    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations'].includes(input.action))
       return reply({ error: 'INVALID_ACTION' }, 400)
     if (input.action === 'candidates') {
-      const result = await req.payload.find({
-        collection: 'research-publications',
-        where: { and: [
-          { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
-          { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
-        ] },
-        limit: 100, page: 1, depth: 0, req, overrideAccess: false,
-      })
-      if (result.hasNextPage) return reply({ error: 'CANDIDATES_NOT_BOUNDED' }, 409)
-      const eligible = result.docs.filter(verifiedSource).map(candidate)
-      return reply({ status: 'CANDIDATES', count: eligible.length, publications: eligible })
+      // The approved-country and domain publication universe exceeds the
+      // initial 43-record pilot. Use a deterministic, bounded six-page crawl
+      // of the existing authorized Payload collection; no new read service.
+      const eligible: ReturnType<typeof candidate>[] = []
+      const seen = new Set<string>()
+      for (let page = 1; page <= 6; page++) {
+        const result = await req.payload.find({
+          collection: 'research-publications',
+          where: { and: [
+            { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
+            { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
+          ] },
+          sort: 'id', limit: 100, page, depth: 0, req, overrideAccess: false,
+        })
+        if (!Array.isArray(result.docs) || result.docs.length > 100)
+          return reply({error:'CANDIDATES_UNVERIFIED'},409)
+        for (const doc of result.docs.filter(verifiedSource)) {
+          if (seen.has(doc.gpirPublicationId))
+            return reply({error:'CANDIDATE_IDENTITY_DUPLICATE'},409)
+          seen.add(doc.gpirPublicationId)
+          eligible.push(candidate(doc))
+        }
+        if (!result.hasNextPage)
+          return reply({ status:'CANDIDATES',count:eligible.length,publications:eligible })
+        if (!result.docs.length)
+          return reply({error:'CANDIDATES_PAGINATION_UNSTABLE'},409)
+      }
+      return reply({error:'CANDIDATES_EXCEED_GOVERNED_LIMIT'},409)
+    }
+    // Existing authenticated release service: independently repair the
+    // bibliography of already-published editions without changing narrative,
+    // images, canonical scope, entitlement, taxonomy or approved claims.
+    if (input.action === 'repair-citations') {
+      if(typeof input.publicationId!=='string' || !ID.test(input.publicationId) ||
+         typeof input.payloadId!=='string' || !input.payloadId ||
+         typeof input.updatedAt!=='string' || !input.updatedAt)
+        return reply({error:'INVALID_INPUT'},400)
+      let doc:any
+      try {doc=await req.payload.findByID({
+        collection:'research-publications',id:input.payloadId,depth:0,
+        req,overrideAccess:false
+      })} catch {return reply({error:'PAYLOAD_PUBLICATION_LOOKUP_FAILED'},503)}
+      if(!verifiedSource(doc)||doc.gpirPublicationId!==input.publicationId||
+         doc.updatedAt!==input.updatedAt)
+        return reply({status:'WITHHELD',reason:'STALE_OR_UNAPPROVED_PUBLICATION'},409)
+      let decision
+      try {decision=await releaseDecision(doc,process.env)}
+      catch{return reply({error:'RELEASE_AUTHORITY_UNAVAILABLE'},503)}
+      if(!decision.releaseEligible || decision.reviewState!=='EVIDENCED' ||
+         decision.policyStatus!=='ACTIVE'||decision.accessClass!=='ENTITLED')
+        return reply({status:'WITHHELD',reason:'RELEASE_AUTHORITY_REFUSED'},409)
+      const editorial=doc.sourceLineage?.m44Editorial
+      if(editorial?.state!=='PUBLISHED_EVIDENCED' ||
+         !Array.isArray(editorial.sourceReferences) ||
+         !Array.isArray(editorial.claimEvidence) || !editorial.sourceFingerprint)
+        return reply({status:'WITHHELD',reason:'EDITORIAL_NOT_EVIDENCED'},409)
+      const refs=editorial.sourceReferences
+      if(refs.every((ref:any)=>typeof ref.title==='string'&&ref.title.trim()))
+        return reply({status:'UNCHANGED',publicationId:doc.gpirPublicationId})
+      const cited=editorial.claimEvidence.flatMap((claim:any)=>
+        Array.isArray(claim.evidenceIds)?claim.evidenceIds:[])
+      let recovered:any[]|null
+      try {recovered=await recoverM44CitationMetadata(refs,cited,process.env)}
+      catch{return reply({error:'RESEARCH_EVIDENCE_AUTHORITY_UNAVAILABLE'},503)}
+      if(!recovered)
+        return reply({status:'WITHHELD',reason:'CITATION_PROVENANCE_MISMATCH'},409)
+      const patch={
+        sourceLineage:{...doc.sourceLineage,
+          m44Editorial:{...editorial,sourceReferences:recovered}}
+      }
+      let saved:any
+      try {saved=await req.payload.update({
+        collection:'research-publications',id:doc.id,req,draft:false,
+        overrideAccess:true,context:{driveGovernedRelease:true},data:patch
+      })}catch{return reply({error:'GOVERNED_CITATION_REPAIR_WRITE_FAILED'},503)}
+      if(saved.gpirPublicationId!==doc.gpirPublicationId ||
+         saved.executiveSummary!==doc.executiveSummary ||
+         saved.sourceHash!==doc.sourceHash ||
+         saved.canonicalUrl!==doc.canonicalUrl ||
+         saved.sourceLineage?.m44Editorial?.sourceFingerprint!==editorial.sourceFingerprint ||
+         recovered.some((ref:any,i:number)=>
+           saved.sourceLineage?.m44Editorial?.sourceReferences?.[i]?.title!==ref.title))
+        return reply({error:'CITATION_REPAIR_READBACK_MISMATCH'},503)
+      return reply({status:'CITATIONS_REPAIRED',publicationId:doc.gpirPublicationId,
+        repairedCount:recovered.filter((ref:any,i:number)=>
+          !String(refs[i]?.title||'').trim()).length,updatedAt:saved.updatedAt})
     }
     if (typeof input.publicationId !== 'string' || !ID.test(input.publicationId) ||
         typeof input.payloadId !== 'string' || !input.payloadId ||
@@ -111,7 +234,7 @@ export const m44EditorialEndpoint: Endpoint = {
       return reply({ status: 'WITHHELD', reason: 'RESEARCH_SOURCE_REVALIDATION_FAILED' }, 409)
     if (!draft.claims?.some((claim: any) =>
       Array.isArray(claim.evidenceIds) &&
-      claim.evidenceIds.some((id: string) => id.startsWith('SRC:'))))
+      claim.evidenceIds.some((id: string) => id.startsWith('SRC:') || id.startsWith('STAT:'))))
       return reply({ status: 'WITHHELD', reason: 'MULTISOURCE_ANALYSIS_REQUIRED' }, 409)
     const policy = { publication_id: doc.gpirPublicationId, access_class: decision.accessClass,
       status: decision.policyStatus, review_state: decision.reviewState }
@@ -119,18 +242,22 @@ export const m44EditorialEndpoint: Endpoint = {
     if (outcome.status !== 'VALIDATED_DRAFT') return reply(outcome, outcome.status === 'UNCHANGED' ? 200 : 409)
     const patch = prepareM44PayloadEditorialPatch(doc, outcome)
     // Persist only independently revalidated, actually cited research sources.
+    // Official RPW reference observations keep their distinct STAT identity; they
+    // are never represented as approved news or Global Alerts.
     // This is the publication-specific reader bibliography; never use a
     // hardcoded source list shared between unrelated dashboard editions.
     const citedIds = new Set(outcome.claims.flatMap(claim => claim.evidenceIds))
     ;(patch.sourceLineage.m44Editorial as any).sourceReferences = evidence
       .filter(item => item.id !== 'DASHBOARD' && citedIds.has(item.id) &&
         item.verified && item.redistributionCleared &&
-        item.evidenceKind === 'VERIFIED_RESEARCH')
+        ['VERIFIED_RESEARCH','OFFICIAL'].includes(item.evidenceKind))
       .slice(0, 6)
       .map(item => ({
         id: item.id, url: item.url, sourceSha256: item.sourceSha256,
-        title: typeof (item as any).title === 'string'
-          ? (item as any).title.slice(0, 180) : '',
+        // The excerpt's headline was already checked byte-for-byte against
+        // the authoritative GPIR row. Do not rely on client/model metadata;
+        // previous submissions omitted title and displayed a generic link.
+        title: String(item.excerpt || '').split('\n')[0].trim().slice(0,180),
         publisher: typeof (item as any).publisher === 'string'
           ? (item as any).publisher.slice(0, 120) : ''
       }))

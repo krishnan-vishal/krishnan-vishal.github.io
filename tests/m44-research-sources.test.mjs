@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { researchTopics, verifiedResearchCandidates, retrieveGPIRResearch } from '../scripts/m44/research-sources.mjs'
+import { readFileSync } from 'node:fs'
+import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -35,6 +36,42 @@ test('derive topic from approved GPIR dashboard identity, not generic corpus sca
     publicationId:'VK-GPIR-P-000000000074-5', title:'UAE P2P Remittances',
     canonicalUrl:'https://fintechoisis.com/uae-p2p-remittances-overview-with-digital-asset-in-out-08-07-2026/'
   }),['UAE','stablecoin','remittance'])
+})
+test('all opaque approved country routes have approved search scope rather than generic news fallbacks',()=>{
+ const opaque=[
+  ['000000000063-8','Macau'],['000000000064-6','Taiwan'],
+  ['000000000067-9','Qatar'],['000000000068-7','Mongolia'],
+  ['000000000070-3','Hong Kong'],['000000000071-1','Japan'],
+  ['000000000100-8','South Korea'],['000000000102-4','China'],
+  ['000000000103-2','Timor-Leste']
+ ]
+ for(const [suffix,region] of opaque){
+  const id='VK-GPIR-P-'+suffix
+  assert.ok(researchTopics({publicationId:id,title:'VK-GPIR-'+suffix}).includes(region),id)
+ }
+ const generic=[{...records[0],title:'International remittance settlement policy',
+  canonical_url:'https://www.pymnts.com/generic'},
+  {...records[1],title:'Japan inbound remittances regulation',
+   summary_narration:'Japan inbound remittance market developments and regulation require local compliance practices.',
+   canonical_url:'https://www.bis.org/japan'}]
+ const candidates=verifiedResearchCandidates(generic,registry,['Japan','remittance'])
+ assert.equal(candidates.length,1,'unrelated generic article excluded from Japan dashboard')
+ assert.equal(candidates[0].title,'Japan inbound remittances regulation')
+})
+test('every one of the 43 approved dashboard identities has an evidence search topic',()=>{
+ const routes=JSON.parse(readFileSync(new URL('../routes.json',import.meta.url),'utf8')).routes
+ const catalog=JSON.parse(readFileSync(new URL('../assets/data/approved-dashboard-catalog.json',import.meta.url),'utf8'))
+ const approved=routes.filter(r=>catalog.identities.includes(r.identity))
+ assert.equal(approved.length,43)
+ for(const route of approved){
+   const topics=researchTopics({
+     publicationId:route.identity,
+     title:route.title || '',
+     canonicalUrl:'https://fintechoisis.com'+route.route,
+   })
+   assert.ok(topics.length>0,route.identity+' missing research search context')
+   assert.ok(topics.length<=3,route.identity+' exceeded approved topic boundary')
+ }
 })
 test('approved and registry GREEN research retained with exact content hash and diverse publishers', () => {
   const result=verifiedResearchCandidates(records,registry,['stablecoin'])
@@ -77,4 +114,87 @@ test('read-only GPIR registry and approved archive only; no unverified source in
   assert.ok(calls.every(call=>call.opts.redirect==='error'))
   assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
     .every(call=>call.url.includes('publication_status=eq.approved')))
+  assert.ok(calls.filter(call=>call.url.includes('global_announcements?'))
+    .every(call=>call.url.includes('limit=160')),
+    'expand bounded discovery past one-publisher top-forty truncation')
 });
+
+test('bounded M44 evidence discovery sees multiple existing sources but never publishes RAW or REVIEW',async()=>{
+ const calls=[]
+ const fetchImpl=async (url)=>{
+  calls.push(url)
+  if(url.includes('source_registry?'))return new Response(JSON.stringify(registry),{status:200})
+  if(url.includes('intelligence_raw_ingestion?'))return new Response(JSON.stringify([
+    {source_id:'CB-GLOBAL-001',raw_title:'Japan settlement infrastructure',
+     canonical_url:'https://www.bis.org/japan/report',metadata:{data_class:'STATISTICAL_REFERENCE',publication_eligible:false}},
+    {source_id:'UNKNOWN-123',raw_title:'Japan invention',
+     canonical_url:'https://example.org/invented',metadata:{editorial_reference_only:true}}
+  ]),{status:200})
+  if(url.includes('intelligence_candidates?'))return new Response(JSON.stringify([
+    {source_id:'PYMNTS-GLOBAL-004',title:'Japan instant payments report'}
+  ]),{status:200})
+  throw Error('Unexpected: '+url)
+ }
+ const output=await discoverM44EvidenceInventory({
+  publicationId:'VK-GPIR-P-000000000071-1',
+  title:'Japan inward remittances'},{
+  GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},fetchImpl)
+ assert.equal(output.potentialSources,2)
+ assert.deepEqual(output.sourceIds,['CB-GLOBAL-001','PYMNTS-GLOBAL-004'])
+ assert.equal(output.classification,'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION')
+ assert.ok(calls.some(url=>url.includes('intelligence_raw_ingestion?')))
+ assert.ok(calls.some(url=>url.includes('intelligence_candidates?')))
+ assert.ok(calls.every(url=>!url.includes('global_announcements?')))
+})
+
+test('official World Bank RPW inward cost evidence remains a separate survey reference',async()=>{
+ const row={id:'3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19',
+  source_id:'WORLD-BANK-RPW-001',ingestion_status:'PROCESSED',
+  canonical_url:'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide',
+  metadata:{data_class:'STATISTICAL_REFERENCE',provider:'WORLD_BANK_RPW',
+    record_type:'RPW_CORRIDOR_QUARTER',publication_eligible:false,alert_eligible:false,
+    metric:'cc1_total_cost_percent',observation_period:'2025-Q3',receiving_country_code:'KHM',
+    sending_country_code:'SGP',value:5.2,quote_count:8},
+  raw_content:JSON.stringify({metric:'cc1_total_cost_percent',denomination_usd:200,
+    aggregation:'unweighted_mean_of_surveyed_service_quotes',
+    observation_date_basis:'quarter_end_not_survey_date',period:'2025-Q3',
+    sending_country:{code:'SGP',name:'Singapore'},
+    receiving_country:{code:'KHM',name:'Cambodia'},
+    average_total_cost_percent:5.2,quote_count:8})}
+ const excerpt=rpwReferenceExcerpt(row)
+ assert.match(excerpt,/historical surveyed cost, NOT remittance transaction volume/)
+ assert.equal(rpwReferenceExcerpt({...row,metadata:{...row.metadata,publication_eligible:true}}),null)
+ assert.equal(rpwReferenceExcerpt({...row,raw_content:'not json'}),null)
+ const registry=[{source_id:'WORLD-BANK-RPW-001',source_name:'World Bank',source_status:'GREEN',trust_tier:'T1'}]
+ const calls=[]
+ const fetchImpl=async url=>{calls.push(url);return new Response(JSON.stringify([row]))}
+ const data=await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000094-3'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',registry,fetchImpl)
+ assert.equal(data.length,1)
+ assert.equal(data[0].evidenceKind,'OFFICIAL')
+ assert.equal(data[0].sourceSha256,hash(excerpt))
+ assert.match(data[0].id,/^STAT:WORLD-BANK-RPW-001:/)
+ assert.ok(calls[0].includes('receiving_country_code'))
+ assert.deepEqual(await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000071-1'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',registry,fetchImpl),[])
+ assert.deepEqual(await retrieveRpwEditorialReference(
+  {publicationId:'VK-GPIR-P-000000000094-3'},'https://qlnvhfapctcpzqyuhhth.supabase.co',
+  'test-key',[{...registry[0],source_status:'AMBER'}],fetchImpl),[])
+})
+
+test('fraud and government payment research cannot be satisfied by unrelated BLOOM coverage',()=>{
+ const fraud=researchTopics({publicationId:'VK-GPIR-P-000000000086-9',title:'Global Fraud Intelligence'})
+ const g2g=researchTopics({publicationId:'VK-GPIR-P-000000000083-6',title:'Global Government to Government Payments'})
+ assert.deepEqual(fraud,['fraud'])
+ assert.deepEqual(g2g,['government payment'])
+ const unrelated={...records[0],title:'MAS BLOOM payments launched',
+  summary_narration:'The Monetary Authority of Singapore launched a stablecoin settlement project with Visa and Nium under a digital currency research initiative.',
+  canonical_url:'https://www.pymnts.com/mas-bloom'}
+ assert.equal(verifiedResearchCandidates([unrelated],registry,fraud).length,0)
+ assert.equal(verifiedResearchCandidates([unrelated],registry,g2g).length,0)
+ assert.equal(matchingEditorialSubject('Cross-border remittance scam and payment fraud prevention',fraud),true)
+ assert.equal(matchingEditorialSubject('G2G sovereign government treasury payments and settlement',g2g),true)
+})

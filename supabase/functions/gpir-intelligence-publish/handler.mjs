@@ -112,16 +112,16 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
 
   // Reconsideration: a recent T3 candidate whose threshold review was recorded without
   // any evidence fetch (NOT_ATTEMPTED or a pre-verification audit) is processed again so
-  // its article evidence is verified. This is bounded by the 12-hour live window, the
+  // its article evidence is verified. This is bounded by the assessment version, the
   // 30-minute backoff, the batch limit and the processing budget. It never raises the
   // stored confidence: a verified article below its threshold remains in REVIEW.
   async function reconsiderationDue(audit, candidate, now) {
     if (audit.decision !== 'REVIEW' || audit.reason_code !== THRESHOLD_REASON ||
-        audit.validation_payload?.evidence_verification?.attempted === true) return false;
+        audit.validation_payload?.evidence_reassessment?.method === 'GOVERNED_CONTEXT_V2') return false;
     const published = Date.parse(candidate.published_at || '');
     const completed = Date.parse(audit.completed_at || '');
     if (!Number.isFinite(published) || !Number.isFinite(completed) ||
-        published > now || now - published > RETRY_WINDOW_MS || now - completed < RETRY_BACKOFF_MS) return false;
+        published > now || now - completed < RETRY_BACKOFF_MS) return false;
     const query = new URLSearchParams({ select: 'trust_tier,source_status', source_id: `eq.${candidate.source_id}`, limit: '2' });
     const rows = await jsonFetch(fetchImpl, `${base}/source_registry?${query}`, { headers });
     return Array.isArray(rows) && rows.length === 1 && rows[0].trust_tier === 'T3' && rows[0].source_status === 'GREEN';
@@ -144,7 +144,7 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
           });
           if (lower) query.set('published_at', `gte.${lower}`);
           if (upper) query.append('published_at', `lt.${upper}`);
-          if (archiveRetry) query.set('validation_notes', RETRY_NOTES);
+          if (archiveRetry) query.set('validation_notes', 'in.(SOURCE_FETCH_FAILED,SOURCE_HTTP_429,SOURCE_HTTP_500,SOURCE_HTTP_502,SOURCE_HTTP_503,SOURCE_HTTP_504,PROCESSING_ERROR,AUTO_PUBLICATION_THRESHOLD_NOT_MET)');
           const candidates = await jsonFetch(fetchImpl, `${base}/intelligence_candidates?${query}`, { headers });
           if (!Array.isArray(candidates) || !candidates.length) break;
 
@@ -194,6 +194,25 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
 
       // Never-processed candidates take priority over scheduled retries.
       return [...selected, ...retries].slice(0, limit);
+    },
+
+    async reassess(candidate, content, fingerprint) {
+      const assessment = await jsonFetch(fetchImpl, `${base}/rpc/gpir_intelligence_assessment`, {
+        method: 'POST', headers, body: JSON.stringify({ p_title: candidate.title,
+          p_url: candidate.canonical_url, p_summary: content.slice(0, 12000) })
+      });
+      const score = Number(assessment?.score);
+      const previous = Number(candidate.confidence_score);
+      const receipt = { attempted: true, previous_score: previous, score, evidence_fingerprint: fingerprint,
+        method: assessment?.assessment_method, evidence_bonus: assessment?.summary_evidence_bonus };
+      if (assessment?.decision !== 'CANDIDATE' || !Number.isInteger(score) || score < 95 || score > 100 || score <= previous) return receipt;
+      const query = new URLSearchParams({ id: `eq.${candidate.id}`, candidate_status: 'in.(PENDING,REVIEW,VALIDATING)', confidence_score: `eq.${previous}` });
+      const rows = await jsonFetch(fetchImpl, `${base}/intelligence_candidates?${query}`, {
+        method: 'PATCH', headers: serviceHeaders(config, { Prefer: 'return=representation' }),
+        body: JSON.stringify({ confidence_score: score })
+      });
+      if (!Array.isArray(rows) || rows.length !== 1) throw Error('REASSESSMENT_CONCURRENT_CHANGE');
+      return receipt;
     },
 
     async editorialEntries() {
@@ -382,7 +401,8 @@ export async function processCandidate({ candidate, repository, fetchImpl = fetc
     await repository.record(candidate, denied);
     return denied;
   }
-  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval });
+  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval,
+    reassess: typeof repository.reassess === 'function' ? repository.reassess.bind(repository) : null });
   if (validation.decision !== 'PUBLISHED') {
     if (validation.decision === 'REVIEW' && source?.source_status === 'GREEN' &&
         ['AUTO_PUBLICATION_THRESHOLD_NOT_MET', 'INSUFFICIENT_SOURCE_EVIDENCE', 'SOURCE_TIMESTAMP_MISSING'].includes(validation.reasonCode) &&

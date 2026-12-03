@@ -37,6 +37,8 @@ export type M44Publication = {
   _status: string
   publicationStatus: string
   sourceHash: string
+  publicationTitle?: string
+  canonicalUrl?: string
   sourceLineage?: Record<string, any>
 }
 export type M44Policy = {
@@ -98,6 +100,29 @@ export function prepareM44PayloadEditorialPatch(
   }
 }
 
+// Independent release-side relevance and editorial-language safeguards.
+// Claims can cite only evidence that is substantively relevant to the specific
+// approved dashboard. Grammar correction does not override topic verification.
+export function m44EditorialSubjectDefect(publication: M44Publication, claims: M44Claim[]) {
+ const id=publication.gpirPublicationId
+ const text=claims.map(c=>String(c.text||'')).join(' ').toLowerCase()
+ const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|klarn[a-z]* geographic|stablecoin settlement pilot)\b/i
+ if (id==='VK-GPIR-P-000000000086-9') {
+   if (!/\b(?:fraud|fraudulent|scam|phishing|impersonation|money mule|account takeover)\b/i.test(text))
+     return 'FRAUD_DASHBOARD_SUBJECT_MISSING'
+   if (unrelated.test(text)) return 'UNRELATED_DIGITAL_MONEY_EVIDENCE'
+ }
+ if (id==='VK-GPIR-P-000000000083-6') {
+   if (!/\b(?:government.to.government|g2g|sovereign|intergovernmental|public.sector|government treasury)\b/i.test(text))
+     return 'G2G_DASHBOARD_SUBJECT_MISSING'
+   if (unrelated.test(text)) return 'UNRELATED_DIGITAL_MONEY_EVIDENCE'
+ }
+ // Deterministic, high-confidence quality problems, not an indiscriminate
+ // spell-check dictionary that would corrupt brands, rails or abbreviations.
+ if (/\b(?:frauds and scams|frauds & scams)\b/i.test(text)) return 'EDITORIAL_TERMINOLOGY_NOT_CANONICAL'
+ return null
+}
+
 export function validateM44Editorial({
   publication, policy, draft, evidence
 }: {
@@ -126,6 +151,8 @@ export function validateM44Editorial({
   if (!draft.modelId?.trim() || !Array.isArray(draft.claims) ||
       draft.claims.length < 5 || draft.claims.length > 35)
     return { status: 'WITHHELD', reason: 'MODEL_OUTPUT_INVALID' }
+  const topicalDefect = m44EditorialSubjectDefect(publication,draft.claims)
+  if (topicalDefect) return {status:'WITHHELD',reason:topicalDefect}
   const sources = new Map(evidence.map(e => [e.id, e]))
   const normalizedClaims = draft.claims.map(claim => String(claim.text || '').toLowerCase().replace(/\s+/g, ' ').trim())
   if (new Set(normalizedClaims).size !== normalizedClaims.length)
@@ -154,6 +181,11 @@ export function validateM44Editorial({
   const sourceFingerprint = fingerprint({
     publicationId: draft.publicationId, sourceSha256: draft.dashboardSha256,
     reconciliationHash: draft.reconciliationHash,
+    ...(/^global\b/i.test(String(publication.publicationTitle || '').trim()) ||
+      /^https:\/\/fintechoisis\.com\/global-/i.test(String(publication.canonicalUrl || ''))
+        ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
+    ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(publication.gpirPublicationId)
+      ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
     citedSourceHashes: evidence.map(e => [e.id, e.sourceSha256]).sort((a, b) =>
       String(a[0]).localeCompare(String(b[0])))
   })

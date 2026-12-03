@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch } from '../src/release/m44-editorial'
+import { eligibleM44EditorialBatch, validateM44Editorial, prepareM44PayloadEditorialPatch, m44EditorialSubjectDefect } from '../src/release/m44-editorial'
 
 const id = 'VK-GPIR-P-000000000062-0'
 const a = 'a'.repeat(64)
@@ -141,4 +141,32 @@ test('preparation for existing Payload is non-mutating and only accepts validate
   assert.equal('m44Editorial' in publication.sourceLineage, false)
   assert.throws(() => prepareM44PayloadEditorialPatch(publication,
     { status: 'WITHHELD', reason: 'NO_EVIDENCE' }))
+})
+
+test('global editorial scope fingerprint is versioned consistently with governed executor',()=>{
+ const global={...publication,publicationTitle:'Global Cross-Border RTP Corridors Dashboard',
+  canonicalUrl:'https://fintechoisis.com/global-cross-border-rtp-corrdiors-dashboard-10-07-2026/'}
+ const first=validateM44Editorial({publication:global,policy,draft,evidence})
+ assert.equal(first.status,'VALIDATED_DRAFT')
+ if(first.status!=='VALIDATED_DRAFT')return
+ const published={...global,sourceLineage:{...global.sourceLineage,
+  m44Editorial:{sourceFingerprint:first.fingerprint}}}
+ assert.equal(validateM44Editorial({publication:published,policy,draft,evidence}).status,'UNCHANGED')
+ const region={...published,publicationTitle:'UAE P2P Remittances Overview',
+  canonicalUrl:'https://fintechoisis.com/uae-p2p-remittances-overview/'}
+ const distinct=validateM44Editorial({publication:region,policy,draft,evidence})
+ assert.equal(distinct.status,'VALIDATED_DRAFT')
+ if(distinct.status==='VALIDATED_DRAFT')assert.notEqual(distinct.fingerprint,first.fingerprint)
+})
+
+test('M44 final release blocks irrelevant digital-money commentary on fraud and sovereign G2G dashboards',()=>{
+ const claims=(value:string)=>Array.from({length:5},()=>({text:value,kind:'OBSERVED' as const,evidenceIds:['DASHBOARD']}))
+ const fraud={...publication,gpirPublicationId:'VK-GPIR-P-000000000086-9'}
+ const g2g={...publication,gpirPublicationId:'VK-GPIR-P-000000000083-6'}
+ assert.equal(m44EditorialSubjectDefect(fraud,claims('The MAS BLOOM framework is developing stablecoin settlement infrastructure.')),
+  'FRAUD_DASHBOARD_SUBJECT_MISSING')
+ assert.equal(m44EditorialSubjectDefect(g2g,claims('The Monetary Authority joined the BLOOM initiative.')),
+  'G2G_DASHBOARD_SUBJECT_MISSING')
+ assert.equal(m44EditorialSubjectDefect(fraud,claims('Cross-border payment scams and fraud exposure require controls.')),null)
+ assert.equal(m44EditorialSubjectDefect(g2g,claims('Sovereign G2G payment settlement requires treasury coordination.')),null)
 })

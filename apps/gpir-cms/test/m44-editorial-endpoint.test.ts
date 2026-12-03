@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { m44EditorialEndpoint } from '../src/release/m44-editorial-endpoint'
+import { m44EditorialEndpoint, m44EditorialQualityAudit } from '../src/release/m44-editorial-endpoint'
 
 const validAuth = { user: { role: 'release-service' }, json: async () => ({ action: 'candidates' }) }
 test('M44 editorial never discloses records without release service', async () => {
@@ -21,4 +21,82 @@ test('M44 editorial rejects incomplete publication writes before querying CMS', 
   } as any)
   assert.equal(response.status, 400)
   assert.deepEqual(await response.json(), { error: 'INVALID_INPUT' })
+})
+
+test('existing governed CMS audit screens full publication quality, never upgrades source status',()=>{
+ const doc={gpirPublicationId:'VK-GPIR-P-000000000086-9',
+  publicationTitle:'Global Frauds & Scams',
+  executiveSummary:'MAS BLOOM initiative is a cross-border settlement initiative.',
+  sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',
+   claimEvidence:[{evidenceIds:['SRC:PYMNTS-GLOBAL-004:1111111111']}],
+   sourceReferences:[{id:'SRC:PYMNTS-GLOBAL-004:1111111111',
+    url:'https://www.pymnts.com/brief',title:'',sourceSha256:'a'.repeat(64)}]}}}
+ const result=m44EditorialQualityAudit(doc)
+ assert.equal(result.auditStatus,'REVIEW_REQUIRED')
+ for(const issue of ['TITLE_EDITORIAL_TYPO','OFF_TOPIC_DIGITAL_MONEY_NARRATIVE',
+   'ARTICLE_TITLE_MISSING','INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED'])
+   assert.ok(result.issues.includes(issue),issue)
+ assert.equal(result.governedPublished,true)
+ const clean=m44EditorialQualityAudit({
+   ...doc,publicationTitle:'Global Fraud & Scam Intelligence',
+   executiveSummary:'Cross-border fraud and scams create varied international risk exposure and require regional controls. This independently evidenced synthesis preserves specific distinction between observed transfer issues and forecasts.',
+   sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',
+      claimEvidence:[{evidenceIds:['SRC:PYMNTS-GLOBAL-004:1111111111',
+       'SRC:FINTECHNEWS-SG-008:2222222222']}],
+      sourceReferences:[
+       {id:'SRC:PYMNTS-GLOBAL-004:1111111111',title:'Verified fraud report'},
+       {id:'SRC:FINTECHNEWS-SG-008:2222222222',title:'Independent fraud study'}]}}})
+ assert.equal(clean.auditStatus,'AUTOMATED_SCREEN_PASS')
+})
+
+test('authorized M44 candidate audit pages through 320 approved country and domain dashboards, then stops',async()=>{
+ const pages:number[]=[]
+ const doc=(n:number)=>({
+  id:'payload-'+n,gpirPublicationId:'VK-GPIR-P-'+String(n).padStart(12,'0')+'-1',
+  _status:'published',validationStatus:'PASS',publicationStatus:'CURRENT',
+  accessClass:'ENTITLED',sourceHash:'a'.repeat(64),
+  sourceLineage:{source:'google-drive',sourceFileId:'abcdefghijklmnopqrstuvwxyz012345',
+   reconciliationHash:'b'.repeat(64),sourceFileName:'approved.jpg'},
+  updatedAt:'2026-12-02T10:00:00Z'
+ })
+ const req:any={...validAuth,payload:{find:async (q:any)=>{
+  pages.push(q.page)
+  assert.equal(q.sort,'id')
+  assert.equal(q.limit,100)
+  assert.equal(q.overrideAccess,false)
+  const start=(q.page-1)*100
+  return {docs:Array.from({length:Math.max(0,Math.min(100,320-start))},(_,i)=>doc(start+i+1)),
+    hasNextPage:q.page<4}
+ }}}
+ const response=await m44EditorialEndpoint.handler(req)
+ assert.equal(response.status,200)
+ const result=await response.json()
+ assert.equal(result.count,320)
+ assert.equal(result.publications.length,320)
+ assert.deepEqual(pages,[1,2,3,4])
+})
+test('authorized M44 catalog fails closed above six bounded pages rather than silently truncating',async()=>{
+ const req:any={...validAuth,payload:{find:async (q:any)=>({
+  docs:Array.from({length:100},(_,i)=>({
+   id:'p'+q.page+'-'+i,gpirPublicationId:'VK-GPIR-P-'+String((q.page-1)*100+i+1).padStart(12,'0')+'-1',
+   _status:'published',validationStatus:'PASS',publicationStatus:'CURRENT',
+   accessClass:'ENTITLED',sourceHash:'a'.repeat(64),
+   sourceLineage:{source:'google-drive',sourceFileId:'abcdefghijklmnopqrstuvwxyz012345',
+     reconciliationHash:'b'.repeat(64)}})),
+  hasNextPage:true
+ })}}
+ const response=await m44EditorialEndpoint.handler(req)
+ assert.equal(response.status,409)
+ assert.equal((await response.json()).error,'CANDIDATES_EXCEED_GOVERNED_LIMIT')
+})
+
+test('M44 CMS audit flags internal generation-stamp leakage but preserves sector-specific AI narrative',()=>{
+ const base={gpirPublicationId:'VK-GPIR-P-000000000099-2',publicationTitle:'Digital Payments Research',
+ sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',claimEvidence:[],sourceReferences:[]}}}
+ const stamped=m44EditorialQualityAudit({...base,
+  executiveSummary:'This analysis was prepared with ChatGPT and published as an AI-generated report.'})
+ assert.ok(stamped.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
+ const ordinary=m44EditorialQualityAudit({...base,
+  executiveSummary:'Institutional research explores AI adoption in payments compliance and financial services without asserting any unverified market volume.'})
+ assert.ok(!ordinary.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
 })

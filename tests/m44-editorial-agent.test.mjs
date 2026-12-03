@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { candidateReady, evidenceFingerprint, selectM44EditorialCandidates, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -488,4 +489,176 @@ test('M44 navigation advisory is read-only, owner-gated and uses approved routes
    assert.equal(item.approvalRequired,true)
    assert.equal(item.mutationsApplied,0)
  }
+})
+
+test('global RTP publication scope follows dashboard identity, not APAC/GCC news excerpts',()=>{
+ const global={...p,publicationId:'VK-GPIR-P-000000000091-9',
+  title:'Global Cross-Border RTP Corridors Dashboard',
+  canonicalUrl:'https://fintechoisis.com/global-cross-border-rtp-corrdiors-dashboard-10-07-2026/'}
+ assert.equal(editorialScope(global),'GLOBAL_THEMATIC')
+ assert.equal(editorialScope({...p,title:'UAE P2P Remittances Overview'}),'PUBLICATION_SPECIFIC')
+ assert.equal(editorialScope({...p,title:'Europe / SEPA — Inward C2C Payments Overview'}),'REGIONAL')
+ const local=Array.from({length:7},(_,i)=>({text:i%2?'GCC payments routing':'APAC settlement partners'}))
+ assert.equal(globalScopeMismatch(global,{claims:local}),true)
+ const relevant=[
+  {text:'Global cross-border RTP interoperability depends on multi-jurisdictional network standards.'},
+  {text:'Worldwide instant-payment connectivity requires settlement and liquidity coordination.'},
+  {text:'APAC adoption is a regional case study, not a proxy for the entire market.'},
+  {text:'GCC participants illustrate regional design limitations.'},
+  {text:'A relevant central-bank source discusses settlement risk.'},
+ ]
+ assert.equal(globalScopeMismatch(global,{claims:relevant}),false)
+ assert.equal(globalScopeMismatch({...p,title:'UAE P2P Remittances Overview'}, {claims:local}),false)
+ assert.notEqual(evidenceFingerprint(global),evidenceFingerprint({...global,title:'Regional RTP Overview',canonicalUrl:'https://fintechoisis.com/regional-rtp-overview/'}))
+})
+
+test('M44 editorial slots are reserved for independently corroborated evidence, not withheld rotation',async()=>{
+ const publication=(n)=>({...p,publicationId:'VK-GPIR-P-'+String(n).padStart(12,'0')+'-1',
+  title:'Global cross border remittance',sourceFileName:'global.jpg',editorialState:null})
+ const publications=Array.from({length:12},(_,i)=>publication(i+1))
+ const searched=[]
+ const eligible=await selectEvidenceReadyEditorial(publications,{max:3,runNumber:1},async item=>{
+  searched.push(item.publicationId)
+  const n=Number(item.publicationId.match(/-(\d{12})-1$/)[1])
+  return n%3===0
+   ? [{id:'SRC:ABC-001:1234567890'},{id:'STAT:WORLD-BANK-RPW-001:3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19'}]
+   : [{id:'SRC:ABC-001:1234567890'},{id:'SRC:ABC-001:abcdef1234'}]
+ })
+ assert.equal(eligible.eligible.length,3)
+ assert.equal(eligible.screened,9)
+ assert.equal(eligible.lackingEvidence,6)
+ assert.equal(eligible.preflightErrors,0)
+ assert.equal(searched.length,9)
+ assert.equal(eligible.researched.size,3)
+ assert.ok(eligible.eligible.every(item=>Number(item.publicationId.match(/-(\d{12})-1$/)[1])%3===0))
+})
+test('M44 evidence preflight honors owner exclusions and does not bypass unavailable source authority',async()=>{
+ let calls=0
+ const approved={...p,editorialState:null}
+ const excluded={...p,publicationId:'VK-GPIR-P-000000000088-1',title:'Singapore C2C'}
+ const result=await selectEvidenceReadyEditorial([excluded,approved],{max:8,runNumber:1},async()=>{
+  calls++;throw Error('source unavailable')
+ })
+ assert.equal(calls,1)
+ assert.equal(result.eligible.length,0)
+ assert.equal(result.preflightErrors,1)
+ assert.equal(result.screened,1)
+})
+
+test('M44 rechecks known corrupted fraud/G2G editions without displacing the approved backlog',async()=>{
+ const fraud={...p,publicationId:'VK-GPIR-P-000000000086-9',
+  title:'Global Cross-Border Money Movement Fraud & Scam Intelligence Dashboard',
+  editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:'old'}
+ const g2g={...p,publicationId:'VK-GPIR-P-000000000083-6',
+  title:'Global G2G Cross Border Money Movement (Fiat Only)',
+  editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:'old'}
+ const regular={...p,publicationId:'VK-GPIR-P-000000000084-4',editorialState:null}
+ const inspected=[]
+ const result=await selectEvidenceReadyEditorial([regular,g2g,fraud],{max:2,runNumber:46},async item=>{
+  inspected.push(item.publicationId)
+  return item.publicationId===g2g.publicationId?[]:[
+   {id:'SRC:PYMNTS-GLOBAL-004:1111111111',sourceSha256:'1'.repeat(64)},
+   {id:'SRC:FINTECHNEWS-SG-008:2222222222',sourceSha256:'2'.repeat(64)}
+  ]
+ })
+ assert.equal(inspected[0],g2g.publicationId)
+ assert.equal(inspected[1],fraud.publicationId)
+ assert.equal(result.eligible[0].publicationId,fraud.publicationId)
+ assert.equal(result.eligible[1].publicationId,regular.publicationId)
+})
+
+test('43-edition quality screening reports each approved candidate and exact citation defects',()=>{
+ const all=Array.from({length:43},(_,i)=>({
+   publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',
+   qualityAudit:{governedPublished:i<20,issues:i<5?['ARTICLE_TITLE_MISSING']:[]}
+ }))
+ const audit=summarizeM44EditorialQuality(all)
+ assert.equal(audit.reviewed,43)
+ assert.equal(audit.governedPublished,20)
+ assert.equal(audit.reviewRequired,5)
+ assert.equal(audit.screensPassed,38)
+ assert.equal(audit.issueCounts.ARTICLE_TITLE_MISSING,5)
+ assert.equal(audit.findings.length,5)
+ assert.equal(audit.method,'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION')
+})
+
+test('owner approval only for strategic or destructive editorial changes; routine defects auto-route',()=>{
+ const routine=classifyM44EditorialException(['ARTICLE_TITLE_MISSING','SUMMARY_NOT_GOVERNED_PUBLISHED'])
+ assert.equal(routine.route,'AUTONOMOUS_REMEDIATION')
+ const strategic=classifyM44EditorialException(['TITLE_EDITORIAL_TYPO','CHANGE_CANONICAL_TAXONOMY'])
+ assert.equal(strategic.route,'OWNER_APPROVAL_REQUIRED')
+ assert.deepEqual(strategic.issues,['CHANGE_CANONICAL_TAXONOMY'])
+})
+test('M44 selects eight evidence-cited published editions for automatic citation metadata repair without owner approval',()=>{
+ const all=Array.from({length:22},(_,i)=>({
+  ...p,publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',
+  editorialState:'PUBLISHED_EVIDENCED',
+  qualityAudit:{governedPublished:true,issues:['ARTICLE_TITLE_MISSING']}
+ }))
+ const selected=selectM44CitationRepairs(all,{max:8,runNumber:1})
+ assert.equal(selected.length,8)
+ assert.equal(new Set(selected.map(x=>x.publicationId)).size,8)
+ assert.equal(selectM44CitationRepairs(all,{max:8,runNumber:2})[0].publicationId,all[8].publicationId)
+ const safe={...all[0],qualityAudit:{governedPublished:true,issues:[]}}
+ const draft={...all[1],qualityAudit:{governedPublished:false,issues:['ARTICLE_TITLE_MISSING']}}
+ assert.deepEqual(selectM44CitationRepairs([safe,draft],{max:8,runNumber:1}),[])
+})
+
+test('M44 citation-only successful repairs trigger the existing governed Contentful BCP', () => {
+  const agentSource = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
+  const workflow = readFileSync(new URL('../.github/workflows/m44-dashboard-editorial.yml', import.meta.url), 'utf8')
+  assert.match(agentSource, /item\.status === 'CITATIONS_REPAIRED' && item\.repairedCount > 0/)
+  assert.match(agentSource, /repaired_count=/)
+  assert.match(workflow, /steps\.publish\.outputs\.repaired_count != '0'/)
+  assert.match(workflow, /steps\.publish\.outputs\.published_count != '0'/)
+  assert.match(workflow, /node scripts\/m41\/sync-site-bcp\.cjs/)
+})
+
+test('M44 research numeric preflight accepts only exact numerals from cited approved evidence', () => {
+  const sources=[{id:'SRC:A',excerpt:'Bank report identifies 2025 corridor flows.'},
+    {id:'SRC:B',excerpt:'Survey measured 12% faster settlement.'}]
+  const draft={claims:[
+    {text:'The corridor assessment concerns 2025.',evidenceIds:['SRC:A']},
+    {text:'The corridor assessment claims 12% faster settlement.',evidenceIds:['SRC:A']},
+    {text:'The verified survey measures 12% faster settlement.',evidenceIds:['SRC:B']},
+    {text:'The dashboard shows 2026 settlement values.',evidenceIds:['DASHBOARD']},
+    {text:'The report asserts a 9999 transfer count.',evidenceIds:['SRC:UNKNOWN']},
+    {text:'Qualitative remittance interoperability supports payments.',evidenceIds:['SRC:A']}
+  ]}
+  assert.deepEqual(unsupportedResearchNumericClaims(draft,sources),[1,4])
+  assert.deepEqual(unsupportedResearchNumericClaims({claims:[draft.claims[3]]},sources),[],
+    'dashboard image numbers are not silently marked externally verified')
+})
+
+test('M44 repairs unsupported external numbers once before independent vision and never fabricates sources',async()=>{
+  const research=[{id:'SRC:A',excerpt:'Bank confirms remittance network interoperability.'},
+    {id:'SRC:B',excerpt:'Regulator confirms settlement governance.'}]
+  const draft={claims:Array.from({length:7},(_,i)=>({
+    text:i===0?'Unverified volume was 9999 transfers.':'Qualitative remittance interoperability.',
+    evidenceIds:i===0?['SRC:A']:[i===2?'SRC:B':'SRC:A']}))}
+  let calls=0
+  const result=await preflightResearchNumbers({p,draft,research,regenerate:async prompt=>{
+    calls++
+    assert.match(prompt,/EVIDENCE-BOUND NUMERIC CORRECTION/)
+    assert.match(prompt,/Do not invent external facts/)
+    return {claims:draft.claims.map((claim,i)=>i===0?{...claim,text:'The bank confirms network interoperability.'}:claim)}
+  }})
+  assert.equal(calls,1)
+  assert.equal(result.repaired,true)
+  assert.deepEqual(unsupportedResearchNumericClaims(result.draft,research),[])
+  assert.equal(result.draft.claims[2].evidenceIds[0],'SRC:B')
+  await assert.rejects(preflightResearchNumbers({p,draft,research,
+    regenerate:async()=>draft}),/NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
+  const clean=await preflightResearchNumbers({p,draft:result.draft,research,
+    regenerate:async()=>{throw Error('unexpected duplicate correction')}})
+  assert.equal(clean.repaired,false)
+})
+
+test('M44 numeric preflight withholds unsupported corrections before any Payload submission',async()=>{
+  const research=[{id:'SRC:A',excerpt:'The report documents payment operations.'}]
+  const draft={claims:[{text:'Invented statistic 654321.',evidenceIds:['SRC:A']},
+    ...Array.from({length:5},()=>({text:'The payments context is institutional.',evidenceIds:['SRC:A']}))]}
+  await assert.rejects(preflightResearchNumbers({p,draft,research,
+    regenerate:async()=>({claims:[{text:'Still 654321.',evidenceIds:['SRC:A']}]})}),
+  /NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
 })

@@ -11,10 +11,39 @@ const MAX_SOURCES = 6
 // must still be published GPIR intelligence from GREEN registry sources, and
 // Payload independently revalidates every selected record before publication.
 const APPROVED_PUBLICATION_CONTEXT = new Map([
-  ['VK-GPIR-P-000000000075-2', ['Europe', 'remittance']],
-  ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
-  ['VK-GPIR-P-000000000073-7', ['India', 'remittance']],
+  // Opaque approved dashboard titles otherwise carry no usable topic to the
+  // existing GREEN-source archive retrieval. These are search contexts, not
+  // independent evidence or authorization to publish claims.
+  ['VK-GPIR-P-000000000062-0', ['banking', 'cross-border']],
+  ['VK-GPIR-P-000000000063-8', ['Macau', 'remittance']],
+  ['VK-GPIR-P-000000000064-6', ['Taiwan', 'remittance']],
+  ['VK-GPIR-P-000000000065-3', ['North Korea', 'remittance']],
+  ['VK-GPIR-P-000000000066-1', ['stablecoin', 'card']],
+  ['VK-GPIR-P-000000000067-9', ['Qatar', 'remittance']],
+  ['VK-GPIR-P-000000000068-7', ['Mongolia', 'remittance']],
+  ['VK-GPIR-P-000000000069-5', ['Saudi Arabia', 'remittance']],
+  ['VK-GPIR-P-000000000070-3', ['Hong Kong', 'remittance']],
+  ['VK-GPIR-P-000000000071-1', ['Japan', 'remittance']],
   ['VK-GPIR-P-000000000072-9', ['UAE', 'remittance']],
+  ['VK-GPIR-P-000000000073-7', ['India', 'remittance']],
+  ['VK-GPIR-P-000000000075-2', ['Europe', 'remittance']],
+  ['VK-GPIR-P-000000000098-4', ['stablecoin', 'cross-border']],
+  ['VK-GPIR-P-000000000099-2', ['stablecoin', 'remittance']],
+  ['VK-GPIR-P-000000000100-8', ['South Korea', 'remittance']],
+  ['VK-GPIR-P-000000000101-6', ['APAC', 'remittance']],
+  ['VK-GPIR-P-000000000102-4', ['China', 'remittance']],
+  ['VK-GPIR-P-000000000103-2', ['Timor-Leste', 'remittance']],
+  ['VK-GPIR-P-000000000076-0', ['Thailand', 'remittance']],
+  ['VK-GPIR-P-000000000079-4', ['UAE', 'remittance']],
+  ['VK-GPIR-P-000000000081-0', ['Indonesia', 'remittance']],
+  ['VK-GPIR-P-000000000082-8', ['Lebanon', 'remittance']],
+  ['VK-GPIR-P-000000000084-4', ['Philippines', 'remittance']],
+  ['VK-GPIR-P-000000000092-7', ['Australia', 'remittance']],
+  ['VK-GPIR-P-000000000094-3', ['Cambodia', 'remittance']],
+  ['VK-GPIR-P-000000000095-0', ['China', 'remittance']],
+  ['VK-GPIR-P-000000000097-6', ['GCC', 'compliance']],
+  ['VK-GPIR-P-000000000104-0', ['Thailand', 'marketplace']],
+  ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
 ])
 const articleText = item => [
   String(item.title || '').trim(),
@@ -32,6 +61,9 @@ export function researchTopics(publication) {
   const raw = [publication.title, publication.sourceFileName, publication.canonicalUrl]
     .filter(Boolean).join(' ').toLowerCase()
   const terms = [...(APPROVED_PUBLICATION_CONTEXT.get(publication.publicationId) || [])]
+  // Scope-bound subjects do not inherit generic news search from their slug.
+  if (publication.publicationId === 'VK-GPIR-P-000000000086-9') return ['fraud']
+  if (publication.publicationId === 'VK-GPIR-P-000000000083-6') return ['government payment']
   for (const [pattern, term] of [
     // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
     [/stable[\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
@@ -42,6 +74,13 @@ export function researchTopics(publication) {
     [/cbdc|digital.currency/, 'CBDC'],
     [/interoperab|instant|rtp/, 'instant payment'],
     [/sanctions?|aml|fatf|compliance/, 'compliance'],
+    [/frauds?|scams?|safe.send.safe/, 'fraud'],
+    [/market.?place|merchant|acquiring/, 'marketplace'],
+    [/wallet|virtual.account|iban|\bva\b/, 'wallet'],
+    [/cards?|bloom/, 'card'],
+    [/ai.regulation|artificial.intelligence/, 'AI regulation'],
+    [/g2g|government.to.government/, 'government payment'],
+    [/corp(orate)?|c2a/, 'corporate payment'],
   ]) if (pattern.test(raw)) terms.push(term)
   return [...new Set(terms)].slice(0,3)
 }
@@ -49,6 +88,20 @@ function validRegistry(row) {
   return SOURCE.test(row?.source_id || '') &&
     row.source_status === 'GREEN' &&
     ['T1','T1.5','T2','T3'].includes(row.trust_tier)
+}
+// Require substantive subject alignment, not merely a generic payments term.
+// The approved thematic dashboard remains the authority for the subject;
+// unrelated BLOOM, stablecoin or banking articles cannot fill G2G/fraud slots.
+export function matchingEditorialSubject(text,topics) {
+  const value=String(text||'').toLowerCase()
+  if(topics.includes('fraud'))
+    return /\b(?:fraud|fraudulent|scam|scamming|phishing|impersonation|money mule|account takeover)\b/i.test(value)
+      && /\b(?:payment|money|remittance|transfer|transaction|bank|financ|card|wallet|consumer)\w*/i.test(value)
+  if(topics.includes('government payment'))
+    return /\b(?:government.to.government|g2g|intergovernmental|sovereign|public.sector|government treasury|government payment|public treasury)\b/i.test(value)
+      && /\b(?:payment|money|transfer|settlement|fund|treasury)\w*/i.test(value)
+  if(topics.includes('BLOOM')) return /\bbloom\b/i.test(value)
+  return true
 }
 export function verifiedResearchCandidates(articles, registry, topics) {
   const sources = new Map(registry.filter(validRegistry).map(s => [s.source_id, s]))
@@ -61,14 +114,30 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     const text = (article.title + ' ' + article.summary_narration).toLowerCase()
     // Country-specific dashboards require country-specific research.
     // A generic remittance or stablecoin article cannot satisfy that anchor.
-    const regional = topics.find(topic => ['UAE', 'India', 'Europe'].includes(topic))
+    // Geography remains an independent scope requirement for every approved
+    // country/region search profile; no generic international payments story
+    // can satisfy a Cambodia or Japan dashboard merely by saying remittance.
     const regionalAliases = {
-      UAE: ['uae', 'united arab emirates', 'emirati'],
-      India: ['india', 'indian'],
-      Europe: ['europe', 'european', 'sepa'],
+      UAE:['uae','united arab emirates','emirati'],
+      India:['india','indian'], Europe:['europe','european','sepa'],
+      Macau:['macau','macao'], Taiwan:['taiwan','taiwanese'],
+      'North Korea':['north korea','dprk'], Qatar:['qatar','qatari'],
+      Mongolia:['mongolia','mongolian'],
+      'Saudi Arabia':['saudi arabia','saudi','ksa'],
+      'Hong Kong':['hong kong','hongkong'],
+      Japan:['japan','japanese'],'South Korea':['south korea','korean','republic of korea'],
+      China:['china','chinese'], 'Timor-Leste':['timor-leste','east timor'],
+      Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
+      Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
+      Philippines:['philippines','philippine','filipino'],
+      Australia:['australia','australian'],
+      APAC:['apac','asia pacific','asia-pacific'],
+      GCC:['gcc','gulf cooperation council','gulf states'],
     }
+    const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
     const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
     const hit = topics.some(topic => text.includes(topic.toLowerCase()))
+    if (!matchingEditorialSubject(text,topics)) return false
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
     seen.add(article.canonical_url)
     return true
@@ -108,6 +177,79 @@ async function readJson(base, key, route, fetchImpl) {
   if (!Array.isArray(rows)) throw Error('GPIR_RESEARCH_SOURCE_INVALID')
   return rows
 }
+// Official RPW observations are a different evidence class from news. They
+// remain publication_eligible=false and never become Global Alerts. The
+// existing governing CMS endpoint independently rechecks their full row.
+const INWARD_RECEIVERS = new Map([
+  ['VK-GPIR-P-000000000073-7','IND'],
+  ['VK-GPIR-P-000000000081-0','IDN'],
+  ['VK-GPIR-P-000000000082-8','LBN'],
+  ['VK-GPIR-P-000000000084-4','PHL'],
+  ['VK-GPIR-P-000000000094-3','KHM'],
+  ['VK-GPIR-P-000000000095-0','CHN'],
+  ['VK-GPIR-P-000000000102-4','CHN'],
+  ['VK-GPIR-P-000000000076-0','THA'],
+])
+const RPW_SOURCE_ID = 'WORLD-BANK-RPW-001'
+const RPW_CATALOG = 'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide'
+export function rpwReferenceExcerpt(record) {
+  const m = record?.metadata || {}
+  let value
+  try { value = JSON.parse(record.raw_content) } catch { return null }
+  if (record.source_id !== RPW_SOURCE_ID || record.ingestion_status !== 'PROCESSED' ||
+      !/^[0-9a-f-]{36}$/i.test(record.id || '') ||
+      m.data_class !== 'STATISTICAL_REFERENCE' || m.provider !== 'WORLD_BANK_RPW' ||
+      m.record_type !== 'RPW_CORRIDOR_QUARTER' || m.publication_eligible !== false ||
+      m.alert_eligible !== false || m.metric !== 'cc1_total_cost_percent' ||
+      record.canonical_url !== RPW_CATALOG ||
+      value.metric !== 'cc1_total_cost_percent' || value.denomination_usd !== 200 ||
+      value.aggregation !== 'unweighted_mean_of_surveyed_service_quotes' ||
+      value.observation_date_basis !== 'quarter_end_not_survey_date' ||
+      !/^\d{4}-Q[1-4]$/.test(m.observation_period || '') ||
+      m.observation_period !== value.period ||
+      !/^[A-Z]{3}$/.test(m.receiving_country_code || '') ||
+      m.receiving_country_code !== value.receiving_country?.code ||
+      !/^[A-Z]{3}$/.test(m.sending_country_code || '') ||
+      m.sending_country_code !== value.sending_country?.code ||
+      !Number.isFinite(value.average_total_cost_percent) ||
+      value.average_total_cost_percent !== m.value ||
+      !Number.isInteger(value.quote_count) || value.quote_count < 1 ||
+      value.quote_count !== m.quote_count) return null
+  return [
+    'World Bank Remittance Prices Worldwide (RPW) — survey-based statistical reference',
+    'Period: ' + m.observation_period + ' (quarter end is not the individual survey date)',
+    'Sending: ' + value.sending_country.name + ' (' + m.sending_country_code + ')',
+    'Receiving: ' + value.receiving_country.name + ' (' + m.receiving_country_code + ')',
+    'Mean quoted total cost for USD 200 transfer: ' + value.average_total_cost_percent + '%',
+    'Observed service quotes: ' + value.quote_count + '; aggregation: unweighted mean',
+    'This is a historical surveyed cost, NOT remittance transaction volume or live settlement telemetry.',
+    'Catalog: ' + RPW_CATALOG
+  ].join('\n')
+}
+export async function retrieveRpwEditorialReference(publication, base, key, registry, fetchImpl) {
+  const iso = INWARD_RECEIVERS.get(publication.publicationId)
+  if (!iso || !registry.some(s=>s.source_id === RPW_SOURCE_ID && validRegistry(s) && s.trust_tier === 'T1')) return []
+  const query=new URLSearchParams({
+    select:'id,source_id,raw_title,raw_content,metadata,canonical_url,ingestion_status',
+    source_id:'eq.'+RPW_SOURCE_ID,ingestion_status:'eq.PROCESSED',
+    'metadata->>receiving_country_code':'eq.'+iso,
+    order:'created_at.desc',limit:'120'
+  })
+  const rows=await readJson(base,key,'intelligence_raw_ingestion?'+query,fetchImpl)
+  const eligible=rows.map(row=>({row,excerpt:rpwReferenceExcerpt(row)}))
+    .filter(item=>item.excerpt && item.row.metadata?.receiving_country_code===iso)
+    .sort((a,b)=>String(b.row.metadata.observation_period).localeCompare(String(a.row.metadata.observation_period)))
+  if (!eligible.length) return []
+  const {row,excerpt}=eligible[0]
+  return [{
+    id:'STAT:'+RPW_SOURCE_ID+':'+row.id,
+    url:RPW_CATALOG,sourceSha256:hash(excerpt),
+    verified:true,redistributionCleared:true,evidenceKind:'OFFICIAL',
+    excerpt, title:'World Bank RPW survey quote: '+row.metadata.observation_period,
+    publisher:'World Bank Remittance Prices Worldwide',trustTier:'T1'
+  }]
+}
+
 export async function retrieveGPIRResearch(publication, env = process.env, fetchImpl = fetch) {
   const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
   const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
@@ -123,11 +265,61 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
       publication_status:'eq.approved',
       or:'(title.ilike.*' + topic + '*,summary_narration.ilike.*' + topic + '*)',
       order:'published_at.desc',
-      limit:'40',
+      // A publisher-heavy archive must not hide otherwise approved independent
+      // research below the first forty hits. Keep the fetch bounded.
+      limit:'160',
     })
     articles.push(...await readJson(origin,key,'global_announcements?' + query.toString(),fetchImpl))
   }
-  return verifiedResearchCandidates(articles,registry,topics)
+  const approved = verifiedResearchCandidates(articles,registry,topics)
+  // Official survey observations may corroborate approved reporting but are
+  // never silently promoted into the approved-news collection.
+  const official = await retrieveRpwEditorialReference(publication,origin,key,registry,fetchImpl)
+  return [...approved,...official].slice(0,MAX_SOURCES)
+}
+// Bounded, read-only discovery across existing GPIR acquisition and review
+// stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
+// pass these unapproved source texts to the model or to Payload publication.
+export async function discoverM44EvidenceInventory(publication, env = process.env, fetchImpl = fetch) {
+  const origin = String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
+  const key = String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
+    throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
+  const topics = researchTopics(publication)
+  if (!topics.length) return {potentialSources:0,processed:0,inReview:0,sourceIds:[]}
+  const registry = await readJson(origin,key,
+    'source_registry?select=source_id,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
+  const permitted = new Set(registry.filter(validRegistry).map(s=>s.source_id))
+  const processed = new Map(), review = new Map()
+  for (const topic of topics) {
+    const a = new URLSearchParams({
+      select:'source_id,raw_title,metadata,canonical_url',ingestion_status:'eq.PROCESSED',
+      raw_title:'ilike.*'+topic+'*',order:'created_at.desc',limit:'80'
+    })
+    for (const item of await readJson(origin,key,'intelligence_raw_ingestion?'+a,fetchImpl)) {
+      if (!permitted.has(item.source_id) || item.metadata?.editorial_reference_only === true) continue
+      // Official statistics remain references even when the raw record is
+      // PROCESSED. Neither they nor general acquisition rows are approved here.
+      if (!safeLink(item.canonical_url)) continue
+      const count = processed.get(item.source_id)||0
+      processed.set(item.source_id,count+1)
+    }
+    const b = new URLSearchParams({
+      select:'source_id,title',candidate_status:'eq.REVIEW',
+      title:'ilike.*'+topic+'*',order:'created_at.desc',limit:'80'
+    })
+    for (const item of await readJson(origin,key,'intelligence_candidates?'+b,fetchImpl)) {
+      if (!permitted.has(item.source_id)) continue
+      review.set(item.source_id,(review.get(item.source_id)||0)+1)
+    }
+  }
+  return {
+    potentialSources: new Set([...processed.keys(),...review.keys()]).size,
+    processed:[...processed.values()].reduce((n,v)=>n+v,0),
+    inReview:[...review.values()].reduce((n,v)=>n+v,0),
+    sourceIds:[...new Set([...processed.keys(),...review.keys()])].sort().slice(0,20),
+    classification:'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION'
+  }
 }
 export function m44ResearchFingerprint(evidence) {
   if (!evidence.every(item => SHA.test(item.sourceSha256 || ''))) throw Error('EVIDENCE_HASH_MISSING')

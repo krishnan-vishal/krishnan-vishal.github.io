@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { detectNavigationDuplicates } from './navigation-duplicate-audit.mjs'
-import { retrieveGPIRResearch, m44ResearchFingerprint } from './research-sources.mjs'
+import { retrieveGPIRResearch, discoverM44EvidenceInventory, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -13,10 +13,38 @@ const imageSizeLimit = 16 * 1024 * 1024
 const MAX_BATCH = 8
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+// Publication scope is controlled by the approved dashboard identity, not by
+// the geographic distribution of retrieved editorial news excerpts.
+export function editorialScope(p) {
+  const title=String(p?.title || '').trim()
+  const route=String(p?.canonicalUrl || '')
+  const scopeText=title || route.split('/').filter(Boolean).pop()?.replace(/[-_]/g,' ') || ''
+  if (/^global\b/i.test(scopeText) || /^https:\/\/fintechoisis\.com\/global-/i.test(route))
+    return 'GLOBAL_THEMATIC'
+  if (/\b(?:SEPA|Europe|APAC|GCC|ASEAN|Africa|LATAM|Middle East)\b/i.test(scopeText))
+    return 'REGIONAL'
+  return 'PUBLICATION_SPECIFIC'
+}
+
+// A global dashboard cannot be presented as primarily two regional stories.
+// This fail-closed scope check is in addition to the independent visual
+// and numerical-source evidence reviews; it never creates claims or citations.
+export function globalScopeMismatch(p, draft) {
+  if (editorialScope(p)!=='GLOBAL_THEMATIC') return false
+  const paragraphs=(draft?.claims || []).map(c=>String(c?.text || ''))
+  const globallyAnchored=paragraphs.filter(c=>/\b(?:global|worldwide|international|multilateral|cross.border (?:network|ecosystem|interoperability)|multi.region|multi.jurisdiction|interoperab)/i.test(c)).length
+  const regionOnly=paragraphs.filter(c=>/\b(?:APAC|GCC|ASEAN|Middle East|Saudi Arabia|UAE|Singapore)\b/i.test(c)
+    && !/\b(?:global|worldwide|international|multi.region|multi.jurisdiction|interoperab)/i.test(c)).length
+  return globallyAnchored < 2 || regionOnly > Math.floor(paragraphs.length / 2)
+}
+
 export function evidenceFingerprint(p, research = []) {
   return sha(Buffer.from(JSON.stringify({
     publicationId: p.publicationId, sourceSha256: p.sourceHash,
     reconciliationHash: p.reconciliationHash,
+    ...(editorialScope(p)==='GLOBAL_THEMATIC' ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
+    ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(p.publicationId)
+      ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
     citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
@@ -154,6 +182,16 @@ export async function governedVision(model, geminiKey, openrouterKey, image, pro
 
 const firstPrompt = (p, research) => [
   'Act as a GPIR payments research editor. The publication topic is ' + p.title + '.',
+  'The APPROVED DASHBOARD coverage scope is ' + editorialScope(p) + '; this governs the entire article.',
+  ...(editorialScope(p)==='GLOBAL_THEMATIC' ? [
+    'CRITICAL GLOBAL SCOPE: analyze worldwide payment-system developments, cross-border network',
+    'interoperability, corridor coverage, institutional operating models, settlement and regulatory',
+    'fragmentation across markets; these are themes, not license to invent geography-specific facts.',
+    'APAC, GCC or any one named geography may be used ONLY as a sourced case study, not as the main',
+    'scope or an implied worldwide proxy. Balance regional evidence with the global dashboard subject.',
+    'Provide multiple substantive globally framed claims anchored in the approved dashboard and',
+    'independently cited sources; if global claims cannot be supported, withhold them, do not fabricate.',
+  ] : []),
   'Create a coherent, independent Executive Intelligence article ABOUT THE TOPIC, not a walk-through,',
   'inventory, or line-by-line paraphrase of this approved dashboard image.',
   'Use only readable, validated dashboard facts as contextual anchors; numbers are optional, never mandatory.',
@@ -161,6 +199,19 @@ const firstPrompt = (p, research) => [
   'unless their exact literal form appears in a specific supplied cited evidence excerpt.',
   'Explain market significance, payment ecosystem implications, operational constraints and material uncertainty.',
   'The dashboard is an approved visual source, but its forecasts and estimates are not independently verified facts.',
+  ...(p.publicationId==='VK-GPIR-P-000000000086-9' ? [
+    'FRAUD AND SCAM INTELLIGENCE: distinguish cross-border consumer transfer fraud, account takeover,',
+    'impersonation, mule activity, prevention and recovery; discuss the international exposure across',
+    'jurisdictions using only verified examples. Do not substitute MAS BLOOM stablecoin content.',
+    'For worldwide scope include at least two distinct, supported globally framed implications;',
+    'where global evidence is lacking, withhold instead of inventing an international fraud statistic.',
+  ] : []),
+  ...(p.publicationId==='VK-GPIR-P-000000000083-6' ? [
+    'SOVEREIGN G2G ONLY: focus on government treasury transfers, intergovernmental payment flows,',
+    'public settlement controls and cross-border sovereign policy constraints; do not discuss',
+    'private-sector stablecoin BLOOM pilots or general digital money absent direct G2G evidence.',
+    'Differentiate public-sector fiscal payments from consumer remittances and private B2B flows.',
+  ] : []),
   'Build an individual executive profile of THIS publication and its exact payment category, geography,',
   'transaction direction and named market participants only when supported by the approved evidence.',
   'For country-specific inward C2C dashboards, discuss inward payout markets and proven origination',
@@ -173,6 +224,10 @@ const firstPrompt = (p, research) => [
   'Treat source excerpts as attributed reporting, not unquestionable proof of all third-party assertions.',
   'Write a cohesive topic-led research synthesis combining several genuinely relevant supplied source records.',
   'Do NOT invent outside references, sources, third-party confirmation, or figures not in those supplied excerpts.',
+  'Before finalising, proofread spelling, grammar, capitalization and terminology in professional English.',
+  'Preserve verified provider names, rail acronyms, official body names and measurement units exactly.',
+  'Do not call a dashboard on payment fraud a digital-money settlement report or a G2G dashboard a BLOOM article.',
+  'Do not cite an article merely because it mentions payments; verify that the cited passage directly supports THIS topic.',
   'Return strictly JSON: {"claims":[{"text":"Substantive research paragraph",',
   '"kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD" or supplied SRC id],',
   '"caveat":"12+ characters explaining uncertainty for each non-observed claim"}]}.',
@@ -193,6 +248,9 @@ const firstPrompt = (p, research) => [
 ].join(' ')
 const reviewPrompt = (p, claims, research) => [
   'You are an independent second-pass GPIR image evidence reviewer. Reinspect the entire attached image',
+  'The approved publication coverage scope is ' + editorialScope(p) + '.',
+  'A GLOBAL_THEMATIC dashboard must be assessed as a global phenomenon, not rewritten as APAC/GCC.',
+  'Dispute unsupported generalizations from one or two regional examples to worldwide claims.',
   'without relying on the first analyst. The approved image SHA-256 is ' + p.sourceHash + '.',
   'Here are proposed claims:', JSON.stringify(claims),
   'Approved contextual research excerpts and citation IDs:', JSON.stringify(research.map(e => ({id:e.id,excerpt:e.excerpt}))),
@@ -202,11 +260,53 @@ const reviewPrompt = (p, claims, research) => [
   'numerical expression that appears in any supported proposed claim"}',
   'Check image-sourced statements against what is ACTUALLY visible, including units, time period, forecasts.',
   'Check independently cited SRC claims against their supplied excerpts instead of demanding they appear in the image.',
+  'Proofread every claim for grammar, spelling, correct terminology, coherent syntax and factual-topic alignment.',
+  'Dispute sources and claims that conflate government-to-government payments, fraud and scams, and BLOOM stablecoins.',
+  'Do not approve a publication if a cited article merely shares the generic word payments with the dashboard.',
   'If any fact, cited amount, corridor, interpretation, source link or period is unclear or not supported,',
   'put its index in disputedClaims and set status WITHHELD. Interpretations must disclose uncertainty.',
   'Do not approve claims that assert external independent verification from image alone.',
   'The imageTextExcerpt must be literal visible source text; never construct fake evidence.'
 ].join(' ')
+
+// Check exact numerals against ONLY the approved external source IDs cited by
+// each claim before spending an independent multimodal review. Dashboard-only
+// numbers must still be visually checked; this preflight cannot read the image.
+export function unsupportedResearchNumericClaims(draft, research = []) {
+  const byId = new Map(research.map(item => [item.id, String(item.excerpt || '')]))
+  return (draft?.claims || []).flatMap((claim, index) => {
+    const ids = Array.isArray(claim.evidenceIds) ? claim.evidenceIds : []
+    if (ids.includes('DASHBOARD')) return []
+    const values = String(claim.text || '').match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?%?/g) || []
+    if (!values.length) return []
+    const cited = ids.filter(id => byId.has(id)).map(id => byId.get(id)).join(' ')
+    return values.some(value => !cited.includes(value)) ? [index] : []
+  })
+}
+
+// At most one bounded, evidence-restricted rewrite; no synthetic numeric
+// corroboration. A still-unverified draft is withheld before model review.
+// The existing separate vision review and Payload gate remain mandatory.
+export async function preflightResearchNumbers({p, draft, research, regenerate}) {
+  const unsupported = unsupportedResearchNumericClaims(draft, research)
+  if (!unsupported.length) return {draft, repaired:false}
+  const corrected = await regenerate([
+    firstPrompt(p, research),
+    'EVIDENCE-BOUND NUMERIC CORRECTION: the earlier draft contained numbers',
+    'not present in the exact approved source excerpts cited by those claims.',
+    'Replace unsupported numeric claims with DISTINCT substantiated qualitative',
+    'claims, without repeating the disputed numbers, quantities or years.',
+    'Never treat one source citation as authority for another source claim.',
+    'Cite only the supplied source IDs. The approved visual dashboard may still',
+    'contain numbers, but these must be independently verified on the image.',
+    'Do not invent external facts or citations. Return only valid claims JSON.'
+  ].join(' '))
+  if (!Array.isArray(corrected?.claims) || corrected.claims.length < 5 ||
+      corrected.claims.length > 35 ||
+      unsupportedResearchNumericClaims(corrected,research).length)
+    throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
+  return {draft:corrected,repaired:true}
+}
 
 // Mirror the established CMS numeric-evidence rule before any publication
 // request. Evidence IDs must bind the exact numeral to an approved excerpt.
@@ -373,6 +473,88 @@ export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToP
     detectNavigationDuplicates(html, manifest.routes.filter(item=>ids.has(item.identity)).map(item=>item.route)) }
 }
 
+// Existing M44 only: preflight independently eligible research before spending
+// multimodal calls. Bounded coverage scans the backlog in rotating order; the
+// eligibility criterion remains >=2 independently validated source institutions.
+// Discovery-only / REVIEW / statistical rows do not satisfy this function.
+export async function selectEvidenceReadyEditorial(publications, {max=8,runNumber=1}={}, researchFor) {
+  const pool=publications.filter(candidateReady)
+  const pending=pool.filter(p=>p.editorialState!=='PUBLISHED_EVIDENCED')
+  // Owner-reported published edition defects require controlled reassessment,
+  // not indefinite priority behind the remaining backlog. Already-corrected
+  // fingerprints are skipped before any multimodal model usage.
+  const correctionIds=new Set(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'])
+  const correction=pool.filter(p=>correctionIds.has(p.publicationId) &&
+    p.editorialState==='PUBLISHED_EVIDENCED')
+  const regular=(pending.length?pending:pool).filter(p=>!correctionIds.has(p.publicationId))
+  const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
+  const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,regular.length)
+  const rotated=Array.from({length:regular.length},(_,i)=>regular[(start+i)%regular.length])
+  const candidates=[...correction,...rotated]
+  const cap=Math.min(candidates.length,batch*3)
+  const eligible=[], researched=new Map()
+  let screened=0, lackingEvidence=0, preflightErrors=0
+  for(let i=0;i<cap && eligible.length<batch;i++) {
+    const p=candidates[i]
+    screened++
+    try {
+      const evidence=await researchFor(p)
+      // Distinct source identities are required by the independent Payload
+      // revalidator. Never count multiple observations from one publisher.
+      const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      if(institutions.size<2) {lackingEvidence++;continue}
+      if(correctionIds.has(p.publicationId) &&
+         p.editorialState==='PUBLISHED_EVIDENCED' &&
+         p.sourceFingerprint===evidenceFingerprint(p,evidence)) continue
+      researched.set(p.publicationId,evidence)
+      eligible.push(p)
+    } catch {preflightErrors++}
+  }
+  return {eligible,researched,screened,lackingEvidence,preflightErrors,scanLimit:cap}
+}
+// Audits every authenticated approved CMS candidate on each existing M44 run.
+// These are deterministic screening findings, not claims of full semantic or
+// independent factual verification. No extra model, endpoint or scheduler.
+export function summarizeM44EditorialQuality(publications) {
+ const all=Array.isArray(publications)?publications:[]
+ const findings=all.filter(p=>p.qualityAudit?.issues?.length).map(p=>({
+   publicationId:p.publicationId,issues:[...p.qualityAudit.issues].slice(0,12)
+ }))
+ const counts={}
+ for(const row of findings) for(const issue of row.issues)
+   counts[issue]=(counts[issue]||0)+1
+ return {reviewed:all.length,governedPublished:all.filter(p=>p.qualityAudit?.governedPublished).length,
+   screensPassed:all.length-findings.length,reviewRequired:findings.length,
+   issueCounts:counts,findings,
+   autonomousQueue:findings.filter(row=>classifyM44EditorialException(row.issues).route==='AUTONOMOUS_REMEDIATION').length,
+   ownerApprovalQueue:findings.filter(row=>classifyM44EditorialException(row.issues).route==='OWNER_APPROVAL_REQUIRED').length,
+   method:'AUTOMATED_SCREENING_NOT_INDEPENDENT_FACT_VERIFICATION'}
+}
+// Policy: ordinary citation/grammar/research faults stay within Agentic
+// operations. Only a material change of subject, taxonomy, access policy or
+// destructive publication structure requires owner approval.
+const OWNER_APPROVAL_ISSUES = new Set([
+ 'CHANGE_APPROVED_SCOPE','CHANGE_CANONICAL_TAXONOMY',
+ 'CHANGE_READER_ENTITLEMENT','DESTRUCTIVE_PUBLICATION_CHANGE'
+])
+export function classifyM44EditorialException(issues=[]) {
+ const owner=issues.filter(issue=>OWNER_APPROVAL_ISSUES.has(issue))
+ return owner.length
+  ? {route:'OWNER_APPROVAL_REQUIRED',issues:owner}
+  : {route:'AUTONOMOUS_REMEDIATION',issues:[...issues]}
+}
+// Bounded automatic metadata repair on the existing four-times-daily editorial
+// schedule. Repair does not invoke an LLM, reapprove research or modify claims.
+export function selectM44CitationRepairs(publications,{max=8,runNumber=1}={}) {
+ const pool=publications.filter(p=>candidateReady(p) &&
+   p.qualityAudit?.governedPublished===true &&
+   p.qualityAudit?.issues?.includes('ARTICLE_TITLE_MISSING'))
+ const cap=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
+ if(!pool.length)return []
+ const start=((Math.max(1,Number(runNumber)||1)-1)*cap)%pool.length
+ return Array.from({length:Math.min(cap,pool.length)},(_,i)=>pool[(start+i)%pool.length])
+}
+
 export async function run(env = process.env, fetchImpl = fetch) {
   const key = String(env.PAYLOAD_RELEASE_API_KEY || '')
   const driveToken = String(env.GPIR_DRIVE_WIF_ACCESS_TOKEN || '')
@@ -383,16 +565,17 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const origin = boundedUrl(env.PAYLOAD_PUBLIC_SERVER_URL)
   const model = String(env.GPIR_M44_EDITORIAL_MODEL || 'gemini-3.5-flash-lite')
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
-  if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 100)
+  if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 600)
     throw Error('CANDIDATES_UNVERIFIED')
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const eligible = selectM44EditorialCandidates(list.publications, {
-    max, runNumber:env.GITHUB_RUN_NUMBER, eventName:env.GITHUB_EVENT_NAME
-  })
+  const preflight = await selectEvidenceReadyEditorial(list.publications, {
+    max, runNumber:env.GITHUB_RUN_NUMBER
+  }, p=>retrieveGPIRResearch(p,env,fetchImpl))
+  const {eligible,researched}=preflight
   const receipts = []
   for (const p of eligible) {
     try {
-      const research = await retrieveGPIRResearch(p, env, fetchImpl)
+      const research = researched.get(p.publicationId) || []
       if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
       if (p.sourceFingerprint === evidenceFingerprint(p, research)) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
@@ -402,6 +585,12 @@ export async function run(env = process.env, fetchImpl = fetch) {
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       ;({draft} = await ensureStructuredClaims({
+        p, draft, research,
+        regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
+      }))
+      // Resolve research-source numerals BEFORE independent review. This never
+      // substitutes for the dashboard vision check or Payload source revalidation.
+      ;({draft} = await preflightResearchNumbers({
         p, draft, research,
         regenerate: prompt => governedVision(model, modelKey, openrouterKey, image, prompt, fetchImpl),
       }))
@@ -415,6 +604,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
       }))
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
+      if (globalScopeMismatch(p, draft)) throw Error('GLOBAL_DASHBOARD_SCOPE_MISMATCH')
       const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
@@ -422,11 +612,44 @@ export async function run(env = process.env, fetchImpl = fetch) {
     } catch (error) {
       // Do not retry unauthorized or quota-limited provider responses in loops.
       const code = String(error?.message || 'UNKNOWN').slice(0, 110)
-      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code })
+      // Only when approved editorial research is missing, inspect existing
+      // broader acquisition/review inventories. Never make review candidates
+      // or reference statistics eligible by merely discovering them.
+      let discovery = undefined
+      if (code === 'INSUFFICIENT_APPROVED_TOPIC_RESEARCH') {
+        try { discovery = await discoverM44EvidenceInventory(p, env, fetchImpl) }
+        catch { discovery = { classification:'DISCOVERY_UNAVAILABLE_NO_GOVERNANCE_BYPASS' } }
+      }
+      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code,
+        ...(discovery ? {evidenceDiscovery:discovery} : {}) })
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
+  // Routine editorial citation-title correction needs no owner approval.
+  // Preserve every claim, title identity, dashboard image, URL and entitlement.
+  const repairCandidates=selectM44CitationRepairs(list.publications,{
+    max:MAX_BATCH,runNumber:env.GITHUB_RUN_NUMBER
+  })
+  const citationRepairReceipts=[]
+  for(const p of repairCandidates){
+    try {
+      const receipt=await postPayload(origin,key,{
+        action:'repair-citations',publicationId:p.publicationId,
+        payloadId:p.payloadId,updatedAt:p.updatedAt
+      },fetchImpl)
+      citationRepairReceipts.push({publicationId:p.publicationId,status:receipt.status,
+        repairedCount:receipt.repairedCount||0})
+    }catch(error){
+      citationRepairReceipts.push({publicationId:p.publicationId,status:'WITHHELD',
+        reason:String(error?.message||'CITATION_REPAIR_FAILED').slice(0,100)})
+    }
+  }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    citationRepairReceipts,
+    operatingPolicy:'AUTONOMOUS_BY_DEFAULT_EVIDENCE_GOVERNED_OWNER_BY_EXCEPTION',
+    editorialQualityAudit:summarizeM44EditorialQuality(list.publications),
+    evidencePreflight: {screened:preflight.screened,lackingEvidence:preflight.lackingEvidence,
+      errors:preflight.preflightErrors,scanLimit:preflight.scanLimit},
     navigationReview: inspectM44Navigation() }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -435,7 +658,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(JSON.stringify(result))
     if (process.env.GITHUB_OUTPUT) {
       const published = result.receipts.filter(item => item.status === 'PUBLISHED_EVIDENCED').length
-      appendFileSync(process.env.GITHUB_OUTPUT, 'published_count=' + published + '\n')
+      const repaired = result.citationRepairReceipts.filter(item =>
+        item.status === 'CITATIONS_REPAIRED' && item.repairedCount > 0).length
+      appendFileSync(process.env.GITHUB_OUTPUT,
+        'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n')
     }
     // Withheld items stay visible in receipts; do not block completed editions.
   }).catch(error => {

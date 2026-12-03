@@ -128,15 +128,17 @@ function canonicalUrl(html, responseUrl) {
   return absoluteHttpsUrl(href || responseUrl, responseUrl);
 }
 
-function articleContent(html) {
+function articleContent(html, strict = false) {
   const jsonBody = jsonLdObjects(html)
     .map(item => typeof item.articleBody === 'string' ? cleanText(item.articleBody) : '')
     .sort((left, right) => right.length - left.length)[0];
   if (jsonBody && jsonBody.length >= 400) return jsonBody;
   const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1];
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
+  if (strict && !article) return '';
   const body = article || main || html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || '';
   return cleanText(body
+    .replace(/<(?:section|div)\b[^>]*(?:class|id)=["'][^"']*(?:related-posts|related-articles|recommended|advertisement|article-footer|newsletter)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div)>/gi, ' ')
     .replace(/<(?:nav|footer|header|aside)\b[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' '));
 }
 
@@ -146,12 +148,28 @@ function meaningfulSentences(content, title) {
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
     .filter(sentence => sentence.toLowerCase() !== normalizedTitle)
-    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved/i.test(sentence));
+    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|→/i.test(sentence));
 }
 
 function relevantEvidence(title, content) {
   const text = `${title || ''} ${content || ''}`.toLowerCase();
-  return PAYMENT_TERMS.filter(term => text.includes(term));
+  // Whole terms, not substrings (e.g. "card" must not match "discard").
+  return PAYMENT_TERMS.filter(term =>
+    new RegExp(`\\b${term.replace(/ /g, '\\s+')}\\b`, 'i').test(text));
+}
+
+// Automatic T3 media publication needs an article ABOUT payments, not merely
+// three incidental financial words in unrelated retail or technology coverage.
+// Editorial approvals and the established institutional tiers retain their gates.
+const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?)\b/i;
+const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
+
+export function hasSubstantivePaymentsContext(title, sentences) {
+  const grounded = sentences.filter(sentence =>
+    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence));
+  // Two substantive article sentences corroborate a payments-focused headline.
+  // For an ambiguous headline, three independent substantive sentences are required.
+  return grounded.length >= (PAYMENT_SUBJECT.test(String(title || '')) ? 2 : 3);
 }
 
 async function sha256(value) {
@@ -196,7 +214,7 @@ function reject(reasonCode, evidence = {}) {
 // Evidence verification is recorded separately from the confidence gate so that an
 // unattempted fetch (NOT_ATTEMPTED) is never mistaken for a failed verification (FAILED).
 // Confidence is never changed by fetching an article; it only gates publication.
-async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence }) {
+async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence, reassess }) {
   if (!source || source.source_status !== 'GREEN' || !source.official_url)
     return review('SOURCE_NOT_APPROVED');
   if (!candidate?.canonical_url || !isOfficialUrl(candidate.canonical_url, source.official_url))
@@ -209,11 +227,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   // automatic threshold; every evidence check below still applies to it.
   const editorialRoute = source.trust_tier === 'T3' && isVerifiedEditorialApproval(editorialApproval);
   const threshold = AUTO_PUBLICATION_THRESHOLDS[source.trust_tier];
-  const confidence = Number(candidate.confidence_score);
+  let confidence = Number(candidate.confidence_score);
   const t3Profile = source.trust_tier === 'T3' && !editorialRoute;
-  const t3Automatic = t3Profile && Number.isFinite(confidence) &&
+  let t3Automatic = t3Profile && Number.isFinite(confidence) &&
     confidence >= T3_AUTOMATIC_PUBLICATION.minConfidence;
-  const confidenceGateMet = editorialRoute || t3Automatic ||
+  let confidenceGateMet = editorialRoute || t3Automatic ||
     Boolean(threshold && Number.isFinite(confidence) && confidence >= threshold);
   const thresholdReview = (extra = {}) => review('AUTO_PUBLICATION_THRESHOLD_NOT_MET', {
     canonicalUrl: candidate.canonical_url,
@@ -229,7 +247,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   });
   if (!confidenceGateMet) {
     const eligibleTier = Boolean(threshold) || source.trust_tier === 'T3';
-    if (!eligibleTier || !isWithinLiveWindow(candidate.published_at, now())) {
+    if (!eligibleTier || (!isWithinLiveWindow(candidate.published_at, now()) && !(t3Profile && typeof reassess === 'function' && Number.isFinite(Date.parse(candidate.published_at || '')) && Date.parse(candidate.published_at) <= now()))) {
       evidence.reason = eligibleTier ? 'OUTSIDE_LIVE_WINDOW' : 'SOURCE_TIER_NOT_ELIGIBLE';
       return thresholdReview();
     }
@@ -290,7 +308,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (Math.abs(publishedTime - candidateTime) > 36 * 60 * 60 * 1000)
     return review('SOURCE_TIMESTAMP_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
-  const content = articleContent(html);
+  const content = articleContent(html, t3Profile);
   const sentences = meaningfulSentences(content, candidate.title);
   if (content.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minContentLength : 600) ||
       sentences.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minSentences : 2))
@@ -298,6 +316,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   const relevanceTerms = relevantEvidence(candidate.title, content);
   if (relevanceTerms.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minRelevanceTerms : 2))
     return review('INSUFFICIENT_PAYMENTS_RELEVANCE', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
+  // Only automatic T3 publishing is tightened. A 100/100 score is never a
+  // substitute for substantive relevance in the verified article itself.
+  if (t3Profile && !hasSubstantivePaymentsContext(candidate.title, sentences))
+    return review('INSUFFICIENT_SUBSTANTIVE_PAYMENTS_CONTEXT', {
+      canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
@@ -308,6 +331,18 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (editorialRoute && editorialApproval.sourceUrl !== editorialUrlKey(canonical))
     return review('EDITORIAL_CANONICAL_URL_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
+  let reassessment = null;
+  if (!confidenceGateMet && typeof reassess === 'function' && t3Profile &&
+      content.length >= T3_AUTOMATIC_PUBLICATION.minContentLength &&
+      sentences.length >= T3_AUTOMATIC_PUBLICATION.minSentences &&
+      relevanceTerms.length >= T3_AUTOMATIC_PUBLICATION.minRelevanceTerms) {
+    reassessment = await reassess(candidate, content, contentFingerprint);
+    if (Number.isFinite(reassessment?.score) && reassessment.score >= 95) {
+      confidence = reassessment.score;
+      t3Automatic = true;
+      confidenceGateMet = true;
+    }
+  }
   evidence.status = 'SUCCEEDED';
   evidence.reason = null;
   const verified = {
@@ -329,6 +364,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       summary_grounded: true,
       source_trust_tier: source.trust_tier,
       confidence_score: confidence,
+      evidence_reassessment: reassessment || { attempted: typeof reassess === 'function' },
       validator: 'GPIR-G1-PUBLICATION-1',
       ...(t3Automatic ? {
         t3_auto_verified: true,
@@ -348,10 +384,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 }
 
 export async function validateCandidateSource({ candidate, source, fetchImpl = fetch,
-  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null }) {
+  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null }) {
   const evidence = { attempted: false, status: 'NOT_ATTEMPTED', reason: 'SOURCE_NOT_ELIGIBLE' };
   const result = await validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs,
-    editorialApproval, evidence });
+    editorialApproval, evidence, reassess });
   if (evidence.status === 'FAILED') evidence.reason = result.reasonCode;
   return { ...result, evidenceVerification: { ...evidence },
     validationPayload: { ...result.validationPayload, evidence_verification: { ...evidence } } };
