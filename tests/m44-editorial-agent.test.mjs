@@ -567,6 +567,22 @@ test('M44 rechecks known corrupted fraud/G2G editions without displacing the app
  assert.equal(result.eligible[1].publicationId,regular.publicationId)
 })
 
+test('pending G2G remains in the ordinary evidence queue until it is governed-published',async()=>{
+ const g2g={...p,publicationId:'VK-GPIR-P-000000000083-6',
+  title:'Global G2G Cross Border Money Movement (Fiat Only)',editorialState:null}
+ let calls=0
+ const result=await selectEvidenceReadyEditorial([g2g],{max:8,runNumber:1},async()=>{
+  calls++
+  return [
+   {id:'SRC:PYMNTS-GLOBAL-004:1111111111',sourceSha256:'1'.repeat(64)},
+   {id:'SRC:FINTECHNEWS-SG-008:2222222222',sourceSha256:'2'.repeat(64)}
+  ]
+ })
+ assert.equal(calls,1)
+ assert.equal(result.screened,1)
+ assert.equal(result.eligible[0].publicationId,g2g.publicationId)
+})
+
 test('43-edition quality screening reports each approved candidate and exact citation defects',()=>{
  const all=Array.from({length:43},(_,i)=>({
    publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',

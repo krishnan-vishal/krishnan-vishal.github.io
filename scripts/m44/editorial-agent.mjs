@@ -493,8 +493,9 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
   const correction=pool.filter(p=>(correctionIds.has(p.publicationId) ||
       countryCorrections.has(p.publicationId)) &&
     p.editorialState==='PUBLISHED_EVIDENCED')
+  const activeCorrectionIds=new Set(correction.map(p=>p.publicationId))
   const regular=(pending.length?pending:pool).filter(p=>
-    !correctionIds.has(p.publicationId) && !countryCorrections.has(p.publicationId))
+      !activeCorrectionIds.has(p.publicationId))
   const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
   const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,regular.length)
   const rotated=Array.from({length:regular.length},(_,i)=>regular[(start+i)%regular.length])
