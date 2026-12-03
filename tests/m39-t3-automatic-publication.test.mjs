@@ -205,6 +205,43 @@ test('a missing source timestamp, thin evidence or weak relevance stays in revie
   assert.equal(t1.t3Automatic, false);
 });
 
+test('M44 regression: Instacart delivery promotion at confidence 100 is withheld despite incidental fintech words', async () => {
+  const item = candidate({ title: 'Instacart Courts Multi-Store Shoppers With Delivery Fee-Free Second Orders',
+    confidence_score: 100 });
+  const body = [
+    'Instacart introduced a delivery-fee promotion for shoppers placing multiple orders across eligible stores during the seasonal campaign.',
+    'Customers can add a second shop to their existing delivery basket while the company tests additional order incentives for household groceries.',
+    'The delivery service expects the promotion to support loyalty and improve the shopping experience as orders grow during the holiday season.',
+    'The retailer mentioned that payment options, card wallets and banking partners remain available at checkout, without announcing any change to those services.',
+    'Executives described store selection and customer convenience rather than new settlement rails, remittance corridors or financial infrastructure.',
+    'Marketing representatives explained that the delivery campaign is designed to encourage households to combine purchases from several grocery retailers.',
+    'Participating stores will retain existing fulfilment arrangements and customer service standards throughout the promotion in selected cities.',
+    'The grocery marketplace plans to monitor delivery demand and feedback before deciding whether the second-shop offer should continue next year.'
+  ].join(' ');
+  assert.ok(body.length >= T3_AUTOMATIC_PUBLICATION.minContentLength);
+  const repository = store();
+  const outcome = await run(item, repository, fetchPage(item, { body }));
+  assert.equal(outcome.decision, 'REVIEW');
+  assert.equal(outcome.reasonCode, 'INSUFFICIENT_SUBSTANTIVE_PAYMENTS_CONTEXT');
+  assert.equal(repository.published.length, 0);
+  assert.equal(repository.records.length, 1);
+});
+
+test('M44 preserves genuine card, stablecoin, cross-border and fraud reporting', async () => {
+  for (const headline of [
+    'Stripe enables stablecoin card payments for businesses',
+    'Banks introduce tokenized deposits and instant settlement',
+    'FIS and Adyen propose new payment fraud safeguards',
+    'Global cross-border remittance network adds wallet payouts'
+  ]) {
+    const item = candidate({ title: headline, confidence_score: 95 });
+    const repository = store();
+    const outcome = await run(item, repository);
+    assert.equal(outcome.decision, 'PUBLISHED', headline);
+    assert.equal(repository.published.length, 1, headline);
+  }
+});
+
 test('an inaccessible T3 article is never published and stays retryable review', async () => {
   const item = candidate();
   for (const [reasonCode, fetchImpl] of [
