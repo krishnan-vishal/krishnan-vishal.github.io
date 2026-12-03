@@ -2,10 +2,10 @@ import { createHash, createHmac } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 
 const publicationId='VK-GPIR-P-000000000083-6'
-const previousHash='0bd494432f002b10d9b35f8bd71ddacabc4b9196e7d955819476813f55f46b61'
-const approvedHash='ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd'
-const imageId='15PGQLXH8N-0GOXT3gmrdbEg8FIIxWjt-'
-const summaryId='1GKOefESemN_QKfjdGJULr-Yn1k4E5OgF'
+const previousHash='ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd'
+const approvedHash='496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b'
+const imageId='1s_lmFYRmyjj-hGg1X21A9I06nFMGMXAM'
+const summaryId='1uGHr7Dg_lN9r39ZGv4nejBHVd1dbcm4_'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 // Signed Payload release intentionally uses the same sorted JSON signing contract
 // as apps/gpir-cms/src/release/signing.ts.
@@ -32,7 +32,7 @@ export async function prepareOwnerApprovedG2G(token) {
     throw Error('G2G_READER_ATTRIBUTION_INVALID')
   const review={
     action:'replace-g2g',publicationId,previousHash,hash:approvedHash,
-    sourceFileId:imageId,sourceFileName:'GPIR_G2G_Approved_Replacement_20261203.jpg',
+    sourceFileId:imageId,sourceFileName:'VK-GPIR-G2G-2026-001-APPROVED.jpg',
     summary:prose,body:markdown.trim()
   }
   return {image:image.bytes,review}
