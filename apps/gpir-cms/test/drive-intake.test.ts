@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PayloadRequest } from 'payload'
-import { driveIntakeEndpoint, resolveDriveChapter, resolveDriveMedia } from '../src/release/drive-intake'
+import { driveIntakeEndpoint, resolveDriveChapter, resolveDriveMedia, replaceApprovedG2G } from '../src/release/drive-intake'
 import { reconcileDriveCandidates } from '../src/release/drive-reconciliation'
 import { signArtifact } from '../src/release/release'
 import { enforceGovernance } from '../src/collections/ResearchPublications'
@@ -178,4 +178,25 @@ test('governed automatic publication is restricted to the signed Drive release c
   assert.equal(approved.canonicalUrl, 'https://fintechoisis.com/approved/')
   assert.throws(() => enforceGovernance({ ...base, data: { ...base.data, validationStatus: 'WARN' },
     req: { ...base.req, context: { driveGovernedRelease: true } } }), /PASS/)
+})
+
+test('M44 G2G replacement is scoped to original identity and exact owner-approved JPEG',async()=>{
+ const bytes=Buffer.from('ffd8ff','hex')
+ const review:any={
+  action:'replace-g2g', publicationId:'VK-GPIR-P-000000000083-6',
+  previousHash:'0bd494432f002b10d9b35f8bd71ddacabc4b9196e7d955819476813f55f46b61',
+  hash:'ad5e93f8d517cfa535061c2b62dd258d3308a758fc9d0b04b6869e8c32015bcd',
+  sourceFileId:'15PGQLXH8N-0GOXT3gmrdbEg8FIIxWjt-',
+  sourceFileName:'GPIR_G2G_Approved_Replacement_20261203.jpg',
+  summary:'Sovereign payment research '.repeat(50), body:'G2G narrative '.repeat(70)
+ }
+ let touched=0
+ const req:any={payload:{find:async()=>{touched++;throw Error('must not reach Payload')}}}
+ const rejected=await replaceApprovedG2G(req,{...review,sourceFileId:'different-drive-asset'},bytes,'image/jpeg')
+ assert.equal(rejected.status,409)
+ assert.deepEqual(await rejected.json(),{error:'G2G_REPLACEMENT_SCOPE_REFUSED'})
+ const mismatched=await replaceApprovedG2G(req,review,bytes,'image/jpeg')
+ assert.equal(mismatched.status,409)
+ assert.deepEqual(await mismatched.json(),{error:'G2G_IMAGE_INTEGRITY_REFUSED'})
+ assert.equal(touched,0)
 })

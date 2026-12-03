@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - apps/gpir-cms/src/release/m44-editorial-endpoint.ts
+      - apps/gpir-cms/src/release/drive-intake.ts
+      - scripts/m44/release-approved-g2g.mjs
       - apps/gpir-cms/src/release/editorial-endpoint.ts
       - apps/gpir-cms/src/release/release.ts
       - apps/gpir-cms/src/release/m44-editorial.ts
@@ -43,7 +45,7 @@ jobs:
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
-          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts .github/workflows/m44-dashboard-editorial.yml | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts .github/workflows/m44-dashboard-editorial.yml | grep -q .; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
@@ -111,6 +113,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
@@ -128,6 +131,37 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/drive.readonly
           create_credentials_file: false
           export_environment_variables: false
+      - name: Detect signed owner-approved G2G edition change
+        id: g2g_changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test "${{ github.event_name }}" = push && git diff --name-only HEAD^ HEAD -- scripts/m44/release-approved-g2g.mjs | grep -q .; then
+            echo 'apply=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'apply=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Apply approved G2G image and executive summary to original Payload publication
+        id: g2g_release
+        if: steps.g2g_changes.outputs.apply == 'true'
+        env:
+          GPIR_DRIVE_WIF_ACCESS_TOKEN: ${{ steps.drive_auth.outputs.access_token }}
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+          GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
+        run: node scripts/m44/release-approved-g2g.mjs
+      - name: Synchronize owner-approved G2G replacement to existing Contentful BCP
+        if: steps.g2g_release.outputs.replaced == 'true'
+        env:
+          GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+          GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
+          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID || secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
+          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+          GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
+        run: node scripts/m41/sync-site-bcp.cjs
       - name: Generate, independently challenge, validate and publish authorized dashboard summaries
         id: publish
         env:
