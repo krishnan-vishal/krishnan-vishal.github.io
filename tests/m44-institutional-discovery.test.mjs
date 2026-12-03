@@ -52,6 +52,21 @@ test('institutional RAW provenance retains document URL, jurisdiction, date and 
   assert.equal(record.claim_verification_status,'NOT_CLAIM_VALIDATED')
   assert.equal(record.publication_eligible,false)
   assert.equal(record.editorial_reference_only,true)
+  const approvedAlias=institutionalDocumentProvenance({
+    sourceId:'CB-APAC-002',
+    sourceUrl:'https://mas.gov.sg/news/media-releases/2026/official-update',
+    indexUrl:'https://www.mas.gov.sg/news',
+    publishedAt:'2026-11-06T00:00:00Z',
+    contentHash:'b'.repeat(64),
+    rawEvidence:'Institutional payment news containing enough content to be retained as a non-publishable source record.'
+  })
+  assert.equal(approvedAlias?.jurisdiction,'SG')
+  assert.equal(approvedAlias?.publication_eligible,false)
+  assert.equal(governedInstitutionalDiscovery({
+    source_id:'CB-APAC-002',source_status:'GREEN',parser_profile:'mas-rss',
+    official_url:'https://mas.gov.sg/news',
+    feed_or_index_url:'https://www.mas.gov.sg/news'
+  })?.sourceId,'CB-APAC-002')
   assert.equal(institutionalDocumentProvenance({
     sourceId:'CB-APAC-002',sourceUrl:'https://mas.gov.sg.evil.example/news/fake',
     indexUrl:'https://www.mas.gov.sg/news',contentHash:'a'.repeat(64),rawEvidence:'x'.repeat(90)
