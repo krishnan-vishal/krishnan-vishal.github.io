@@ -648,3 +648,14 @@ test('legacy unrelated BLOOM references are withheld only for affected G2G/fraud
  assert.equal(editorialSummaryQualityHold('VK-GPIR-P-000000000099-2',
   'The BLOOM initiative advances stablecoin settlement.'),false)
 })
+
+test('M44 source cards show an explicit pending state and never turn dashboard footnotes into citations', async () => {
+  const { renderProtectedPublication, publishedDashboardSources }=await import('../../assets/js/gpir-protected-publication.mjs')
+  assert.deepEqual(publishedDashboardSources({hasProtectedDashboard:true,researchSources:[]}),[])
+  const js=fs.readFileSync(new URL('../../assets/js/gpir-protected-publication.mjs',import.meta.url),'utf8')
+  assert.match(js,/No independently verified article-level citations are currently available/)
+  assert.match(js,/Source coverage is pending, not assumed complete/)
+  assert.match(js,/sources\.length \?/)
+  assert.match(js,/slice\(0,12\)/)
+  assert.equal(typeof renderProtectedPublication,'function')
+})
