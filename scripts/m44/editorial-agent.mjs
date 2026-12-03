@@ -596,7 +596,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
     try {
       const research = researched.get(p.publicationId) || []
       if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
-      if (p.sourceFingerprint === evidenceFingerprint(p, research)) {
+      if (p.sourceFingerprint === evidenceFingerprint(p, research) &&
+          !p.qualityAudit?.issues?.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING')) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
