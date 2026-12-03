@@ -153,18 +153,14 @@ function relevantEvidence(title, content) {
   const text = `${title || ''} ${content || ''}`.toLowerCase();
   // Whole terms, not substrings (e.g. "card" must not match "discard").
   return PAYMENT_TERMS.filter(term =>
-    new RegExp(`\\b${term.replace(/[.*+?^$\{\}()|[\\]\\\\]/g, '\\\\function relevantEvidence(title, content) {
-  const text = `${title || ''} ${content || ''}`.toLowerCase();
-  return PAYMENT_TERMS.filter(term => text.includes(term));
-}
-').replace(/\\s+/g, '\\\\s+')}\\b`, 'i').test(text));
+    new RegExp(`\\b${term.replace(/ /g, '\\\\s+')}\\b`, 'i').test(text));
 }
 
 // Automatic T3 media publication needs an article ABOUT payments, not merely
 // three incidental financial words in unrelated retail or technology coverage.
 // Editorial approvals and the established institutional tiers retain their gates.
-const PAYMENT_SUBJECT = /\\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?)\\b/i;
-const PAYMENT_OPERATION = /\\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\\b/i;
+const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?)\b/i;
+const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
 
 export function hasSubstantivePaymentsContext(title, sentences) {
   const grounded = sentences.filter(sentence =>
