@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
@@ -601,4 +602,14 @@ test('M44 selects eight evidence-cited published editions for automatic citation
  const safe={...all[0],qualityAudit:{governedPublished:true,issues:[]}}
  const draft={...all[1],qualityAudit:{governedPublished:false,issues:['ARTICLE_TITLE_MISSING']}}
  assert.deepEqual(selectM44CitationRepairs([safe,draft],{max:8,runNumber:1}),[])
+})
+
+test('M44 citation-only successful repairs trigger the existing governed Contentful BCP', () => {
+  const agentSource = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
+  const workflow = readFileSync(new URL('../.github/workflows/m44-dashboard-editorial.yml', import.meta.url), 'utf8')
+  assert.match(agentSource, /item\.status === 'CITATIONS_REPAIRED' && item\.repairedCount > 0/)
+  assert.match(agentSource, /repaired_count=/)
+  assert.match(workflow, /steps\.publish\.outputs\.repaired_count != '0'/)
+  assert.match(workflow, /steps\.publish\.outputs\.published_count != '0'/)
+  assert.match(workflow, /node scripts\/m41\/sync-site-bcp\.cjs/)
 })
