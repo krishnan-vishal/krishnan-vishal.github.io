@@ -56,7 +56,7 @@ export function verifiedReaderResearchSources(publication: any) {
   const seen = new Set<string>()
   return editorial.sourceReferences.slice(0, 12).flatMap((source: any) => {
     if (!source || typeof source.id !== 'string' ||
-        !/^SRC:[A-Za-z0-9:_-]+$/.test(source.id) || !cited.has(source.id) ||
+        !/^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(source.id) || !cited.has(source.id) ||
         seen.has(source.id) || !/^[a-f0-9]{64}$/i.test(source.sourceSha256 || ''))
       return []
     let uri: URL
@@ -68,7 +68,7 @@ export function verifiedReaderResearchSources(publication: any) {
       url: uri.href, name: typeof source.publisher === 'string' && source.publisher.trim()
         ? source.publisher.trim().slice(0, 120) : uri.hostname,
       title: typeof source.title === 'string' ? source.title.trim().slice(0, 180) : '' }]
-  }).slice(0, 6)
+  }).slice(0, 12)
 }
 
 export function legacyRecord(publication: any) {
