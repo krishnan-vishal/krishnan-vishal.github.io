@@ -7,7 +7,7 @@ const folder = '1xuLLW2zCn_IRreNwBdQRuETzAcLDmgKz';
 const scope = 'https://www.googleapis.com/auth/drive.file';
 function seal(bytes,key){ const iv=crypto.randomBytes(12); const c=crypto.createCipheriv('aes-256-gcm',key,iv); return Buffer.concat([Buffer.from('GPIR1'),iv,c.update(bytes),c.final(),c.getAuthTag()]); }
 function open(bytes,key){ if(bytes.length<33 || bytes.subarray(0,5).toString()!=='GPIR1') throw Error('Invalid archive'); const d=crypto.createDecipheriv('aes-256-gcm',key,bytes.subarray(5,17)); d.setAuthTag(bytes.subarray(-16)); return Buffer.concat([d.update(bytes.subarray(17,-16)),d.final()]); }
-async function checked(url,options={}){ const r=await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(120000)}); if(!r.ok) throw Error('Remote request failed: HTTP '+r.status); return r; }
+async function checked(url,options={},fetchImpl=fetch){ const r=await fetchImpl(url,{...options,redirect:'error',signal:AbortSignal.timeout(120000)}); if(!r.ok) throw Error('Remote request failed: HTTP '+r.status); return r; }
 // Drive permits multipart upload only for files up to 5 MB. M43 uses 16 MiB
 // encrypted chunks: upload larger sealed blobs through the SAME Drive folder
 // and credential using the existing Drive v3 resumable protocol.
