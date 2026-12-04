@@ -147,7 +147,11 @@ function meaningfulSentences(content, title) {
   return content.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
-    .filter(sentence => sentence.toLowerCase() !== normalizedTitle)
+    .filter(sentence => !normalizedTitle || !sentence.toLowerCase().includes(normalizedTitle))
+    .filter(sentence => /[.!?]["']?$/.test(sentence))
+    .filter(sentence => !/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Dr|Inc|Ltd|vs)\.$/i.test(sentence))
+    .filter(sentence => !/-->|<!--|\b(?:listen to article|recommended reading|read more|related stories)\b/i.test(sentence))
+    .filter(sentence => !/\b(?:those figures|these figures|those percentages|these percentages|respectively)\b/i.test(sentence) || !/\d/.test(sentence))
     .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|→/i.test(sentence));
 }
 
