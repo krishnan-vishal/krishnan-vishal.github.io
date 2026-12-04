@@ -141,6 +141,12 @@ export function m44EditorialSubjectDefect(publication: M44Publication, claims: M
  const unrelated=/\b(?:bloom initiative|bloom framework|visa and nium|m-daq|klarn[a-z]* geographic|stablecoin settlement pilot)\b/i
  const countryDefect=m44CountrySubjectDefect(id,text)
  if(countryDefect)return countryDefect
+ // Qatar's approved edition is inward C2C. The existing source image also
+ // contains outbound charts; it cannot substantiate inward executive claims.
+ // Reject outbound direction claims before any governed editorial promotion.
+ if (id==='VK-GPIR-P-000000000067-9' &&
+     claims.some(c=>/\b(?:outbound|outwards?|outflow|sending\s+from\s+qatar|remittances?\s+from\s+qatar)\b/i.test(String(c.text||''))))
+   return 'QATAR_INWARD_OUTBOUND_DIRECTION_CONFLICT'
  if (id==='VK-GPIR-P-000000000086-9') {
    if (!/\b(?:fraud|fraudulent|scam|phishing|impersonation|money mule|account takeover)\b/i.test(text))
      return 'FRAUD_DASHBOARD_SUBJECT_MISSING'
