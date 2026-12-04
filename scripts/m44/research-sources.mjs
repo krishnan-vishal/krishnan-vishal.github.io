@@ -81,7 +81,8 @@ const COUNTRY_RESEARCH_ALIASES = {
   UAE:['uae','united arab emirates','emirati'],
 }
 const countryMention = (text, aliases) => aliases.some(alias => {
-  const needle=alias.replace(/[.*+?^${}()|[\]\\]/g,'\\const articleText = item => [').replace(/[ -]/g,'[ _-]')
+  // Registry-defined aliases contain only letters, spaces and hyphens.
+  const needle=alias.toLowerCase().replace(/[ -]/g,'[ _-]')
   return new RegExp('(?:^|[^a-z])'+needle+'(?:$|[^a-z])','i').test(text)
 })
 function approvedCountryScope(publication, terms) {
