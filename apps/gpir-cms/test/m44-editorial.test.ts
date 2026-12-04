@@ -196,3 +196,21 @@ test('independent final CMS release rejects an unrelated country narrative even 
  assert.equal(validateM44Editorial({publication:country,policy:{...policy,publication_id:country.gpirPublicationId},
   draft:supported,evidence}).status,'VALIDATED_DRAFT')
 })
+
+test('Qatar inward C2C release withholds outbound claims without modifying edition identity or entitlement',()=>{
+ const qatar={...publication,gpirPublicationId:'VK-GPIR-P-000000000067-9'}
+ const claims=(message:string)=>Array.from({length:5},(_,i)=>({
+   text:'Qatar inward remittances: '+(i===2?message:'Verified receiving-side payment corridors in Qatar.'),
+   kind:'OBSERVED' as const,evidenceIds:['official-1']
+ }))
+ assert.equal(m44EditorialSubjectDefect(qatar,claims('Qatar outbound C2C remittance volumes total 14.92 billion.')),
+   'QATAR_INWARD_OUTBOUND_DIRECTION_CONFLICT')
+ assert.equal(m44EditorialSubjectDefect(qatar,claims('Remittances from Qatar to India increased.')),
+   'QATAR_INWARD_OUTBOUND_DIRECTION_CONFLICT')
+ assert.equal(m44EditorialSubjectDefect(qatar,claims('Inbound beneficiary payouts in Qatar require verified sending corridors.')),null)
+ const outbound={...draft,publicationId:qatar.gpirPublicationId,claims:draft.claims.map((claim,i)=>({
+   ...claim,text:i===0?'Qatar outbound C2C remittance volumes differ from receiving volumes.': 'Qatar inward C2C transfer evidence: '+claim.text
+ }))}
+ assert.deepEqual(validateM44Editorial({publication:qatar,policy:{...policy,publication_id:qatar.gpirPublicationId},
+   draft:outbound,evidence}),{status:'WITHHELD',reason:'QATAR_INWARD_OUTBOUND_DIRECTION_CONFLICT'})
+})
