@@ -246,10 +246,10 @@ export function cleanLegacyReaderShell(document) {
   if (!main) return;
   // Earlier static editions embedded provenance outside the protected panel.
   // Hide only the identifiable migration-audit display, not cited sources.
-  for (const aside of main.querySelectorAll('.gpir-publication-provenance')) {
+  for (const aside of main.querySelectorAll?.('.gpir-publication-provenance') || []) {
     if (internalAuditSummary(aside.textContent)) aside.remove();
   }
-  const description = main.querySelector('.gpir-publication-hero > .container > p');
+  const description = main.querySelector?.('.gpir-publication-hero > .container > p');
   if (description) description.textContent = readerText(description.textContent);
 }
 
