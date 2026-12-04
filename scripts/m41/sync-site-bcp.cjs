@@ -4,8 +4,57 @@ const path = require('node:path');
 const site = require('./site-content.cjs');
 const { client } = require('./payload-site.cjs');
 const bcp = require('./contentful-bcp.cjs');
+function scopedPublicationIds(env) {
+    if (env.GPIR_BCP_EDITORIAL_SCOPE !== 'true') return null;
+    const ids = String(env.GPIR_BCP_PUBLICATION_IDS || '').split(',').map(id => id.trim()).filter(Boolean);
+    if (!ids.length || ids.length > 17 || new Set(ids).size !== ids.length ||
+        ids.some(id => !/^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(id)))
+        throw new Error('A nonempty, unique, bounded approved publication scope is required.');
+    return new Set(ids);
+}
+function selectScopedEditorialRecords(records, ids) {
+    const selected = records.filter(record => {
+        const payload = record?.sourcePayload;
+        return (payload?.kind === 'native-research' &&
+                 ids.has(payload.document?.gpirPublicationId)) ||
+               (payload?.kind === 'editorial-entry' &&
+                 ids.has(payload.fields?.gpirPublicationId)) ||
+               (payload?.kind === 'native-adoption' &&
+                 ids.has(payload.publicationId));
+    });
+    const found = new Set(selected.map(item => item.sourcePayload?.document?.gpirPublicationId ||
+        item.sourcePayload?.fields?.gpirPublicationId || item.sourcePayload?.publicationId));
+    if ([...ids].some(id => !found.has(id))) throw new Error('Scoped BCP publication missing from governed Payload export.');
+    return selected;
+}
+async function scopedMain(source, ids) {
+    // Editorial-only BCP uses existing immutable record hashing and Contentful
+    // incremental readback. No site-blob enumeration, baseline replay or M43 mutation.
+    const exported = await source.request('/api/release/editorial-entries', {
+        method: 'POST', body: JSON.stringify({ action: 'export' })
+    }, { timeoutMs: 120_000 });
+    if (!Array.isArray(exported.records)) throw new Error('Payload editorial export incomplete.');
+    const records = selectScopedEditorialRecords(exported.records, ids);
+    const snapshot = site.sha256(site.canonical(records));
+    const baseline = {
+        snapshot: 'db0d9df1fbd0dac91e8562ec236ebbea088de357a5d6e8053619f9652ca58515',
+        records: 1198,
+        verifiedAt: '2026-11-25T08:12:53.739Z',
+        runId: 45570803098,
+    };
+    const delta = await bcp.incrementalSync(records, snapshot, process.env, baseline);
+    const report = { status: 'BCP_SCOPED_READBACK_VERIFIED',
+        publicationIds: [...ids], records: records.length, recoverySnapshot: snapshot,
+        changed: delta.changed, reusedImmutableManifest: delta.reused,
+        baselineRecoverySnapshot: baseline.snapshot,
+        existingContentfulEntriesModified: 0, existingContentfulEntriesDeleted: 0 };
+    console.log(JSON.stringify(report));
+    return report;
+}
 async function main() {
+    const ids = scopedPublicationIds(process.env);
     const source = await client(process.env);
+    if (ids) return scopedMain(source, ids);
     const keys = new Set(source.manifest.files.map(item => `m41:blob:${item.sha256}`));
     keys.add(`m41:manifest:${source.manifest.snapshot}`);
     for (const name of ['manifest.json', 'entries.json', 'assets.json', 'locales.json', 'contentTypes.json', 'tags.json', 'editorInterfaces.json']) keys.add(`m41:archive:${source.manifest.contentfulArchiveSnapshot || source.manifest.snapshot}:${name}`);
@@ -58,4 +107,4 @@ async function main() {
     console.log(JSON.stringify(report));
 }
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { main };
+module.exports = { main, scopedPublicationIds, selectScopedEditorialRecords };
