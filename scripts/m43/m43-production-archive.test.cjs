@@ -96,3 +96,51 @@ test('independently reconstructed encrypted manifest is bound to its dump',async
   storage.set(result.manifestSha256,manifestBytes);
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('M43 encrypted archive uses resumable Google Drive upload above 5 MB and verifies original sealed bytes',async()=>{
+ const {uploadEncrypted}=require('./m43-drive-archive.cjs');
+ const sealed=Buffer.alloc(5*1000*1000+1,0xa5);
+ const metadata={name:'gpir-fixture.enc',parents:['testfolder'],appProperties:{gpirIdentity:'test-hmac'}};
+ const calls=[];
+ const done=await uploadEncrypted(sealed,metadata,{authorization:'Bearer TEST'},async(url,options)=>{
+  calls.push({url,options});
+  if(calls.length===1)return new Response('',{status:200,headers:{
+   location:'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=TEST'}})
+  if(calls.length===2)return new Response(JSON.stringify({id:'created-encrypted-file'}),{status:200})
+  throw Error('Unexpected extra upload request')
+ });
+ assert.equal(done.id,'created-encrypted-file');
+ assert.equal(calls.length,2);
+ assert.equal(calls[0].options.method,'POST');
+ assert.match(calls[0].url,/uploadType=resumable/);
+ assert.deepEqual(JSON.parse(calls[0].options.body),metadata);
+ assert.equal(calls[0].options.headers['x-upload-content-length'],String(sealed.length));
+ assert.equal(calls[1].options.method,'PUT');
+ assert.deepEqual(calls[1].options.body,sealed);
+ assert.ok(!calls.some(x=>x.url.includes('multipart')));
+});
+test('M43 small sealed upload retains existing Drive multipart compatibility',async()=>{
+ const {uploadEncrypted}=require('./m43-drive-archive.cjs');
+ let count=0;
+ const result=await uploadEncrypted(Buffer.from('GPIR1'),{name:'small.enc'},
+  {authorization:'Bearer TEST'},async(url,options)=>{
+   count++;
+   assert.match(url,/uploadType=multipart/);
+   assert.equal(options.method,'POST');
+   assert.match(options.headers['content-type'],/^multipart\/related;/);
+   return new Response(JSON.stringify({id:'small-sealed-file'}),{status:200});
+  });
+ assert.equal(count,1);
+ assert.equal(result.id,'small-sealed-file');
+});
+test('M43 never transmits encrypted blobs to an untrusted resumable session origin',async()=>{
+ const {uploadEncrypted}=require('./m43-drive-archive.cjs');
+ let count=0;
+ await assert.rejects(uploadEncrypted(Buffer.alloc(5*1000*1000+1),
+   {name:'large.enc'},{authorization:'Bearer TEST'},async()=>{
+    count++;
+    return new Response('',{status:200,headers:{
+      location:'https://untrusted.example/upload/drive/v3/files?uploadType=resumable'}});
+   }),/Drive resumable session origin invalid/);
+ assert.equal(count,1);
+});
