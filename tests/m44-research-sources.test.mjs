@@ -325,7 +325,7 @@ test('pending dashboard evidence lookup uses governed country aliases without lo
     if(url.includes('source_registry?')) return new Response(JSON.stringify(registry))
     if(url.includes('global_announcements?')){
       const search=new URL(url).searchParams.get('or')||''
-      return new Response(JSON.stringify(search.includes('Qatari')?
+      return new Response(JSON.stringify(search.toLowerCase().includes('qatari')?
         [qatarOfficial,qatarIndependent,unrelated]:[]))
     }
     throw Error('Unexpected query: '+url)
@@ -333,7 +333,7 @@ test('pending dashboard evidence lookup uses governed country aliases without lo
   assert.equal(found.length,2)
   assert.deepEqual(new Set(found.map(item=>item.id.split(':')[1])),
     new Set(['CB-GLOBAL-001','PYMNTS-GLOBAL-004']))
-  assert.ok(urls.some(url=>decodeURIComponent(url).includes('Qatari')))
+  assert.ok(urls.some(url=>decodeURIComponent(url).toLowerCase().includes('qatari')))
   assert.ok(urls.filter(url=>url.includes('global_announcements?')).every(url=>
     url.includes('publication_status=eq.approved')))
   assert.deepEqual(verifiedResearchCandidates([qatarOfficial],registry,['Qatar','remittance']).length,1)
