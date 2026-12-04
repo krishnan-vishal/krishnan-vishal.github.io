@@ -103,6 +103,24 @@ function approvedCountryScope(publication, terms) {
   return null
 }
 
+// Reuse approved country aliases only for retrieval. Approval, jurisdiction,
+// remittance subject, independent publisher identity and exact source hashes
+// remain independently enforced after lookup and again inside Payload.
+export function editorialLookupTerms(topics) {
+  const terms = [];
+  for (const topic of topics) {
+    const aliases = COUNTRY_RESEARCH_ALIASES[topic] || [];
+    const candidates = [topic, ...aliases];
+    for (const value of candidates) {
+      const term = String(value).trim();
+      if (!/^[A-Za-z][A-Za-z -]{1,60}$/.test(term)) continue;
+      if (!terms.some(previous => previous.toLowerCase() === term.toLowerCase()))
+        terms.push(term);
+    }
+  }
+  return terms.slice(0,12);
+}
+
 const articleText = item => [
   String(item.title || '').trim(),
   String(item.summary_narration || '').trim(),
@@ -311,7 +329,7 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   if (!topics.length) return []
   const registry = await readJson(origin,key,'source_registry?select=source_id,source_name,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
   const articles = []
-  for (const topic of topics) {
+  for (const topic of editorialLookupTerms(topics)) {
     const query = new URLSearchParams({
       select:'source_id,title,summary_narration,canonical_url,published_at',
       publication_status:'eq.approved',
