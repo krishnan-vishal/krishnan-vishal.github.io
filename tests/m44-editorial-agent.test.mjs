@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -707,4 +707,22 @@ test('M44 prioritizes mismatched published country summaries for independently e
  ]
  const result=await selectEvidenceReadyEditorial([wrong,pending],{max:2,runNumber:1},async()=>evidence)
  assert.deepEqual(result.eligible.map(p=>p.publicationId),[wrong.publicationId,pending.publicationId])
+})
+
+test('transcribe only exact HTTPS references visible in approved image; do not guess source homepages',async()=>{
+ const urls=await extractApprovedDashboardCitationUrls(p,{mime:'image/jpeg',data:'AA'},
+  async()=>({urls:['https://www.bis.org/report/2026','http://example.org/unsafe',
+    'https://example.org/original','nonsense','https://www.bis.org/report/2026']}))
+ assert.deepEqual(urls,['https://www.bis.org/report/2026','https://example.org/original'])
+ assert.deepEqual(await extractApprovedDashboardCitationUrls(p,{},async()=>({urls:[]})),[])
+ await assert.rejects(extractApprovedDashboardCitationUrls(p,{},async()=>({urls:'unverified'})),
+  /DASHBOARD_REFERENCE_EXTRACTION_UNVERIFIED/)
+})
+test('previously approved incomplete edition enters original dashboard citation reconciliation pool',async()=>{
+ const pending={...p,editorialState:null}
+ const screened=await selectEvidenceReadyEditorial([pending],{max:4,runNumber:1},
+  async()=>[{id:'SRC:ONE-001:aaaa',sourceSha256:'a'.repeat(64)}])
+ assert.equal(screened.eligible.length,0)
+ assert.equal(screened.missing.length,1)
+ assert.equal(screened.missing[0].publication.publicationId,pending.publicationId)
 })
