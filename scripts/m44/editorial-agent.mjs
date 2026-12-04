@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { detectNavigationDuplicates } from './navigation-duplicate-audit.mjs'
-import { retrieveGPIRResearch, discoverM44EvidenceInventory, m44ResearchFingerprint } from './research-sources.mjs'
+import { retrieveGPIRResearch, retrieveDashboardCitedResearch, discoverM44EvidenceInventory, m44ResearchFingerprint } from './research-sources.mjs'
 
 const SHA = /^[0-9a-f]{64}$/i
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -178,6 +178,28 @@ export async function governedVision(model, geminiKey, openrouterKey, image, pro
       throw error
     return openWeightVision(openrouterKey, image, prompt, fetchImpl)
   }
+}
+
+// Original image bytes have passed their approved SHA before this call.
+// Extract visible links only; original-source rows and independent CMS checks
+// remain mandatory, and an illegible reference must never be guessed.
+export async function extractApprovedDashboardCitationUrls(p,image,vision) {
+  const result=await vision([
+    'Transcribe only COMPLETE HTTPS source-publication URLs visibly printed in this exact approved GPIR dashboard.',
+    'Publication ID: '+p.publicationId+'. Do not infer from names, guess URLs, add homepages or complete clipped references.',
+    'Return only JSON {"urls":["https://..."]}. If no complete URL is legible, return {"urls":[]}.'
+  ].join(' '))
+  if(!Array.isArray(result?.urls)) throw Error('DASHBOARD_REFERENCE_EXTRACTION_UNVERIFIED')
+  const found=[]
+  for(const raw of result.urls.slice(0,12)){
+    if(typeof raw!=='string' || raw.length>500)continue
+    let url
+    try{url=new URL(raw)}catch{continue}
+    if(url.protocol!=='https:' || url.username || url.password || url.hash ||
+       !url.hostname.includes('.') || ['localhost','127.0.0.1','::1'].includes(url.hostname))continue
+    if(!found.includes(url.href))found.push(url.href)
+  }
+  return found.slice(0,8)
 }
 
 const firstPrompt = (p, research) => [
@@ -503,6 +525,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
   const cap=Math.min(candidates.length,batch*3)
   const eligible=[], researched=new Map()
   let screened=0, lackingEvidence=0, preflightErrors=0
+  const missing=[]
   for(let i=0;i<cap && eligible.length<batch;i++) {
     const p=candidates[i]
     screened++
@@ -511,7 +534,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       // Distinct source identities are required by the independent Payload
       // revalidator. Never count multiple observations from one publisher.
       const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
-      if(institutions.size<2) {lackingEvidence++;continue}
+      if(institutions.size<2) {lackingEvidence++;missing.push({publication:p,existing:evidence});continue}
       // Existing G2G/fraud remediation still respects its source fingerprint.
       // A confirmed mismatched country subject must get a fresh verified
       // narrative even when source hashes themselves have not changed.
@@ -522,7 +545,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       eligible.push(p)
     } catch {preflightErrors++}
   }
-  return {eligible,researched,screened,lackingEvidence,preflightErrors,scanLimit:cap}
+  return {eligible,researched,missing,screened,lackingEvidence,preflightErrors,scanLimit:cap}
 }
 // Audits every authenticated approved CMS candidate on each existing M44 run.
 // These are deterministic screening findings, not claims of full semantic or
@@ -593,6 +616,39 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }, p=>retrieveGPIRResearch(p,env,fetchImpl))
   const {eligible,researched}=preflight
   const receipts = []
+  const imageCache=new Map()
+  const referenceReconciliation={attempted:0,eligible:0,withheld:0}
+  // Only previously approved originals: verify the Drive image SHA, transcribe
+  // URLs visible in that image, then independently match exact approved GREEN
+  // source rows. No new publication authority, scheduler, or altered dashboard.
+  for(const {publication:p,existing} of preflight.missing.slice(0,Math.max(0,max-eligible.length))){
+    referenceReconciliation.attempted++
+    try {
+      const image=await fetchApprovedImage(p,driveToken,fetchImpl,
+        {optimize:env.GPIR_M44_IMAGE_OPTIMIZE==='true'})
+      const urls=await extractApprovedDashboardCitationUrls(p,image,
+        prompt=>governedVision(model,modelKey,openrouterKey,image,prompt,fetchImpl))
+      const matched=urls.length
+        ? await retrieveDashboardCitedResearch(p,urls,env,fetchImpl) : []
+      const combined=[...existing,...matched].filter((v,i,all)=>
+        all.findIndex(x=>x.id===v.id)===i).slice(0,6)
+      const institutions=new Set(combined.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      if(institutions.size<2){
+        referenceReconciliation.withheld++
+        receipts.push({publicationId:p.publicationId,status:'WITHHELD',
+          reason:'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED'})
+        continue
+      }
+      researched.set(p.publicationId,combined)
+      imageCache.set(p.publicationId,image)
+      eligible.push(p)
+      referenceReconciliation.eligible++
+    }catch(error){
+      referenceReconciliation.withheld++
+      receipts.push({publicationId:p.publicationId,status:'WITHHELD',
+        reason:String(error?.message||'DASHBOARD_REFERENCE_RECONCILIATION_UNAVAILABLE').slice(0,110)})
+    }
+  }
   for (const p of eligible) {
     try {
       const research = researched.get(p.publicationId) || []
@@ -602,8 +658,9 @@ export async function run(env = process.env, fetchImpl = fetch) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
-      const image = await fetchApprovedImage(p, driveToken, fetchImpl,
-        { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
+      const image = imageCache.get(p.publicationId) ||
+        await fetchApprovedImage(p, driveToken, fetchImpl,
+          { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       ;({draft} = await ensureStructuredClaims({
         p, draft, research,
@@ -680,6 +737,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
     }
   }
   return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+    referenceReconciliation,
     titleRepairReceipts,
     citationRepairReceipts,
     operatingPolicy:'AUTONOMOUS_BY_DEFAULT_EVIDENCE_GOVERNED_OWNER_BY_EXCEPTION',

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, retrieveDashboardCitedResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -271,4 +271,32 @@ test('future thematic dashboard with no unique approved geography retains topic-
  assert.deepEqual(researchTopics({title:'Global B2B Cross Border Payments'}),['cross-border','business payment'])
  const ambiguous=researchTopics({title:'India and Nepal Remittances'})
  assert.equal(ambiguous[0],'remittance')
+})
+
+test('previously printed dashboard source URLs must match the exact existing GREEN approved articles',async()=>{
+ const first={source_id:'PYMNTS-GLOBAL-004',title:'Qatar remittance payout conditions',
+  summary_narration:'Qatar inbound remittances and money transfers depend upon documented payout partners and banking regulations.',
+  canonical_url:'https://www.pymnts.com/qatar-remittance-payout',published_at}
+ const second={source_id:'CB-GLOBAL-001',title:'Qatar inbound transfer settlement',
+  summary_narration:'The Qatar remittance settlement network uses licensed banks and regulated recipient payment institutions.',
+  canonical_url:'https://www.bis.org/qatar-inbound-settlement',published_at}
+ const links=[first.canonical_url,second.canonical_url]
+ let lookups=0
+ const result=await retrieveDashboardCitedResearch({
+  publicationId:'VK-GPIR-P-000000000067-9',title:'Qatar inward C2C remittances'},
+  links,{GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
+    GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},async url=>{
+    if(url.includes('source_registry?'))return new Response(JSON.stringify(registry))
+    if(url.includes('global_announcements?')){
+      lookups++
+      const qs=new URL(url).searchParams
+      const match=qs.get('canonical_url').slice(3)
+      return new Response(JSON.stringify([first,second].filter(x=>x.canonical_url===match)))
+    }
+    throw Error('unexpected '+url)
+  })
+ assert.equal(lookups,2)
+ assert.equal(result.length,2)
+ assert.notEqual(result[0].id.split(':')[1],result[1].id.split(':')[1])
+ assert.ok(result.every(x=>x.evidenceKind==='VERIFIED_RESEARCH'))
 })

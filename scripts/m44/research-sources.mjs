@@ -335,6 +335,33 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   return [...official,...approved.filter(item=>!officialInstitutions.has(item.id.split(':')[1]))]
     .slice(0,MAX_SOURCES)
 }
+// Visually transcribed links from an original SHA-verified approved dashboard
+// are lookup hints, not self-certified evidence or permission to publish.
+// Only exact matches to the existing approved GPIR archive and GREEN registry
+// are eligible; the Payload publisher rechecks source hashes independently.
+export async function retrieveDashboardCitedResearch(publication, urls, env=process.env, fetchImpl=fetch) {
+  if(!Array.isArray(urls) || !urls.length) return []
+  const origin=String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
+  const key=String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
+    throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
+  const topics=researchTopics(publication)
+  if(!topics.length) return []
+  const registry=await readJson(origin,key,
+    'source_registry?select=source_id,source_name,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
+  const articles=[]
+  for(const url of [...new Set(urls)].slice(0,8)){
+    if(typeof url!=='string' || url.length>500 || !safeLink(url))continue
+    const query=new URLSearchParams({
+      select:'source_id,title,summary_narration,canonical_url,published_at',
+      publication_status:'eq.approved',canonical_url:'eq.'+url,limit:'3'
+    })
+    const found=await readJson(origin,key,'global_announcements?'+query,fetchImpl)
+    articles.push(...found.filter(row=>row.canonical_url===url))
+  }
+  return verifiedResearchCandidates(articles,registry,topics)
+}
+
 // Bounded, read-only discovery across existing GPIR acquisition and review
 // stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
 // pass these unapproved source texts to the model or to Payload publication.
