@@ -756,7 +756,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         item.status === 'CITATIONS_REPAIRED' && item.repairedCount > 0).length
       appendFileSync(process.env.GITHUB_OUTPUT,
         'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n' +
-        'title_repaired_count=' + result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED').length + '\n')
+        'title_repaired_count=' + result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED').length + '\n' +
+        'affected_publication_ids=' + [...new Set([
+          ...result.receipts.filter(item=>item.status==='PUBLISHED_EVIDENCED'),
+          ...result.citationRepairReceipts.filter(item=>item.status==='CITATIONS_REPAIRED'),
+          ...result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED')
+        ].map(item=>item.publicationId))].join(',') + '\n')
     }
     // Withheld items stay visible in receipts; do not block completed editions.
   }).catch(error => {
