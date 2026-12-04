@@ -42,10 +42,11 @@ async function scopedMain(source, ids) {
         verifiedAt: '2026-11-25T08:12:53.739Z',
         runId: 45570803098,
     };
-    const delta = await bcp.incrementalSync(records, snapshot, process.env, baseline);
+    const readback = await bcp.sync(records, snapshot, process.env);
+    if (site.canonical(readback) !== site.canonical(records))
+        throw new Error('Scoped editorial BCP readback differs from Payload.');
     const report = { status: 'BCP_SCOPED_READBACK_VERIFIED',
         publicationIds: [...ids], records: records.length, recoverySnapshot: snapshot,
-        changed: delta.changed, reusedImmutableManifest: delta.reused,
         baselineRecoverySnapshot: baseline.snapshot,
         existingContentfulEntriesModified: 0, existingContentfulEntriesDeleted: 0 };
     console.log(JSON.stringify(report));
