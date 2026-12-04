@@ -29,7 +29,7 @@ function escapeHtml(value) {
 // Keep these in governed records, not in the reader-facing bibliography.
 function isInternalAuditProvenance(value) {
   const summary = String(value || '');
-  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\\s*pages\\/)/i.test(summary);
+  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\s*pages\/)/i.test(summary);
 }
 // Decode only known typographic entities before HTML escaping; never decode
 // arbitrary HTML markup from editorial text.
