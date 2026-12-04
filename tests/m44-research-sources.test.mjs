@@ -258,7 +258,7 @@ test('future approved country dashboards acquire jurisdiction-scoped research au
  }
  const generic={...records[0],title:'International remittance settlement',
    canonical_url:'https://www.pymnts.com/generic-remittance',
-   summary_narration:'Global migrant remittances cross jurisdictions and institutions without referring to Vietnam specifically.'}
+   summary_narration:'Global migrant remittances cross jurisdictions and institutions without identifying a specific receiving country.'}
  const country={...records[1],title:'Vietnam inbound remittances',
    canonical_url:'https://www.bis.org/vietnam-inward',
    summary_narration:'Vietnam inbound remittances cover local payment intermediaries and regulated cross-border financial transfers.'}
