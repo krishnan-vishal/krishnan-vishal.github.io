@@ -233,10 +233,31 @@ export function hasSubstantiveExecutiveSummary(publication) {
   return true;
 }
 
+// Normalize only editorial typographic entities, never arbitrary HTML.
+export function readerText(value) {
+  return String(value ?? '').replace(/&(?:amp;)?(mdash|ndash|hellip|rsquo|lsquo|ldquo|rdquo);/gi,
+    (_, name) => ({mdash:'—',ndash:'–',hellip:'…',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”'})[name.toLowerCase()]);
+}
+export function internalAuditSummary(value) {
+  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\s*pages\/)/i.test(String(value || ''));
+}
+export function cleanLegacyReaderShell(document) {
+  const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
+  if (!main) return;
+  // Earlier static editions embedded provenance outside the protected panel.
+  // Hide only the identifiable migration-audit display, not cited sources.
+  for (const aside of main.querySelectorAll?.('.gpir-publication-provenance') || []) {
+    if (internalAuditSummary(aside.textContent)) aside.remove();
+  }
+  const description = main.querySelector?.('.gpir-publication-hero > .container > p');
+  if (description) description.textContent = readerText(description.textContent);
+}
+
 export function showReaderProvenance(publication) {
   // Source hashes, matching receipts, and release authorization are retained
   // in governed records. Do not mistake those internal checks for reader research.
-  return !publication?.primaryDashboard && !publication?.hasProtectedDashboard && Boolean(
+  return !publication?.primaryDashboard && !publication?.hasProtectedDashboard &&
+    !internalAuditSummary(publication?.provenance?.validationSummary) && Boolean(
     publication?.provenance?.validationSummary || publication?.provenance?.legacySourceUrl);
 }
 
@@ -351,7 +372,7 @@ export function renderProtectedPublication({ document, container, publication })
     const summary = document.createElement('section');
     summary.className = 'gpir-publication-summary';
     const heading = document.createElement('h2'); heading.textContent = 'Executive intelligence';
-    const paragraph = document.createElement('p'); paragraph.textContent = publication.summary.trim();
+    const paragraph = document.createElement('p'); paragraph.textContent = readerText(publication.summary.trim());
     summary.append(heading, paragraph); fragment.append(summary);
   }
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
@@ -531,6 +552,7 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
   const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
   const container = document?.querySelector?.('#gpir-protected-content');
   if (!main || !container) return false;
+  cleanLegacyReaderShell(document);
   if (!config) {
     try { await loadPublicationReader(document); }
     catch { return false; }

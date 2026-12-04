@@ -320,6 +320,22 @@ test('19 renderer cannot bypass authorization with a manufactured ALLOW', () => 
     publicationId: publication.identity, supabaseRecordId: publication.supabaseRecordId } });
   assert.doesNotMatch(html, /PROTECTED-1/);
 });
+test('regional reader presentation hides internal audit provenance and retains entitlement gate', async () => {
+  const { readerDescription, isInternalAuditProvenance } = require('../../scripts/m35/contentful-publication-renderer');
+  const { readerText, internalAuditSummary } = await import('../../assets/js/gpir-protected-publication.mjs');
+  assert.equal(readerDescription('GCC &amp;mdash; rest of region'), 'GCC — rest of region');
+  assert.equal(readerText('GCC &amp;mdash; rest of region'), 'GCC — rest of region');
+  assert.equal(isInternalAuditProvenance('SHA-256: 123; Validation: WARN'), true);
+  assert.equal(internalAuditSummary('Source: pages/regions/middle-east.html'), true);
+  const entry = staticRecord();
+  entry.fields.sourceValidationSummary = 'Source: pages/regions/middle-east.html; SHA-256: 123; Validation: WARN; Warnings: IDENTITY_DERIVED';
+  entry.fields.executiveSummary = 'Bahrain &amp;mdash; coming soon';
+  const html = renderPublicationPage(adaptPublication(entry));
+  assert.doesNotMatch(html,/SHA-256: 123|Source: pages\/regions\/middle-east.html/);
+  assert.match(html,/data-gpir-entitlement="gpir-publication"/);
+  assert.match(html,/gpir-protected-content/);
+  assert.doesNotMatch(html,/PROTECTED-1/);
+});
 test('20 protected response is private and no-store', async () => {
   const result = await invoke();
   assert.match(result.response.headers.get('cache-control'), /private/);
