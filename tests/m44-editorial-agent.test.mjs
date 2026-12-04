@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation } from '../scripts/m44/editorial-agent.mjs'
+import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -567,6 +567,22 @@ test('M44 rechecks known corrupted fraud/G2G editions without displacing the app
  assert.equal(result.eligible[1].publicationId,regular.publicationId)
 })
 
+test('pending G2G remains in the ordinary evidence queue until it is governed-published',async()=>{
+ const g2g={...p,publicationId:'VK-GPIR-P-000000000083-6',
+  title:'Global G2G Cross Border Money Movement (Fiat Only)',editorialState:null}
+ let calls=0
+ const result=await selectEvidenceReadyEditorial([g2g],{max:8,runNumber:1},async()=>{
+  calls++
+  return [
+   {id:'SRC:PYMNTS-GLOBAL-004:1111111111',sourceSha256:'1'.repeat(64)},
+   {id:'SRC:FINTECHNEWS-SG-008:2222222222',sourceSha256:'2'.repeat(64)}
+  ]
+ })
+ assert.equal(calls,1)
+ assert.equal(result.screened,1)
+ assert.equal(result.eligible[0].publicationId,g2g.publicationId)
+})
+
 test('43-edition quality screening reports each approved candidate and exact citation defects',()=>{
  const all=Array.from({length:43},(_,i)=>({
    publicationId:'VK-GPIR-P-'+String(i+1).padStart(12,'0')+'-1',
@@ -661,4 +677,52 @@ test('M44 numeric preflight withholds unsupported corrections before any Payload
   await assert.rejects(preflightResearchNumbers({p,draft,research,
     regenerate:async()=>({claims:[{text:'Still 654321.',evidenceIds:['SRC:A']}]})}),
   /NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT/)
+})
+
+test('M44 autonomously selects only authorized published typo candidates without duplicate title updates',()=>{
+ const record=(id,issues)=>({publicationId:id,publicationStatus:'CURRENT',validationStatus:'PASS',
+  publicationType:'Research Publication',sourceHash:'a'.repeat(64),
+  reconciliationHash:'b'.repeat(64),sourceFileId:'abcdefghijklmnop',
+  title:'Topic',canonicalUrl:'https://fintechoisis.com/topic/',
+  qualityAudit:{issues}})
+ const rows=[record('VK-GPIR-P-000000000091-9',['TITLE_EDITORIAL_TYPO']),
+  record('VK-GPIR-P-000000000086-9',['TITLE_EDITORIAL_TYPO']),
+  record('VK-GPIR-P-000000000083-6',['SUMMARY_NOT_GOVERNED_PUBLISHED'])]
+ const selected=selectM44TitleRepairs(rows,{max:4})
+ assert.deepEqual(selected.map(x=>x.publicationId),rows.slice(0,2).map(x=>x.publicationId))
+})
+
+test('M44 prioritizes mismatched published country summaries for independently evidenced correction',async()=>{
+ const a='a'.repeat(64),b='b'.repeat(64)
+ const row=(id,published,issues=[])=>({publicationId:id,
+   title:'Country intelligence',canonicalUrl:'https://fintechoisis.com/country/',
+   sourceHash:a,reconciliationHash:b,sourceFileId:'abcdefghijklmnopqrstu',
+   editorialState:published?'PUBLISHED_EVIDENCED':null,
+   qualityAudit:{issues},sourceFingerprint:null})
+ const wrong=row('VK-GPIR-P-000000000070-3',true,['COUNTRY_DASHBOARD_SUBJECT_MISSING'])
+ const pending=row('VK-GPIR-P-000000000071-1',false,['SUMMARY_NOT_GOVERNED_PUBLISHED'])
+ const evidence=[
+   {id:'SRC:A:aaa',sourceSha256:'c'.repeat(64)},
+   {id:'SRC:B:bbb',sourceSha256:'d'.repeat(64)}
+ ]
+ const result=await selectEvidenceReadyEditorial([wrong,pending],{max:2,runNumber:1},async()=>evidence)
+ assert.deepEqual(result.eligible.map(p=>p.publicationId),[wrong.publicationId,pending.publicationId])
+})
+
+test('transcribe only exact HTTPS references visible in approved image; do not guess source homepages',async()=>{
+ const urls=await extractApprovedDashboardCitationUrls(p,{mime:'image/jpeg',data:'AA'},
+  async()=>({urls:['https://www.bis.org/report/2026','http://example.org/unsafe',
+    'https://example.org/original','nonsense','https://www.bis.org/report/2026']}))
+ assert.deepEqual(urls,['https://www.bis.org/report/2026','https://example.org/original'])
+ assert.deepEqual(await extractApprovedDashboardCitationUrls(p,{},async()=>({urls:[]})),[])
+ await assert.rejects(extractApprovedDashboardCitationUrls(p,{},async()=>({urls:'unverified'})),
+  /DASHBOARD_REFERENCE_EXTRACTION_UNVERIFIED/)
+})
+test('previously approved incomplete edition enters original dashboard citation reconciliation pool',async()=>{
+ const pending={...p,editorialState:null}
+ const screened=await selectEvidenceReadyEditorial([pending],{max:4,runNumber:1},
+  async()=>[{id:'SRC:ONE-001:aaaa',sourceSha256:'a'.repeat(64)}])
+ assert.equal(screened.eligible.length,0)
+ assert.equal(screened.missing.length,1)
+ assert.equal(screened.missing[0].publication.publicationId,pending.publicationId)
 })

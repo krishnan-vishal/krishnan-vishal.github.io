@@ -284,6 +284,50 @@ export function publishedDashboardSources(publication) {
   }).slice(0,12);
 }
 
+// Edition-scoped official background literature. These are confirmed document
+// destinations, NOT M44 claim-verified research citations or evidence for
+// dashboard estimates. The owner-selected image SHA prevents stale editions
+// from inheriting this bibliographic context.
+const G2G_OWNER_IMAGE_SHA='496a0fd1781063a35ccbed867a4e18cef8d4f61e0fbd4afeca515d86bfa9ec3b';
+const G2G_CONTEXT_REFERENCES=Object.freeze([
+  {name:'FSB 2026 cross-border payments roadmap',context:'Financial Stability Board · institutional context',url:'https://www.fsb.org/2026/11/g20-roadmap-for-enhancing-cross-border-payments-consolidated-progress-report-for-2026/'},
+  {name:'Cross-border payments monitoring survey',context:'Bank for International Settlements · CPMI',url:'https://www.bis.org/publications/cpmi-brief-13-enhancing-cross-border-payments-step-step-insights-2025-monitoring-survey'},
+  {name:'Harmonised ISO 20022 data requirements',context:'Bank for International Settlements · CPMI',url:'https://www.bis.org/publications/harmonised-iso-20022-data-requirements-enhancing-cross-border-payments-updated-report'},
+  {name:'IBRD commitments and disbursements',context:'World Bank · financial data scope',url:'https://financesone.worldbank.org/d/DS01556'},
+  {name:'IBRD commitments and disbursements data catalog',context:'World Bank · dataset metadata',url:'https://datacatalog.worldbank.org/search/dataset/0066222/ibrd-commitments-and-disbursements-country-economy-summary'}
+]);
+export function institutionalContextReferences(publication) {
+  // Institutional background is publication-specific, not verification of
+  // numeric claims in any dashboard edition. Server entitlement remains the
+  // prerequisite; temporary image hydration need not carry a media SHA.
+  if (publication?.identity!=='VK-GPIR-P-000000000083-6' ||
+      !(publication?.primaryDashboard||publication?.hasProtectedDashboard)) return [];
+  return G2G_CONTEXT_REFERENCES.map(item=>({...item,category:'research-context'}));
+}
+
+// A previous G2G release put the full article into the summary AND body.
+// Suppress only provably duplicated long-form text while retaining summary,
+// image and separately projected institutional reference links.
+function richTextPlain(value) {
+  const pieces=[];
+  const visit=node=>{
+    if(!node||typeof node!=='object')return;
+    if(node.nodeType==='text'&&typeof node.value==='string')pieces.push(node.value);
+    for(const child of Array.isArray(node.content)?node.content:[])visit(child);
+  };
+  visit(value);
+  return pieces.join(' ').replace(/\s+/g,' ').trim().toLowerCase();
+}
+export function repeatedExecutiveBody(publication) {
+  if(!(publication?.primaryDashboard||publication?.hasProtectedDashboard) ||
+     !hasSubstantiveExecutiveSummary(publication))return false;
+  const summary=String(publication.summary||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const body=richTextPlain(publication.body);
+  return summary.length>=400 && body.length>=summary.length &&
+    body.includes(summary.slice(0,240)) &&
+    body.includes(summary.slice(-240));
+}
+
 export function renderProtectedPublication({ document, container, publication }) {
   if (!document || !container || !publication) return false;
   const fragment = document.createDocumentFragment();
@@ -312,7 +356,8 @@ export function renderProtectedPublication({ document, container, publication })
   }
   const modules = Array.isArray(publication.researchModules) && publication.researchModules.length
     ? publication.researchModules : modulesFromRichText(publication.body);
-  if (!appendModules(document, fragment, modules) && !isImportOnlyEditorialBody(publication)) {
+  if (!repeatedExecutiveBody(publication) &&
+      !appendModules(document, fragment, modules) && !isImportOnlyEditorialBody(publication)) {
     const body = document.createElement('article'); body.className = 'gpir-publication-body';
     appendRichText(document, body, publication.body);
     if (body.childNodes.length) fragment.append(body);
@@ -327,7 +372,10 @@ export function renderProtectedPublication({ document, container, publication })
     }
     historical.append(historicalHeading, historicalList); fragment.append(historical);
   }
-  const sources = publishedDashboardSources(publication);
+  const verifiedSources = publishedDashboardSources(publication);
+  const contextSources = institutionalContextReferences(publication);
+  const sources = [...verifiedSources, ...contextSources.filter(item =>
+    !verifiedSources.some(verified=>verified.url===item.url))].slice(0,12);
   // Always expose the provenance state for an entitled dashboard reader.
   // A missing approved citation set must not masquerade as a complete
   // bibliography or imply that image-footnote names were independently checked.
@@ -337,7 +385,7 @@ export function renderProtectedPublication({ document, container, publication })
     sourceStrip.setAttribute('aria-label', 'Research sources');
     const heading = document.createElement('span');
     heading.className = 'gpir-source-strip-label';
-    heading.textContent = 'Editorial research citations';
+    heading.textContent = verifiedSources.length ? 'Editorial research citations' : contextSources.length ? 'Institutional research references' : 'Editorial research citations';
     const chips = document.createElement('div');
     chips.className = 'gpir-source-chips';
     if (!sources.length) {
@@ -361,7 +409,11 @@ export function renderProtectedPublication({ document, container, publication })
     }
     const note = document.createElement('p');
     note.className = 'gpir-source-caveat';
-    note.textContent = sources.length ? `Showing ${sources.length} independently approved research citation${sources.length === 1 ? '' : 's'} supporting the executive commentary. The dashboard image carries a separate source list; full claim-by-claim verification of that image is not implied.` : 'Dashboard-image source references and independently verified executive-research citations are distinct. Source coverage is pending, not assumed complete.';
+    note.textContent = verifiedSources.length
+      ? `Showing ${verifiedSources.length} approved, claim-linked editorial citation${verifiedSources.length===1?'':'s'}. Institutional background links, where present, do not validate estimates or corridor rankings in the dashboard.`
+      : contextSources.length
+        ? 'Institutional background documents relevant to this research are linked here. They do not independently substantiate the dashboard’s G2G totals, estimates, corridor rankings or forecasts; claim-level editorial citation verification remains outstanding.'
+        : 'Dashboard-image source references and independently verified executive-research citations are distinct. Source coverage is pending, not assumed complete.';
     sourceStrip.append(heading, chips, note);
     fragment.append(sourceStrip);
   }
@@ -540,7 +592,8 @@ export async function hydrateProtectedPublication({ document = globalThis.docume
     return rendered;
   }
   const authorizedBody = { ...publication, primaryDashboard: null,
-    hasProtectedDashboard: true };
+    hasProtectedDashboard: true,
+    authorizedDashboardSha256: publication.primaryDashboard.sha256 };
   renderProtectedPublication({ document, container, publication: authorizedBody });
   if (session?.user?.id) main.dataset.gpirAuthorizedReaderId = session.user.id;
   const loadingPanel = container.querySelector('.gpir-media-loading');

@@ -11,6 +11,7 @@ const MAX_SOURCES = 6
 // must still be published GPIR intelligence from GREEN registry sources, and
 // Payload independently revalidates every selected record before publication.
 const APPROVED_PUBLICATION_CONTEXT = new Map([
+  ['VK-GPIR-P-000000000001-8', ['India','remittance']],
   // Opaque approved dashboard titles otherwise carry no usable topic to the
   // existing GREEN-source archive retrieval. These are search contexts, not
   // independent evidence or authorization to publish claims.
@@ -45,6 +46,63 @@ const APPROVED_PUBLICATION_CONTEXT = new Map([
   ['VK-GPIR-P-000000000104-0', ['Thailand', 'marketplace']],
   ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
 ])
+// Approved-country discovery for NEW dashboard identities. Existing opaque
+// editions continue to use their explicit governed ID mapping above. This is
+// only an evidence-search constraint, never a change to publication authority.
+const COUNTRY_RESEARCH_ALIASES = {
+  'South Korea':['south korea','republic of korea','korean'],
+  'North Korea':['north korea','dprk'],
+  'Saudi Arabia':['saudi arabia','saudi','ksa'],
+  'Hong Kong':['hong kong','hongkong'],
+  'Timor-Leste':['timor-leste','east timor'],
+  'Sri Lanka':['sri lanka','sri lankan'],
+  'New Zealand':['new zealand'],
+  'United Arab Emirates':['united arab emirates','emirati','uae'],
+  'United Kingdom':['united kingdom','britain','british','uk'],
+  'United States':['united states','american','usa'],
+  'South Africa':['south africa'],
+  India:['india','indian'], China:['china','chinese'],
+  Japan:['japan','japanese'], Macau:['macau','macao'],
+  Taiwan:['taiwan','taiwanese'], Qatar:['qatar','qatari'],
+  Mongolia:['mongolia','mongolian'],
+  Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
+  Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
+  Philippines:['philippines','philippine','filipino'],
+  Australia:['australia','australian'],
+  Vietnam:['vietnam','vietnamese'], Malaysia:['malaysia','malaysian'],
+  Bangladesh:['bangladesh','bangladeshi'], Myanmar:['myanmar','burma','burmese'],
+  Brunei:['brunei'], Laos:['laos','lao'],
+  Pakistan:['pakistan','pakistani'], Nepal:['nepal','nepalese'],
+  Kenya:['kenya','kenyan'], Nigeria:['nigeria','nigerian'],
+  Singapore:['singapore','singaporean'],
+  Europe:['europe','european','sepa'],
+  APAC:['apac','asia pacific','asia-pacific'],
+  GCC:['gcc','gulf cooperation council','gulf states'],
+  UAE:['uae','united arab emirates','emirati'],
+}
+const countryMention = (text, aliases) => aliases.some(alias => {
+  // Registry-defined aliases contain only letters, spaces and hyphens.
+  const needle=alias.toLowerCase().replace(/[ -]/g,'[ _-]')
+  return new RegExp('(?:^|[^a-z])'+needle+'(?:$|[^a-z])','i').test(text)
+})
+function approvedCountryScope(publication, terms) {
+  if (!terms.length || terms.some(term=>Object.hasOwn(COUNTRY_RESEARCH_ALIASES,term))) return null
+  // A metadata filename can include words from several markets. The
+  // publication title has priority; an ambiguous title is never guessed.
+  const scopes=[String(publication.title||''),String(publication.canonicalUrl||''),
+    String(publication.sourceFileName||'')]
+  for(const scope of scopes) {
+    const matches=Object.entries(COUNTRY_RESEARCH_ALIASES)
+      .filter(([name,aliases])=>name!=='UAE' && countryMention(scope,aliases))
+      .filter(([name])=>name!=='United Arab Emirates' ||
+        !countryMention(scope,['united states']))
+      .map(([name])=>name)
+    if(matches.length===1)return matches[0]
+    if(matches.length>1) return null // Never infer an ambiguous jurisdiction
+  }
+  return null
+}
+
 const articleText = item => [
   String(item.title || '').trim(),
   String(item.summary_narration || '').trim(),
@@ -82,7 +140,8 @@ export function researchTopics(publication) {
     [/g2g|government.to.government/, 'government payment'],
     [/corp(orate)?|c2a/, 'corporate payment'],
   ]) if (pattern.test(raw)) terms.push(term)
-  return [...new Set(terms)].slice(0,3)
+  const country=approvedCountryScope(publication,terms)
+  return [...new Set(country ? [country,...terms] : terms)].slice(0,3)
 }
 function validRegistry(row) {
   return SOURCE.test(row?.source_id || '') &&
@@ -117,26 +176,16 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     // Geography remains an independent scope requirement for every approved
     // country/region search profile; no generic international payments story
     // can satisfy a Cambodia or Japan dashboard merely by saying remittance.
-    const regionalAliases = {
-      UAE:['uae','united arab emirates','emirati'],
-      India:['india','indian'], Europe:['europe','european','sepa'],
-      Macau:['macau','macao'], Taiwan:['taiwan','taiwanese'],
-      'North Korea':['north korea','dprk'], Qatar:['qatar','qatari'],
-      Mongolia:['mongolia','mongolian'],
-      'Saudi Arabia':['saudi arabia','saudi','ksa'],
-      'Hong Kong':['hong kong','hongkong'],
-      Japan:['japan','japanese'],'South Korea':['south korea','korean','republic of korea'],
-      China:['china','chinese'], 'Timor-Leste':['timor-leste','east timor'],
-      Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
-      Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
-      Philippines:['philippines','philippine','filipino'],
-      Australia:['australia','australian'],
-      APAC:['apac','asia pacific','asia-pacific'],
-      GCC:['gcc','gulf cooperation council','gulf states'],
-    }
-    const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
-    const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
-    const hit = topics.some(topic => text.includes(topic.toLowerCase()))
+    const regional = topics.find(topic => Object.hasOwn(COUNTRY_RESEARCH_ALIASES,topic))
+    const anchored = !regional || countryMention(text,COUNTRY_RESEARCH_ALIASES[regional])
+    // For country C2C/remittance profiles, a country name alone is NOT
+    // evidence that a source addresses remittances. Require subject terms as
+    // well as the jurisdiction and a separately approved GREEN publisher.
+    // Do not apply this rule to thematic or non-remittance dashboards.
+    const inwardSubject=regional && topics.includes('remittance')
+    const remittanceTopic=/\b(?:remittances?|money transfers?|person.to.person|p2p|c2c|migrant transfers?)\b/i.test(text)
+    const hit = inwardSubject ? remittanceTopic :
+      topics.some(topic => text.includes(topic.toLowerCase()))
     if (!matchingEditorialSubject(text,topics)) return false
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
     seen.add(article.canonical_url)
@@ -181,6 +230,9 @@ async function readJson(base, key, route, fetchImpl) {
 // remain publication_eligible=false and never become Global Alerts. The
 // existing governing CMS endpoint independently rechecks their full row.
 const INWARD_RECEIVERS = new Map([
+  // Canonical India master and the later approved country dashboards cover
+  // the same receiving market, but remain independent publication identities.
+  ['VK-GPIR-P-000000000001-8','IND'],
   ['VK-GPIR-P-000000000073-7','IND'],
   ['VK-GPIR-P-000000000081-0','IDN'],
   ['VK-GPIR-P-000000000082-8','LBN'],
@@ -273,10 +325,43 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   }
   const approved = verifiedResearchCandidates(articles,registry,topics)
   // Official survey observations may corroborate approved reporting but are
-  // never silently promoted into the approved-news collection.
+  // never silently promoted into the approved-news collection. Reserve a
+  // source-diversity slot BEFORE taking the bounded final shortlist, otherwise
+  // a six-publisher news batch can evict the independently revalidated World
+  // Bank RPW record. Exact PDF/source, scope, quarter and hash gates remain in
+  // the independent Payload verifier; RPW proves surveyed transfer COST only.
   const official = await retrieveRpwEditorialReference(publication,origin,key,registry,fetchImpl)
-  return [...approved,...official].slice(0,MAX_SOURCES)
+  const officialInstitutions=new Set(official.map(item=>item.id.split(':')[1]))
+  return [...official,...approved.filter(item=>!officialInstitutions.has(item.id.split(':')[1]))]
+    .slice(0,MAX_SOURCES)
 }
+// Visually transcribed links from an original SHA-verified approved dashboard
+// are lookup hints, not self-certified evidence or permission to publish.
+// Only exact matches to the existing approved GPIR archive and GREEN registry
+// are eligible; the Payload publisher rechecks source hashes independently.
+export async function retrieveDashboardCitedResearch(publication, urls, env=process.env, fetchImpl=fetch) {
+  if(!Array.isArray(urls) || !urls.length) return []
+  const origin=String(env.GPIR_CORE_SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/$/,'')
+  const key=String(env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY || '')
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
+    throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
+  const topics=researchTopics(publication)
+  if(!topics.length) return []
+  const registry=await readJson(origin,key,
+    'source_registry?select=source_id,source_name,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
+  const articles=[]
+  for(const url of [...new Set(urls)].slice(0,8)){
+    if(typeof url!=='string' || url.length>500 || !safeLink(url))continue
+    const query=new URLSearchParams({
+      select:'source_id,title,summary_narration,canonical_url,published_at',
+      publication_status:'eq.approved',canonical_url:'eq.'+url,limit:'3'
+    })
+    const found=await readJson(origin,key,'global_announcements?'+query,fetchImpl)
+    articles.push(...found.filter(row=>row.canonical_url===url))
+  }
+  return verifiedResearchCandidates(articles,registry,topics)
+}
+
 // Bounded, read-only discovery across existing GPIR acquisition and review
 // stores. This is an evidence-coverage receipt, NOT editorial evidence. Never
 // pass these unapproved source texts to the model or to Payload publication.

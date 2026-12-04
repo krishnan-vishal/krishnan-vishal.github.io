@@ -2,12 +2,19 @@ import type { Endpoint } from 'payload'
 import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
 import { releaseDecision } from './release'
-import { validateM44Editorial, prepareM44PayloadEditorialPatch } from './m44-editorial'
+import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
 import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-research-evidence'
 
 const SHA = /^[a-f0-9]{64}$/i
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
+// A bounded, typo-only title normalization; never touch canonical URL, page
+// slug, identity, entitlement, dashboard media, summary or evidence lineage.
+export function correctedEditorialTitle(title: string) {
+  return String(title || '')
+    .replace(/\bFrauds\s*(?:&|and)\s*Scams\b/gi, 'Fraud & Scam')
+    .replace(/\bCorrdiors\b/gi, 'Corridors')
+}
 function verifiedSource(doc: any) {
   return doc && doc._status === 'published' && doc.validationStatus === 'PASS' &&
     doc.publicationStatus === 'CURRENT' && doc.accessClass === 'ENTITLED' &&
@@ -28,6 +35,8 @@ export function m44EditorialQualityAudit(doc: any) {
   const published=editorial?.state==='PUBLISHED_EVIDENCED'
   if(!published) issues.push('SUMMARY_NOT_GOVERNED_PUBLISHED')
   if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
+  if(published && summary.trim() && m44CountrySubjectDefect(id,summary))
+    issues.push('COUNTRY_DASHBOARD_SUBJECT_MISSING')
   if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
     issues.push('TITLE_EDITORIAL_TYPO')
   // Record a remediation finding rather than publishing model/editorial provenance stamps.
@@ -93,7 +102,7 @@ export const m44EditorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() }
     catch { return reply({ error: 'INVALID_JSON' }, 400) }
-    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations'].includes(input.action))
+    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations', 'repair-title'].includes(input.action))
       return reply({ error: 'INVALID_ACTION' }, 400)
     if (input.action === 'candidates') {
       // The approved-country and domain publication universe exceeds the
@@ -124,6 +133,48 @@ export const m44EditorialEndpoint: Endpoint = {
           return reply({error:'CANDIDATES_PAGINATION_UNSTABLE'},409)
       }
       return reply({error:'CANDIDATES_EXCEED_GOVERNED_LIMIT'},409)
+    }
+    if (input.action === 'repair-title') {
+      if (typeof input.publicationId !== 'string' || !ID.test(input.publicationId) ||
+          typeof input.payloadId !== 'string' || !input.payloadId ||
+          typeof input.updatedAt !== 'string' || !input.updatedAt)
+        return reply({error:'INVALID_INPUT'},400)
+      let doc:any
+      try { doc=await req.payload.findByID({
+        collection:'research-publications',id:input.payloadId,depth:0,
+        req,overrideAccess:false
+      }) } catch {return reply({error:'PAYLOAD_PUBLICATION_LOOKUP_FAILED'},503)}
+      if (!verifiedSource(doc) || doc.gpirPublicationId!==input.publicationId ||
+          doc.updatedAt!==input.updatedAt)
+        return reply({status:'WITHHELD',reason:'STALE_OR_UNAPPROVED_PUBLICATION'},409)
+      let decision:any
+      try { decision=await releaseDecision(doc,process.env) }
+      catch {return reply({error:'RELEASE_AUTHORITY_UNAVAILABLE'},503)}
+      if(!decision.releaseEligible||decision.reviewState!=='EVIDENCED'||
+         decision.policyStatus!=='ACTIVE'||decision.accessClass!=='ENTITLED')
+        return reply({status:'WITHHELD',reason:'RELEASE_AUTHORITY_REFUSED'},409)
+      const corrected=correctedEditorialTitle(doc.publicationTitle)
+      if (corrected===doc.publicationTitle)
+        return reply({status:'UNCHANGED',publicationId:doc.gpirPublicationId})
+      if(!corrected || corrected.length>180)
+        return reply({status:'WITHHELD',reason:'TITLE_REPAIR_OUT_OF_SCOPE'},409)
+      let saved:any
+      try { saved=await req.payload.update({
+        collection:'research-publications',id:doc.id,req,draft:false,
+        overrideAccess:true,context:{driveGovernedRelease:true},
+        data:{publicationTitle:corrected}
+      }) } catch {return reply({error:'GOVERNED_TITLE_REPAIR_WRITE_FAILED'},503)}
+      if(saved.gpirPublicationId!==doc.gpirPublicationId||
+         saved.publicationTitle!==corrected||
+         saved.canonicalUrl!==doc.canonicalUrl||
+         saved.slug!==doc.slug||
+         saved.sourceHash!==doc.sourceHash||
+         saved.executiveSummary!==doc.executiveSummary||
+         saved.accessClass!==doc.accessClass||
+         saved.editionLineageId!==doc.editionLineageId)
+        return reply({error:'TITLE_REPAIR_READBACK_MISMATCH'},503)
+      return reply({status:'TITLE_REPAIRED',publicationId:doc.gpirPublicationId,
+        previousTitle:doc.publicationTitle,currentTitle:corrected,updatedAt:saved.updatedAt})
     }
     // Existing authenticated release service: independently repair the
     // bibliography of already-published editions without changing narrative,

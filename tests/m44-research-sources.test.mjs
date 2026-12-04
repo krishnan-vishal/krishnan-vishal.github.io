@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, retrieveDashboardCitedResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -197,4 +197,106 @@ test('fraud and government payment research cannot be satisfied by unrelated BLO
  assert.equal(verifiedResearchCandidates([unrelated],registry,g2g).length,0)
  assert.equal(matchingEditorialSubject('Cross-border remittance scam and payment fraud prevention',fraud),true)
  assert.equal(matchingEditorialSubject('G2G sovereign government treasury payments and settlement',g2g),true)
+})
+
+test('country remittance research requires BOTH jurisdiction and remittance subject, not country-name alone',()=>{
+ const pool=[{
+  source_id:'PYMNTS-GLOBAL-004',title:'India retail delivery update',
+  summary_narration:'A large domestic grocery retailer has expanded home delivery in India with mobile shopping and new store locations.',
+  canonical_url:'https://www.pymnts.com/india-grocery-expansion',
+  published_at:'2026-12-01T10:00:00Z'
+ },{
+  source_id:'PYMNTS-GLOBAL-004',title:'India remittance pricing update',
+  summary_narration:'Cross-border person-to-person remittance providers operating in India report changes to cash payout costs and disclosures for migrant transfers.',
+  canonical_url:'https://www.pymnts.com/india-remittance-pricing',
+  published_at:'2026-12-01T10:00:00Z'
+ }]
+ const relevant=verifiedResearchCandidates(pool,registry,['India','remittance'])
+ assert.deepEqual(relevant.map(x=>x.url),['https://www.pymnts.com/india-remittance-pricing'])
+ assert.equal(verifiedResearchCandidates(pool,registry,['Japan','remittance']).length,0)
+})
+
+test('India master country dashboard can reuse strictly verified incoming World Bank survey cost reference',async()=>{
+ const original={id:'3e8c8b8e-3e4c-4d2f-9c52-cb77ad183d19',
+  source_id:'WORLD-BANK-RPW-001',ingestion_status:'PROCESSED',
+  canonical_url:'https://datacatalog.worldbank.org/search/dataset/0037898/remittance-prices-worldwide',
+  metadata:{data_class:'STATISTICAL_REFERENCE',provider:'WORLD_BANK_RPW',record_type:'RPW_CORRIDOR_QUARTER',
+   publication_eligible:false,alert_eligible:false,metric:'cc1_total_cost_percent',
+   observation_period:'2025-Q3',receiving_country_code:'IND',sending_country_code:'SGP',value:4.1,quote_count:8},
+  raw_content:JSON.stringify({metric:'cc1_total_cost_percent',denomination_usd:200,
+    aggregation:'unweighted_mean_of_surveyed_service_quotes',
+    observation_date_basis:'quarter_end_not_survey_date',period:'2025-Q3',
+    sending_country:{code:'SGP',name:'Singapore'},receiving_country:{code:'IND',name:'India'},
+    average_total_cost_percent:4.1,quote_count:8})}
+ const calls=[]
+ const fetchImpl=async url=>{calls.push(url);return new Response(JSON.stringify([original]))}
+ const data=await retrieveRpwEditorialReference({publicationId:'VK-GPIR-P-000000000001-8'},
+   'https://qlnvhfapctcpzqyuhhth.supabase.co','dummy',
+   [{source_id:'WORLD-BANK-RPW-001',source_status:'GREEN',trust_tier:'T1'}],fetchImpl)
+ assert.equal(data.length,1)
+ assert.equal(data[0].evidenceKind,'OFFICIAL')
+ assert.match(data[0].excerpt,/NOT remittance transaction volume/)
+ assert.ok(calls[0].includes('receiving_country_code'))
+})
+
+test('future approved country dashboards acquire jurisdiction-scoped research automatically without per-ID mapping',()=>{
+ const scope=[
+  ['Vietnam C2C inward remittances','Vietnam'],
+  ['Bangladesh inward remittances dashboard','Bangladesh'],
+  ['Sri Lanka inward C2C remittance overview','Sri Lanka'],
+  ['Malaysia wallet remittance intelligence','Malaysia'],
+  ['Myanmar inward P2P transfers','Myanmar'],
+  ['Brunei C2C cross-border remittances','Brunei'],
+  ['Laos inbound remittance corridors','Laos'],
+  ['United Arab Emirates C2C remittance markets','United Arab Emirates']
+ ]
+ for(const [title,country] of scope){
+  const topics=researchTopics({publicationId:'VK-GPIR-P-000000009999-1',title})
+  assert.equal(topics[0],country,title)
+  assert.ok(topics.includes('remittance'),title)
+  assert.ok(topics.length<=3,title)
+ }
+ const generic={...records[0],title:'International remittance settlement',
+   canonical_url:'https://www.pymnts.com/generic-remittance',
+   summary_narration:'Global migrant remittances cross jurisdictions and institutions without identifying a specific receiving country.'}
+ const country={...records[1],title:'Vietnam inbound remittances',
+   canonical_url:'https://www.bis.org/vietnam-inward',
+   summary_narration:'Vietnam inbound remittances cover local payment intermediaries and regulated cross-border financial transfers.'}
+ const matches=verifiedResearchCandidates([generic,country],registry,
+   researchTopics({publicationId:'VK-GPIR-P-000000009999-1',title:'Vietnam inward C2C remittances'}))
+ assert.equal(matches.length,1)
+ assert.equal(matches[0].url,country.canonical_url)
+})
+test('future thematic dashboard with no unique approved geography retains topic-only selection',()=>{
+ assert.deepEqual(researchTopics({title:'Global B2B Cross Border Payments'}),['cross-border','business payment'])
+ const ambiguous=researchTopics({title:'India and Nepal Remittances'})
+ assert.equal(ambiguous[0],'remittance')
+})
+
+test('previously printed dashboard source URLs must match the exact existing GREEN approved articles',async()=>{
+ const first={source_id:'PYMNTS-GLOBAL-004',title:'Qatar remittance payout conditions',
+  summary_narration:'Qatar inbound remittances and money transfers depend upon documented payout partners and banking regulations.',
+  canonical_url:'https://www.pymnts.com/qatar-remittance-payout',published_at}
+ const second={source_id:'CB-GLOBAL-001',title:'Qatar inbound transfer settlement',
+  summary_narration:'The Qatar remittance settlement network uses licensed banks and regulated recipient payment institutions.',
+  canonical_url:'https://www.bis.org/qatar-inbound-settlement',published_at}
+ const links=[first.canonical_url,second.canonical_url]
+ let lookups=0
+ const result=await retrieveDashboardCitedResearch({
+  publicationId:'VK-GPIR-P-000000000067-9',title:'Qatar inward C2C remittances'},
+  links,{GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
+    GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},async url=>{
+    if(url.includes('source_registry?'))return new Response(JSON.stringify(registry))
+    if(url.includes('global_announcements?')){
+      lookups++
+      const qs=new URL(url).searchParams
+      const match=qs.get('canonical_url').slice(3)
+      return new Response(JSON.stringify([first,second].filter(x=>x.canonical_url===match)))
+    }
+    throw Error('unexpected '+url)
+  })
+ assert.equal(lookups,2)
+ assert.equal(result.length,2)
+ assert.notEqual(result[0].id.split(':')[1],result[1].id.split(':')[1])
+ assert.ok(result.every(x=>x.evidenceKind==='VERIFIED_RESEARCH'))
 })

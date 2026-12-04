@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { m44EditorialEndpoint, m44EditorialQualityAudit } from '../src/release/m44-editorial-endpoint'
+import { m44EditorialEndpoint, m44EditorialQualityAudit, correctedEditorialTitle } from '../src/release/m44-editorial-endpoint'
 
 const validAuth = { user: { role: 'release-service' }, json: async () => ({ action: 'candidates' }) }
 test('M44 editorial never discloses records without release service', async () => {
@@ -99,4 +99,42 @@ test('M44 CMS audit flags internal generation-stamp leakage but preserves sector
  const ordinary=m44EditorialQualityAudit({...base,
   executiveSummary:'Institutional research explores AI adoption in payments compliance and financial services without asserting any unverified market volume.'})
  assert.ok(!ordinary.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
+})
+
+test('M44 safe title repair normalizes only proven editorial typos',()=>{
+ assert.equal(correctedEditorialTitle('Global Frauds & Scams'),'Global Fraud & Scam')
+ assert.equal(correctedEditorialTitle('Global Cross-Border RTP Corrdiors Dashboard'),'Global Cross-Border RTP Corridors Dashboard')
+ assert.equal(correctedEditorialTitle('European Payments Banking Standards'),'European Payments Banking Standards')
+ assert.equal(correctedEditorialTitle('Mastercard Technology'), 'Mastercard Technology')
+})
+test('M44 title repair refuses stale or unapproved editions and leaves CMS untouched',async()=>{
+ let writes=0
+ const req:any={...validAuth,json:async()=>({action:'repair-title',
+ publicationId:'VK-GPIR-P-000000000091-9',payloadId:'payload-91',
+ updatedAt:'2026-12-03T00:00:00Z'}),
+ payload:{findByID:async()=>({id:'payload-91',
+ gpirPublicationId:'VK-GPIR-P-000000000091-9',updatedAt:'different',
+ publicationTitle:'Global RTP Corrdiors',
+ _status:'published',validationStatus:'PASS',publicationStatus:'CURRENT',
+ accessClass:'ENTITLED',sourceHash:'a'.repeat(64),
+ sourceLineage:{source:'google-drive',sourceFileId:'abcdefghijklmnop',
+ reconciliationHash:'b'.repeat(64)}}),update:async()=>{writes++;throw Error('MUST_NOT_WRITE')}}}
+ const result=await m44EditorialEndpoint.handler(req)
+ assert.equal(result.status,409)
+ assert.equal((await result.json()).reason,'STALE_OR_UNAPPROVED_PUBLICATION')
+ assert.equal(writes,0)
+})
+
+test('43-dashboard CMS audit identifies pre-existing country profile summary contamination without editorial promotion',()=>{
+ const base={gpirPublicationId:'VK-GPIR-P-000000000070-3',
+   publicationTitle:'Hong Kong C2C inward remittances',
+   executiveSummary:'Japan provides the primary market and shows Japan remittance corridors, payment infrastructure and inbound settlement trends.',
+   sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',
+    sourceReferences:[],claimEvidence:[]}}}
+ const a=m44EditorialQualityAudit(base)
+ assert.ok(a.issues.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING'))
+ const b=m44EditorialQualityAudit({...base,
+   executiveSummary:'Hong Kong inward remittances are independently assessed with source-specific sending corridors and local delivery networks.'})
+ assert.ok(!b.issues.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING'))
+ assert.equal(a.governedPublished,true)
 })

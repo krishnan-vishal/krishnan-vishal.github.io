@@ -142,9 +142,9 @@ test('BCP ambiguous PUT recovery is bounded and never overwrites conflicting obj
     else if (mode === 'conflict') await assert.rejects(operation, /conflicts/)
     else if (mode === 'invalid') await assert.rejects(operation, /HTTP 400/)
     else await operation
-    assert.equal(writes, mode === 'persistent' ? 3 : mode === 'transient' ? 2 : 1, mode)
-    assert.equal(reads, mode === 'persistent' ? 4 : mode === 'invalid' ? 1 : 2, mode)
-    assert.deepEqual(delays, mode === 'persistent' ? [1000, 2000] : mode === 'transient' ? [1000] : [], mode)
+    assert.equal(writes, mode === 'persistent' ? 5 : mode === 'transient' ? 2 : 1, mode)
+    assert.equal(reads, mode === 'persistent' ? 6 : mode === 'invalid' ? 1 : 2, mode)
+    assert.deepEqual(delays, mode === 'persistent' ? [1000, 2000, 4000, 8000] : mode === 'transient' ? [1000] : [], mode)
   }
 })
 

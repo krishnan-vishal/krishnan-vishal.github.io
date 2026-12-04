@@ -147,7 +147,11 @@ function meaningfulSentences(content, title) {
   return content.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
-    .filter(sentence => sentence.toLowerCase() !== normalizedTitle)
+    .filter(sentence => !normalizedTitle || !sentence.toLowerCase().includes(normalizedTitle))
+    .filter(sentence => /[.!?]["']?$/.test(sentence))
+    .filter(sentence => !/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Dr|Inc|Ltd|vs)\.$/i.test(sentence))
+    .filter(sentence => !/-->|<!--|\b(?:listen to article|recommended reading|read more|related stories)\b/i.test(sentence))
+    .filter(sentence => !/\b(?:those figures|these figures|those percentages|these percentages|respectively)\b/i.test(sentence) || !/\d/.test(sentence))
     .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|→/i.test(sentence));
 }
 
@@ -165,8 +169,8 @@ const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.b
 const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
 
 export function hasSubstantivePaymentsContext(title, sentences) {
-  const grounded = sentences.filter(sentence =>
-    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence));
+  const grounded = [...new Set(sentences.map(sentence => sentence.trim()))].filter(sentence =>
+    PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, '')));
   // Two substantive article sentences corroborate a payments-focused headline.
   // For an ambiguous headline, three independent substantive sentences are required.
   return grounded.length >= (PAYMENT_SUBJECT.test(String(title || '')) ? 2 : 3);
@@ -292,6 +296,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     return review('UNSUPPORTED_SOURCE_CONTENT_TYPE', { sourceHttpStatus: response.status });
 
   const html = await response.text();
+  const sourceRetrievedAt = new Date(now()).toISOString();
   if (html.length > 2_000_000) return review('SOURCE_DOCUMENT_TOO_LARGE', { sourceHttpStatus: response.status });
   const canonical = canonicalUrl(html, responseUrl);
   if (!canonical || !isOfficialUrl(canonical, source.official_url) ||
@@ -324,7 +329,8 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
-  const summary = evidenceSummary(source.source_name || source.source_id, sentences);
+  const summarySentences = t3Profile ? [...new Set(sentences)].filter(sentence => PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, ''))) : [...new Set(sentences)];
+  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences);
   if (!summary || summary.length < 120)
     return review('SUMMARY_GROUNDING_FAILED', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
@@ -353,9 +359,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     sourceHttpStatus: response.status,
     contentFingerprint,
     summary,
-    evidenceExcerpt: sentences.slice(0, 2).join(' ').slice(0, 1000),
+    evidenceExcerpt: summarySentences.slice(0, 2).join(' ').slice(0, 1000),
     relevanceTerms,
     validationPayload: {
+      source_retrieved_at: sourceRetrievedAt,
       source_verified: true,
       canonical_verified: true,
       timestamp_verified: true,
