@@ -46,6 +46,63 @@ const APPROVED_PUBLICATION_CONTEXT = new Map([
   ['VK-GPIR-P-000000000104-0', ['Thailand', 'marketplace']],
   ['VK-GPIR-P-000000000074-5', ['UAE', 'stablecoin', 'remittance']],
 ])
+// Approved-country discovery for NEW dashboard identities. Existing opaque
+// editions continue to use their explicit governed ID mapping above. This is
+// only an evidence-search constraint, never a change to publication authority.
+const COUNTRY_RESEARCH_ALIASES = {
+  'South Korea':['south korea','republic of korea','korean'],
+  'North Korea':['north korea','dprk'],
+  'Saudi Arabia':['saudi arabia','saudi','ksa'],
+  'Hong Kong':['hong kong','hongkong'],
+  'Timor-Leste':['timor-leste','east timor'],
+  'Sri Lanka':['sri lanka','sri lankan'],
+  'New Zealand':['new zealand'],
+  'United Arab Emirates':['united arab emirates','emirati','uae'],
+  'United Kingdom':['united kingdom','britain','british','uk'],
+  'United States':['united states','american','usa'],
+  'South Africa':['south africa'],
+  India:['india','indian'], China:['china','chinese'],
+  Japan:['japan','japanese'], Macau:['macau','macao'],
+  Taiwan:['taiwan','taiwanese'], Qatar:['qatar','qatari'],
+  Mongolia:['mongolia','mongolian'],
+  Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
+  Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
+  Philippines:['philippines','philippine','filipino'],
+  Australia:['australia','australian'],
+  Vietnam:['vietnam','vietnamese'], Malaysia:['malaysia','malaysian'],
+  Bangladesh:['bangladesh','bangladeshi'], Myanmar:['myanmar','burma','burmese'],
+  Brunei:['brunei'], Laos:['laos','lao'],
+  Pakistan:['pakistan','pakistani'], Nepal:['nepal','nepalese'],
+  Kenya:['kenya','kenyan'], Nigeria:['nigeria','nigerian'],
+  Singapore:['singapore','singaporean'],
+  Europe:['europe','european','sepa'],
+  APAC:['apac','asia pacific','asia-pacific'],
+  GCC:['gcc','gulf cooperation council','gulf states'],
+  UAE:['uae','united arab emirates','emirati'],
+}
+const countryMention = (text, aliases) => aliases.some(alias => {
+  // Registry-defined aliases contain only letters, spaces and hyphens.
+  const needle=alias.toLowerCase().replace(/[ -]/g,'[ _-]')
+  return new RegExp('(?:^|[^a-z])'+needle+'(?:$|[^a-z])','i').test(text)
+})
+function approvedCountryScope(publication, terms) {
+  if (!terms.length || terms.some(term=>Object.hasOwn(COUNTRY_RESEARCH_ALIASES,term))) return null
+  // A metadata filename can include words from several markets. The
+  // publication title has priority; an ambiguous title is never guessed.
+  const scopes=[String(publication.title||''),String(publication.canonicalUrl||''),
+    String(publication.sourceFileName||'')]
+  for(const scope of scopes) {
+    const matches=Object.entries(COUNTRY_RESEARCH_ALIASES)
+      .filter(([name,aliases])=>name!=='UAE' && countryMention(scope,aliases))
+      .filter(([name])=>name!=='United Arab Emirates' ||
+        !countryMention(scope,['united states']))
+      .map(([name])=>name)
+    if(matches.length===1)return matches[0]
+    if(matches.length>1) return null // Never infer an ambiguous jurisdiction
+  }
+  return null
+}
+
 const articleText = item => [
   String(item.title || '').trim(),
   String(item.summary_narration || '').trim(),
@@ -83,7 +140,8 @@ export function researchTopics(publication) {
     [/g2g|government.to.government/, 'government payment'],
     [/corp(orate)?|c2a/, 'corporate payment'],
   ]) if (pattern.test(raw)) terms.push(term)
-  return [...new Set(terms)].slice(0,3)
+  const country=approvedCountryScope(publication,terms)
+  return [...new Set(country ? [country,...terms] : terms)].slice(0,3)
 }
 function validRegistry(row) {
   return SOURCE.test(row?.source_id || '') &&
@@ -118,25 +176,8 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     // Geography remains an independent scope requirement for every approved
     // country/region search profile; no generic international payments story
     // can satisfy a Cambodia or Japan dashboard merely by saying remittance.
-    const regionalAliases = {
-      UAE:['uae','united arab emirates','emirati'],
-      India:['india','indian'], Europe:['europe','european','sepa'],
-      Macau:['macau','macao'], Taiwan:['taiwan','taiwanese'],
-      'North Korea':['north korea','dprk'], Qatar:['qatar','qatari'],
-      Mongolia:['mongolia','mongolian'],
-      'Saudi Arabia':['saudi arabia','saudi','ksa'],
-      'Hong Kong':['hong kong','hongkong'],
-      Japan:['japan','japanese'],'South Korea':['south korea','korean','republic of korea'],
-      China:['china','chinese'], 'Timor-Leste':['timor-leste','east timor'],
-      Thailand:['thailand','thai'], Cambodia:['cambodia','cambodian'],
-      Indonesia:['indonesia','indonesian'], Lebanon:['lebanon','lebanese'],
-      Philippines:['philippines','philippine','filipino'],
-      Australia:['australia','australian'],
-      APAC:['apac','asia pacific','asia-pacific'],
-      GCC:['gcc','gulf cooperation council','gulf states'],
-    }
-    const regional = topics.find(topic => Object.hasOwn(regionalAliases,topic))
-    const anchored = !regional || regionalAliases[regional].some(alias => text.includes(alias))
+    const regional = topics.find(topic => Object.hasOwn(COUNTRY_RESEARCH_ALIASES,topic))
+    const anchored = !regional || countryMention(text,COUNTRY_RESEARCH_ALIASES[regional])
     // For country C2C/remittance profiles, a country name alone is NOT
     // evidence that a source addresses remittances. Require subject terms as
     // well as the jurisdiction and a separately approved GREEN publisher.

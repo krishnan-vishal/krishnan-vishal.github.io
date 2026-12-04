@@ -238,3 +238,37 @@ test('India master country dashboard can reuse strictly verified incoming World 
  assert.match(data[0].excerpt,/NOT remittance transaction volume/)
  assert.ok(calls[0].includes('receiving_country_code'))
 })
+
+test('future approved country dashboards acquire jurisdiction-scoped research automatically without per-ID mapping',()=>{
+ const scope=[
+  ['Vietnam C2C inward remittances','Vietnam'],
+  ['Bangladesh inward remittances dashboard','Bangladesh'],
+  ['Sri Lanka inward C2C remittance overview','Sri Lanka'],
+  ['Malaysia wallet remittance intelligence','Malaysia'],
+  ['Myanmar inward P2P transfers','Myanmar'],
+  ['Brunei C2C cross-border remittances','Brunei'],
+  ['Laos inbound remittance corridors','Laos'],
+  ['United Arab Emirates C2C remittance markets','United Arab Emirates']
+ ]
+ for(const [title,country] of scope){
+  const topics=researchTopics({publicationId:'VK-GPIR-P-000000009999-1',title})
+  assert.equal(topics[0],country,title)
+  assert.ok(topics.includes('remittance'),title)
+  assert.ok(topics.length<=3,title)
+ }
+ const generic={...records[0],title:'International remittance settlement',
+   canonical_url:'https://www.pymnts.com/generic-remittance',
+   summary_narration:'Global migrant remittances cross jurisdictions and institutions without identifying a specific receiving country.'}
+ const country={...records[1],title:'Vietnam inbound remittances',
+   canonical_url:'https://www.bis.org/vietnam-inward',
+   summary_narration:'Vietnam inbound remittances cover local payment intermediaries and regulated cross-border financial transfers.'}
+ const matches=verifiedResearchCandidates([generic,country],registry,
+   researchTopics({publicationId:'VK-GPIR-P-000000009999-1',title:'Vietnam inward C2C remittances'}))
+ assert.equal(matches.length,1)
+ assert.equal(matches[0].url,country.canonical_url)
+})
+test('future thematic dashboard with no unique approved geography retains topic-only selection',()=>{
+ assert.deepEqual(researchTopics({title:'Global B2B Cross Border Payments'}),['cross-border','business payment'])
+ const ambiguous=researchTopics({title:'India and Nepal Remittances'})
+ assert.equal(ambiguous[0],'remittance')
+})
