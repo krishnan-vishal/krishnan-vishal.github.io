@@ -239,7 +239,7 @@ export function readerText(value) {
     (_, name) => ({mdash:'—',ndash:'–',hellip:'…',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”'})[name.toLowerCase()]);
 }
 export function internalAuditSummary(value) {
-  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\\s*pages\\/)/i.test(String(value || ''));
+  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\s*pages\/)/i.test(String(value || ''));
 }
 export function cleanLegacyReaderShell(document) {
   const main = document?.querySelector?.('[data-gpir-entitlement="gpir-publication"]');
