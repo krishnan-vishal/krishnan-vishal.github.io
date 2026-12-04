@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { researchTopics, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, retrieveDashboardCitedResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
+import { researchTopics, editorialLookupTerms, verifiedResearchCandidates, matchingEditorialSubject, retrieveGPIRResearch, retrieveDashboardCitedResearch, discoverM44EvidenceInventory, rpwReferenceExcerpt, retrieveRpwEditorialReference } from '../scripts/m44/research-sources.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const registry = [
@@ -299,4 +299,43 @@ test('previously printed dashboard source URLs must match the exact existing GRE
  assert.equal(result.length,2)
  assert.notEqual(result[0].id.split(':')[1],result[1].id.split(':')[1])
  assert.ok(result.every(x=>x.evidenceKind==='VERIFIED_RESEARCH'))
+})
+
+test('pending dashboard evidence lookup uses governed country aliases without loosening approved source checks',async()=>{
+  assert.deepEqual(editorialLookupTerms(['Qatar','remittance']),['Qatar','qatari','remittance'])
+  assert.deepEqual(editorialLookupTerms(['Saudi Arabia','remittance']),['Saudi Arabia','saudi','ksa','remittance'])
+  assert.deepEqual(editorialLookupTerms(['Macau','remittance']),['Macau','macao','remittance'])
+  const qatarOfficial={source_id:'CB-GLOBAL-001',
+    title:'Qatari inbound remittance payout oversight',
+    summary_narration:'Qatari licensed payment institutions process receiving-side remittances and beneficiary payouts under local bank oversight.',
+    canonical_url:'https://www.bis.org/qatari-inward',published_at}
+  const qatarIndependent={source_id:'PYMNTS-GLOBAL-004',
+    title:'Qatari remittance beneficiary payouts',
+    summary_narration:'Qatari remittance receiving arrangements describe inbound beneficiary accounts and transfers at licensed payout institutions.',
+    canonical_url:'https://www.pymnts.com/qatari-inward',published_at}
+  const unrelated={source_id:'UNKNOWN-123',title:'Qatari remittance claim',
+    summary_narration:'Qatari remittance banking payout evidence from an unapproved provider is not validated for editorial publication.',
+    canonical_url:'https://example.org/unapproved',published_at}
+  const urls=[]
+  const found=await retrieveGPIRResearch({publicationId:'VK-GPIR-P-000000000067-9',
+    title:'Qatar C2C inward remittances'},{
+    GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'
+  },async url=>{
+    urls.push(url)
+    if(url.includes('source_registry?')) return new Response(JSON.stringify(registry))
+    if(url.includes('global_announcements?')){
+      const search=new URL(url).searchParams.get('or')||''
+      return new Response(JSON.stringify(search.includes('Qatari')?
+        [qatarOfficial,qatarIndependent,unrelated]:[]))
+    }
+    throw Error('Unexpected query: '+url)
+  })
+  assert.equal(found.length,2)
+  assert.deepEqual(new Set(found.map(item=>item.id.split(':')[1])),
+    new Set(['CB-GLOBAL-001','PYMNTS-GLOBAL-004']))
+  assert.ok(urls.some(url=>decodeURIComponent(url).includes('Qatari')))
+  assert.ok(urls.filter(url=>url.includes('global_announcements?')).every(url=>
+    url.includes('publication_status=eq.approved')))
+  assert.deepEqual(verifiedResearchCandidates([qatarOfficial],registry,['Qatar','remittance']).length,1)
+  assert.equal(verifiedResearchCandidates([unrelated],registry,['Qatar','remittance']).length,0)
 })
