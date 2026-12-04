@@ -25,6 +25,19 @@ function escapeHtml(value) {
   })[character]);
 }
 
+// Legacy intake summaries contain audit hashes, file paths and warning flags.
+// Keep these in governed records, not in the reader-facing bibliography.
+function isInternalAuditProvenance(value) {
+  const summary = String(value || '');
+  return /(?:SHA-256:|Structured candidates requiring review:|IDENTITY_DERIVED|STRUCTURED_REVIEW_REQUIRED|Source:\s*pages\/)/i.test(summary);
+}
+// Decode only known typographic entities before HTML escaping; never decode
+// arbitrary HTML markup from editorial text.
+function readerDescription(value) {
+  return String(value ?? '').replace(/&(?:amp;)?(mdash|ndash|hellip|rsquo|lsquo|ldquo|rdquo);/gi,
+    (_, entity) => ({mdash:'—',ndash:'–',hellip:'…',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”'})[entity.toLowerCase()]);
+}
+
 function safeHref(value) {
   if (typeof value !== 'string') return null;
   const href = value.trim();
@@ -336,10 +349,10 @@ function renderPublicationPage(publication, options = {}) {
   const relatedTradeResearch = new URL(publication.canonicalUrl).pathname === '/global-b2b-cross-border-money-movement-dashboard-10-07-2026/'
     ? '<nav class="gpir-related-research" aria-label="Related research"><a href="/global-trade-payments-industry-b2b-gpir-research-fintechoisis/">Related research: Global Trade Payments Industry (B2B)</a></nav>'
     : '';
-  const description = publication.publicDescription ||
+  const description = readerDescription(publication.publicDescription ||
     (publication.accessClass === 'AUTHENTICATED'
       ? `${publication.title} — governed GPIR research publication. Authentication required.`
-      : publication.summary || `${publication.title} — GPIR publication.`);
+      : publication.summary || `${publication.title} — GPIR publication.`));
   const publicMetadata = metadataRows(publication);
   const topicContext = renderTopicContext(publication.topicContext, displayTitle);
   const researchBody = publication.researchModules?.length
@@ -348,7 +361,8 @@ function renderPublicationPage(publication, options = {}) {
   const protectedContent = auth.allowed
     ? `<div id="gpir-protected-content" data-gpir-auth-state="allowed"><section class="gpir-publication-summary"><h2>Executive intelligence</h2><p>${escapeHtml(publication.summary)}</p></section>${renderPrimaryDashboard(publication.primaryDashboard)}${researchBody}${renderHistoricalEditions(publication.historicalEditions)}</div>`
     : renderReaderDiscovery(publication);
-  const hasProvenance = publication.provenance.legacySourceUrl || publication.provenance.validationSummary;
+  const hasProvenance = !isInternalAuditProvenance(publication.provenance?.validationSummary) &&
+    (publication.provenance?.legacySourceUrl || publication.provenance?.validationSummary);
   const provenance = hasProvenance
     ? auth.allowed
       ? `<aside class="gpir-publication-provenance"><h2>Source and provenance</h2>${publication.provenance.validationSummary ? `<p>${escapeHtml(publication.provenance.validationSummary)}</p>` : ''}${safeHref(publication.provenance.legacySourceUrl) ? `<p><a href="${escapeHtml(publication.provenance.legacySourceUrl)}">Legacy source reference</a></p>` : ''}</aside>`
@@ -369,7 +383,7 @@ function renderNotFoundPage() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>404 | GPIR | FINTECHOISIS</title><link rel="stylesheet" href="/assets/css/variables.css"><link rel="stylesheet" href="/assets/css/contentful-publication.css"></head><body><main class="gpir-not-found"><h1>404</h1><h2>Publication not found</h2><p>The requested GPIR publication route is not available.</p><a href="/">Return home</a></main></body></html>';
 }
 
-module.exports = { askGpirHref, escapeHtml, readerFacingTitle, renderNotFoundPage, renderPublicationPage,
+module.exports = { askGpirHref, escapeHtml, readerDescription, isInternalAuditProvenance, readerFacingTitle, renderNotFoundPage, renderPublicationPage,
   renderPublicationPageWithProvider, renderPrimaryDashboard, renderResearchModules,
   renderRichText, renderTopicContext, safeHref, tablePresentation,
   PROTECTED_PUBLICATION_ENDPOINT };
