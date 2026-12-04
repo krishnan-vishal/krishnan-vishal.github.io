@@ -182,7 +182,8 @@ jobs:
         run: |
           node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
       - name: Synchronize newly approved Payload editorial updates to existing passive Contentful BCP
-        # Citation-only metadata updates must reach the same passive Contentful BCP.
+        # Restrict routine editorial BCP to affected publications, not all site records.
+        # The original M43 archive/recovery sync remains unchanged.
         if: >-
           (steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0') ||
           (steps.publish.outputs.repaired_count != '' && steps.publish.outputs.repaired_count != '0') ||
@@ -196,6 +197,8 @@ jobs:
           CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
+          GPIR_BCP_EDITORIAL_SCOPE: 'true'
+          GPIR_BCP_PUBLICATION_IDS: ${{ steps.publish.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs
       - name: Upload bounded status receipts
         if: always()
