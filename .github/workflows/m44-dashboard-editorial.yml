@@ -111,6 +111,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 42
+    outputs:
+      published_count: ${{ steps.publish.outputs.published_count }}
+      repaired_count: ${{ steps.publish.outputs.repaired_count }}
+      title_repaired_count: ${{ steps.publish.outputs.title_repaired_count }}
+      affected_publication_ids: ${{ steps.publish.outputs.affected_publication_ids }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -181,13 +186,35 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           node scripts/m44/editorial-agent.mjs | tee "$RUNNER_TEMP/m44-editorial-results.json"
+      - name: Upload bounded status receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-m44-editorial-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m44-editorial-results.json
+          retention-days: 60
+          if-no-files-found: warn
+
+  editorial-bcp:
+    # Keep editorial publication receipts independent from passive BCP write permission.
+    # Failure stays visible in this job; no successful Contentful receipt is fabricated.
+    needs: [editorial]
+    if: >-
+      needs.editorial.result == 'success' &&
+      ((needs.editorial.outputs.published_count != '' && needs.editorial.outputs.published_count != '0') ||
+       (needs.editorial.outputs.repaired_count != '' && needs.editorial.outputs.repaired_count != '0') ||
+       (needs.editorial.outputs.title_repaired_count != '' && needs.editorial.outputs.title_repaired_count != '0'))
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
       - name: Synchronize newly approved Payload editorial updates to existing passive Contentful BCP
-        # Restrict routine editorial BCP to affected publications, not all site records.
-        # The original M43 archive/recovery sync remains unchanged.
-        if: >-
-          (steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0') ||
-          (steps.publish.outputs.repaired_count != '' && steps.publish.outputs.repaired_count != '0') ||
-          (steps.publish.outputs.title_repaired_count != '' && steps.publish.outputs.title_repaired_count != '0')
         env:
           GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
@@ -198,13 +225,5 @@ jobs:
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
           GPIR_BCP_EDITORIAL_SCOPE: 'true'
-          GPIR_BCP_PUBLICATION_IDS: ${{ steps.publish.outputs.affected_publication_ids }}
+          GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs
-      - name: Upload bounded status receipts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gpir-m44-editorial-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/m44-editorial-results.json
-          retention-days: 60
-          if-no-files-found: warn
