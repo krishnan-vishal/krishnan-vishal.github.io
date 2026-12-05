@@ -1,3 +1,4 @@
+import '../../../assets/js/gpir-visual-contract.js';
 import satori from 'satori';
 const themes = {
   risk: ['#47283e', '#f4b6a5', ['Risk', 'Controls', 'Resilience']],
@@ -7,8 +8,7 @@ const themes = {
   network: ['#142e49', '#e8c789', ['Origin', 'Payment rail', 'Destination']]
 };
 export function visualTheme(category = '') {
-  const c = String(category).toLowerCase();
-  return /fraud|cyber|risk/.test(c) ? 'risk' : /regulat|licen|compliance/.test(c) ? 'regulation' : /stablecoin|digital currenc|cbdc/.test(c) ? 'currency' : /corporate|b2b|commercial|deal/.test(c) ? 'commercial' : 'network';
+  return globalThis.GPIRVisualContract.selectTemplate(category);
 }
 const node = (type, style, children) => ({type, props:{style, children}});
 export async function renderVisualTemplate(category, fonts) {
