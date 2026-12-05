@@ -154,3 +154,10 @@ This protects the single-classifier boundary and prohibits a future surface from
 silently restoring its own graphical taxonomy. It does not claim CI pass,
 merge, deployment or live browser/production acceptance. Those states require
 their own append-only receipts.
+
+Remote verification receipt, later on 2026-12-05: PR #909 head
+`ff2383b1a9d645aa11516cccdc9e7c0bbc162cc4` passed Payload CMS validation,
+G1 R07 targeted tests including the Deno graph gate, GPIR Security and
+Integrity, and BIS GDELT Adapter Tests. This supersedes only the pending-CI
+qualifier above; merge, deployment and live production acceptance remain
+unclaimed and owner-controlled.

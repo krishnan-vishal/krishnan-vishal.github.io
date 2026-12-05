@@ -3711,6 +3711,15 @@ selector. The candidate and outcome boundary types were made explicit without
 changing runtime behavior. The exact Actions command using Deno 2.9.6 then
 passed locally at 6/6; the corrected remote rerun remains a required gate.
 
+The remaining Payload jobs then exposed the missing TypeScript declaration for
+the existing `.mjs` Satori adapter. A matching `.d.mts` contract was added and
+passed the CMS strict type check plus the two renderer tests. At PR #909 head
+`ff2383b1a9d645aa11516cccdc9e7c0bbc162cc4`, Payload CMS validation, G1 R07
+targeted tests including Deno, GPIR Security and Integrity, and BIS GDELT
+Adapter Tests all completed successfully; the signed Payload edition workflow
+was correctly path-skipped. This is the remote validation receipt, not merge,
+deployment or live production acceptance.
+
 The implementation is `IMPLEMENTED / LOCAL_VALIDATED / UNDEPLOYED`. Required
 Actions, owner review and human-controlled merge remain gates. Pages and the
 publisher function must be released only from reviewed main, followed by a
