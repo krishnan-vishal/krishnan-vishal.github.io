@@ -5,7 +5,7 @@ const fontPath = process.env.GPIR_RENDER_FONT;
 if (!fontPath) throw new Error('Local font required');
 
 const fonts = [{
-    name: 'Arial',
+    name: 'Noto Sans',
     data: await readFile(fontPath),
     weight: 400,
     style: 'normal'
