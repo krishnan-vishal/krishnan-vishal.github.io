@@ -178,10 +178,22 @@ export function buildTopicContext(alert, records, now = Date.now()) {
   const lead = grouped.find(item => item.memberIds.includes(alert.id));
   if (!lead) return null;
   const reference = Boolean(lead.dataClass?.endsWith?.('_REFERENCE'));
-  const topicIds = lead.topic.topicIds;
-  const related = grouped.filter(item => item !== lead &&
-    (reference || !item.dataClass?.endsWith?.('_REFERENCE')) &&
-    (topicIds.length ? item.topic.topicIds.some(id => topicIds.includes(id)) : item.category === lead.category));
+  const broad = new Set(['payments', 'fintech', 'global-regional-fintech', 'deals', 'regulatory', 'licences']);
+  const topicIds = lead.topic.topicIds.filter(id => !broad.has(id));
+  const tokens = titleTokens(lead);
+  const generic = new Set(['payment','bank','banking','fintech','global','digital','new','service','financial','industry','report']);
+  const specific = new Set([...tokens].filter(token => !generic.has(token)));
+  const related = grouped.flatMap(item => {
+    if (item === lead || (!reference && item.dataClass?.endsWith?.('_REFERENCE'))) return [];
+    if (Date.parse(item.publishedAt) > now) return [];
+    const shared = topicIds.filter(id => item.topic.topicIds.includes(id));
+    const overlap = similarity(specific, titleTokens(item)).shared;
+    const primary = lead.topic.primaryTopicId === item.topic.primaryTopicId && topicIds.includes(lead.topic.primaryTopicId);
+    if (!primary && !(shared.length && overlap >= 1) && overlap < 2) return [];
+    const corridor = lead.topic.corridor && lead.topic.corridor === item.topic.corridor;
+    const country = lead.topic.country && lead.topic.country === item.topic.country;
+    return [{ item, score: Number(primary) * 4 + shared.length * 2 + overlap * 3 + Number(Boolean(corridor)) * 2 + Number(Boolean(country)) }];
+  }).sort((a,b) => b.score - a.score || b.item.publishedAt.localeCompare(a.item.publishedAt)).map(entry => entry.item);
   const boundary = now - CONTEXT_DAYS * DAY;
   const current = related.filter(item => Date.parse(item.publishedAt) >= boundary);
   const historical = related.filter(item => Date.parse(item.publishedAt) < boundary);
