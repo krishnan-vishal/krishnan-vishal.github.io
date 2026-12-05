@@ -90,8 +90,8 @@ Deno.test("the scheduled publisher progresses after an approved source is empty"
       const url = new URL(String(input));
       assert.equal(url.origin, env.SUPABASE_URL);
       if (url.pathname.endsWith("source_registry")) return Response.json([
-        { source_id: "CB-APAC-002", parser_profile: "mas-rss" },
-        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance" },
+        { source_id: "CB-APAC-002", parser_profile: "mas-rss", source_status: "GREEN" },
+        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance", source_status: "GREEN" },
         { source_id: "NEW-SOURCE", parser_profile: "universal-finance" }
       ]);
       if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json([]);
@@ -130,4 +130,29 @@ Deno.test("historical acquisition resumes gaps and splits a capped parent window
     { start_datetime: middle, end_datetime: end, max_records: 100 });
   assert.deepEqual(nextHistoryWindow([capped, run(middle, end)], now),
     { start_datetime: start, end_datetime: middle, max_records: 100 });
+});
+
+Deno.test("adaptive discovery admits AMBER GDELT only and respects cooldown", async () => {
+  const called: string[] = [];
+  let cooling = false;
+  const acquisition = createAdaptiveAcquisition({
+    now: () => Date.parse("2026-11-28T13:30:00Z"),
+    fetchImpl: async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("source_registry")) return Response.json([
+        { source_id: "GDELT-GLOBAL-001", parser_profile: "gdelt-doc-discovery", source_status: "AMBER" },
+        { source_id: "CB-APAC-002", parser_profile: "mas-rss", source_status: "AMBER" },
+        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance", source_status: "DISABLED" }
+      ]);
+      if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json(cooling ? [{ started_at: "2026-11-28T12:00:00Z", run_status: "FAILED", metadata: { gdelt_retry_after_at: "2026-11-28T15:00:00Z" } }] : []);
+      called.push(JSON.parse(String(init?.body)).source_id);
+      return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
+    }
+  });
+  const args = { config: { url: env.SUPABASE_URL, key: "test-only" }, apiKey: "fixture" };
+  await acquisition(args);
+  assert.deepEqual(called, ["GDELT-GLOBAL-001"]);
+  cooling = true;
+  await acquisition(args);
+  assert.deepEqual(called, ["GDELT-GLOBAL-001"]);
 });
