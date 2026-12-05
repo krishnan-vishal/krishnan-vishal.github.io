@@ -383,3 +383,13 @@ body.legal-page.announcement-archive-page .chapter-body {
 .announcement-archive-page .header .nav-toggle span { background: #14243a; }
 .announcement-archive-page .header #ask-gpir-observatory { background: #102b4b; color: #fff; }
 @media (max-width:1100px) { .announcement-archive-page .header.nav-open .main-nav { background: #faf8ef; } }
+
+/* Compact dated intelligence: avoid stretching sparse groups into banners. */
+.announcement-archive-page .announcement-dashboard .announcement-dashboard-grid,
+.announcement-archive-page .announcement-lifecycle-panels [data-live] { grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); align-items:start; }
+.announcement-archive-page .gpir-date-group { grid-column:1/-1; margin:8px 0 0; padding:5px 0; border-bottom:1px solid #d9dee5; font:700 .85rem/1.4 Inter,sans-serif; color:#243b55; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual { min-height:48px; padding:7px 10px; margin-bottom:4px; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual svg { height:44px; width:62px; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual-label { font-size:10px; letter-spacing:.02em; }
+.announcement-archive-page .announcement-dashboard-card h3 { font-size:.98rem; line-height:1.35; }
+.announcement-archive-page .announcement-dashboard-card p { -webkit-line-clamp:3; }
