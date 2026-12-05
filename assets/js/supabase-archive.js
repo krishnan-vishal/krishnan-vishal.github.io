@@ -337,7 +337,9 @@ function createAnnouncementCard(record) {
         `Subcategory: ${record.subcategory}`
     );
 
-    metadata.append(region, country, subcategory);
+    if (record.region !== "Unspecified") metadata.append(region);
+    if (record.country !== "Unspecified") metadata.append(country);
+    if (record.subcategory !== "Unspecified") metadata.append(subcategory);
     const domain = record.category.toLowerCase();
     const motif = /fraud|cyber|risk/.test(domain) ? "risk" : /regulat|licen|compliance/.test(domain) ? "regulation" : /stablecoin|digital currenc|cbdc/.test(domain) ? "currency" : /corporate|b2b|commercial|deal/.test(domain) ? "commercial" : "network";
     const visual = createElement("div", "gpir-alert-visual");
@@ -360,7 +362,7 @@ function createAnnouncementCard(record) {
     path.setAttribute("stroke-width", "2.5");
     path.setAttribute("stroke-linejoin", "round");
     svg.appendChild(path);
-    visual.append(createElement("span", "gpir-alert-visual-label", "GPIR · INTELLIGENCE BRIEF"), svg);
+    visual.append(createElement("span", "gpir-alert-visual-label", record.category), svg);
     article.append(visual, topLine, title, narration, metadata);
 
     const actions = createElement("div", "supabase-archive-actions");
@@ -420,8 +422,17 @@ function renderGrid(container, records, emptyMessage) {
 
     const fragment = document.createDocumentFragment();
 
+    const days = new Map();
     for (const record of records) {
-        fragment.appendChild(createAnnouncementCard(record));
+        const timestamp = Date.parse(record.publishedAt);
+        const day = Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "Date unavailable";
+        if (!days.has(day)) days.set(day, []);
+        days.get(day).push(record);
+    }
+    for (const [day, items] of days) {
+        const heading = createElement("h3", "gpir-date-group", day === "Date unavailable" ? day : formatUtcDate(day).split(",")[0]);
+        fragment.appendChild(heading);
+        for (const record of items) fragment.appendChild(createAnnouncementCard(record));
     }
 
     container.replaceChildren(fragment);
