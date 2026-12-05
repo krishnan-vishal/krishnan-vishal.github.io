@@ -1,3 +1,4 @@
+import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
 
 const DAY = 86_400_000;
@@ -178,7 +179,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 sourceHeaders.set('authorization', `Bearer ${apiKey}`);
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
-                    body: JSON.stringify({ source_id: sourceId, dry_run: false, ...window })
+                    body: JSON.stringify({ source_id: sourceId, dry_run: false, ...(sourceId === DISCOVERY_SOURCE ? { gdelt_topic: rotatingGdeltTopic(time) } : {}), ...window })
                 });
                 const payload = await response.json();
                 const stats = payload.statistics;
