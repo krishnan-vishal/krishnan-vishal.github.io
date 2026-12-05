@@ -21,6 +21,20 @@ test('source fingerprint is deterministic and prevents unchanged repeat', () => 
   assert.equal(candidateReady({ ...p, title: 'Singapore C2C' }), false)
   assert.equal(candidateReady({ ...p, title: 'VK-GPIR-KSA-C2C-2026' }), false)
 })
+test('published corporate-chain edition uses governed C2A correction fingerprint and evidence preflight',async()=>{
+ const corporate={...p,publicationId:'VK-GPIR-P-000000000093-5',
+   title:'Corporate Chains Powering Global Money Transfers C2A',
+   canonicalUrl:'https://fintechoisis.com/corporate-chains-powering-global-money-transfers-c2a-v1-140-7-2026/',
+   editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:null}
+ assert.notEqual(evidenceFingerprint(corporate),evidenceFingerprint({...corporate,publicationId:p.publicationId}))
+ const other={...p,editorialState:'PUBLISHED_EVIDENCED'}
+ const evidence=[{id:'SRC:IND-A:1234567890',sourceSha256:'c'.repeat(64)},
+   {id:'SRC:IND-B:0987654321',sourceSha256:'d'.repeat(64)}]
+ const result=await selectEvidenceReadyEditorial([corporate,other],{max:1,runNumber:1},async()=>evidence)
+ assert.equal(result.eligible[0].publicationId,corporate.publicationId)
+ assert.equal(result.lackingEvidence,0)
+})
+
 test('approved image bytes require exact SHA-256 before multimodal processing', async () => {
   let calls = 0
   const good = async (url, options) => {
