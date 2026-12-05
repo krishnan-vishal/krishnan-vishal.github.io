@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { createOperationalPublicationHandler } from "../supabase/functions/_shared/gpir-operational-graph.ts";
+import { createOperationalPublicationHandler, selectGraphicalIntelligence } from "../supabase/functions/_shared/gpir-operational-graph.ts";
 import { createAdaptiveAcquisition, nextHistoryWindow } from "../supabase/functions/_shared/gpir-adaptive-acquisition.mjs";
 import { createResearchEvidenceRetriever } from "../supabase/functions/_shared/gpir-research-graph.ts";
 import { createPublicationPipeline } from "../supabase/functions/gpir-intelligence-publish/handler.mjs";
@@ -29,8 +29,28 @@ Deno.test("publisher graph executes bounded candidate and editorial work", async
   assert.deepEqual(calls, ["candidates:5", "editorial"]);
   assert.equal(response.headers.get("x-gpir-orchestrator"), "langgraph-oss-1.7.5");
   assert.equal(response.headers.get("x-gpir-graph-stages"),
-    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,INDEX,EVIDENCE");
-  assert.equal((await response.json()).editorial.status, "OK");
+    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
+  const body = await response.json();
+  assert.equal(body.editorial.status, "OK");
+  assert.deepEqual(body.graphicalIntelligence, {
+    contract: "M44-VISUAL-2", rendering: "ASYNCHRONOUS_BUILD_ONLY", selections: []
+  });
+});
+
+Deno.test("graphical selection uses only validated published intelligence", () => {
+  const candidates = [
+    { id: "published", category: "Payments", topicIds: ["stablecoins"], title: "Stablecoin settlement" },
+    { id: "review", category: "Fraud", title: "Unvalidated fraud claim" }
+  ];
+  const outcomes = [
+    { candidateId: "published", decision: "PUBLISHED", announcementId: "announcement-1" },
+    { candidateId: "review", decision: "REVIEW" }
+  ];
+  assert.deepEqual(selectGraphicalIntelligence(candidates as never, outcomes as never), [{
+    candidateId: "published", announcementId: "announcement-1", template: "currency",
+    asset: "/assets/images/intelligence/templates/currency.svg", evidenceType: "CONCEPTUAL",
+    version: "M44-VISUAL-2", basis: "GOVERNED_TAXONOMY"
+  }]);
 });
 
 Deno.test("failed candidate reads stop the graph before editorial or publication", async () => {

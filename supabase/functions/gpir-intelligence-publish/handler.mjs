@@ -549,10 +549,15 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
   }
 
   /** @param {object | null} acquisitionReceipt */
-  function evidence(candidates, outcomes, editorial, acquisitionReceipt = null) {
+  function evidence(candidates, outcomes, editorial, acquisitionReceipt = null, graphics = []) {
     const count = decision => outcomes.filter(item => item.decision === decision).length;
     return json(200, {
       editorial,
+      graphicalIntelligence: {
+        contract: 'M44-VISUAL-2',
+        rendering: 'ASYNCHRONOUS_BUILD_ONLY',
+        selections: Array.isArray(graphics) ? graphics : []
+      },
       ...(acquisitionReceipt ? { acquisition: acquisitionReceipt } : {}),
       status: 'OK', processor: 'GPIR-G1-PUBLICATION-1', processed: outcomes.length,
       deferred: Math.max(0, candidates.length - outcomes.length),

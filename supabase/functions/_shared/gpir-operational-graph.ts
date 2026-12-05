@@ -1,5 +1,6 @@
 import { Annotation, END, START, StateGraph } from "npm:@langchain/langgraph@1.7.5";
 import type { createPublicationPipeline } from "../gpir-intelligence-publish/handler.mjs";
+import "../../../assets/js/gpir-visual-contract.js";
 
 type Pipeline = ReturnType<typeof createPublicationPipeline>;
 type Context = Exclude<Awaited<ReturnType<Pipeline["observe"]>>, Response>;
@@ -14,6 +15,7 @@ const OperationalState = Annotation.Root({
   candidates: Annotation<Candidates | null>(),
   outcomes: Annotation<Outcomes | null>(),
   editorial: Annotation<Editorial | null>(),
+  graphics: Annotation<ReturnType<typeof selectGraphicalIntelligence>>(),
   scout: Annotation<Scout>(),
   response: Annotation<Response | null>(),
   stages: Annotation<string[]>({
@@ -21,6 +23,32 @@ const OperationalState = Annotation.Root({
     default: () => []
   })
 });
+
+type VisualContract = {
+  describe(input: unknown): { template: string; asset: string; evidenceType: string; version: string; basis: string };
+};
+
+function visualContract(): VisualContract {
+  const contract = (globalThis as typeof globalThis & { GPIRVisualContract?: VisualContract }).GPIRVisualContract;
+  if (!contract) throw new Error("GPIR_VISUAL_CONTRACT_UNAVAILABLE");
+  return contract;
+}
+
+// Only successfully published, already-validated intelligence reaches the
+// graphical evidence receipt. Classification is deterministic metadata; Satori
+// rendering remains an asynchronous build concern outside this request path.
+export function selectGraphicalIntelligence(candidates: Candidates, outcomes: Outcomes) {
+  const published = new Map(outcomes.filter(item => item.decision === "PUBLISHED")
+    .map(item => [item.candidateId, item]));
+  return candidates.filter(candidate => published.has(candidate.id)).map(candidate => {
+    const outcome = published.get(candidate.id)!;
+    return Object.freeze({
+      candidateId: candidate.id,
+      announcementId: outcome.announcementId || null,
+      ...visualContract().describe(candidate)
+    });
+  });
+}
 
 function receipt(response: Response, stages: string[]) {
   const headers = new Headers(response.headers);
@@ -58,13 +86,16 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
       // Neither path waits for the other's dependency. This also keeps the
       // publication lane within its existing scheduled request budget.
       const [editorial, scout] = await Promise.all([pipeline.interpret(state.context), pipeline.scout(state.context)]);
-      return { editorial, scout, stages: scout ? ["INTERPRET_NO_LLM", "SCOUT"] : ["INTERPRET_NO_LLM"] };
+      const graphics = selectGraphicalIntelligence(state.candidates || [], state.outcomes || []);
+      return { editorial, scout, graphics,
+        stages: scout ? ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS", "SCOUT"]
+          : ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS"] };
     })
     .addNode("indexAndEvidence", async state => {
       if (state.response) return { response: receipt(state.response, state.stages) };
       if (!state.candidates || !state.outcomes || !state.editorial)
         throw new Error("GPIR_GRAPH_EVIDENCE_REQUIRED");
-      const response = pipeline.evidence(state.candidates, state.outcomes, state.editorial, state.scout);
+      const response = pipeline.evidence(state.candidates, state.outcomes, state.editorial, state.scout, state.graphics);
       return { response: receipt(response, [...state.stages, "INDEX", "EVIDENCE"]),
         stages: ["INDEX", "EVIDENCE"] };
     })
@@ -81,7 +112,7 @@ export function createOperationalPublicationHandler(pipeline: Pipeline) {
   const graph = createOperationalPublicationGraph(pipeline);
   return async (request: Request) => {
     const result = await graph.invoke({ request, response: null, context: null, candidates: null,
-      outcomes: null, editorial: null, scout: null, stages: [] });
+      outcomes: null, editorial: null, graphics: [], scout: null, stages: [] });
     if (!(result.response instanceof Response))
       return new Response(JSON.stringify({ status: "ERROR", code: "ORCHESTRATION_RESPONSE_MISSING" }), {
         status: 503,

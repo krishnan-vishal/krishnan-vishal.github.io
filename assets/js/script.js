@@ -5,6 +5,23 @@
 
 let websiteInitialized = false;
 
+// ASK GPIR is present on many static pages. Load the same local deterministic
+// contract used by LangGraph and Satori without adding a remote runtime.
+const gpirVisualContractReady = globalThis.GPIRVisualContract
+    ? Promise.resolve(globalThis.GPIRVisualContract)
+    : import("/assets/js/gpir-visual-contract.js")
+        .then(() => globalThis.GPIRVisualContract || null)
+        .catch(() => null);
+
+function gpirVisualDescription(record){
+    void gpirVisualContractReady;
+    return globalThis.GPIRVisualContract?.describe(record) || {
+        template: "network",
+        asset: "/assets/images/intelligence/templates/network.svg",
+        version: "M44-VISUAL-2"
+    };
+}
+
 function initializeWebsiteOnce(){
 
     if(websiteInitialized) return;
@@ -1770,7 +1787,8 @@ function initializeReaderAssistant(){
         const announcementItems = items => items.map(record => {
             const source = record.source && record.source.url ? ` · <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">Original source</a>` : "";
             const destination = record.pageUrl || record.canonicalUrl || (record.source && record.source.url) || (rootPrefix + "pages/intelligence/" + record.id + ".html");
-            return `<li><a href="${escape(destination)}"${/^https:\/\//i.test(destination) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escape(record.headline || record.title)}</a><small>${escape([record.country, record.region, record.category, record.publicationDate || record.publishedDate || record.publishedAt, record.publicationStatus, record.displayLifecycleStatus || record.lifecycleStatus].filter(Boolean).join(" · "))}${source}</small><p>${escape(record.summary || "Summary unavailable in the published record.")}</p></li>`;
+            const graphic = gpirVisualDescription(record);
+            return `<li><img src="${escape(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" data-gpir-visual-template="${escape(graphic.template)}" data-gpir-visual-version="${escape(graphic.version)}" style="display:block;width:min(240px,100%);height:auto;margin:0 0 8px"><a href="${escape(destination)}"${/^https:\/\//i.test(destination) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escape(record.headline || record.title)}</a><small>${escape([record.country, record.region, record.category, record.publicationDate || record.publishedDate || record.publishedAt, record.publicationStatus, record.displayLifecycleStatus || record.lifecycleStatus].filter(Boolean).join(" · "))}${source}</small><p>${escape(record.summary || "Summary unavailable in the published record.")}</p></li>`;
         }).join("");
         const current = matches.filter(record => (record.displayLifecycleStatus || record.lifecycleStatus) === "LIVE");
         const archived = matches.filter(record => !current.includes(record));

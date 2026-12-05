@@ -45,6 +45,15 @@
         return div.innerHTML;
     }
 
+    function visualDescription(record){
+        return window.GPIRVisualContract?.describe(record) || {
+            template: "network",
+            asset: "/assets/images/intelligence/templates/network.svg",
+            version: "M44-VISUAL-2",
+            basis: "DEFAULT_NETWORK"
+        };
+    }
+
     function flagMarkup(record){
         if(record.countryCode){
             return `<img class="flag-icon" src="assets/icons/flags/${record.countryCode}.svg" alt="" loading="lazy">`;
@@ -327,6 +336,7 @@
     function buildDetailMarkup(record){
 
         const trust = record.gpirPublicFeed ? {sourceStatus:"SOURCE_VERIFIED",confidence:"HIGH"} : evaluateTrust(record);
+        const graphic = visualDescription(record);
         const statusMeta = SOURCE_STATUS_META[trust.sourceStatus] || SOURCE_STATUS_META.SOURCE_REQUIRES_VERIFICATION;
         const badges = `
             <span class="intel-badge intel-badge--status intel-badge--${statusMeta.cls}">${statusMeta.icon} ${escapeHtml(statusMeta.label)}</span>
@@ -379,7 +389,7 @@
                 ${location ? `<span class="intel-detail-country">${escapeHtml(location)}</span>` : ""}
                 <span class="intel-detail-category">${escapeHtml(record.category)}${record.subCategory ? " / " + escapeHtml(record.subCategory) : ""}</span>
             </div>
-            <div class="intel-detail-brief" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <svg aria-hidden="true" focusable="false" viewBox="0 0 160 106" style="display:block;width:clamp(90px,30%,150px);height:auto;margin:0 0 12px auto;color:#e5c47b"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" d="${/fraud|cyber|risk/i.test(record.category) ? 'M80 12 L116 26 V52 Q116 78 80 94 Q44 78 44 52 V26 Z M63 52 L76 65 L98 39' : /regulat|licen|compliance/i.test(record.category) ? 'M44 32 L80 12 L116 32 Z M50 40 V78 M70 40 V78 M90 40 V78 M110 40 V78 M38 84 H122' : /stablecoin|digital currenc|cbdc/i.test(record.category) ? 'M80 14 A40 40 0 1 0 80 94 A40 40 0 1 0 80 14 M92 36 H72 Q55 36 62 50 L92 62 Q105 76 68 76 M80 27 V84' : /corporate|b2b|commercial|deal/i.test(record.category) ? 'M30 75 H130 M40 70 V48 H60 V70 M70 70 V35 H90 V70 M100 70 V20 H120 V70' : 'M24 52 L62 22 L100 72 L136 30 M24 52 L100 72 M62 22 L136 30'}"/></svg>
+            <div class="intel-detail-brief" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:clamp(180px,45%,480px);height:auto;margin:0 0 12px auto">
                 <h2 class="intel-detail-title" style="color:#fff;margin:0">${escapeHtml(record.title)}</h2>\n                <p style="color:#e2e8f0;margin:12px 0 0">${escapeHtml(record.source?.name || "")} · ${escapeHtml(formatDate(record.publishedDate))}</p>\n            </div>
             <div class="intel-badges">${badges}</div>
             ${summaryBlock}

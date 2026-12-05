@@ -7,12 +7,12 @@ const themes = {
   commercial: ['#283c60', '#a9c8f5', ['Business', 'Payment', 'Beneficiary']],
   network: ['#142e49', '#e8c789', ['Origin', 'Payment rail', 'Destination']]
 };
-export function visualTheme(category = '') {
-  return globalThis.GPIRVisualContract.selectTemplate(category);
+export function visualTheme(context = '') {
+  return globalThis.GPIRVisualContract.selectTemplate(context);
 }
 const node = (type, style, children) => ({type, props:{style, children}});
-export async function renderVisualTemplate(category, fonts) {
-  const [background, accent, labels] = themes[visualTheme(category)];
+export async function renderVisualTemplate(context, fonts) {
+  const [background, accent, labels] = themes[visualTheme(context)];
   if (!Array.isArray(fonts) || !fonts.length) throw new Error('Approved local font required');
   return satori(node('div',{display:'flex',flexDirection:'column',width:'100%',height:'100%',background,color:'#ffffff',padding:24,justifyContent:'space-between'},[
     node('div',{display:'flex',fontSize:14,color:accent,letterSpacing:2},'GPIR / CONCEPTUAL INTELLIGENCE'),

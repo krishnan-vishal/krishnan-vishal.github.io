@@ -340,30 +340,17 @@ function createAnnouncementCard(record) {
     if (record.region !== "Unspecified") metadata.append(region);
     if (record.country !== "Unspecified") metadata.append(country);
     if (record.subcategory !== "Unspecified") metadata.append(subcategory);
-    const domain = record.category.toLowerCase();
-    const motif = /fraud|cyber|risk/.test(domain) ? "risk" : /regulat|licen|compliance/.test(domain) ? "regulation" : /stablecoin|digital currenc|cbdc/.test(domain) ? "currency" : /corporate|b2b|commercial|deal/.test(domain) ? "commercial" : "network";
-    const visual = createElement("div", "gpir-alert-visual");
-    visual.dataset.motif = motif;
-    visual.setAttribute("aria-hidden", "true");
-    const paths = {
-        risk: "M80 12 L116 26 V52 Q116 78 80 94 Q44 78 44 52 V26 Z M63 52 L76 65 L98 39",
-        regulation: "M44 32 L80 12 L116 32 Z M50 40 V78 M70 40 V78 M90 40 V78 M110 40 V78 M38 84 H122",
-        currency: "M80 14 A40 40 0 1 0 80 94 A40 40 0 1 0 80 14 M92 36 H72 Q55 36 62 50 L92 62 Q105 76 68 76 M80 27 V84",
-        commercial: "M30 75 H130 M40 70 V48 H60 V70 M70 70 V35 H90 V70 M100 70 V20 H120 V70",
-        network: "M24 52 L62 22 L100 72 L136 30 M24 52 L100 72 M62 22 L136 30 M24 46 V58 M62 16 V28 M100 66 V78 M136 24 V36"
+    const graphicDescription = globalThis.GPIRVisualContract?.describe(record) || {
+        template: "network",
+        asset: "/assets/images/intelligence/templates/network.svg",
+        version: "M44-VISUAL-2"
     };
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 160 106");
-    svg.setAttribute("focusable", "false");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", paths[motif]);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "2.5");
-    path.setAttribute("stroke-linejoin", "round");
-    svg.appendChild(path);
+    const visual = createElement("div", "gpir-alert-visual");
+    visual.dataset.motif = graphicDescription.template;
+    visual.dataset.visualVersion = graphicDescription.version;
+    visual.setAttribute("aria-hidden", "true");
     const graphic = document.createElement("img");
-    graphic.src = `/assets/images/intelligence/templates/${motif}.svg`;
+    graphic.src = graphicDescription.asset;
     graphic.alt = "";
     graphic.loading = "lazy";
     graphic.decoding = "async";
@@ -371,9 +358,6 @@ function createAnnouncementCard(record) {
     graphic.style.height = "auto";
     graphic.style.maxHeight = "120px";
     graphic.style.objectFit = "contain";
-    graphic.addEventListener("error", () => {
-        graphic.replaceWith(svg);
-    }, { once: true });
     visual.append(graphic);
     article.append(visual, topLine, title, narration, metadata);
 
