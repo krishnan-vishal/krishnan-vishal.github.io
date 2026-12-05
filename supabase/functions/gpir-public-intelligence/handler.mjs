@@ -414,7 +414,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
     const categoryId = Array.isArray(row.topic_headers) && row.topic_headers[0]
       ? row.topic_headers[0] : 'Payments';
     const labels = { STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
-    const category = labels[categoryId] || categoryId;
+    const category = labels[categoryId] || (/^[A-Z][A-Z_]+$/.test(categoryId) ? categoryId.toLowerCase().split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : categoryId);
     return [{
       id: row.id,
       status: 'GPIR_CLASSIFIED',
@@ -479,11 +479,12 @@ export function filterResearchGeographies(records, geographies) {
 export function rankResearchEvidence(records, query, terms, hasGeography) {
   return records.map(record => {
     const title = String(record.title || '').toLowerCase();
-    const content = [title, record.summary, record.category, record.source?.name, record.geography,
-      ...(Array.isArray(record.keywords) ? record.keywords : [])].filter(Boolean).join(' ').toLowerCase();
+    const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const content = normalize([title, record.summary].filter(Boolean).join(' '));
+    const matches = (value, term) => Boolean(normalize(term)) && (' ' + normalize(value) + ' ').includes(' ' + normalize(term) + ' ');
     const score = (!query && !terms.length && hasGeography ? 1 : 0) +
-      (query && content.includes(query) ? 10 : 0) +
-      terms.reduce((sum, term) => sum + (title.includes(term) ? 3 : content.includes(term) ? 1 : 0), 0);
+      (query && matches(content, query) ? 10 : 0) +
+      terms.reduce((sum, term) => sum + (matches(title, term) ? 3 : matches(content, term) ? 1 : 0), 0);
     return { record, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).map(item => item.record);
 }
