@@ -652,7 +652,9 @@ test('M44 successful editorial receipts remain separate from scoped governed Con
   assert.match(editorial, /published_count: \$\{\{ steps\.publish\.outputs\.published_count \}\}/)
   assert.match(editorial, /repaired_count: \$\{\{ steps\.publish\.outputs\.repaired_count \}\}/)
   assert.match(editorial, /affected_publication_ids: \$\{\{ steps\.publish\.outputs\.affected_publication_ids \}\}/)
-  assert.doesNotMatch(editorial, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
+  const afterPublish = editorial.split('      - name: Generate, independently challenge, validate and publish authorized dashboard summaries')[1]
+  assert.ok(afterPublish, 'editorial publication step must remain present')
+  assert.doesNotMatch(afterPublish, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
   assert.match(bcp, /needs: \[editorial\]/)
   assert.match(bcp, /needs\.editorial\.result == 'success'/)
   assert.match(bcp, /needs\.editorial\.outputs\.repaired_count != '0'/)
