@@ -37,6 +37,12 @@ export function m44EditorialQualityAudit(doc: any) {
   if(published && summary.trim().length<120) issues.push('SUMMARY_MISSING_OR_TOO_SHORT')
   if(published && summary.trim() && m44CountrySubjectDefect(id,summary))
     issues.push('COUNTRY_DASHBOARD_SUBJECT_MISSING')
+  // Edition-specific editorial challenge: dashboard-derived retailer rankings
+  // must not be presented as independently verified research by unrelated
+  // commercial-payments articles. Keep the original visualization untouched.
+  if(published && id==='VK-GPIR-P-000000000093-5' &&
+     /\b(?:major retail players dominate|led by walmart with a significant market share)\b/i.test(summary))
+    issues.push('CORPORATE_RETAIL_MARKET_CLAIM_REVIEW')
   if(/\b(?:frauds\s*(?:&|and)\s*scams|corrdiors)\b/i.test(title))
     issues.push('TITLE_EDITORIAL_TYPO')
   // Record a remediation finding rather than publishing model/editorial provenance stamps.
