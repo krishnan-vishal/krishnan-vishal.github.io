@@ -45,6 +45,8 @@ export function evidenceFingerprint(p, research = []) {
     ...(editorialScope(p)==='GLOBAL_THEMATIC' ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
     ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(p.publicationId)
       ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
+    ...(p.publicationId==='VK-GPIR-P-000000000093-5'
+      ? {editorialSubjectRevision:'CORPORATE_RETAIL_RESEARCH_V1'} : {}),
     citedSourceHashes: m44ResearchFingerprint([{ id: 'DASHBOARD', sourceSha256: p.sourceHash }, ...research]),
   })))
 }
@@ -232,6 +234,20 @@ const firstPrompt = (p, research) => [
     'For worldwide scope include at least two distinct, supported globally framed implications;',
     'where global evidence is lacking, withhold instead of inventing an international fraud statistic.',
   ] : []),
+  ...(p.publicationId==='VK-GPIR-P-000000000093-5' ? [
+    'CORPORATE CHAINS C2A: this dashboard concerns retail-store/corporate-chain',
+    'origination of consumer remittances and associated payout mechanisms.',
+    'Keep retail-corporate origination distinct from ordinary P2P initiation,',
+    'conventional B2B treasury transfers and unrelated card-commerce programs.',
+    'Dashboard estimates for retail rankings, remittance volumes, market shares',
+    'and sender corridors are NOT independently confirmed by general articles',
+    'about Mastercard commercial payments or FedNow. Do not suggest otherwise.',
+    'Present figures or ranked retailer claims only as clearly attributed',
+    'dashboard estimates with their exact visible period, unit and uncertainty;',
+    'if visual confirmation is incomplete, omit these claims rather than infer.',
+    'Separate evidence-supported corporate-chain operating implications from',
+    'unverified transaction shares, origination statistics and projections.',
+  ] : []),
   ...(p.publicationId==='VK-GPIR-P-000000000083-6' ? [
     'SOVEREIGN G2G ONLY: focus on government treasury transfers, intergovernmental payment flows,',
     'public settlement controls and cross-border sovereign policy constraints; do not discuss',
@@ -288,6 +304,12 @@ const reviewPrompt = (p, claims, research) => [
   'Check independently cited SRC claims against their supplied excerpts instead of demanding they appear in the image.',
   'Proofread every claim for grammar, spelling, correct terminology, coherent syntax and factual-topic alignment.',
   'Dispute sources and claims that conflate government-to-government payments, fraud and scams, and BLOOM stablecoins.',
+  ...(p.publicationId==='VK-GPIR-P-000000000093-5' ? [
+    'For C2A corporate retail-chain claims, dispute assertions that generic',
+    'FedNow or Mastercard commercialization news independently verifies global',
+    'retailer remittance volumes, market shares, sending corridors or rankings.',
+    'Distinguish dashboard estimates from source-verified factual reporting.',
+  ] : []),
   'Do not approve a publication if a cited article merely shares the generic word payments with the dashboard.',
   'If any fact, cited amount, corridor, interpretation, source link or period is unclear or not supported,',
   'put its index in disputedClaims and set status WITHHELD. Interpretations must disclose uncertainty.',
@@ -509,7 +531,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
   // Owner-reported published edition defects require controlled reassessment,
   // not indefinite priority behind the remaining backlog. Already-corrected
   // fingerprints are skipped before any multimodal model usage.
-  const correctionIds=new Set(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'])
+  const correctionIds=new Set(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6','VK-GPIR-P-000000000093-5'])
   // A previously PUBLISHED country summary whose own approved jurisdiction
   // is missing is a governed correction candidate, not a second publication.
   const countryCorrections=new Set(pool.filter(p=>
