@@ -145,3 +145,12 @@ browser. The separate canonical Stablecoins chapter retains its
 FinTech Australia's official endpoint was corrected without changing
 its classification. See the
 [M44 live reader receipt](M44-AGENTIC-INTELLIGENCE.md#authenticated-reader-and-source-network-evidence--29-november-2026).
+
+## PA-009 — M44 shared graphical intelligence contract — 2026-12-05
+
+`PA-009 | 2026-12-05 | Authorized M44 execution objective | Existing Satori templates, LangGraph interpretation/evidence and required reader surfaces share one deterministic M44-VISUAL-2 classifier; only validated PUBLISHED outcomes enter the graph receipt and rendering stays asynchronous build-only | implementation commit 4b83b52164de73938b0199ec3a86078da76f10a9; 120/120 existing G1/M44 tests; 5/5 contract tests; 2/2 Satori tests; content/link/announcement/intent/secret/diff checks | IMPLEMENTED / LOCAL_VALIDATED / UNDEPLOYED | PA-001, PA-007 and PA-008; five existing SVG templates; 95% publication threshold; permanent archive; Payload/Contentful/release/auth/entitlement controls | tests/m44-visual-contract.test.mjs, tests/m44-operational-graph.test.ts, apps/gpir-cms/test/m44-visual-renderer.test.ts | reviewed revert to 47933e5ba87a056b5e2491428def2c807a4bef33 and preceding Pages/publisher revisions | none`
+
+This protects the single-classifier boundary and prohibits a future surface from
+silently restoring its own graphical taxonomy. It does not claim CI pass,
+merge, deployment or live browser/production acceptance. Those states require
+their own append-only receipts.

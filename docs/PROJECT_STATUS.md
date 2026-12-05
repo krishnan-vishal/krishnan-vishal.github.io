@@ -2003,3 +2003,14 @@ Local checks passed for content, internal links, M-18 announcement validation, 2
 ## 2026-11-23 — Domain Experts and Global Leaders review candidate
 
 Repository → Directory now has a proposed expert Smart Card destination in the feature branch. The 13 supplied candidates parsed successfully in a local dry run. Owner approval, private editorial import and profile verification are pending. See [release evidence and rollout](GPIR_DOMAIN_EXPERT_DIRECTORY.md).
+
+## Current handoff — M44 consolidated graphical intelligence (2026-12-05)
+
+- **Objective/owner:** Complete the authorized M44 Satori and LangGraph integration for Vishal Krishnan without replacing the existing architecture or repeating completed graphical work.
+- **Branch/base:** `fix/m44-satori-visual-intelligence`; synchronized base `origin/main` `30147a55383cdd11740ff13038c42e5a9f6536a1`. Starting branch head `47933e5ba87a056b5e2491428def2c807a4bef33` was already current with main.
+- **Implementation:** Commit `4b83b52164de73938b0199ec3a86078da76f10a9` integrates `M44-VISUAL-2` into LangGraph interpretation/evidence and makes the existing shared contract authoritative across Satori, Global Alerts, Archive/Intelligence Observatory, Smart Cards and ASK GPIR. Only validated `PUBLISHED` outcomes receive graph descriptors. Rendering remains asynchronous build-only.
+- **Changed boundaries:** Shared visual contract, existing operational graph/evidence response, existing Satori adapter, graphical reader consumers, two script-load entry points and focused tests. No template recreation, package reinstall, database/schema, scheduler, source registry, threshold, authentication, entitlement, CMS authority, DNS or production service change.
+- **Local validation:** 120/120 existing G1/M44 tests; 5/5 visual-contract tests; 2/2 Satori tests; browser syntax; content, links, announcements and announcement-intent validators; secret scan; `git diff --check` all pass. Performance audit completed with seven existing warnings. Three archive test failures reproduce unchanged on starting head. Local Deno is unavailable, so its Actions check is pending.
+- **State:** `IMPLEMENTED / LOCAL_VALIDATED / UNDEPLOYED`. No production acceptance is claimed.
+- **Next governed gate:** Push the existing branch, open/update its owner-review PR, require Actions including the Deno graph test, then owner merge. Only reviewed main may release Pages and `gpir-intelligence-publish`; live acceptance requires the `CLASSIFY_GRAPHICS` receipt and browser checks on Global Alerts, Archive/Observatory, Smart Cards and ASK GPIR.
+- **Rollback:** Reviewed revert to starting branch head `47933e5ba87a056b5e2491428def2c807a4bef33` and the preceding Pages/publisher revisions. Existing five templates remain protected artifacts.
