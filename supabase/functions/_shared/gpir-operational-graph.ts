@@ -28,6 +28,13 @@ type VisualContract = {
   describe(input: unknown): { template: string; asset: string; evidenceType: string; version: string; basis: string };
 };
 
+type GraphicalCandidate = { id: string; [key: string]: unknown };
+type GraphicalOutcome = {
+  candidateId: string;
+  decision: string;
+  announcementId?: string | null;
+};
+
 function visualContract(): VisualContract {
   const contract = (globalThis as typeof globalThis & { GPIRVisualContract?: VisualContract }).GPIRVisualContract;
   if (!contract) throw new Error("GPIR_VISUAL_CONTRACT_UNAVAILABLE");
@@ -38,9 +45,11 @@ function visualContract(): VisualContract {
 // graphical evidence receipt. Classification is deterministic metadata; Satori
 // rendering remains an asynchronous build concern outside this request path.
 export function selectGraphicalIntelligence(candidates: Candidates, outcomes: Outcomes) {
-  const published = new Map(outcomes.filter(item => item.decision === "PUBLISHED")
+  const candidateList = candidates as unknown as GraphicalCandidate[];
+  const outcomeList = outcomes as unknown as GraphicalOutcome[];
+  const published = new Map<string, GraphicalOutcome>(outcomeList.filter(item => item.decision === "PUBLISHED")
     .map(item => [item.candidateId, item]));
-  return candidates.filter(candidate => published.has(candidate.id)).map(candidate => {
+  return candidateList.filter(candidate => published.has(candidate.id)).map(candidate => {
     const outcome = published.get(candidate.id)!;
     return Object.freeze({
       candidateId: candidate.id,

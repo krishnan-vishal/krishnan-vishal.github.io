@@ -3705,6 +3705,12 @@ starting checkout and this branch; its three stale failures were reproduced
 unchanged. Deno was unavailable on this host, so the repository's required
 Deno/Actions orchestration check remains pending rather than reported as pass.
 
+After PR #909 opened, its first Deno job passed all 120 runtime tests and then
+identified three strict TypeScript boundary errors in the new graphical
+selector. The candidate and outcome boundary types were made explicit without
+changing runtime behavior. The exact Actions command using Deno 2.9.6 then
+passed locally at 6/6; the corrected remote rerun remains a required gate.
+
 The implementation is `IMPLEMENTED / LOCAL_VALIDATED / UNDEPLOYED`. Required
 Actions, owner review and human-controlled merge remain gates. Pages and the
 publisher function must be released only from reviewed main, followed by a
