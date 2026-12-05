@@ -112,7 +112,7 @@ export async function geminiVision(model, key, image, prompt, fetchImpl = fetch)
     contents: [{ role: 'user', parts: [
       { text: prompt }, { inline_data: { mime_type: image.mime, data: image.data } },
     ] }],
-    generationConfig: { temperature: .15, maxOutputTokens: 3500, responseMimeType: 'application/json' },
+    generationConfig: { temperature: .15, maxOutputTokens: 6000, responseMimeType: 'application/json' },
   })
   const started = Date.now()
   for (let attempt=0; attempt<2; attempt++) {
@@ -131,6 +131,10 @@ export async function geminiVision(model, key, image, prompt, fetchImpl = fetch)
     const output = await response.json()
     const content = output.candidates?.[0]?.content?.parts?.filter(p => typeof p.text === 'string').map(p => p.text).join('')
     if (!content) throw Error('MULTIMODAL_OUTPUT_MISSING')
+    // A token-capped response cannot be reconstituted into verified claims.
+    // Give the existing editorial receipt a precise failure reason instead.
+    if (output.candidates?.[0]?.finishReason === 'MAX_TOKENS')
+      throw Error('MULTIMODAL_JSON_TRUNCATED')
     try { return JSON.parse(content) } catch { throw Error('MULTIMODAL_JSON_INVALID') }
   }
   throw Error('MULTIMODAL_UNAVAILABLE')
