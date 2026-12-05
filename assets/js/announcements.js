@@ -218,6 +218,14 @@
         const measureTicker = () => {
             const width = primarySequence.getBoundingClientRect().width;
             if(!width) return;
+            const viewport = track.parentElement.clientWidth;
+            const required = Math.max(2, Math.ceil(viewport / width) + 2);
+            while (track.children.length < required) {
+                track.appendChild(repeatedSequence.cloneNode(true));
+            }
+            while (track.children.length > required) {
+                track.lastElementChild.remove();
+            }
             track.style.setProperty("--announcement-ticker-distance", `${width}px`);
             track.style.setProperty("--announcement-ticker-duration", `${Math.max(24, width / 42)}s`);
         };

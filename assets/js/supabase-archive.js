@@ -362,7 +362,19 @@ function createAnnouncementCard(record) {
     path.setAttribute("stroke-width", "2.5");
     path.setAttribute("stroke-linejoin", "round");
     svg.appendChild(path);
-    visual.append(createElement("span", "gpir-alert-visual-label", record.category), svg);
+    const graphic = document.createElement("img");
+    graphic.src = `/assets/images/intelligence/templates/${motif}.svg`;
+    graphic.alt = "";
+    graphic.loading = "lazy";
+    graphic.decoding = "async";
+    graphic.style.width = "100%";
+    graphic.style.height = "auto";
+    graphic.style.maxHeight = "120px";
+    graphic.style.objectFit = "contain";
+    graphic.addEventListener("error", () => {
+        graphic.replaceWith(svg);
+    }, { once: true });
+    visual.append(graphic);
     article.append(visual, topLine, title, narration, metadata);
 
     const actions = createElement("div", "supabase-archive-actions");
