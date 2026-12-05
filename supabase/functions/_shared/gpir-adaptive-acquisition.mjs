@@ -19,6 +19,22 @@ const PROFILES = new Map([...LIVE_SOURCES,
     ...TECHNICAL_SOURCES.map(id => [id, 'github-technical-history-v1']),
     ...HISTORY_SOURCES.map(id => [id, 'wordpress-payments-v1'])]);
 
+export function isRegistryGenericSource(source) {
+    if (source.source_status !== 'GREEN' || source.acquisition_method !== 'A' ||
+        !['standard-html', 'universal-finance'].includes(source.parser_profile) ||
+        /hyperswitch/i.test(source.source_id || '')) return false;
+    return isRegistrySourceUrl(source.feed_or_index_url, source.official_url);
+}
+export function isRegistrySourceUrl(value, official) {
+    try {
+        const u = new URL(value), o = new URL(official);
+        const host = h => h.replace(/^www\./, '');
+        return [u,o].every(v => v.protocol === 'https:' && !v.username && !v.password && !v.port &&
+            /^[a-z][a-z0-9.-]*\.[a-z]{2,}$/i.test(v.hostname) && !/\.(local|internal|localhost|test|invalid)$/i.test(v.hostname)) &&
+            host(u.hostname) === host(o.hostname) && !/hyperswitch/i.test(o.hostname);
+    } catch { return false; }
+}
+
 function iso(time) { return new Date(time).toISOString(); }
 
 function bounds(run) {
@@ -101,7 +117,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         if (!apiKey) return null;
         const time = now();
         // Reuse the ten-minute trigger; each live source retains its own cooldown.
-        const liveSource = id => LIVE_SOURCES.some(([sourceId]) => sourceId === id);
+        const liveSource = id => !HISTORY_SOURCES.includes(id) && !TECHNICAL_SOURCES.includes(id);
         const deadline = time + 25_000;
         const headers = new Headers();
         headers.set('apikey', config.key);
@@ -116,10 +132,10 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         }
 
         const registry = await list('source_registry', {
-            select: 'source_id,parser_profile', source_status: 'eq.GREEN',
-            feed_or_index_url: 'not.is.null', source_id: `in.(${[...PROFILES.keys()].join(',')})`
+            select: 'source_id,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url', source_status: 'eq.GREEN',
+            feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000'
         });
-        const eligible = registry.filter(row => PROFILES.get(row.source_id) === row.parser_profile);
+        const eligible = registry.filter(row => PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row));
         const checkpointReads = await Promise.allSettled(eligible.map(async ({ source_id: sourceId }) => {
             const historical = HISTORY_SOURCES.includes(sourceId);
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',

@@ -1,3 +1,4 @@
+import { isRegistryGenericSource, isRegistrySourceUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
 // ============================================================
 // GPIR M33-F2 — CONTROLLED INTELLIGENCE ACQUISITION
 // Phase 1: SFA-APAC-001 only
@@ -762,7 +763,8 @@ export default {
         // 2. Hard safety restriction
         // ----------------------------------------------------
 
-        if (!CONTROLLED_SOURCE_IDS.includes(requestedSource as typeof CONTROLLED_SOURCE_IDS[number])) {
+        const registryGeneric = !CONTROLLED_SOURCE_IDS.includes(requestedSource as typeof CONTROLLED_SOURCE_IDS[number]);
+        if (typeof requestedSource !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(requestedSource)) {
           return Response.json(
             {
               ok: false,
@@ -805,6 +807,7 @@ if (sourceRows.length > 1) {
 }
 
 const source = sourceRows[0] as SourceRecord;
+        if (registryGeneric && !isRegistryGenericSource(source)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
         const gdeltDiscoveryStatus = requestedSource === GDELT_SOURCE_ID &&
           ["AMBER", "GREEN"].includes(source.source_status || "");
         if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus) {
@@ -1151,7 +1154,7 @@ const source = sourceRows[0] as SourceRecord;
                 ? "application/json"
                 : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           },
-          redirect: "follow",
+          redirect: registryGeneric ? "error" : "follow",
         });
 
         if (!indexResponse.ok) {
@@ -1206,7 +1209,7 @@ const source = sourceRows[0] as SourceRecord;
           : discoverLinks(indexHtml, indexResponse.url);
 
         let unmatchedPublisherSources = 0;
-        let routedDiscoveries = discovered;
+        let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
           const { data: approvedSources, error: approvedSourceError } = await ctx.supabaseAdmin
             .from("source_registry")
@@ -1260,7 +1263,7 @@ const source = sourceRows[0] as SourceRecord;
                 Accept:
                   "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
               },
-              redirect: "follow",
+              redirect: registryGeneric ? "error" : "follow",
             });
 
             const contentType =
@@ -1313,6 +1316,7 @@ const source = sourceRows[0] as SourceRecord;
             if (requestedSource === ECB_SOURCE_ID) {
               meta.canonicalUrl = collapseOfficialPathSlashes(meta.canonicalUrl || pageResponse.url, "www.ecb.europa.eu");
             }
+            if (registryGeneric && !isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)) { fetchErrors++; return; }
             meta.description = articleSpecificDescription(articleSource.source_id, meta.description);
             if (requestedSource === GDELT_SOURCE_ID &&
               !matchGdeltPublisherSource(meta.canonicalUrl || pageResponse.url || item.url, [articleSource])) {
