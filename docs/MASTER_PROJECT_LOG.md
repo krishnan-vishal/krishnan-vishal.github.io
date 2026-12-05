@@ -3674,3 +3674,55 @@ backend runtime and the documented direct path is unsupported for production.
 The live p95 sample passed at 656.4 ms for the relay and 177.4 ms for bounded
 history. Owner review, merge and controlled deployment are still required.
 See [the complete evidence and release path](M44-AUTONOMOUS-BLUEPRINT-IMPLEMENTATION.md).
+
+## 2026-12-05 — M44 consolidated graphical intelligence integration
+
+The existing `fix/m44-satori-visual-intelligence` branch was reconciled with
+`origin/main` at `30147a55383cdd11740ff13038c42e5a9f6536a1`; it was already six
+branch commits ahead and zero behind, so no replacement branch, rebase or
+repeat installation was needed. Protected Satori 0.64.3, the five SVG
+templates, archive graphical work, ticker continuity and the initial shared
+contract were preserved.
+
+Implementation commit `4b83b52164de73938b0199ec3a86078da76f10a9`
+extends `assets/js/gpir-visual-contract.js` to classify bounded governed
+taxonomy, substantive context and relevant entity fields. The existing
+LangGraph interpretation stage now selects descriptors only for validated
+`PUBLISHED` outcomes; the evidence response records the `M44-VISUAL-2`
+contract and `ASYNCHRONOUS_BUILD_ONLY` boundary. No request-path Satori render,
+model call, external renderer, database, scheduler, source gate, publication
+threshold or second knowledge store was added. Global Alerts,
+Archive/Intelligence Observatory, Smart Cards and ASK GPIR now consume the
+same local descriptor contract instead of maintaining separate classifiers.
+
+Local evidence: 120/120 existing G1/M44 regression tests passed; 5/5 shared
+graphical-contract tests and 2/2 Satori tests passed; changed browser module
+syntax, content validation, internal-link validation, announcement validation,
+announcement-intent resilience, high-confidence secret scan and
+`git diff --check` passed. The performance audit completed with seven existing
+advisory warnings. The archive regression file remains 9/12 on both the
+starting checkout and this branch; its three stale failures were reproduced
+unchanged. Deno was unavailable on this host, so the repository's required
+Deno/Actions orchestration check remains pending rather than reported as pass.
+
+After PR #909 opened, its first Deno job passed all 120 runtime tests and then
+identified three strict TypeScript boundary errors in the new graphical
+selector. The candidate and outcome boundary types were made explicit without
+changing runtime behavior. The exact Actions command using Deno 2.9.6 then
+passed locally at 6/6; the corrected remote rerun remains a required gate.
+
+The remaining Payload jobs then exposed the missing TypeScript declaration for
+the existing `.mjs` Satori adapter. A matching `.d.mts` contract was added and
+passed the CMS strict type check plus the two renderer tests. At PR #909 head
+`ff2383b1a9d645aa11516cccdc9e7c0bbc162cc4`, Payload CMS validation, G1 R07
+targeted tests including Deno, GPIR Security and Integrity, and BIS GDELT
+Adapter Tests all completed successfully; the signed Payload edition workflow
+was correctly path-skipped. This is the remote validation receipt, not merge,
+deployment or live production acceptance.
+
+The implementation is `IMPLEMENTED / LOCAL_VALIDATED / UNDEPLOYED`. Required
+Actions, owner review and human-controlled merge remain gates. Pages and the
+publisher function must be released only from reviewed main, followed by a
+real graph receipt containing `CLASSIFY_GRAPHICS`, reader/browser verification
+across the required surfaces and rollback readiness to starting head
+`47933e5ba87a056b5e2491428def2c807a4bef33`.
