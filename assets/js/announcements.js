@@ -161,7 +161,9 @@
         return idx === -1 ? CATEGORY_PRIORITY.length : idx;
     }
 
+    let tickerResizeObserver;
     function renderTicker(){
+        tickerResizeObserver?.disconnect();
 
         const track = document.getElementById("announcementTicker");
 
@@ -226,7 +228,7 @@
 
         const measureTicker = () => {
             const width = primarySequence.getBoundingClientRect().width;
-            if(!width) return;
+            if(!width || !primarySequence.isConnected || !track.contains(primarySequence)) return;
             const viewport = track.parentElement.clientWidth;
             const required = Math.max(2, Math.ceil(viewport / width) + 2);
             while (track.children.length < required) {
@@ -239,15 +241,17 @@
             track.style.setProperty("--announcement-ticker-duration", `${Math.max(24, width / 42)}s`);
         };
         requestAnimationFrame(measureTicker);
-        if("ResizeObserver" in window) new ResizeObserver(measureTicker).observe(track.parentElement);
+        if("ResizeObserver" in window) {
+            tickerResizeObserver = new ResizeObserver(measureTicker);
+            tickerResizeObserver.observe(track.parentElement);
+        }
 
-        track.querySelectorAll("[data-intel-id]").forEach(link => {
-            link.addEventListener("click", (e) => {
-                if(e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                openDetail(link.getAttribute("data-intel-id"));
-            });
-        });
+        track.onclick = (e) => {
+            const link = e.target.closest?.("[data-intel-id]");
+            if (!link || !track.contains(link) || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            openDetail(link.getAttribute("data-intel-id"));
+        };
 
     }
 
