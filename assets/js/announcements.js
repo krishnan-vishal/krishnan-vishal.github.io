@@ -45,6 +45,15 @@
         return div.innerHTML;
     }
 
+    function visualDescription(record){
+        return window.GPIRVisualContract?.describe(record) || {
+            template: "network",
+            asset: "/assets/images/intelligence/templates/network.svg",
+            version: "M44-VISUAL-2",
+            basis: "DEFAULT_NETWORK"
+        };
+    }
+
     function flagMarkup(record){
         if(record.countryCode){
             return `<img class="flag-icon" src="assets/icons/flags/${record.countryCode}.svg" alt="" loading="lazy">`;
@@ -152,7 +161,9 @@
         return idx === -1 ? CATEGORY_PRIORITY.length : idx;
     }
 
+    let tickerResizeObserver;
     function renderTicker(){
+        tickerResizeObserver?.disconnect();
 
         const track = document.getElementById("announcementTicker");
 
@@ -217,20 +228,30 @@
 
         const measureTicker = () => {
             const width = primarySequence.getBoundingClientRect().width;
-            if(!width) return;
+            if(!width || !primarySequence.isConnected || !track.contains(primarySequence)) return;
+            const viewport = track.parentElement.clientWidth;
+            const required = Math.max(2, Math.ceil(viewport / width) + 2);
+            while (track.children.length < required) {
+                track.appendChild(repeatedSequence.cloneNode(true));
+            }
+            while (track.children.length > required) {
+                track.lastElementChild.remove();
+            }
             track.style.setProperty("--announcement-ticker-distance", `${width}px`);
             track.style.setProperty("--announcement-ticker-duration", `${Math.max(24, width / 42)}s`);
         };
         requestAnimationFrame(measureTicker);
-        if("ResizeObserver" in window) new ResizeObserver(measureTicker).observe(track.parentElement);
+        if("ResizeObserver" in window) {
+            tickerResizeObserver = new ResizeObserver(measureTicker);
+            tickerResizeObserver.observe(track.parentElement);
+        }
 
-        track.querySelectorAll("[data-intel-id]").forEach(link => {
-            link.addEventListener("click", (e) => {
-                if(e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                openDetail(link.getAttribute("data-intel-id"));
-            });
-        });
+        track.onclick = (e) => {
+            const link = e.target.closest?.("[data-intel-id]");
+            if (!link || !track.contains(link) || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            openDetail(link.getAttribute("data-intel-id"));
+        };
 
     }
 
@@ -319,6 +340,7 @@
     function buildDetailMarkup(record){
 
         const trust = record.gpirPublicFeed ? {sourceStatus:"SOURCE_VERIFIED",confidence:"HIGH"} : evaluateTrust(record);
+        const graphic = visualDescription(record);
         const statusMeta = SOURCE_STATUS_META[trust.sourceStatus] || SOURCE_STATUS_META.SOURCE_REQUIRES_VERIFICATION;
         const badges = `
             <span class="intel-badge intel-badge--status intel-badge--${statusMeta.cls}">${statusMeta.icon} ${escapeHtml(statusMeta.label)}</span>
@@ -371,7 +393,8 @@
                 ${location ? `<span class="intel-detail-country">${escapeHtml(location)}</span>` : ""}
                 <span class="intel-detail-category">${escapeHtml(record.category)}${record.subCategory ? " / " + escapeHtml(record.subCategory) : ""}</span>
             </div>
-            <div class="intel-detail-brief" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <h2 class="intel-detail-title" style="color:#fff;margin:0">${escapeHtml(record.title)}</h2>\n                <p style="color:#e2e8f0;margin:12px 0 0">${escapeHtml(record.source?.name || "")} · ${escapeHtml(formatDate(record.publishedDate))}</p>\n            </div>
+            <div class="intel-detail-brief" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:clamp(180px,45%,480px);height:auto;margin:0 0 12px auto">
+                <h2 class="intel-detail-title" style="color:#fff;margin:0">${escapeHtml(record.title)}</h2>\n                <p style="color:#e2e8f0;margin:12px 0 0">${escapeHtml(record.source?.name || "")} · ${escapeHtml(formatDate(record.publishedDate))}</p>\n            </div>
             <div class="intel-badges">${badges}</div>
             ${summaryBlock}
             ${whyBlock}

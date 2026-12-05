@@ -1,9 +1,12 @@
+import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
 
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
 const HISTORY_FLOOR = Date.parse('2021-11-19T00:00:00Z');
+const DISCOVERY_SOURCE = 'GDELT-GLOBAL-001';
 const LIVE_SOURCES = [
+    [DISCOVERY_SOURCE, 'gdelt-doc-discovery'],
     ['CB-APAC-002', 'mas-rss'],
     ...Object.entries(PAYMENTS_PUBLISHERS).filter(([, profile]) => !profile.historyApiUrl).map(([id, profile]) => [id, profile.parserProfile]),
     ['CB-APAC-010', 'rbi-rss-profile'],
@@ -18,6 +21,22 @@ const HISTORY_SOURCES = ['FINTECHNEWS-SG-008', 'ATLAS-APAC-009'];
 const PROFILES = new Map([...LIVE_SOURCES,
     ...TECHNICAL_SOURCES.map(id => [id, 'github-technical-history-v1']),
     ...HISTORY_SOURCES.map(id => [id, 'wordpress-payments-v1'])]);
+
+export function isRegistryGenericSource(source) {
+    if (source.source_status !== 'GREEN' || source.acquisition_method !== 'A' ||
+        !['standard-html', 'universal-finance'].includes(source.parser_profile) ||
+        /hyperswitch/i.test(source.source_id || '')) return false;
+    return isRegistrySourceUrl(source.feed_or_index_url, source.official_url);
+}
+export function isRegistrySourceUrl(value, official) {
+    try {
+        const u = new URL(value), o = new URL(official);
+        const host = h => h.replace(/^www\./, '');
+        return [u,o].every(v => v.protocol === 'https:' && !v.username && !v.password && !v.port &&
+            /^[a-z][a-z0-9.-]*\.[a-z]{2,}$/i.test(v.hostname) && !/\.(local|internal|localhost|test|invalid)$/i.test(v.hostname)) &&
+            host(u.hostname) === host(o.hostname) && !/hyperswitch/i.test(o.hostname);
+    } catch { return false; }
+}
 
 function iso(time) { return new Date(time).toISOString(); }
 
@@ -89,7 +108,10 @@ function due(run, now, live) {
     if (!Number.isFinite(started)) return true;
     if (run.run_status === 'RUNNING') return now - started >= HALF_HOUR;
     if (/HTTP_(401|403)$/.test(run.error_message || '')) return now - started >= 7 * DAY;
-    const retryAfter = Date.parse(run.metadata?.retry_after || '');
+    const retryAfter = Math.max(
+        Date.parse(run.metadata?.retry_after || '') || 0,
+        Date.parse(run.metadata?.gdelt_retry_after_at || '') || 0
+    );
     if (Number.isFinite(retryAfter) && now < retryAfter) return false;
     if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
     const backoff = live ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
@@ -101,7 +123,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         if (!apiKey) return null;
         const time = now();
         // Reuse the ten-minute trigger; each live source retains its own cooldown.
-        const liveSource = id => LIVE_SOURCES.some(([sourceId]) => sourceId === id);
+        const liveSource = id => !HISTORY_SOURCES.includes(id) && !TECHNICAL_SOURCES.includes(id);
         const deadline = time + 25_000;
         const headers = new Headers();
         headers.set('apikey', config.key);
@@ -116,10 +138,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         }
 
         const registry = await list('source_registry', {
-            select: 'source_id,parser_profile', source_status: 'eq.GREEN',
-            feed_or_index_url: 'not.is.null', source_id: `in.(${[...PROFILES.keys()].join(',')})`
+            select: 'source_id,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url', or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
+            feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000'
         });
-        const eligible = registry.filter(row => PROFILES.get(row.source_id) === row.parser_profile);
+        const eligible = registry.filter(row =>
+            (row.source_status === 'GREEN' ||
+             (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
+            (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
         const checkpointReads = await Promise.allSettled(eligible.map(async ({ source_id: sourceId }) => {
             const historical = HISTORY_SOURCES.includes(sourceId);
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
@@ -138,12 +163,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
-        for (const { sourceId, runs } of oldestFirst) {
-            const remaining = Math.min(10_000, deadline - now());
-            if (remaining < 1_000 || attempts.length >= 5) break;
+        // At most two concurrent requests, five total, within the existing deadline.
+        const queue = oldestFirst.flatMap(({ sourceId, runs }) => {
             const window = HISTORY_SOURCES.includes(sourceId) ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
-            if (!window) continue;
+            return window ? [{ sourceId, window }] : [];
+        }).slice(0, 5);
+        async function acquire({ sourceId, window }, remaining) {
             const result = { sourceId, mode: window.start_datetime ? 'HISTORY' : window.start_date ? 'TECHNICAL' : 'LIVE',
                 ...(window.start_datetime ? { from: window.start_datetime, to: window.end_datetime } : {}),
                 ...(window.start_date ? { from: window.start_date, to: window.end_date } : {}) };
@@ -153,7 +179,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 sourceHeaders.set('authorization', `Bearer ${apiKey}`);
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
-                    body: JSON.stringify({ source_id: sourceId, dry_run: false, ...window })
+                    body: JSON.stringify({ source_id: sourceId, dry_run: false, ...(sourceId === DISCOVERY_SOURCE ? { gdelt_topic: rotatingGdeltTopic(time) } : {}), ...window })
                 });
                 const payload = await response.json();
                 const stats = payload.statistics;
@@ -169,8 +195,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 // recovery. The next publisher must never assume an empty fetch.
                 result.status = 'UNCONFIRMED';
             }
-            attempts.push(result);
-            // A productive source must not suppress other overdue sources.
+            return result;
+        }
+        for (let offset = 0; offset < queue.length; offset += 2) {
+            const remaining = Math.min(10_000, deadline - now());
+            if (remaining < 1_000) break;
+            attempts.push(...await Promise.all(queue.slice(offset, offset + 2)
+                .map(item => acquire(item, remaining))));
         }
         return attempts.length || unavailableSources.length ? { attempts, unavailableSources } : null;
     };

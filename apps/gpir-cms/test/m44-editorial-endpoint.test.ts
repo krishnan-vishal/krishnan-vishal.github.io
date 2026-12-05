@@ -101,6 +101,17 @@ test('M44 CMS audit flags internal generation-stamp leakage but preserves sector
  assert.ok(!ordinary.issues.includes('READER_GENERATION_PROVENANCE_STAMP'))
 })
 
+test('C2A corporate-chain dominance wording receives scoped editorial re-review without changing other dashboards',()=> {
+ const summary='Major retail players dominate corporate chain remittance volume, led by Walmart with a significant market share supported by thousands of locations.'
+ const make=(id:string)=>({gpirPublicationId:id,publicationTitle:'Corporate chains',
+   executiveSummary:summary,sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',
+     claimEvidence:[],sourceReferences:[]}}})
+ assert.ok(m44EditorialQualityAudit(make('VK-GPIR-P-000000000093-5')).issues.includes('CORPORATE_RETAIL_MARKET_CLAIM_REVIEW'))
+ assert.ok(!m44EditorialQualityAudit(make('VK-GPIR-P-000000000086-9')).issues.includes('CORPORATE_RETAIL_MARKET_CLAIM_REVIEW'))
+ assert.ok(!m44EditorialQualityAudit({...make('VK-GPIR-P-000000000093-5'),
+   executiveSummary:'The dashboard illustrates retailer-originated transfers. Its rankings are estimates, not independent verification of actual corridor settlement totals.'}).issues.includes('CORPORATE_RETAIL_MARKET_CLAIM_REVIEW'))
+})
+
 test('M44 safe title repair normalizes only proven editorial typos',()=>{
  assert.equal(correctedEditorialTitle('Global Frauds & Scams'),'Global Fraud & Scam')
  assert.equal(correctedEditorialTitle('Global Cross-Border RTP Corrdiors Dashboard'),'Global Cross-Border RTP Corridors Dashboard')

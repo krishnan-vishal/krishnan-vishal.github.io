@@ -337,8 +337,29 @@ function createAnnouncementCard(record) {
         `Subcategory: ${record.subcategory}`
     );
 
-    metadata.append(region, country, subcategory);
-    article.append(topLine, title, narration, metadata);
+    if (record.region !== "Unspecified") metadata.append(region);
+    if (record.country !== "Unspecified") metadata.append(country);
+    if (record.subcategory !== "Unspecified") metadata.append(subcategory);
+    const graphicDescription = globalThis.GPIRVisualContract?.describe(record) || {
+        template: "network",
+        asset: "/assets/images/intelligence/templates/network.svg",
+        version: "M44-VISUAL-2"
+    };
+    const visual = createElement("div", "gpir-alert-visual");
+    visual.dataset.motif = graphicDescription.template;
+    visual.dataset.visualVersion = graphicDescription.version;
+    visual.setAttribute("aria-hidden", "true");
+    const graphic = document.createElement("img");
+    graphic.src = graphicDescription.asset;
+    graphic.alt = "";
+    graphic.loading = "lazy";
+    graphic.decoding = "async";
+    graphic.style.width = "100%";
+    graphic.style.height = "auto";
+    graphic.style.maxHeight = "120px";
+    graphic.style.objectFit = "contain";
+    visual.append(graphic);
+    article.append(visual, topLine, title, narration, metadata);
 
     const actions = createElement("div", "supabase-archive-actions");
 
@@ -397,8 +418,17 @@ function renderGrid(container, records, emptyMessage) {
 
     const fragment = document.createDocumentFragment();
 
+    const days = new Map();
     for (const record of records) {
-        fragment.appendChild(createAnnouncementCard(record));
+        const timestamp = Date.parse(record.publishedAt);
+        const day = Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : "Date unavailable";
+        if (!days.has(day)) days.set(day, []);
+        days.get(day).push(record);
+    }
+    for (const [day, items] of days) {
+        const heading = createElement("h3", "gpir-date-group", day === "Date unavailable" ? day : formatUtcDate(day).split(",")[0]);
+        fragment.appendChild(heading);
+        for (const record of items) fragment.appendChild(createAnnouncementCard(record));
     }
 
     container.replaceChildren(fragment);

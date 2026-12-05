@@ -142,11 +142,14 @@ function articleContent(html, strict = false) {
     .replace(/<(?:nav|footer|header|aside)\b[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' '));
 }
 
-function meaningfulSentences(content, title) {
+export function meaningfulSentences(content, title) {
   const normalizedTitle = cleanText(title).toLowerCase();
   return content.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
+    // Reject orphaned date/list fragments rather than inventing missing context.
+    .filter(sentence => !/^\d{1,2}\s*(?:\)[,;:]?|,|\.)\s/.test(sentence))
+    .filter(sentence => !/^\d{1,2}\s+(?:account|reporting|report|article|announcement|release|statement|update)\b/i.test(sentence))
     .filter(sentence => !normalizedTitle || !sentence.toLowerCase().includes(normalizedTitle))
     .filter(sentence => /[.!?]["']?$/.test(sentence))
     .filter(sentence => !/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Dr|Inc|Ltd|vs)\.$/i.test(sentence))
@@ -182,11 +185,15 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function evidenceSummary(sourceName, sentences) {
+export function evidenceSummary(sourceName, sentences) {
+  // A standalone reader brief cannot rely on antecedents omitted by extraction.
+  const independent = [...new Set(sentences)].filter(sentence =>
+    !/^(?:it|they|he|she|this|that|these|those|the (?:two|three|four|five|former|latter|company|companies|firm|firms|group|organisation|organization|partnership|agreement|deal|move|initiative|announcement))\b/i.test(sentence));
   const selected = [];
   let length = 0;
-  for (const sentence of sentences) {
-    if (selected.length >= 3 || length + sentence.length > 850) break;
+  for (const sentence of independent) {
+    if (selected.length >= 3) break;
+    if (length + sentence.length > 850) continue;
     selected.push(sentence);
     length += sentence.length;
   }

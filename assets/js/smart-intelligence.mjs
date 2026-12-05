@@ -11,6 +11,7 @@ import {
   momentumLabelsMarkup, momentumPoints, regionHeatmapMarkup, summaryMarkup, timelineMarkup, trendChartOption, trendPoints
 } from './smart-executive.mjs';
 import { createChartController } from './smart-charts.mjs';
+import './gpir-visual-contract.js';
 
 export { compareCounts, isExecutiveEligible, referenceClass };
 
@@ -37,6 +38,10 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
+}
+
+function visualDescription(record) {
+  return globalThis.GPIRVisualContract.describe(record);
 }
 
 function isoDay(timestamp) {
@@ -496,7 +501,8 @@ function recordMarkup(record) {
   const dateLabel = record.observationPeriod ? `Observation ${record.observationPeriod}` :
     record.referenceDate ? `${kind?.id === 'technical' ? describeTechnicalChange(record).type : 'Verified change'} dated ${record.referenceDate}` : isoDay(record.publishedAt);
   const source = sourceProvenanceLabel(record);
-  return `<article class="smi-record"${kind ? ` data-evidence="${kind.id}"` : ''}><div class="smi-record-meta"><span class="smi-pill"${kind ? ` data-evidence="${kind.id}"` : ''}>${escapeHtml(recordClass)}</span><span class="smi-pill">${escapeHtml(record.category)}</span></div><h3>${escapeHtml(record.title)}</h3><p>${escapeHtml(record.summary)}</p>${evidenceMarkup(record, kind)}<div class="smi-record-meta"><span>${escapeHtml(dateLabel)}</span><span>· ${escapeHtml(geography)}</span><span>· ${escapeHtml(source)}</span></div>${kind ? '' : `<a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Read cited source</a>`}</article>`;
+  const graphic = visualDescription(record);
+  return `<article class="smi-record" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}"${kind ? ` data-evidence="${kind.id}"` : ''}><img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:min(240px,100%);height:auto;margin:0 0 8px"><div class="smi-record-meta"><span class="smi-pill"${kind ? ` data-evidence="${kind.id}"` : ''}>${escapeHtml(recordClass)}</span><span class="smi-pill">${escapeHtml(record.category)}</span></div><h3>${escapeHtml(record.title)}</h3><p>${escapeHtml(record.summary)}</p>${evidenceMarkup(record, kind)}<div class="smi-record-meta"><span>${escapeHtml(dateLabel)}</span><span>· ${escapeHtml(geography)}</span><span>· ${escapeHtml(source)}</span></div>${kind ? '' : `<a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Read cited source</a>`}</article>`;
 }
 
 function evidenceTag(record) {
@@ -528,7 +534,8 @@ export function developmentMarkup(record) {
     ['Record status', record.lifecycle], ['Geography', geography], ['Category', record.category], ['Themes', themes.join(' · ')]]
     .filter(([, value]) => value).map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
   const ask = askHref(buildAskQuery({}, { record }));
-  return `<li class="smp-dev" style="--theme-color:${primary.color}" data-theme="${primary.id}" data-record-id="${escapeHtml(record.id)}"><time datetime="${escapeHtml(isoDay(record.publishedAt))}">${escapeHtml(LONG_DATE.format(new Date(record.publishedAt)))}</time><span class="smp-dev-dot" aria-hidden="true"></span><div class="smp-dev-body"><div class="smp-dev-tags">${themeTags(record)}</div><h3>${escapeHtml(record.title)}</h3><p class="smp-dev-meta">${escapeHtml(sourceProvenanceLabel(record))} · ${escapeHtml(geography)}</p><p class="smp-dev-summary">${escapeHtml(record.summary)}</p><div class="smp-dev-actions"><a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Verify source</a><a href="${escapeHtml(ask)}" data-smart-item-ask data-smart-ask-query="${escapeHtml(buildAskQuery({}, { record }))}">Ask GPIR</a><button type="button" data-smart-share-item="${escapeHtml(record.id)}">Share</button></div><details class="smp-dev-more"><summary>Source &amp; methodology</summary><p>${escapeHtml(record.summary)}</p><dl class="smp-facts">${facts}</dl><p class="smp-method-note">Dated, validated record from the governed GPIR repository. Themes are classified from the record's own metadata and text; counts imply no market impact.</p></details></div></li>`;
+  const graphic = visualDescription(record);
+  return `<li class="smp-dev" style="--theme-color:${primary.color}" data-theme="${primary.id}" data-record-id="${escapeHtml(record.id)}" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}"><time datetime="${escapeHtml(isoDay(record.publishedAt))}">${escapeHtml(LONG_DATE.format(new Date(record.publishedAt)))}</time><span class="smp-dev-dot" aria-hidden="true"></span><div class="smp-dev-body"><img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:min(240px,100%);height:auto;margin:0 0 8px"><div class="smp-dev-tags">${themeTags(record)}</div><h3>${escapeHtml(record.title)}</h3><p class="smp-dev-meta">${escapeHtml(sourceProvenanceLabel(record))} · ${escapeHtml(geography)}</p><p class="smp-dev-summary">${escapeHtml(record.summary)}</p><div class="smp-dev-actions"><a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Verify source</a><a href="${escapeHtml(ask)}" data-smart-item-ask data-smart-ask-query="${escapeHtml(buildAskQuery({}, { record }))}">Ask GPIR</a><button type="button" data-smart-share-item="${escapeHtml(record.id)}">Share</button></div><details class="smp-dev-more"><summary>Source &amp; methodology</summary><p>${escapeHtml(record.summary)}</p><dl class="smp-facts">${facts}</dl><p class="smp-method-note">Dated, validated record from the governed GPIR repository. Themes are classified from the record's own metadata and text; counts imply no market impact.</p></details></div></li>`;
 }
 
 function renderTopSignal(root, records) {
@@ -743,7 +750,8 @@ function renderAlertFocus(root, liveRecords, records, state, now, intel) {
   const live = eligibleLiveRecords([alert], now).length > 0;
   const topics = SMART_TOPICS.filter(topic => (alert.topicIds || []).includes(topic.id))
     .map(topic => `<span class="smi-pill">${escapeHtml(topic.label)}</span>`).join('');
-  target.innerHTML = `<p class="smi-kicker">SELECTED ALERT · ${live ? 'LIVE · LATEST 12H' : 'ARCHIVED · RETAINED IN THE GPIR REPOSITORY'}</p><h2>${escapeHtml(alert.title)}</h2><p>${escapeHtml(alert.summary)}</p><div class="smi-signal-meta"><span class="smi-pill">${escapeHtml(alert.publishedAt.slice(0, 16).replace('T', ' '))} UTC</span><span class="smi-pill">${escapeHtml(alert.category)}</span><span class="smi-pill">${escapeHtml(sourceProvenanceLabel(alert))}</span>${topics}</div><a href="${escapeHtml(alert.url)}" target="_blank" rel="noopener noreferrer">Open verified source</a> · <a href="#" data-smart-alert-clear>Clear selected alert</a>${topicIntelligenceMarkup(intel, alert)}`;
+  const graphic = visualDescription(alert);
+  target.innerHTML = `<p class="smi-kicker">SELECTED ALERT · ${live ? 'LIVE · LATEST 12H' : 'ARCHIVED · RETAINED IN THE GPIR REPOSITORY'}</p><div data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,3vw,28px);margin:12px 0"><div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><p style="color:#e5c47b;font-size:12px;letter-spacing:.08em">GPIR · INTELLIGENCE BRIEF</p><h2 style="color:#fff;margin:8px 0">${escapeHtml(alert.title)}</h2></div><img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="width:min(240px,100%);height:auto"></div><p>${escapeHtml(alert.summary)}</p><div class="smi-signal-meta"><span class="smi-pill">${escapeHtml(alert.publishedAt.slice(0, 16).replace('T', ' '))} UTC</span><span class="smi-pill">${escapeHtml(alert.category)}</span><span class="smi-pill">${escapeHtml(sourceProvenanceLabel(alert))}</span>${topics}</div><a href="${escapeHtml(alert.url)}" target="_blank" rel="noopener noreferrer">Open verified source</a> · <a href="#" data-smart-alert-clear>Clear selected alert</a>${topicIntelligenceMarkup(intel, alert)}`;
 }
 
 function renderLive(root, liveRecords, state, now) {
@@ -1235,6 +1243,9 @@ export async function initializeSmartIntelligence({ global = window,
         const count=document.createElement('p');count.textContent=`${intelligence.length} historical evidence records on this page`;askResults.append(count);
         for(const record of intelligence){
           const article=document.createElement('article');
+          const graphic=visualDescription(record);
+          const image=document.createElement('img');image.src=graphic.asset;image.alt='';image.loading='lazy';image.decoding='async';
+          image.dataset.gpirVisualTemplate=graphic.template;image.style.cssText='display:block;width:min(240px,100%);height:auto;margin:0 0 8px';
           const link=document.createElement('a');
           const url=record.canonicalUrl||record.canonical_url||record.url;
           if(typeof url==='string'&&/^https:\/\//i.test(url)){link.href=url;link.target='_blank';link.rel='noopener noreferrer';}
@@ -1242,7 +1253,7 @@ export async function initializeSmartIntelligence({ global = window,
           const context=document.createElement('p');
           context.textContent=[record.category,record.observationPeriod||record.publishedAt||record.published_at,
             record.source?.name||record.sourceName,record.dataClass==='STATISTICAL_REFERENCE'&&record.summary].filter(Boolean).join(' · ');
-          article.append(link,context);askResults.append(article);
+          article.append(image,link,context);askResults.append(article);
         }
         if(!intelligence.length)askResults.append(document.createTextNode('No approved historical intelligence matches this topic.'));
       }else if(intelligenceError)askResults.append(document.createTextNode('Governed intelligence is currently unavailable; research results below are separate.'));
@@ -1250,9 +1261,12 @@ export async function initializeSmartIntelligence({ global = window,
       const count=document.createElement('p');count.textContent=`${found.total} indexed research matches`;askResults.append(count);
       for(const result of found.results){
         const article=document.createElement('article');
+        const graphic=visualDescription(result);
+        const image=document.createElement('img');image.src=graphic.asset;image.alt='';image.loading='lazy';image.decoding='async';
+        image.dataset.gpirVisualTemplate=graphic.template;image.style.cssText='display:block;width:min(240px,100%);height:auto;margin:0 0 8px';
         const link=document.createElement('a');link.href=result.href;link.textContent=result.pageTitle||result.sectionTitle||'GPIR research';
         const context=document.createElement('p');context.textContent=[result.sectionTitle,result.category].filter(Boolean).join(' · ');
-        article.append(link,context);askResults.append(article);
+        article.append(image,link,context);askResults.append(article);
       }
       if(!found.total)askResults.append(document.createTextNode('No indexed research matches this query.'));
     }catch{if(request===askRequest)askResults.textContent='GPIR search is temporarily unavailable. No results have been inferred.';}

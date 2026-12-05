@@ -187,6 +187,8 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
         // Retry older transient failures only after fresh and untouched work.
         const liveFrom = new Date(now - RETRY_WINDOW_MS).toISOString();
         await scan({ status: 'in.(PENDING,REVIEW)', lower: liveFrom });
+        // Reserve remaining capacity for eligible live retries before historical work.
+        selected.push(...retries.splice(0, Math.max(0, limit - selected.length)));
         await scan({ status: 'eq.PENDING', upper: liveFrom });
         if (!selected.length && !retries.length)
           await scan({ status: 'eq.REVIEW', upper: liveFrom, archiveRetry: true });
@@ -549,10 +551,15 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
   }
 
   /** @param {object | null} acquisitionReceipt */
-  function evidence(candidates, outcomes, editorial, acquisitionReceipt = null) {
+  function evidence(candidates, outcomes, editorial, acquisitionReceipt = null, graphics = []) {
     const count = decision => outcomes.filter(item => item.decision === decision).length;
     return json(200, {
       editorial,
+      graphicalIntelligence: {
+        contract: 'M44-VISUAL-2',
+        rendering: 'ASYNCHRONOUS_BUILD_ONLY',
+        selections: Array.isArray(graphics) ? graphics : []
+      },
       ...(acquisitionReceipt ? { acquisition: acquisitionReceipt } : {}),
       status: 'OK', processor: 'GPIR-G1-PUBLICATION-1', processed: outcomes.length,
       deferred: Math.max(0, candidates.length - outcomes.length),

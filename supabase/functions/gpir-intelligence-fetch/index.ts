@@ -1,3 +1,4 @@
+import { isRegistryGenericSource, isRegistrySourceUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
 // ============================================================
 // GPIR M33-F2 — CONTROLLED INTELLIGENCE ACQUISITION
 // Phase 1: SFA-APAC-001 only
@@ -762,7 +763,8 @@ export default {
         // 2. Hard safety restriction
         // ----------------------------------------------------
 
-        if (!CONTROLLED_SOURCE_IDS.includes(requestedSource as typeof CONTROLLED_SOURCE_IDS[number])) {
+        const registryGeneric = !CONTROLLED_SOURCE_IDS.includes(requestedSource as typeof CONTROLLED_SOURCE_IDS[number]);
+        if (typeof requestedSource !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(requestedSource)) {
           return Response.json(
             {
               ok: false,
@@ -805,6 +807,7 @@ if (sourceRows.length > 1) {
 }
 
 const source = sourceRows[0] as SourceRecord;
+        if (registryGeneric && !isRegistryGenericSource(source)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
         const gdeltDiscoveryStatus = requestedSource === GDELT_SOURCE_ID &&
           ["AMBER", "GREEN"].includes(source.source_status || "");
         if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus) {
@@ -1151,7 +1154,7 @@ const source = sourceRows[0] as SourceRecord;
                 ? "application/json"
                 : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           },
-          redirect: "follow",
+          redirect: registryGeneric ? "error" : "follow",
         });
 
         if (!indexResponse.ok) {
@@ -1206,7 +1209,7 @@ const source = sourceRows[0] as SourceRecord;
           : discoverLinks(indexHtml, indexResponse.url);
 
         let unmatchedPublisherSources = 0;
-        let routedDiscoveries = discovered;
+        let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
           const { data: approvedSources, error: approvedSourceError } = await ctx.supabaseAdmin
             .from("source_registry")
@@ -1245,6 +1248,7 @@ const source = sourceRows[0] as SourceRecord;
         ) as DiscoveredItem[];
 
         const preview: unknown[] = [];
+        let deferredPdfCount = 0;
         // ----------------------------------------------------
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
@@ -1253,24 +1257,57 @@ const source = sourceRows[0] as SourceRecord;
           await Promise.all(selected.slice(batchStart, batchStart + PAGE_FETCH_CONCURRENCY).map(async (item) => {
           const articleSource = item.publisherSource || source;
           try {
-            const pageResponse = await fetch(item.url, {
+            let pageResponse = await fetch(item.url, {
               headers: {
                 "User-Agent":
                   "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)",
                 Accept:
                   "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
               },
-              redirect: "follow",
+              redirect: registryGeneric ? "error" : "follow",
             });
 
-            const contentType =
+            let contentType =
               pageResponse.headers.get("content-type") || "";
 
-            // PDF handling is intentionally deferred.
+            // ECB publishes parallel HTML/PDF editions with the same document identifier.
+            // Only try the exact official sibling, never a search result or another host.
+            if (requestedSource === ECB_SOURCE_ID && pageResponse.ok &&
+                contentType.toLowerCase().includes("application/pdf")) {
+              const pdfUrl = new URL(pageResponse.url);
+              if (pdfUrl.protocol === "https:" && pdfUrl.hostname === "www.ecb.europa.eu" &&
+                  !pdfUrl.username && !pdfUrl.password && !pdfUrl.port &&
+                  /^\/press\/(?:key|pr)\/date\/\d{4}\/html\/[^/]+\.en\.pdf$/.test(pdfUrl.pathname)) {
+                const htmlUrl = new URL(pdfUrl.href);
+                htmlUrl.pathname = htmlUrl.pathname.replace(/\.pdf$/, ".html");
+                try {
+                  const sibling = await fetch(htmlUrl.href, {
+                    redirect: "error",
+                    signal: AbortSignal.timeout(3000),
+                    headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)" },
+                  });
+                  const siblingType = sibling.headers.get("content-type") || "";
+                  if (sibling.ok && sibling.url === htmlUrl.href &&
+                      /text\/html|application\/xhtml\+xml/i.test(siblingType)) {
+                    await pageResponse.body?.cancel();
+                    pageResponse = sibling;
+                    contentType = siblingType;
+                    preview.push({ type: "OFFICIAL_HTML_EQUIVALENT", url: htmlUrl.href, original_pdf: pdfUrl.href });
+                  } else {
+                    await sibling.body?.cancel();
+                  }
+                } catch {
+                  // The original PDF remains deferred; no unsupported evidence is staged.
+                }
+              }
+            }
+            // Preserve the existing document boundary; account for deferred evidence.
             if (
               contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf")
             ) {
+              deferredPdfCount++;
+              await pageResponse.body?.cancel();
               preview.push({
                 discovered_title: item.title,
                 url: pageResponse.url,
@@ -1313,6 +1350,7 @@ const source = sourceRows[0] as SourceRecord;
             if (requestedSource === ECB_SOURCE_ID) {
               meta.canonicalUrl = collapseOfficialPathSlashes(meta.canonicalUrl || pageResponse.url, "www.ecb.europa.eu");
             }
+            if (registryGeneric && !isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)) { fetchErrors++; return; }
             meta.description = articleSpecificDescription(articleSource.source_id, meta.description);
             if (requestedSource === GDELT_SOURCE_ID &&
               !matchGdeltPublisherSource(meta.canonicalUrl || pageResponse.url || item.url, [articleSource])) {
@@ -1639,6 +1677,8 @@ if (gate1Decision === "PASS") {
                 links_discovered: routedDiscoveries.length,
                 unseen_remaining: Math.max(0, unseenDiscoveryCount - selected.length),
                 fetched_count: selected.length - fetchErrors, raw_inserted_count: inserted,
+                pdf_deferred_count: deferredPdfCount,
+                acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
                 gate1_rejected_count: gate1RejectedCount, gate2_rejected_count: gate2RejectedCount,
                 duplicate_skipped_count: skippedExisting, fetch_error_count: fetchErrors,

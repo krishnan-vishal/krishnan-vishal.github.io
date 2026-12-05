@@ -1,3 +1,5 @@
+import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
+import { rotatingGdeltTopic } from '../supabase/functions/_shared/gpir-public-source-adapters.mjs';
 import assert from 'node:assert/strict';
 import {
   BIS_DATAFLOWS, buildGdeltQueryUrl, GDELT_TOPICS, parseGdeltDiscovery
@@ -9,7 +11,12 @@ const url = new URL(buildGdeltQueryUrl('remittances', {
 assert.equal(url.hostname, 'api.gdeltproject.org');
 assert.equal(url.searchParams.get('mode'), 'artlist');
 assert.equal(url.searchParams.get('startdatetime'), '20260901000000');
-assert.equal(Object.keys(GDELT_TOPICS).length, 5);
+for (const topic of TOPIC_TAXONOMY) {
+  const query = new URL(buildGdeltQueryUrl(topic.id)).searchParams.get('query');
+  for (const alias of topic.aliases) assert.ok(query.includes(JSON.stringify(alias)));
+  assert.ok(query.includes('(payments OR banking OR remittance OR fintech)'));
+}
+assert.deepEqual(new Set(TOPIC_TAXONOMY.map((_, i) => rotatingGdeltTopic(i * 1800000))), new Set(TOPIC_TAXONOMY.map(t => t.id)));
 assert.equal(Object.keys(BIS_DATAFLOWS).length, 4);
 assert.throws(() => buildGdeltQueryUrl('sanctions'), /UNAPPROVED/);
 assert.throws(() => buildGdeltQueryUrl('wallets', {

@@ -358,3 +358,38 @@ body.legal-page.announcement-archive-page .chapter-body {
     .announcement-archive-page .announcement-dashboard-filters label,
     .announcement-archive-page .announcement-dashboard-filters select { min-width: 0; }
 }
+
+/* M44: decorative intelligence motifs, no external media or data requests */
+.gpir-alert-visual{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:94px;padding:12px 16px;margin-bottom:12px;border-radius:8px;background:linear-gradient(120deg,#10243e,#244a60);color:#e5c47b;overflow:hidden}
+.gpir-alert-visual[data-motif="risk"]{background:linear-gradient(120deg,#10243e,#653b46)}
+.gpir-alert-visual[data-motif="currency"]{background:linear-gradient(120deg,#10243e,#443b70)}
+.gpir-alert-visual-label{font-size:11px;letter-spacing:.08em;font-weight:700;max-width:150px}
+.gpir-alert-visual svg{width:clamp(72px,30%,124px);height:82px;flex-shrink:0}
+@media(prefers-reduced-motion:no-preference){.supabase-announcement-card{transition:box-shadow .18s ease,transform .18s ease}.supabase-announcement-card:hover,.supabase-announcement-card:focus-within{box-shadow:0 8px 22px #10243e20;transform:translateY(-2px)}}
+
+/* M44: live cards adapt to available evidence, not reserved empty columns. */
+.announcement-archive-page .announcement-dashboard [data-live].announcement-dashboard-grid,
+.announcement-archive-page .announcement-lifecycle-panels [data-live] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.announcement-archive-page [data-live] > .announcement-dashboard-card:only-child .gpir-alert-visual { min-height: 76px; }
+.announcement-archive-page .header { background: #faf8ef; color: #14243a; border-bottom-color: #c6a65b; }
+.announcement-archive-page .header .brand-text h1,
+.announcement-archive-page .header .repository-text,
+.announcement-archive-page .header .main-nav > ul > li > a,
+.announcement-archive-page .header .main-nav > ul > li > button { color: #14243a; }
+.announcement-archive-page .header .main-nav > ul > li > a:hover,
+.announcement-archive-page .header .main-nav > ul > li > a:focus-visible { color: #80601c; }
+.announcement-archive-page .header .nav-toggle span { background: #14243a; }
+.announcement-archive-page .header #ask-gpir-observatory { background: #102b4b; color: #fff; }
+@media (max-width:1100px) { .announcement-archive-page .header.nav-open .main-nav { background: #faf8ef; } }
+
+/* Compact dated intelligence: avoid stretching sparse groups into banners. */
+.announcement-archive-page .announcement-dashboard .announcement-dashboard-grid,
+.announcement-archive-page .announcement-lifecycle-panels [data-live] { grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); align-items:start; }
+.announcement-archive-page .gpir-date-group { grid-column:1/-1; margin:8px 0 0; padding:5px 0; border-bottom:1px solid #d9dee5; font:700 .85rem/1.4 Inter,sans-serif; color:#243b55; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual { min-height:48px; padding:7px 10px; margin-bottom:4px; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual svg { height:44px; width:62px; }
+.announcement-archive-page .announcement-dashboard-card .gpir-alert-visual-label { font-size:10px; letter-spacing:.02em; }
+.announcement-archive-page .announcement-dashboard-card h3 { font-size:.98rem; line-height:1.35; }
+.announcement-archive-page .announcement-dashboard-card p { -webkit-line-clamp:3; }

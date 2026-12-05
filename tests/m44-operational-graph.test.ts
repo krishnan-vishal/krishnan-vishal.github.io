@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { createOperationalPublicationHandler } from "../supabase/functions/_shared/gpir-operational-graph.ts";
+import { createOperationalPublicationHandler, selectGraphicalIntelligence } from "../supabase/functions/_shared/gpir-operational-graph.ts";
 import { createAdaptiveAcquisition, nextHistoryWindow } from "../supabase/functions/_shared/gpir-adaptive-acquisition.mjs";
 import { createResearchEvidenceRetriever } from "../supabase/functions/_shared/gpir-research-graph.ts";
 import { createPublicationPipeline } from "../supabase/functions/gpir-intelligence-publish/handler.mjs";
@@ -29,8 +29,28 @@ Deno.test("publisher graph executes bounded candidate and editorial work", async
   assert.deepEqual(calls, ["candidates:5", "editorial"]);
   assert.equal(response.headers.get("x-gpir-orchestrator"), "langgraph-oss-1.7.5");
   assert.equal(response.headers.get("x-gpir-graph-stages"),
-    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,INDEX,EVIDENCE");
-  assert.equal((await response.json()).editorial.status, "OK");
+    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
+  const body = await response.json();
+  assert.equal(body.editorial.status, "OK");
+  assert.deepEqual(body.graphicalIntelligence, {
+    contract: "M44-VISUAL-2", rendering: "ASYNCHRONOUS_BUILD_ONLY", selections: []
+  });
+});
+
+Deno.test("graphical selection uses only validated published intelligence", () => {
+  const candidates = [
+    { id: "published", category: "Payments", topicIds: ["stablecoins"], title: "Stablecoin settlement" },
+    { id: "review", category: "Fraud", title: "Unvalidated fraud claim" }
+  ];
+  const outcomes = [
+    { candidateId: "published", decision: "PUBLISHED", announcementId: "announcement-1" },
+    { candidateId: "review", decision: "REVIEW" }
+  ];
+  assert.deepEqual(selectGraphicalIntelligence(candidates as never, outcomes as never), [{
+    candidateId: "published", announcementId: "announcement-1", template: "currency",
+    asset: "/assets/images/intelligence/templates/currency.svg", evidenceType: "CONCEPTUAL",
+    version: "M44-VISUAL-2", basis: "GOVERNED_TAXONOMY"
+  }]);
 });
 
 Deno.test("failed candidate reads stop the graph before editorial or publication", async () => {
@@ -70,8 +90,8 @@ Deno.test("the scheduled publisher progresses after an approved source is empty"
       const url = new URL(String(input));
       assert.equal(url.origin, env.SUPABASE_URL);
       if (url.pathname.endsWith("source_registry")) return Response.json([
-        { source_id: "CB-APAC-002", parser_profile: "mas-rss" },
-        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance" },
+        { source_id: "CB-APAC-002", parser_profile: "mas-rss", source_status: "GREEN" },
+        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance", source_status: "GREEN" },
         { source_id: "NEW-SOURCE", parser_profile: "universal-finance" }
       ]);
       if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json([]);
@@ -110,4 +130,29 @@ Deno.test("historical acquisition resumes gaps and splits a capped parent window
     { start_datetime: middle, end_datetime: end, max_records: 100 });
   assert.deepEqual(nextHistoryWindow([capped, run(middle, end)], now),
     { start_datetime: start, end_datetime: middle, max_records: 100 });
+});
+
+Deno.test("adaptive discovery admits AMBER GDELT only and respects cooldown", async () => {
+  const called: string[] = [];
+  let cooling = false;
+  const acquisition = createAdaptiveAcquisition({
+    now: () => Date.parse("2026-11-28T13:30:00Z"),
+    fetchImpl: async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("source_registry")) return Response.json([
+        { source_id: "GDELT-GLOBAL-001", parser_profile: "gdelt-doc-discovery", source_status: "AMBER" },
+        { source_id: "CB-APAC-002", parser_profile: "mas-rss", source_status: "AMBER" },
+        { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance", source_status: "DISABLED" }
+      ]);
+      if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json(cooling ? [{ started_at: "2026-11-28T12:00:00Z", run_status: "FAILED", metadata: { gdelt_retry_after_at: "2026-11-28T15:00:00Z" } }] : []);
+      called.push(JSON.parse(String(init?.body)).source_id);
+      return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
+    }
+  });
+  const args = { config: { url: env.SUPABASE_URL, key: "test-only" }, apiKey: "fixture" };
+  await acquisition(args);
+  assert.deepEqual(called, ["GDELT-GLOBAL-001"]);
+  cooling = true;
+  await acquisition(args);
+  assert.deepEqual(called, ["GDELT-GLOBAL-001"]);
 });

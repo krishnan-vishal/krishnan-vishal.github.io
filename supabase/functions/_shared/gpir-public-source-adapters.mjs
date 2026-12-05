@@ -1,3 +1,4 @@
+import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
 const BIS_API_ORIGIN = 'https://stats.bis.org';
 export const BIS_TERMS_URL = 'https://data.bis.org/help/legal';
 export const GDELT_ENDPOINT = 'https://api.gdeltproject.org/api/v2/doc/doc';
@@ -97,8 +98,14 @@ export const GDELT_TOPICS = Object.freeze({
   'cross-border-payments': '"cross-border payments"',
   wallets: '"digital wallet" OR "mobile money"',
   bnpl: '"buy now pay later" OR "BNPL"',
-  fintech: '"fintech" AND (payments OR banking)'
+  fintech: '"fintech" AND (payments OR banking)',
+  ...Object.fromEntries(TOPIC_TAXONOMY.map(({ id, aliases }) => [id,
+    `(${aliases.map(alias => JSON.stringify(alias)).join(' OR ')}) (payments OR banking OR remittance OR fintech)`]))
 });
+
+export function rotatingGdeltTopic(time) {
+  return TOPIC_TAXONOMY[Math.floor(time / 1_800_000) % TOPIC_TAXONOMY.length].id;
+}
 
 function approvedFlow(dataflow) {
   const value = String(dataflow || '').trim().toUpperCase();
