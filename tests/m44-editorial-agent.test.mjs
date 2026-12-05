@@ -641,14 +641,26 @@ test('M44 selects eight evidence-cited published editions for automatic citation
  assert.deepEqual(selectM44CitationRepairs([safe,draft],{max:8,runNumber:1}),[])
 })
 
-test('M44 citation-only successful repairs trigger the existing governed Contentful BCP', () => {
+test('M44 successful editorial receipts remain separate from scoped governed Contentful BCP', () => {
   const agentSource = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
   const workflow = readFileSync(new URL('../.github/workflows/m44-dashboard-editorial.yml', import.meta.url), 'utf8')
   assert.match(agentSource, /item\.status === 'CITATIONS_REPAIRED' && item\.repairedCount > 0/)
   assert.match(agentSource, /repaired_count=/)
-  assert.match(workflow, /steps\.publish\.outputs\.repaired_count != '0'/)
-  assert.match(workflow, /steps\.publish\.outputs\.published_count != '0'/)
-  assert.match(workflow, /node scripts\/m41\/sync-site-bcp\.cjs/)
+  const editorial = workflow.split('  editorial:\n')[1]?.split('\n  editorial-bcp:\n')[0]
+  const bcp = workflow.split('\n  editorial-bcp:\n')[1]
+  assert.ok(editorial && bcp, 'both separately gated jobs must exist')
+  assert.match(editorial, /published_count: \$\{\{ steps\.publish\.outputs\.published_count \}\}/)
+  assert.match(editorial, /repaired_count: \$\{\{ steps\.publish\.outputs\.repaired_count \}\}/)
+  assert.match(editorial, /affected_publication_ids: \$\{\{ steps\.publish\.outputs\.affected_publication_ids \}\}/)
+  assert.doesNotMatch(editorial, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
+  assert.match(bcp, /needs: \[editorial\]/)
+  assert.match(bcp, /needs\.editorial\.result == 'success'/)
+  assert.match(bcp, /needs\.editorial\.outputs\.repaired_count != '0'/)
+  assert.match(bcp, /needs\.editorial\.outputs\.published_count != '0'/)
+  assert.match(bcp, /GPIR_BCP_EDITORIAL_SCOPE: 'true'/)
+  assert.match(bcp, /GPIR_BCP_PUBLICATION_IDS: \$\{\{ needs\.editorial\.outputs\.affected_publication_ids \}\}/)
+  assert.match(bcp, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
+  assert.doesNotMatch(bcp, /continue-on-error: true/)
 })
 
 test('M44 research numeric preflight accepts only exact numerals from cited approved evidence', () => {
