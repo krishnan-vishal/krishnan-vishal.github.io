@@ -14,7 +14,7 @@ const node = (type, style, children) => ({type, props:{style, children}});
 export async function renderVisualTemplate(context, fonts) {
   const [background, accent, labels] = themes[visualTheme(context)];
   if (!Array.isArray(fonts) || !fonts.length) throw new Error('Approved local font required');
-  return satori(node('div',{display:'flex',flexDirection:'column',width:'100%',height:'100%',background,color:'#ffffff',padding:24,justifyContent:'space-between'},[
+  return satori(node('div',{display:'flex',flexDirection:'column',width:432,height:132,background,color:'#ffffff',padding:24,justifyContent:'space-between'},[
     node('div',{display:'flex',fontSize:14,color:accent,letterSpacing:2},'GPIR / CONCEPTUAL INTELLIGENCE'),
     node('div',{display:'flex',alignItems:'center',justifyContent:'space-between'},labels.flatMap((label,i)=>[
       ...(i ? [node('div',{display:'flex',width:18,height:2,flexShrink:0,background:accent},'')] : []),
