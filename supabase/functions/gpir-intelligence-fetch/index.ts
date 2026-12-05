@@ -1257,7 +1257,7 @@ const source = sourceRows[0] as SourceRecord;
           await Promise.all(selected.slice(batchStart, batchStart + PAGE_FETCH_CONCURRENCY).map(async (item) => {
           const articleSource = item.publisherSource || source;
           try {
-            const pageResponse = await fetch(item.url, {
+            let pageResponse = await fetch(item.url, {
               headers: {
                 "User-Agent":
                   "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)",
@@ -1267,9 +1267,40 @@ const source = sourceRows[0] as SourceRecord;
               redirect: registryGeneric ? "error" : "follow",
             });
 
-            const contentType =
+            let contentType =
               pageResponse.headers.get("content-type") || "";
 
+            // ECB publishes parallel HTML/PDF editions with the same document identifier.
+            // Only try the exact official sibling, never a search result or another host.
+            if (requestedSource === ECB_SOURCE_ID && pageResponse.ok &&
+                contentType.toLowerCase().includes("application/pdf")) {
+              const pdfUrl = new URL(pageResponse.url);
+              if (pdfUrl.protocol === "https:" && pdfUrl.hostname === "www.ecb.europa.eu" &&
+                  !pdfUrl.username && !pdfUrl.password && !pdfUrl.port &&
+                  /^\/press\/(?:key|pr)\/date\/\d{4}\/html\/[^/]+\.en\.pdf$/.test(pdfUrl.pathname)) {
+                const htmlUrl = new URL(pdfUrl.href);
+                htmlUrl.pathname = htmlUrl.pathname.replace(/\.pdf$/, ".html");
+                try {
+                  const sibling = await fetch(htmlUrl.href, {
+                    redirect: "error",
+                    signal: AbortSignal.timeout(3000),
+                    headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)" },
+                  });
+                  const siblingType = sibling.headers.get("content-type") || "";
+                  if (sibling.ok && sibling.url === htmlUrl.href &&
+                      /text\/html|application\/xhtml\+xml/i.test(siblingType)) {
+                    await pageResponse.body?.cancel();
+                    pageResponse = sibling;
+                    contentType = siblingType;
+                    preview.push({ type: "OFFICIAL_HTML_EQUIVALENT", url: htmlUrl.href, original_pdf: pdfUrl.href });
+                  } else {
+                    await sibling.body?.cancel();
+                  }
+                } catch {
+                  // The original PDF remains deferred; no unsupported evidence is staged.
+                }
+              }
+            }
             // Preserve the existing document boundary; account for deferred evidence.
             if (
               contentType.toLowerCase().includes("application/pdf") ||
