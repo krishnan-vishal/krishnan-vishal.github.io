@@ -3,7 +3,9 @@ import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
 const HISTORY_FLOOR = Date.parse('2021-11-19T00:00:00Z');
+const DISCOVERY_SOURCE = 'GDELT-GLOBAL-001';
 const LIVE_SOURCES = [
+    [DISCOVERY_SOURCE, 'gdelt-doc-discovery'],
     ['CB-APAC-002', 'mas-rss'],
     ...Object.entries(PAYMENTS_PUBLISHERS).filter(([, profile]) => !profile.historyApiUrl).map(([id, profile]) => [id, profile.parserProfile]),
     ['CB-APAC-010', 'rbi-rss-profile'],
@@ -105,7 +107,10 @@ function due(run, now, live) {
     if (!Number.isFinite(started)) return true;
     if (run.run_status === 'RUNNING') return now - started >= HALF_HOUR;
     if (/HTTP_(401|403)$/.test(run.error_message || '')) return now - started >= 7 * DAY;
-    const retryAfter = Date.parse(run.metadata?.retry_after || '');
+    const retryAfter = Math.max(
+        Date.parse(run.metadata?.retry_after || '') || 0,
+        Date.parse(run.metadata?.gdelt_retry_after_at || '') || 0
+    );
     if (Number.isFinite(retryAfter) && now < retryAfter) return false;
     if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
     const backoff = live ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
@@ -132,10 +137,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         }
 
         const registry = await list('source_registry', {
-            select: 'source_id,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url', source_status: 'eq.GREEN',
+            select: 'source_id,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url', or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
             feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000'
         });
-        const eligible = registry.filter(row => PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row));
+        const eligible = registry.filter(row =>
+            (row.source_status === 'GREEN' ||
+             (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
+            (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
         const checkpointReads = await Promise.allSettled(eligible.map(async ({ source_id: sourceId }) => {
             const historical = HISTORY_SOURCES.includes(sourceId);
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
