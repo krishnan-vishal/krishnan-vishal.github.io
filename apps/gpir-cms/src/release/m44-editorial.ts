@@ -226,6 +226,8 @@ export function validateM44Editorial({
         ? {editorialScopeRevision:'GLOBAL_THEMATIC_V2'} : {}),
     ...(['VK-GPIR-P-000000000086-9','VK-GPIR-P-000000000083-6'].includes(publication.gpirPublicationId)
       ? {editorialSubjectRevision:'SUBJECT_ALIGNMENT_V3'} : {}),
+    ...(publication.gpirPublicationId==='VK-GPIR-P-000000000093-5'
+      ? {editorialSubjectRevision:'CORPORATE_RETAIL_RESEARCH_V1'} : {}),
     citedSourceHashes: evidence.map(e => [e.id, e.sourceSha256]).sort((a, b) =>
       String(a[0]).localeCompare(String(b[0])))
   })
