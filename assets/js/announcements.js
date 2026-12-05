@@ -242,7 +242,8 @@
     };
 
     const CONTENT_STATUS_META = {
-        CONTENT_VERIFIED:     "Content: Reviewed by GPIR",
+        CONTENT_VERIFIED:     "Content: Evidence verified",
+        SOURCE_VERIFIED:      "Content: Source verified",
         CONTENT_UNDER_REVIEW: "Content: Under Review"
     };
 
@@ -370,7 +371,7 @@
                 ${location ? `<span class="intel-detail-country">${escapeHtml(location)}</span>` : ""}
                 <span class="intel-detail-category">${escapeHtml(record.category)}${record.subCategory ? " / " + escapeHtml(record.subCategory) : ""}</span>
             </div>
-            <h2 class="intel-detail-title">${escapeHtml(record.title)}</h2>
+            <div class="intel-detail-brief" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <h2 class="intel-detail-title" style="color:#fff;margin:0">${escapeHtml(record.title)}</h2>\n                <p style="color:#e2e8f0;margin:12px 0 0">${escapeHtml(record.source?.name || "")} · ${escapeHtml(formatDate(record.publishedDate))}</p>\n            </div>
             <div class="intel-badges">${badges}</div>
             ${summaryBlock}
             ${whyBlock}
@@ -512,7 +513,10 @@
                 country: cleanText(item.country),
                 countryCode: cleanText(item.countryCode),
                 region: cleanText(item.region),
-                status: "GPIR_CLASSIFIED", contentStatus: "CONTENT_VERIFIED",
+                status: "GPIR_CLASSIFIED", contentStatus: Object.prototype.hasOwnProperty.call(CONTENT_STATUS_META, item.contentStatus) ? item.contentStatus : "CONTENT_UNDER_REVIEW",
+                retrievedDate: cleanText(item.retrievedDate || item.retrievedAt),
+                subCategory: cleanText(item.subcategory),
+                whyItMatters: cleanText(item.whyItMatters),
                 source: { name: sourceName, publicationTitle: sourceName, url: sourceUrl },
                 sourceOrgId: null,
                 eventId: cleanText(item.eventId),
