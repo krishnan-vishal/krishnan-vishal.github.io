@@ -187,6 +187,8 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
         // Retry older transient failures only after fresh and untouched work.
         const liveFrom = new Date(now - RETRY_WINDOW_MS).toISOString();
         await scan({ status: 'in.(PENDING,REVIEW)', lower: liveFrom });
+        // Reserve remaining capacity for eligible live retries before historical work.
+        selected.push(...retries.splice(0, Math.max(0, limit - selected.length)));
         await scan({ status: 'eq.PENDING', upper: liveFrom });
         if (!selected.length && !retries.length)
           await scan({ status: 'eq.REVIEW', upper: liveFrom, archiveRetry: true });
