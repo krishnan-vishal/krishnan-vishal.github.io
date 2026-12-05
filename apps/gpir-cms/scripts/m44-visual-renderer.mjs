@@ -17,8 +17,8 @@ export async function renderVisualTemplate(context, fonts) {
   return satori(node('div',{display:'flex',flexDirection:'column',width:'100%',height:'100%',background,color:'#ffffff',padding:24,justifyContent:'space-between'},[
     node('div',{display:'flex',fontSize:14,color:accent,letterSpacing:2},'GPIR / CONCEPTUAL INTELLIGENCE'),
     node('div',{display:'flex',alignItems:'center',justifyContent:'space-between'},labels.flatMap((label,i)=>[
-      ...(i ? [node('div',{display:'flex',width:24,height:2,background:accent},'')] : []),
-      node('div',{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',width:126,height:72,border:'1px solid '+accent,borderRadius:12,fontSize:15},label)
+      ...(i ? [node('div',{display:'flex',width:18,height:2,flexShrink:0,background:accent},'')] : []),
+      node('div',{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',width:112,height:72,flexShrink:0,border:'1px solid '+accent,borderRadius:12,fontSize:15},label)
     ])),
     node('div',{display:'flex',fontSize:12,color:accent},'Illustrative framework · not a verified transaction flow')
   ]),{width:480,height:180,fonts});
