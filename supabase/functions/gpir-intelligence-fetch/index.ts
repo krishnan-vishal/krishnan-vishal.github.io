@@ -1248,6 +1248,7 @@ const source = sourceRows[0] as SourceRecord;
         ) as DiscoveredItem[];
 
         const preview: unknown[] = [];
+        let deferredPdfCount = 0;
         // ----------------------------------------------------
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
@@ -1269,11 +1270,13 @@ const source = sourceRows[0] as SourceRecord;
             const contentType =
               pageResponse.headers.get("content-type") || "";
 
-            // PDF handling is intentionally deferred.
+            // Preserve the existing document boundary; account for deferred evidence.
             if (
               contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf")
             ) {
+              deferredPdfCount++;
+              await pageResponse.body?.cancel();
               preview.push({
                 discovered_title: item.title,
                 url: pageResponse.url,
@@ -1643,6 +1646,8 @@ if (gate1Decision === "PASS") {
                 links_discovered: routedDiscoveries.length,
                 unseen_remaining: Math.max(0, unseenDiscoveryCount - selected.length),
                 fetched_count: selected.length - fetchErrors, raw_inserted_count: inserted,
+                pdf_deferred_count: deferredPdfCount,
+                acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
                 gate1_rejected_count: gate1RejectedCount, gate2_rejected_count: gate2RejectedCount,
                 duplicate_skipped_count: skippedExisting, fetch_error_count: fetchErrors,
