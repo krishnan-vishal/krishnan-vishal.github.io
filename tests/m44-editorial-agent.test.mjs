@@ -139,6 +139,27 @@ test('transient 503 is retried only once and does not touch publication controls
   assert.equal(calls.length,2)
   assert.ok(calls.every(x=>x.opts.method==='POST'))
 })
+test('bounded editorial vision requests enough output for complete structured claims', async () => {
+  const out=await geminiVision('gemini-3.5-flash-lite','secret',
+    {mime:'image/jpeg',data:'AAAA'},'Qatar inward evidence',async(_url,opts)=>{
+      const payload=JSON.parse(opts.body)
+      assert.equal(payload.generationConfig.responseMimeType,'application/json')
+      assert.equal(payload.generationConfig.maxOutputTokens,6000)
+      return new Response(JSON.stringify({candidates:[{finishReason:'STOP',
+        content:{parts:[{text:'{"claims":[]}'}]}}]}),{status:200})
+    })
+  assert.deepEqual(out,{claims:[]})
+})
+test('truncated multimodal responses remain withheld, never repaired by guessing JSON',async()=>{
+  let calls=0
+  await assert.rejects(geminiVision('gemini-3.5-flash-lite','secret',
+    {mime:'image/jpeg',data:'AAAA'},'Qatar inward evidence',async()=>{
+      calls++
+      return new Response(JSON.stringify({candidates:[{finishReason:'MAX_TOKENS',
+        content:{parts:[{text:'{"claims":[{"text":"partial"'}]}}]}),{status:200})
+    }),/MULTIMODAL_JSON_TRUNCATED/)
+  assert.equal(calls,1)
+})
 test('M44 never retries invalid credentials, quota errors or persistent provider failures', async () => {
   for(const code of [403,429,400]) {
     let count=0
