@@ -154,12 +154,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
-        for (const { sourceId, runs } of oldestFirst) {
-            const remaining = Math.min(10_000, deadline - now());
-            if (remaining < 1_000 || attempts.length >= 5) break;
+        // At most two concurrent requests, five total, within the existing deadline.
+        const queue = oldestFirst.flatMap(({ sourceId, runs }) => {
             const window = HISTORY_SOURCES.includes(sourceId) ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
-            if (!window) continue;
+            return window ? [{ sourceId, window }] : [];
+        }).slice(0, 5);
+        async function acquire({ sourceId, window }, remaining) {
             const result = { sourceId, mode: window.start_datetime ? 'HISTORY' : window.start_date ? 'TECHNICAL' : 'LIVE',
                 ...(window.start_datetime ? { from: window.start_datetime, to: window.end_datetime } : {}),
                 ...(window.start_date ? { from: window.start_date, to: window.end_date } : {}) };
@@ -185,8 +186,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 // recovery. The next publisher must never assume an empty fetch.
                 result.status = 'UNCONFIRMED';
             }
-            attempts.push(result);
-            // A productive source must not suppress other overdue sources.
+            return result;
+        }
+        for (let offset = 0; offset < queue.length; offset += 2) {
+            const remaining = Math.min(10_000, deadline - now());
+            if (remaining < 1_000) break;
+            attempts.push(...await Promise.all(queue.slice(offset, offset + 2)
+                .map(item => acquire(item, remaining))));
         }
         return attempts.length || unavailableSources.length ? { attempts, unavailableSources } : null;
     };
