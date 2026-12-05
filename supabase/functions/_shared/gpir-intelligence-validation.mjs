@@ -142,11 +142,14 @@ function articleContent(html, strict = false) {
     .replace(/<(?:nav|footer|header|aside)\b[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' '));
 }
 
-function meaningfulSentences(content, title) {
+export function meaningfulSentences(content, title) {
   const normalizedTitle = cleanText(title).toLowerCase();
   return content.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
     .map(cleanText)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
+    // Reject orphaned date/list fragments rather than inventing missing context.
+    .filter(sentence => !/^\d{1,2}\s*(?:\)[,;:]?|,|\.)\s/.test(sentence))
+    .filter(sentence => !/^\d{1,2}\s+(?:account|reporting|report|article|announcement|release|statement|update)\b/i.test(sentence))
     .filter(sentence => !normalizedTitle || !sentence.toLowerCase().includes(normalizedTitle))
     .filter(sentence => /[.!?]["']?$/.test(sentence))
     .filter(sentence => !/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Dr|Inc|Ltd|vs)\.$/i.test(sentence))
