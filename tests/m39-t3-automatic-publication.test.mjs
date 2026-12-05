@@ -506,3 +506,15 @@ test('verified article retrieval receipt records actual fetch clock', async () =
   assert.equal(result.validationPayload.source_retrieved_at, new Date(NOW).toISOString());
   assert.notEqual(result.validationPayload.source_retrieved_at, item.published_at);
 });
+
+ test('editorial extraction rejects orphaned date and list fragments without dropping legitimate numeric facts', async () => {
+  const { meaningfulSentences } = await import('../supabase/functions/_shared/gpir-intelligence-validation.mjs');
+  const fragments = [
+    '1), the Federal Reserve Board finalized a rule that will allow banks to transfer funds through instant payments infrastructure.',
+    '3) reporting on payment fraud examined how banks decide which transactions to scrutinize before release.',
+    '25 account of Mastercard chargeback standards highlighted the difference between approval and consent.'
+  ];
+  for (const fragment of fragments) assert.deepEqual(meaningfulSentences(fragment, 'Payments update'), []);
+  const valid = '25 banks completed payment network certification before the new settlement service became operational.';
+  assert.deepEqual(meaningfulSentences(valid, 'Payments update'), [valid]);
+});
