@@ -3780,3 +3780,33 @@ through raw ingestion, LangGraph assessment, live relay and durable archival
 after 12 hours. If recovery is required, restore the preceding reviewed Edge
 revisions and disable the new date-only audit trigger through a reviewed
 rollback, retaining stored discovery metadata and all published history.
+
+## 2026-12-06 — M44 consolidated SFA and archive recovery
+
+The feature branch starts from main including PR #932. A production read found
+39 approved SFA rows with no publication date. Read-only publisher verification
+confirmed calendar dates for three exact canonical URLs (2025-09-02,
+2026-08-03 and 2026-08-24). The other 36 produced no accepted HTML evidence.
+The guarded SFA date operation updates existing approved rows by identity and
+canonical URL, with publisher provenance. Calendar dates remain archive-only.
+
+The production history-records RPC failed because its M40 topic dictionary was
+absent. The legacy history endpoint returned two rows at offset 1,000 with
+1,003 visible dated records. Production SQL showed 38 dated PYMNTS rows with
+no summary. Explicit archive views now retain approved dated metadata without
+creating summaries. ASK and Global Alerts retain their existing evidence gates.
+The complete M40 SQL, date precision, public reader function and acquisition
+function are released together by the existing G1 workflow after owner merge.
+
+Local acceptance includes 134 focused Node tests, seven LangGraph tests,
+eight Playwright tests, Edge type checks, PostgreSQL offset and keyset tests on
+1,077 fixtures, UI assurance, and the secret scan. The Windows editorial
+suite has one existing LF-only assertion failure on its CRLF checkout.
+Production verified two successful acquisition runs each for BCB, BoC, BoE,
+Fed and SARB. Kazakhstan remains AMBER. The sampled public relay was empty.
+
+Production write and post-release acceptance are pending. Use the existing
+Governed Intelligence Operations workflow in sfa-date-plan, then
+sfa-date-apply mode for SFA-APAC-001 after reviewing the receipt. Recovery
+uses preceding Edge revisions and a reviewed Pages revert. Retain verified
+date evidence for audit during rollback.

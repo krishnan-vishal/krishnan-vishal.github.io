@@ -132,10 +132,10 @@ export function sourcePublicationDate(html) {
   return null;
 }
 
-function canonicalUrl(html, responseUrl) {
+export function canonicalUrl(html, responseUrl, explicit = false) {
   const href = html.match(/<link\b[^>]*rel=["'][^"']*canonical[^"']*["'][^>]*href=["']([^"']+)["']/i)?.[1] ||
     html.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*canonical[^"']*["']/i)?.[1];
-  return absoluteHttpsUrl(href || responseUrl, responseUrl);
+  return href || !explicit ? absoluteHttpsUrl(href || responseUrl, responseUrl) : null;
 }
 
 export function articleContent(html, strict = false) {

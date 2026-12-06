@@ -176,3 +176,10 @@ independent publisher evidence, the 95-point threshold, date-only historical
 eligibility and exact-time relay expiry with retained history. PostgreSQL CI
 and live acceptance remain pending. The master log records the working branch,
 test boundaries and recovery reference.
+
+**PA-008 M44 archive precision checkpoint | 2026-12-06:** Deno, Node,
+PostgreSQL and browser checks validated the SFA date-only recovery candidate
+and bounded governed archive access beyond 1,000. The first three SFA
+publisher dates were verified read-only and production recovery remains
+pending. The existing publication confidence and 12-hour relay gates remain
+authoritative. See the master project log for scope, recovery and receipts.

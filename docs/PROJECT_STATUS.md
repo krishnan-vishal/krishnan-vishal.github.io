@@ -2030,3 +2030,11 @@ Vishal Krishnan owns review of `fix/m44-governed-rss-integration`, based on
 The existing scheduled graph reads supplementary discovery URLs, then sends
 registry-matched leads to existing Edge acquisition and assessment. See the
 master log for validation, remote handoff blockers and release acceptance.
+
+## 2026-12-06 — Consolidated M44 production correction
+
+The feature branch incorporates PR #932. Existing SFA acquisition can
+reassess canonical approved records, and the reader uses matching M40
+pagination and publication precision. The three publisher-verified dates
+await the owner-operated recovery workflow. Thirty-six dates remain
+unverified. See the master project log for tests and production readback.

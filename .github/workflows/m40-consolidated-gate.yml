@@ -4,6 +4,8 @@ on:
     paths:
       - 'tests/m40-consolidated-edge-gate.test.mjs'
       - 'tests/fixtures/m40-consolidated-release-gate.sql'
+      - 'tests/fixtures/m44-history-precision.sql'
+      - 'supabase/sql/m40-governed-repository-aggregates-v2.sql'
       - 'supabase/sql/m40-dashboard-snapshot-poc.sql'
       - 'supabase/functions/gpir-public-intelligence/**'
       - '.github/workflows/m40-consolidated-gate.yml'
@@ -39,6 +41,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/m40-postgres-benchmark-schema.sql
           psql -v ON_ERROR_STOP=1 -f supabase/sql/m40-governed-repository-aggregates-v2.sql
+          psql -v ON_ERROR_STOP=1 -f tests/fixtures/m44-history-precision.sql
           psql -v ON_ERROR_STOP=1 -f tests/fixtures/m40-consolidated-release-gate.sql
       - name: Gate 2 — Edge API routing, fallback, security and HTTP caching
         run: node --test tests/m40-consolidated-edge-gate.test.mjs

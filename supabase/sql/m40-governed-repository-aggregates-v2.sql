@@ -256,15 +256,23 @@ alter table public.global_announcements
 
 -- Covering partial indexes: aggregate and pagination scans run as index-only scans
 -- over approved, published rows without touching wide heap tuples.
-create index if not exists idx_m40_announcements_time_classified
-  on public.global_announcements (published_at desc, id)
-  include (source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
-  where publication_status = 'approved' and published_at is not null;
+-- The archive key is for sorting only; date-only evidence carries no publication time.
+alter table public.global_announcements
+  add column if not exists publication_date date,
+  add column if not exists publication_date_evidence jsonb;
+alter table public.global_announcements
+  add column if not exists gpir_archive_sort_at timestamptz generated always as
+    (coalesce(publication_date::timestamp at time zone 'UTC', published_at)) stored;
 
-create index if not exists idx_m40_announcements_id_classified
+create index if not exists idx_m40_announcements_time_classified_archive
+  on public.global_announcements (gpir_archive_sort_at desc, id)
+  include (source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
+  where publication_status = 'approved' and gpir_archive_sort_at is not null;
+
+create index if not exists idx_m40_announcements_id_classified_archive
   on public.global_announcements (id)
-  include (published_at, source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
-  where publication_status = 'approved' and published_at is not null;
+  include (gpir_archive_sort_at, source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
+  where publication_status = 'approved' and gpir_archive_sort_at is not null;
 
 create index if not exists idx_m40_intelligence_topics_announcement_geography
   on public.gpir_intelligence_topics (announcement_id, id)
@@ -319,15 +327,15 @@ begin
 
     -- Preserve the existing joined-row pagination and geography semantics.
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -338,14 +346,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
+      order by a.gpir_archive_sort_at desc, a.id
       limit p_limit offset p_offset
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -359,13 +369,13 @@ begin
 
       -- Every page carries the same exact aggregate breakdowns.
       with base as (
-        select a.id, a.published_at, a.source_id,
+        select a.id, a.gpir_archive_sort_at as published_at, a.source_id,
                coalesce(a.topic_headers[1], 'Payments') as category,
                a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask
         from public.global_announcements a
-        where a.publication_status = 'approved' and a.published_at is not null
-          and (p_start is null or a.published_at >= p_start)
-          and (p_end is null or a.published_at < p_end)
+        where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+          and (p_start is null or a.gpir_archive_sort_at >= p_start)
+          and (p_end is null or a.gpir_archive_sort_at < p_end)
           and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
           and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
           and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -542,9 +552,9 @@ grant execute on function public.gpir_m40_repository_query_v2(text,text[],text[]
 
 -- The production advisor reports the source_id foreign key as unindexed. This partial
 -- covering index also supplies the approved/public timestamp scan and stable page order.
-create index if not exists idx_m40_announcements_approved_time_source
-  on public.global_announcements (published_at desc,id,source_id)
-  where publication_status='approved' and published_at is not null;
+create index if not exists idx_m40_announcements_approved_time_source_archive
+  on public.global_announcements (gpir_archive_sort_at desc,id,source_id)
+  where publication_status='approved' and gpir_archive_sort_at is not null;
 
 
 -- Bounded records-only path: no repository-wide rollup for historical page requests.
@@ -587,15 +597,15 @@ begin
   v_theme_filter := case when p_themes is null then null else
     (select coalesce(bit_or(1 << d.bit_position), 0) from public.gpir_m40_theme_dictionary() d where d.theme_id = any(p_themes)) end;
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -606,14 +616,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
-      limit p_limit offset p_offset
+      order by a.gpir_archive_sort_at desc, a.id
+      limit p_limit + 1 offset p_offset
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -626,7 +638,8 @@ begin
     ) x;
 
   return jsonb_build_object('status','OK','kind','announcements','limit',p_limit,'offset',p_offset,
-    'records',v_records,'hasMore',jsonb_array_length(v_records) = p_limit);
+    'records',coalesce((select jsonb_agg(value order by ord) from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord <= p_limit),'[]'::jsonb),
+    'hasMore',jsonb_array_length(v_records) > p_limit);
 end $$;
 
 revoke all on function public.gpir_m40_repository_records_v1(text,text[],text[],text[],text,text,timestamptz,timestamptz,integer,integer) from public,anon,authenticated;
@@ -673,16 +686,16 @@ begin
   v_theme_filter := case when p_themes is null then null else
     (select coalesce(bit_or(1 << d.bit_position), 0) from public.gpir_m40_theme_dictionary() d where d.theme_id = any(p_themes)) end;
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_after_time is null or a.published_at < p_after_time or (a.published_at = p_after_time and a.id > p_after_id))
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_after_time is null or a.gpir_archive_sort_at < p_after_time or (a.gpir_archive_sort_at = p_after_time and a.id > p_after_id))
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -693,14 +706,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
+      order by a.gpir_archive_sort_at desc, a.id
       limit p_limit + 1
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -716,7 +731,8 @@ begin
     'records',coalesce((select jsonb_agg(value order by ord) from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord <= p_limit),'[]'::jsonb),
     'hasMore',jsonb_array_length(v_records) > p_limit,
     'nextCursor',case when jsonb_array_length(v_records) > p_limit then
-      (select jsonb_build_object('publishedAt',value->>'published_at','id',value->>'id')
+      (select jsonb_build_object('publishedAt',value->>'published_at','sortAt',
+         coalesce(value->>'published_at', (value->>'publication_date') || 'T00:00:00.000Z'),'id',value->>'id')
        from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord = p_limit)
       else null end);
 end $$;
