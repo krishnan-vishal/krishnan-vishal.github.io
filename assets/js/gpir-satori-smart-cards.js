@@ -1,6 +1,6 @@
 (function () {
   const GPIR_SMART_CONFIG = {
-    backupJsonUrl: "https://githubusercontent.com",
+    backupJsonUrl: "/backup-alerts.json",
     liveWindowHours: 48
   };
 
@@ -92,8 +92,16 @@
 
     const now = Date.now();
     const cutoffMs = GPIR_SMART_CONFIG.liveWindowHours * 3600 * 1000;
-    const liveAlerts = alerts.filter(a => a.published_at && (now - new Date(a.published_at).getTime()) <= cutoffMs);
-    const archivedAlerts = alerts.filter(a => !a.published_at || (now - new Date(a.published_at).getTime()) > cutoffMs);
+    const liveAlerts = alerts.filter(a => {
+      if (!a.published_at) return false;
+      const ageMs = now - new Date(a.published_at).getTime();
+      return ageMs >= 0 && ageMs <= cutoffMs;
+    });
+    const archivedAlerts = alerts.filter(a => {
+      if (!a.published_at) return true;
+      const ageMs = now - new Date(a.published_at).getTime();
+      return ageMs > cutoffMs;
+    });
 
     const anchor = document.querySelector("main") || document.body;
     if (!anchor || document.getElementById("gpir-satori-relay-panel")) return;
