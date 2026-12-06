@@ -84,6 +84,10 @@
   }
 
   async function initGpirSatoriCards() {
+    // The homepage is owned by the existing governed ticker and layout.
+    if (!/^\/pages\/intelligence\/(?:index\.html)?$/.test(window.location.pathname)) return;
+    const currentAlertsCard = document.getElementById("latest-12-hours");
+    if (!currentAlertsCard || !currentAlertsCard.parentNode) return;
     injectSatoriCardStyles();
     const res = await fetch(GPIR_SMART_CONFIG.backupJsonUrl);
     if (!res.ok) return;
@@ -121,14 +125,7 @@
 
     panel.innerHTML = liveSectionHTML + archiveSectionHTML;
 
-    const currentAlertsCard = Array.from(document.querySelectorAll("section, div")).find(el =>
-      el.textContent && el.textContent.includes("Current Alerts") && el.textContent.includes("Latest 12 hours") && el.children.length <= 4
-    );
-    if (currentAlertsCard && currentAlertsCard.parentNode) {
-      currentAlertsCard.parentNode.insertBefore(panel, currentAlertsCard.nextSibling);
-    } else {
-      anchor.prepend(panel);
-    }
+    currentAlertsCard.parentNode.insertBefore(panel, currentAlertsCard.nextSibling);
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initGpirSatoriCards);
