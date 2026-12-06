@@ -1,0 +1,115 @@
+{
+  "BIS": {
+    "region": "GLOBAL",
+    "url": "https://www.bis.org/doclist/all_pressrels.rss",
+    "regions": [
+      "GLOBAL",
+      "CIS"
+    ]
+  },
+  "ECB": {
+    "region": "EUROPE",
+    "url": "https://www.ecb.europa.eu/rss/press.html",
+    "regions": [
+      "EUROPE"
+    ]
+  },
+  "Federal Reserve": {
+    "region": "NORTH AMERICA",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "regions": [
+      "NORTH AMERICA"
+    ]
+  },
+  "MAS": {
+    "region": "APAC",
+    "url": "https://www.mas.gov.sg/rss/news-and-publications",
+    "regions": [
+      "APAC"
+    ]
+  },
+  "RBI": {
+    "region": "SOUTH ASIA",
+    "url": "https://www.rbi.org.in/pressreleases_rss.xml",
+    "regions": [
+      "SOUTH ASIA"
+    ]
+  },
+  "Bank of England": {
+    "region": "EUROPE",
+    "url": "https://www.bankofengland.co.uk/rss/news",
+    "regions": [
+      "EUROPE"
+    ]
+  },
+  "Finextra": {
+    "region": "GLOBAL",
+    "url": "https://www.finextra.com/rss/channel.aspx?channel=payments",
+    "regions": [
+      "GLOBAL",
+      "CIS"
+    ]
+  },
+  "PYMNTS": {
+    "region": "GLOBAL",
+    "url": "https://www.pymnts.com/feed/",
+    "regions": [
+      "GLOBAL",
+      "CIS"
+    ]
+  },
+  "Payments Dive": {
+    "region": "NORTH AMERICA",
+    "url": "https://www.paymentsdive.com/feeds/news/",
+    "regions": [
+      "NORTH AMERICA"
+    ]
+  },
+  "FinTech News Singapore": {
+    "region": "APAC",
+    "url": "https://fintechnews.sg/feed/",
+    "regions": [
+      "APAC"
+    ]
+  },
+  "FinTech News Middle East": {
+    "region": "MENA",
+    "url": "https://fintechnews.ae/feed/",
+    "regions": [
+      "MENA",
+      "GCC",
+      "MEA"
+    ]
+  },
+  "FinTech News Africa": {
+    "region": "AFRICA",
+    "url": "https://fintechnews.africa/feed/",
+    "regions": [
+      "AFRICA",
+      "MEA"
+    ]
+  },
+  "Banco Central do Brasil": {
+    "region": "LATAM",
+    "url": "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias",
+    "regions": [
+      "LATAM"
+    ]
+  },
+  "The Paypers": {
+    "region": "GLOBAL",
+    "url": "https://thepaypers.com/rss",
+    "regions": [
+      "GLOBAL",
+      "CIS"
+    ]
+  },
+  "CoinDesk": {
+    "region": "GLOBAL",
+    "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "regions": [
+      "GLOBAL",
+      "CIS"
+    ]
+  }
+}
