@@ -22,6 +22,7 @@ import {
   GITHUB_TECHNICAL_SOURCES,
   buildBisDataUrl,
   buildBisReleaseCalendarUrl,
+  discoverRegistryFeed,
   buildGdeltQueryUrl,
   matchGdeltPublisherSource,
   parseBisReleaseCalendarCsv,
@@ -1206,6 +1207,10 @@ const source = sourceRows[0] as SourceRecord;
             start: payload.start_datetime,
             end: payload.end_datetime,
           }) as DiscoveredItem[]
+          : (registryGeneric || requestedSource === MAS_SOURCE_ID)
+          ? discoverRegistryFeed(indexHtml, indexResponse.url,
+            (url: string) => isRegistrySourceUrl(url, source.official_url), MAX_DISCOVERED_LINKS)
+            ?? discoverLinks(indexHtml, indexResponse.url)
           : discoverLinks(indexHtml, indexResponse.url);
 
         let unmatchedPublisherSources = 0;
@@ -1236,6 +1241,7 @@ const source = sourceRows[0] as SourceRecord;
             .from("intelligence_raw_ingestion")
             .select("discovered_url")
             .eq("source_id", source.source_id)
+            .neq("ingestion_status", "RAW")
             .in("discovered_url", routedDiscoveries.map((item) => item.url));
           if (knownError) throw new Error(`KNOWN_URL_LOOKUP_FAILED: ${knownError.message}`);
           for (const row of knownRows || []) knownUrls.add((row as { discovered_url: string }).discovered_url);
@@ -1606,34 +1612,40 @@ if (gate1Decision === "PASS") {
 
             // M33-G1: retain evidence before processor-owned Gate 1/Gate 2.
             // Check whether this exact content already exists.
-            const { data: existing } =
+            const { data: existing, error: existingError } =
               await ctx.supabaseAdmin
                 .from("intelligence_raw_ingestion")
-                .select("id")
+                .select("id,ingestion_status")
                 .eq("content_hash", fingerprint)
                 .limit(1);
 
-            if (existing && existing.length > 0) {
+            if (existingError) throw new Error("RAW_LOOKUP_ERROR: " + existingError.message);
+            const previousRaw = existing?.[0];
+            if (previousRaw && previousRaw.ingestion_status !== "RAW") {
               skippedExisting++;
               return;
             }
 
-            const { data: insertedRaw, error: insertError } =
-              await ctx.supabaseAdmin
-                .from("intelligence_raw_ingestion")
-                .insert({ ...rawRecord, ingestion_run_id: runId })
-                .select("id")
-                .single();
+            let rawId = previousRaw?.id;
+            if (!rawId) {
+              const { data: insertedRaw, error: insertError } =
+                await ctx.supabaseAdmin
+                  .from("intelligence_raw_ingestion")
+                  .insert({ ...rawRecord, ingestion_run_id: runId })
+                  .select("id")
+                  .single();
 
-            if (insertError || !insertedRaw) {
-              throw new Error(
-                `RAW_INSERT_ERROR: ${insertError?.message || "no RAW id returned"}`,
-              );
+              if (insertError || !insertedRaw) {
+                throw new Error(
+                  `RAW_INSERT_ERROR: ${insertError?.message || "no RAW id returned"}`,
+                );
+              }
+
+              inserted++;
+              rawId = insertedRaw.id;
             }
-
-            inserted++;
             const { data: processorResult, error: processorError } =
-              await ctx.supabaseAdmin.rpc("gpir_process_raw_record", { p_raw_id: insertedRaw.id });
+              await ctx.supabaseAdmin.rpc("gpir_process_raw_record", { p_raw_id: rawId });
             if (processorError) {
               processingErrors++;
               throw new Error(`RAW_PROCESS_ERROR: ${processorError.message}`);

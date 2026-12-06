@@ -3726,3 +3726,22 @@ publisher function must be released only from reviewed main, followed by a
 real graph receipt containing `CLASSIFY_GRAPHICS`, reader/browser verification
 across the required surfaces and rollback readiness to starting head
 `47933e5ba87a056b5e2491428def2c807a4bef33`.
+
+## 2026-12-06 — M44 P1 governed acquisition and relay recovery
+
+The review candidate routes approved generic RSS and Atom articles through
+existing raw intake and assessment, retries stranded RAW records, and schedules
+due sources by oldest attempt. Historical reviews use spare publisher capacity.
+The V3 assessment identifies governed taxonomy in its evidence receipt and
+requires a qualifying decision and persisted score before verified T3 evidence
+can promote a withheld item. The Satori panel uses a 12-hour window and the
+governed announcement renderer owns the homepage ticker.
+
+Local verification covers 128 focused Node tests and seven Deno LangGraph
+tests. The separate rolling relay suite has a pre-existing FX page copy
+assertion failure. Production verification is pending. After owner review and
+merge, verify the existing taxonomy release, matching fetch/publisher Edge
+revisions and Pages deployment. Observe a genuine automatic publication in
+Global Alerts, then confirm its permanent history record after 12 hours.
+Recovery uses the preceding assessment SQL, Edge revisions and reviewed Pages
+revert. No paid resources were added.

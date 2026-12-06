@@ -395,7 +395,9 @@ function filteringStore(rows, audits, requests) {
       const status = requestUrl.searchParams.get('candidate_status');
       const allowed = status.replace(/^(in|eq)\.\(?|\)$/g, '').split(',');
       const bounds = requestUrl.searchParams.getAll('published_at');
-      const matches = rows.filter(row => allowed.includes(row.candidate_status) && bounds.every(bound => {
+      const notes = requestUrl.searchParams.get('validation_notes');
+      const matches = rows.filter(row => allowed.includes(row.candidate_status) &&
+        (!notes || (row.validation_notes && notes.includes(row.validation_notes))) && bounds.every(bound => {
         const time = Date.parse(bound.slice(bound.indexOf('.') + 1));
         return bound.startsWith('gte.') ? Date.parse(row.published_at) >= time : Date.parse(row.published_at) < time;
       })).sort((left, right) => left.published_at.localeCompare(right.published_at));

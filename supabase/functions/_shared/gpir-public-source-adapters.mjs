@@ -367,3 +367,31 @@ export function matchGdeltPublisherSource(articleUrl, sources) {
   const sourceIds = new Set(specific.map(match => match.source.source_id));
   return sourceIds.size === 1 ? specific[0].source : null;
 }
+
+
+// Feed metadata is a discovery hint. Publication independently verifies the leaf.
+export function discoverRegistryFeed(xml, baseUrl, approveUrl, limit) {
+    if (!/<(?:rss|feed)\b/i.test(xml)) return null;
+    const records = [];
+    const seen = new Set();
+    for (const [entry] of xml.matchAll(/<(item|entry)\b[^>]*>[\s\S]*?<\/\1\s*>/gi)) {
+        const field = tag => (entry.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)</' + tag + '\\s*>', 'i'))?.[1] || '')
+            .replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1').trim().replace(/&amp;/gi, '&');
+        const title = field('title').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        const alternate = [...entry.matchAll(/<link\b[^>]*>/gi)].find(([tag]) =>
+            !/\brel\s*=/i.test(tag) || /\brel\s*=\s*["']alternate["']/i.test(tag));
+        const href = field('link') || alternate?.[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]?.replace(/&amp;/gi, '&');
+        if (!title || !href) continue;
+        let url;
+        try { url = new URL(href, baseUrl); } catch { continue; }
+        url.hash = '';
+        if (url.pathname === '/' || !approveUrl(url.href) || seen.has(url.href)) continue;
+        const date = field('pubDate') || field('published');
+        const exact = /\d{2}:\d{2}:\d{2}(?:\.\d+)?\s*(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(date);
+        const time = exact ? Date.parse(date) : NaN;
+        records.push({ title, url: url.href, indexPublishedAt: Number.isFinite(time) ? new Date(time).toISOString() : null });
+        seen.add(url.href);
+        if (records.length >= limit) break;
+    }
+    return records;
+}

@@ -13,7 +13,8 @@ const LIVE_SOURCES = [
     ['CB-EUR-001', 'ecb-rss'],
     ['TEST-RBA-01', 'rba-rss-profile'],
     ['SFA-APAC-001', 'universal-finance'],
-    ['FS-GLOBAL-003', 'universal-finance']
+    ['FS-GLOBAL-003', 'universal-finance'],
+    ['PYMNTS-GLOBAL-004', 'universal-finance']
 ];
 // Owner-revoked Hyperswitch: GitHub code commits are not GPIR intelligence.
 const TECHNICAL_SOURCES = ['MOJALOOP-OSS-001'];
@@ -24,7 +25,7 @@ const PROFILES = new Map([...LIVE_SOURCES,
 
 export function isRegistryGenericSource(source) {
     if (source.source_status !== 'GREEN' || source.acquisition_method !== 'A' ||
-        !['standard-html', 'universal-finance'].includes(source.parser_profile) ||
+        !['standard-html', 'universal-finance', 'rss', 'atom'].includes(source.parser_profile) ||
         /hyperswitch/i.test(source.source_id || '')) return false;
     return isRegistrySourceUrl(source.feed_or_index_url, source.official_url);
 }
@@ -160,8 +161,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
 
         const attempts = [];
         const oldestFirst = checkpoints.filter(({ sourceId, runs }) => due(runs[0], time, liveSource(sourceId))).sort((left, right) =>
-            Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
+            Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
         // At most two concurrent requests, five total, within the existing deadline.
         const queue = oldestFirst.flatMap(({ sourceId, runs }) => {
