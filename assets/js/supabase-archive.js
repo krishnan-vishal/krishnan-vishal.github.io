@@ -145,6 +145,7 @@ function normalizeRecord(record) {
     );
 
     return {
+        id: cleanText(record.id || record.recordId || record.referenceId),
         title,
         narration: cleanText(record.summary || record.summary_narration) ||
             "No narration has been supplied for this approved record.",
@@ -359,6 +360,7 @@ function createAnnouncementCard(record) {
     graphic.style.maxHeight = "120px";
     graphic.style.objectFit = "contain";
     visual.append(graphic);
+    if (record.provenance) metadata.append(createElement("span", "supabase-archive-provenance", record.provenance));
     article.append(visual, topLine, title, narration, metadata);
 
     const actions = createElement("div", "supabase-archive-actions");
@@ -459,6 +461,82 @@ async function fetchPublicIntelligence() {
     } finally {
         clearTimeout(timeout);
     }
+}
+
+
+function normalizeRssAlert(row) {
+    const title = cleanText(row.headline);
+    const sourceName = cleanText(row.source_name);
+    const publishedAt = cleanText(row.published_at);
+    const sourceUrl = approvedSourceUrl(row);
+    if (!title || !sourceName || !sourceUrl || !Number.isFinite(Date.parse(publishedAt))) return null;
+    const keywords = Array.isArray(row.matched_keywords) ? row.matched_keywords.map(cleanText).filter(Boolean) : [];
+    return {
+        id: cleanText(row.headline_hash || row.id), title,
+        narration: cleanText(row.summary) || "No source summary supplied.",
+        region: cleanText(row.region) || "Unspecified", country: "Unspecified",
+        category: cleanText(row.category) || "Payments", subcategory: "Unspecified",
+        tickerEligible: true, lifecycleStatus: "LIVE", publishedAt,
+        period: parseArchivePeriod("", publishedAt), sourceUrl,
+        topicIds: [], matchedKeywords: keywords, sourceName,
+        provenance: "Live Feed · " + sourceName, rssAlert: true
+    };
+}
+
+async function fetchRssAlerts() {
+    const config = globalThis.GPIR_SUPABASE_PUBLIC_CONFIG;
+    const origin = new URL(PUBLIC_INTELLIGENCE_API).origin;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+        const client = globalThis.GPIR_SUPABASE_CLIENT;
+        const rows = [];
+        for (let offset = 0; ; offset += PAGE_SIZE) {
+            let page;
+            if (client && config?.url?.replace(/\/$/, "") === origin) {
+                const result = await client.from("gpir_alerts").select("*")
+                    .order("published_at", { ascending: false }).order("id")
+                    .range(offset, offset + PAGE_SIZE - 1).abortSignal(controller.signal);
+                if (result.error) throw result.error;
+                page = result.data;
+            } else {
+                const key = config?.anonKey || config?.anon_key || config?.publishableKey;
+                if (!key || config?.url?.replace(/\/$/, "") !== origin) throw Error("Public Supabase client unavailable");
+                const params = new URLSearchParams({select:"*",order:"published_at.desc,id.asc",limit:String(PAGE_SIZE),offset:String(offset)});
+                const response = await fetch(origin + "/rest/v1/gpir_alerts?" + params, {
+                    headers: { apikey: key }, signal: controller.signal, cache:"no-store"
+                });
+                if (!response.ok) throw Error("RSS table unavailable");
+                page = await response.json();
+            }
+            if (!Array.isArray(page)) throw Error("Invalid RSS response");
+            rows.push(...page);
+            if (page.length < PAGE_SIZE) break;
+        }
+        return rows.map(normalizeRssAlert).filter(Boolean);
+    } catch (error) {
+        console.warn("[GPIR] RSS table unavailable; loading backup", error);
+        const response = await fetch("/backup-alerts.json", {cache:"no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)});
+        if (!response.ok) throw Error("RSS backup unavailable");
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw Error("Invalid RSS backup");
+        return rows.map(normalizeRssAlert).filter(Boolean);
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+function mergeArchiveAlerts(historical, rss) {
+    const ids = new Set(), headlines = new Set();
+    const merged = [];
+    for (const record of [...historical, ...rss]) {
+        const headline = record.title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+        if ((record.id && ids.has(record.id)) || headlines.has(headline)) continue;
+        if (record.id) ids.add(record.id);
+        headlines.add(headline);
+        merged.push(record);
+    }
+    return merged.sort((a,b) => (Date.parse(b.publishedAt)||0) - (Date.parse(a.publishedAt)||0));
 }
 
 function initializeArchiveInterface(root, records, snapshot = false) {
@@ -650,13 +728,15 @@ async function initializeSupabaseArchive() {
     }
 
     try {
-        const { records, access } = await fetchPublicIntelligence();
-        root.querySelector("[data-archive-preview]").hidden = access === "full";
-        initializeArchiveInterface(root, records);
-    } catch (error) {
-        console.error("[GPIR] Supabase announcement archive failed:", error);
         const snapshot = JSON.parse(root.querySelector("[data-canonical-announcements]").textContent);
-        initializeArchiveInterface(root, snapshot.records.map(normalizeRecord).filter(Boolean), true);
+        const historical = snapshot.records.map(normalizeRecord).filter(Boolean);
+        const [governed, rss] = await Promise.allSettled([fetchPublicIntelligence(), fetchRssAlerts()]);
+        const access = governed.status === "fulfilled" ? governed.value.access : "preview";
+        root.querySelector("[data-archive-preview]").hidden = access === "full";
+        const approved = governed.status === "fulfilled" ? governed.value.records : [];
+        const merged = mergeArchiveAlerts([...approved, ...historical], rss.status === "fulfilled" ? rss.value : []);
+        initializeArchiveInterface(root, merged, governed.status === "rejected" && rss.status === "rejected");
+        if (rss.status === "rejected") console.warn("[GPIR] RSS and backup unavailable", rss.reason);
     } finally {
         root.setAttribute("aria-busy", "false");
     }
