@@ -25,11 +25,15 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python alerts_relay_graph.py
-      - name: Commit backup only
+      - name: Preserve isolated backup as run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-alerts-backup
+          path: backup-alerts.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - name: Record recovery location
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- backup-alerts.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Refresh isolated GPIR alerts backup'
-          git push origin main
+          echo "Isolated alerts backup: gpir-alerts-backup (this workflow run, 30-day retention)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Supabase gpir_alerts remains the primary persistence path; this artifact is a recovery snapshot, not a governed Global Alerts publication." >> "$GITHUB_STEP_SUMMARY"
