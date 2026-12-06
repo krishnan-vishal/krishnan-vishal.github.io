@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   relay:
-    if: github.ref == 'refs/heads/feature/gpir-alerts-sidecar'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
