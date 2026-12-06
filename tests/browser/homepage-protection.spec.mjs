@@ -56,3 +56,15 @@ test('Historical intelligence repository remains accessible', async ({ request }
     expect(data.total).toBeGreaterThanOrEqual(7214);
     expect(data.records.length).toBeGreaterThan(0);
 });
+
+
+test('Intelligence archive excludes ungoverned supplementary cards', async ({ page }) => {
+    const response = await page.goto('/pages/intelligence/', { waitUntil: 'domcontentloaded' });
+    expect(response.status()).toBe(200);
+    await expect(page.locator('#latest-12-hours')).toBeAttached();
+    await expect(page.locator('[data-archive]')).toBeAttached();
+    await expect(page.locator('script[src*="gpir-satori-smart-cards.js"]')).toHaveCount(0);
+    await expect(page.locator('#gpir-satori-relay-panel')).toHaveCount(0);
+    await expect(page.locator('script[src*="supabase-archive.js"]')).toBeAttached();
+    await expect(page.locator('script[src*="gpir-visual-contract.js"]')).toBeAttached();
+});
