@@ -53,6 +53,12 @@
       .gpir-sc-badge-dev { color: #b45309; background: #fef3c7; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 4px; }
       .gpir-sc-link { color: #0284c7; font-weight: 600; text-decoration: none; }
       .gpir-sc-link:hover { text-decoration: underline; }
+      .gpir-top-marquee { display: flex; gap: 2.5rem; white-space: nowrap; animation: gpirTickerScroll 45s linear infinite; padding: 0.2rem 0; }
+      .gpir-top-marquee:hover { animation-play-state: paused; }
+      .gpir-top-item { color: #f8fafc; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; }
+      .gpir-top-item:hover { color: #fbbf24; }
+      .gpir-top-pill { background: #d97706; color: #ffffff; font-weight: 700; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px; }
+      @keyframes gpirTickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
     `;
     document.head.appendChild(style);
   }
@@ -83,6 +89,15 @@
     `;
   }
 
+  function populateTopGlobalAlertsTicker(alerts) {
+    const ticker = document.getElementById("announcementTicker");
+    if (!ticker || !alerts.length) return;
+    const itemsHTML = alerts.slice(0, 15).map(a =>
+      `<a class="gpir-top-item" href="#gpir-satori-relay-panel"><span class="gpir-top-pill">${escapeHTML(a.region || "GLOBAL")}</span><span>${escapeHTML(a.headline)}</span><span style="opacity:0.7;">(${escapeHTML(a.source_name)})</span></a>`
+    ).join("");
+    ticker.innerHTML = `<div class="gpir-top-marquee">${itemsHTML}${itemsHTML}</div>`;
+  }
+
   async function initGpirSatoriCards() {
     injectSatoriCardStyles();
     const res = await fetch(GPIR_SMART_CONFIG.backupJsonUrl);
@@ -102,6 +117,8 @@
       const ageMs = now - new Date(a.published_at).getTime();
       return ageMs > cutoffMs;
     });
+
+    populateTopGlobalAlertsTicker(liveAlerts.length > 0 ? liveAlerts : alerts);
 
     const anchor = document.querySelector("main") || document.body;
     if (!anchor || document.getElementById("gpir-satori-relay-panel")) return;
