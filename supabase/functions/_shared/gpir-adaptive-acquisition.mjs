@@ -197,8 +197,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
 
         const attempts = [];
         const oldestFirst = checkpoints.filter(({ sourceId, runs }) => due(runs[0], time, liveSource(sourceId))).sort((left, right) =>
-            (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
+            (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
         // At most two concurrent requests, five total, within the existing deadline.
         const queue = oldestFirst.flatMap(({ sourceId, runs }) => {
@@ -244,8 +244,14 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             attempts.push(...await Promise.all(queue.slice(offset, offset + 2)
                 .map(item => acquire(item, remaining))));
         }
-        return attempts.length || unavailableSources.length || !supplementary.available
-            ? { attempts, unavailableSources, ...(!supplementary.available ? { supplementaryRead: 'UNAVAILABLE' } : {}) }
-            : null;
+        return {
+            status: attempts.length ? 'ATTEMPTED' : 'NO_ATTEMPTS',
+            eligibleSources: eligible.length,
+            dueSources: oldestFirst.length,
+            supplementarySources: supplementary.discoveries.size,
+            attempts,
+            unavailableSources,
+            ...(!supplementary.available ? { supplementaryRead: 'UNAVAILABLE' } : {})
+        };
     };
 }

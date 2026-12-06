@@ -46,7 +46,11 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
     assert.equal((await acquire(args)).attempts[0].status, 'ACQUIRED');
     assert.deepEqual(sent, [{ source_id: source.source_id, dry_run: false, supplementary_article_urls: [articleUrl] }]);
     cooling = true;
-    assert.equal(await acquire(args), null);
+    const cooldownReceipt = await acquire(args);
+    assert.equal(cooldownReceipt.status, 'NO_ATTEMPTS');
+    assert.equal(cooldownReceipt.dueSources, 0);
+    assert.deepEqual(cooldownReceipt.attempts, []);
+    assert.deepEqual(cooldownReceipt.unavailableSources, []);
     assert.equal(sent.length, 1);
     cooling = false;
     rssUnavailable = true;
