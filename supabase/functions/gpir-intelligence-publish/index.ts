@@ -19,4 +19,18 @@ const run = createOperationalPublicationHandler(publicationHandler);
 
 // The existing scheduler and history runner use the same service credential as
 // the acquisition function. Public or subscriber JWTs cannot trigger a scout.
-Deno.serve(withSupabase({ auth: ['secret'] }, req => run(req)));
+Deno.serve(withSupabase({ auth: ['secret'] }, async (req, ctx) => {
+  const response = await run(req);
+  if (response.ok) {
+    // Reuse the governed publisher invocation after writes. Snapshot refresh has
+    // its own revision check and cannot change the publication outcome.
+    const refresh = Promise.resolve(ctx.supabaseAdmin.rpc('gpir_m40_refresh_dashboard_snapshot_v1')
+      .abortSignal(AbortSignal.timeout(10000))).then(({ error }) => {
+      if (error) console.error('M40 dashboard snapshot refresh failed', error.code);
+    }).catch(error => console.error('M40 dashboard snapshot unavailable', error));
+    const runtime = globalThis as typeof globalThis & { EdgeRuntime?: { waitUntil(task: Promise<void>): void } };
+    if (runtime.EdgeRuntime) runtime.EdgeRuntime.waitUntil(refresh);
+    else await refresh;
+  }
+  return response;
+}));

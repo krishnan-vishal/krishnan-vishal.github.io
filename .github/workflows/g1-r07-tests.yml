@@ -41,6 +41,7 @@ on:
       - 'scripts/m44/sync-assessment-taxonomy.mjs'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/sql/m40-governed-repository-aggregates-v2.sql'
+      - 'supabase/sql/m40-dashboard-snapshot-poc.sql'
       - 'supabase/functions/_shared/gpir-sfa-publication-recovery.mjs'
       - 'tests/m44-governed-rss.test.mjs'
       - 'tests/m44-historical-evidence.test.mjs'
@@ -56,6 +57,7 @@ on:
       - 'scripts/m44/sync-assessment-taxonomy.mjs'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/sql/m40-governed-repository-aggregates-v2.sql'
+      - 'supabase/sql/m40-dashboard-snapshot-poc.sql'
       - 'supabase/functions/_shared/gpir-sfa-publication-recovery.mjs'
       - 'supabase/functions/gpir-intelligence-fetch/**'
       - 'supabase/functions/gpir-intelligence-publish/**'
@@ -130,7 +132,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/release/m44-rss-publication-precision.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
+          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/sql/m40-dashboard-snapshot-poc.sql supabase/release/m44-rss-publication-precision.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
           jq -Rs '{query: .}' "$RUNNER_TEMP/assessment.sql" > "$RUNNER_TEMP/assessment.json"
           curl --fail-with-body --silent --show-error --max-time 60 -X POST \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \

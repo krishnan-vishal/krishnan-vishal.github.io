@@ -374,6 +374,17 @@ if (process.env.M40_SNAPSHOT_BENCHMARK === 'true') {
     process.exit(0);
 }
 
+// Use the same revision-checked snapshot refresh as the deployed dashboard.
+// Correctness above ran with the exact SQL fallback, before snapshot installation.
+stage = 'governed snapshot preparation';
+runFile('supabase/sql/m40-dashboard-snapshot-poc.sql');
+runSql('set role service_role; select public.gpir_m40_refresh_dashboard_snapshot_v1();');
+assert.deepEqual(jsonResult(rpc({ limit: 10 })), full, 'snapshot RPC equals exact fallback');
+assert.deepEqual(jsonResult(rpc({ topics: multiTopics, limit: 10 })), rpcMulti,
+    'snapshot RPC retains exact multi-topic OR results');
+assert.deepEqual(jsonResult(rpc({ start: start24h, end, limit: 10 })), rpc24h,
+    'active snapshot does not change exact rolling-window results');
+
 console.log('Warming representative query paths...');
 stage = 'warmup';
 for (const [group,queries] of [['dashboardAggregates',dashboardQueries],['filteredSmartCards',cardQueries],

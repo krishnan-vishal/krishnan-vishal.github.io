@@ -1,5 +1,5 @@
 -- M40 isolated proof of concept: governed, unfiltered announcement summary snapshot.
--- NOT wired into the live RPC. Exact filtered queries remain on gpir_m40_repository_query_v2.
+-- The same governed snapshot can supply exact daily classification bins to the M40 RPC.
 -- A snapshot is explicitly refreshed by a trusted service role; stale snapshots are not served.
 create table if not exists public.gpir_m40_dashboard_snapshot_v1 (
   snapshot_key text primary key check (snapshot_key = 'announcements:unfiltered'),
@@ -8,6 +8,8 @@ create table if not exists public.gpir_m40_dashboard_snapshot_v1 (
   revision bigint not null default 0,
   check (jsonb_typeof(payload) = 'object')
 );
+alter table public.gpir_m40_dashboard_snapshot_v1 add column if not exists daily_bins jsonb;
+
 -- Single transactional revision is bumped by every relevant write statement.
 -- Refresh locks this row, preventing publication/source changes from racing the snapshot.
 create table if not exists public.gpir_m40_dashboard_revision_v1 (
@@ -58,9 +60,11 @@ grant select, insert, update on public.gpir_m40_dashboard_snapshot_v1 to service
 create or replace function public.gpir_m40_refresh_dashboard_snapshot_v1()
 returns jsonb language plpgsql volatile security invoker
 set search_path = public, pg_temp
+set timezone = 'UTC'
 as $$
 declare
   v_payload jsonb;
+  v_bins jsonb;
   v_revision bigint;
   v_current_revision bigint;
 begin
@@ -69,6 +73,13 @@ begin
     select revision into v_revision
     from public.gpir_m40_dashboard_revision_v1
     where snapshot_key = 'announcements:unfiltered';
+    -- Bins use UTC, the reader's bucket timezone. Dedicated reads check revision.
+    select daily_bins into v_bins from public.gpir_m40_dashboard_snapshot_v1
+    where snapshot_key = 'announcements:unfiltered' and revision = v_revision;
+    if v_bins is null then
+      select coalesce(jsonb_agg(to_jsonb(b)), '[]'::jsonb) into v_bins
+      from public.gpir_m40_announcement_daily_bins(null,null,null,null,null,null) b;
+    end if;
     v_payload := public.gpir_m40_repository_query_v2(
       'announcements',null,null,null,null,null,null,null,1,0
     ) - 'records' - 'limit' - 'offset' - 'hasMore' - 'nextOffset';
@@ -76,11 +87,11 @@ begin
     from public.gpir_m40_dashboard_revision_v1
     where snapshot_key = 'announcements:unfiltered' for update;
     if v_current_revision = v_revision then
-      insert into public.gpir_m40_dashboard_snapshot_v1(snapshot_key,payload,refreshed_at,revision)
-      values ('announcements:unfiltered',v_payload,clock_timestamp(),v_revision)
+      insert into public.gpir_m40_dashboard_snapshot_v1(snapshot_key,payload,refreshed_at,revision,daily_bins)
+      values ('announcements:unfiltered',v_payload,clock_timestamp(),v_revision,v_bins)
       on conflict (snapshot_key) do update
       set payload = excluded.payload, refreshed_at = excluded.refreshed_at,
-          revision = excluded.revision;
+          revision = excluded.revision, daily_bins = excluded.daily_bins;
       return v_payload;
     end if;
     -- A concurrent write invalidated the calculation; fail closed, do not publish.
@@ -114,3 +125,16 @@ revoke all on function public.gpir_m40_refresh_dashboard_snapshot_v1() from publ
 revoke all on function public.gpir_m40_read_dashboard_snapshot_v1(interval) from public,anon,authenticated;
 grant execute on function public.gpir_m40_refresh_dashboard_snapshot_v1() to service_role;
 grant execute on function public.gpir_m40_read_dashboard_snapshot_v1(interval) to service_role;
+
+-- Date-independent bins stay valid until a governed write changes the revision.
+create or replace function public.gpir_m40_read_dashboard_bins_v1()
+returns jsonb language sql stable security invoker
+set search_path = pg_catalog
+as $bins$
+  select s.daily_bins
+  from public.gpir_m40_dashboard_snapshot_v1 s
+  join public.gpir_m40_dashboard_revision_v1 r using (snapshot_key, revision)
+  where s.snapshot_key = 'announcements:unfiltered';
+$bins$;
+revoke all on function public.gpir_m40_read_dashboard_bins_v1() from public,anon,authenticated;
+grant execute on function public.gpir_m40_read_dashboard_bins_v1() to service_role;

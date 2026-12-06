@@ -281,6 +281,58 @@ create index if not exists idx_m40_intelligence_topics_announcement_geography
 create index if not exists idx_m40_intelligence_topics_geography
   on public.gpir_intelligence_topics (geography);
 
+-- Group exact governed rows before region lookup. The same bins feed live SQL and the existing snapshot.
+create or replace function public.gpir_m40_announcement_daily_bins(
+  p_start timestamptz, p_end timestamptz, p_topic_mask bigint, p_theme_mask integer,
+  p_categories text[], p_query text
+) returns table(day date, category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
+language sql stable security invoker
+as $bins$
+with base as (
+  select a.id, a.gpir_archive_sort_at as published_at, a.source_id,
+         coalesce(a.topic_headers[1], 'Payments') as category,
+         a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask
+  from public.global_announcements a
+  where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+    and (p_start is null or a.gpir_archive_sort_at >= p_start)
+    and (p_end is null or a.gpir_archive_sort_at < p_end)
+    and (p_topic_mask is null or (a.gpir_m40_topic_mask & p_topic_mask) <> 0)
+    and (p_theme_mask is null or (a.gpir_m40_theme_mask & p_theme_mask) <> 0)
+    and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
+    and (p_query is null or a.id in (
+      select qa.id from public.global_announcements qa
+      where concat_ws(' ', qa.title, qa.summary_narration, coalesce(qa.topic_headers[1], 'Payments')) ilike '%' || p_query || '%'))
+-- Reduce joined rows before region lookup without losing joined-row counts.
+), grouped as materialized (
+  select b.published_at::date as day, b.category, b.topic_mask, b.theme_mask,
+         coalesce(g.geography, 'UNSPECIFIED') as geography,
+         coalesce(s.country, '') as country, coalesce(s.region_tags, '{}'::text[]) as region_tags,
+         count(*) as n
+  from base b
+  join public.source_registry s on s.source_id = b.source_id and s.source_status = 'GREEN'
+  left join public.gpir_intelligence_topics g on g.announcement_id = b.id
+  group by 1, 2, 3, 4, 5, 6, 7
+), region_keys as materialized (
+  select distinct geography, country, region_tags from grouped
+), region_lookup as materialized (
+  select geography, country, region_tags,
+         public.gpir_m40_region_key(geography, nullif(country, ''), region_tags) as region_key
+  from region_keys
+), classified_keys as materialized (
+  select b.day, b.category, b.topic_mask, b.theme_mask, b.n, r.region_key
+  from grouped b
+  join region_lookup r on r.geography = b.geography
+                      and r.country = b.country
+                      and r.region_tags = b.region_tags
+), bins as (
+  select b.day,b.category,b.topic_mask,b.theme_mask,b.region_key,sum(b.n)::bigint as n
+  from classified_keys b group by 1,2,3,4,5
+)
+select * from bins;
+$bins$;
+revoke all on function public.gpir_m40_announcement_daily_bins(timestamptz,timestamptz,bigint,integer,text[],text) from public,anon,authenticated;
+grant execute on function public.gpir_m40_announcement_daily_bins(timestamptz,timestamptz,bigint,integer,text[],text) to service_role;
+
 -- Retain the earlier seven-argument M40 draft as a compatibility overload. The Edge
 -- function calls only this ten-argument contract, so no dependency needs to be dropped.
 create or replace function public.gpir_m40_repository_query_v2(
@@ -301,6 +353,7 @@ set work_mem = '64MB'
 as $$
 declare
   v_result jsonb;
+  v_bins jsonb;
   v_total integer;
   v_records jsonb;
   v_topic_filter bigint;
@@ -368,42 +421,23 @@ begin
     ) x;
 
       -- Every page carries the same exact aggregate breakdowns.
-      with base as (
-        select a.id, a.gpir_archive_sort_at as published_at, a.source_id,
-               coalesce(a.topic_headers[1], 'Payments') as category,
-               a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask
-        from public.global_announcements a
-        where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
-          and (p_start is null or a.gpir_archive_sort_at >= p_start)
-          and (p_end is null or a.gpir_archive_sort_at < p_end)
-          and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
-          and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
-          and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
-          and (p_query is null or a.id in (
-            select qa.id from public.global_announcements qa
-            where concat_ws(' ', qa.title, qa.summary_narration, coalesce(qa.topic_headers[1], 'Payments')) ilike '%' || p_query || '%'))
-      -- Reduce joined rows before region lookup without losing joined-row counts.
-      ), grouped as materialized (
-        select b.published_at::date as day, b.category, b.topic_mask, b.theme_mask,
-               coalesce(g.geography, 'UNSPECIFIED') as geography,
-               coalesce(s.country, '') as country, coalesce(s.region_tags, '{}'::text[]) as region_tags,
-               count(*) as n
-        from base b
-        join public.source_registry s on s.source_id = b.source_id and s.source_status = 'GREEN'
-        left join public.gpir_intelligence_topics g on g.announcement_id = b.id
-        group by 1, 2, 3, 4, 5, 6, 7
-      ), region_keys as materialized (
-        select distinct geography, country, region_tags from grouped
-      ), region_lookup as materialized (
-        select geography, country, region_tags,
-               public.gpir_m40_region_key(geography, nullif(country, ''), region_tags) as region_key
-        from region_keys
-      ), classified_keys as materialized (
-        select b.day, b.category, b.topic_mask, b.theme_mask, b.n, r.region_key
-        from grouped b
-        join region_lookup r on r.geography = b.geography
-                            and r.country = b.country
-                            and r.region_tags = b.region_tags
+      -- Snapshot bins are exact for the same publication revision and UTC day boundaries.
+      -- Time- or text-bounded inputs must retain the row-level predicates.
+      if p_start is null and p_end is null and p_query is null
+         and current_setting('TimeZone') in ('UTC','Etc/UTC','GMT')
+         and to_regprocedure('public.gpir_m40_read_dashboard_bins_v1()') is not null then
+        execute 'select public.gpir_m40_read_dashboard_bins_v1()' into v_bins;
+      end if;
+      with classified_keys as (
+        select b.* from jsonb_to_recordset(v_bins)
+          as b(day date, category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
+        where (v_topic_filter is null or (b.topic_mask & v_topic_filter) <> 0)
+          and (v_theme_filter is null or (b.theme_mask & v_theme_filter) <> 0)
+          and (p_categories is null or b.category = any(p_categories))
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          p_start,p_end,v_topic_filter,v_theme_filter,p_categories,p_query) b
+        where v_bins is null
       ), classified as (
         select b.day, b.category, b.topic_mask, b.theme_mask, b.region_key, b.n
         from classified_keys b
