@@ -373,6 +373,13 @@
             category: entry.category,
             header: entry.header,
             country: entry.country,
+            ...(entry.type === "Global Announcement" ? {
+                region: entry.region,
+                publicationDate: entry.publicationDate,
+                lifecycleStatus: entry.lifecycleStatus,
+                summary: entry.summary,
+                source: entry.source
+            } : {}),
             excerptHtml: buildExcerpt(entry.text, query, words),
             score,
             intent: intent.mode

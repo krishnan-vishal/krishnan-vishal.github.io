@@ -7,7 +7,18 @@ const search = require('../../assets/js/content-search.js');
 test('ASK GPIR ranks exact authority aliases above incidental matches', async t => {
     const originalFetch = global.fetch;
     global.fetch = async url => {
-        if (url.startsWith('https:')) return { ok: false };
+        if (url.startsWith('https:')) return { ok: true, json: async () => ({ records: [{
+            id: 'fednow-test',
+            status: 'GPIR_CLASSIFIED',
+            contentStatus: 'CONTENT_VERIFIED',
+            lifecycleStatus: 'HISTORICAL',
+            displayLifecycleStatus: 'ARCHIVED',
+            headline: 'FedNow cross-border launch',
+            publicationDate: '2026-12-05',
+            region: 'North America',
+            summary: 'Instant payments launch.',
+            source: { name: 'Federal Reserve', url: 'https://www.federalreserve.gov/' }
+        }] }) };
         const contents = await fs.readFile(path.resolve(__dirname, '../..', url), 'utf8');
         return { ok: true, json: async () => JSON.parse(contents) };
     };
@@ -34,4 +45,10 @@ test('ASK GPIR ranks exact authority aliases above incidental matches', async t 
         assert.equal(search.search(query).results[0]?.id, 'country-' + country + '-regulatory', query);
     }
     assert.ok(search.search('UAE Central bank').results.some(record => record.id === 'chapter-payment-infrastructure-rails'));
+    const announcement = search.search('FedNow cross-border launch').results.find(record => record.id === 'announcement-fednow-test');
+    assert.equal(announcement?.lifecycleStatus, 'ARCHIVED');
+    assert.equal(announcement?.publicationDate, '2026-12-05');
+    assert.equal(announcement?.region, 'North America');
+    assert.equal(announcement?.summary, 'Instant payments launch.');
+    assert.equal(announcement?.source?.url, 'https://www.federalreserve.gov/');
 });

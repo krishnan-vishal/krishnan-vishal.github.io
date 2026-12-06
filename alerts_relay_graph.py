@@ -171,8 +171,11 @@ def publish_and_backup(state: RelayState):
         response.raise_for_status()
     cutoff = (datetime.now(timezone.utc)-timedelta(hours=168)).isoformat()
     response = requests.get(endpoint, headers=headers, params={
-        "select":"headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
-        "published_at":"gte."+cutoff,"order":"published_at.desc,headline_hash.asc","limit":"50"}, timeout=(5,30))
+        "select": "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at,discovered_at",
+        "or": f"(discovered_at.gte.{cutoff},and(discovered_at.is.null,published_at.gte.{cutoff}))",
+        "order": "discovered_at.desc.nullslast,published_at.desc.nullslast,headline_hash.asc",
+        "limit": "50",
+    }, timeout=(5,30))
     response.raise_for_status()
     backup = ROOT / "backup-alerts.json"
     temporary = backup.with_suffix(".tmp")
