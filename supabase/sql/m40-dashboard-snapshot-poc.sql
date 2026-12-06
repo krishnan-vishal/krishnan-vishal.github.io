@@ -75,10 +75,15 @@ begin
     where snapshot_key = 'announcements:unfiltered';
     -- Bins use UTC, the reader's bucket timezone. Dedicated reads check revision.
     select daily_bins into v_bins from public.gpir_m40_dashboard_snapshot_v1
-    where snapshot_key = 'announcements:unfiltered' and revision = v_revision;
+    where snapshot_key = 'announcements:unfiltered' and revision = v_revision
+      and jsonb_typeof(daily_bins) = 'object';
     if v_bins is null then
-      select coalesce(jsonb_agg(to_jsonb(b)), '[]'::jsonb) into v_bins
-      from public.gpir_m40_announcement_daily_bins(null,null,null,null,null,null) b;
+      select coalesce(jsonb_object_agg(day::text, bins), '{}'::jsonb) into v_bins
+      from (
+        select b.day,jsonb_agg(to_jsonb(b) - 'day') as bins
+        from public.gpir_m40_announcement_daily_bins(null,null,null,null,null,null) b
+        group by b.day
+      ) d;
     end if;
     v_payload := public.gpir_m40_repository_query_v2(
       'announcements',null,null,null,null,null,null,null,1,0
@@ -134,7 +139,20 @@ as $bins$
   select s.daily_bins
   from public.gpir_m40_dashboard_snapshot_v1 s
   join public.gpir_m40_dashboard_revision_v1 r using (snapshot_key, revision)
-  where s.snapshot_key = 'announcements:unfiltered';
+  where s.snapshot_key = 'announcements:unfiltered' and jsonb_typeof(s.daily_bins) = 'object';
 $bins$;
 revoke all on function public.gpir_m40_read_dashboard_bins_v1() from public,anon,authenticated;
 grant execute on function public.gpir_m40_read_dashboard_bins_v1() to service_role;
+
+-- Existing unfiltered output is independent of wall time and keyed by the same revision.
+create or replace function public.gpir_m40_read_dashboard_payload_v1()
+returns jsonb language sql stable security invoker
+set search_path = pg_catalog
+as $payload$
+  select s.payload
+  from public.gpir_m40_dashboard_snapshot_v1 s
+  join public.gpir_m40_dashboard_revision_v1 r using (snapshot_key, revision)
+  where s.snapshot_key = 'announcements:unfiltered' and jsonb_typeof(s.daily_bins) = 'object';
+$payload$;
+revoke all on function public.gpir_m40_read_dashboard_payload_v1() from public,anon,authenticated;
+grant execute on function public.gpir_m40_read_dashboard_payload_v1() to service_role;

@@ -354,6 +354,8 @@ as $$
 declare
   v_result jsonb;
   v_bins jsonb;
+  v_first_day timestamptz;
+  v_end_day timestamptz;
   v_total integer;
   v_records jsonb;
   v_topic_filter bigint;
@@ -421,16 +423,30 @@ begin
     ) x;
 
       -- Every page carries the same exact aggregate breakdowns.
-      -- Snapshot bins are exact for the same publication revision and UTC day boundaries.
-      -- Time- or text-bounded inputs must retain the row-level predicates.
-      if p_start is null and p_end is null and p_query is null
-         and current_setting('TimeZone') in ('UTC','Etc/UTC','GMT')
+      -- Snapshot bins cover complete UTC days. Boundary fragments use exact rows.
+      v_first_day := case when p_start = date_trunc('day', p_start) then p_start
+        else date_trunc('day', p_start) + interval '1 day' end;
+      v_end_day := date_trunc('day', p_end);
+      if p_query is null and current_setting('TimeZone') in ('UTC','Etc/UTC','GMT')
+         and (v_first_day is null or v_end_day is null or v_first_day < v_end_day)
          and to_regprocedure('public.gpir_m40_read_dashboard_bins_v1()') is not null then
-        execute 'select public.gpir_m40_read_dashboard_bins_v1()' into v_bins;
+        if p_start is null and p_end is null and p_topics is null and p_themes is null
+           and p_categories is null and p_region is null then
+          execute 'select public.gpir_m40_read_dashboard_payload_v1()' into v_result;
+        end if;
+        if v_result is null then
+          execute 'select public.gpir_m40_read_dashboard_bins_v1()' into v_bins;
+        end if;
       end if;
-      with classified_keys as (
-        select b.* from jsonb_to_recordset(v_bins)
-          as b(day date, category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
+      if v_result is null then
+      with snapshot_days as materialized (
+        select d.key::date as day, d.value from jsonb_each(v_bins) d
+        where (v_first_day is null or d.key >= v_first_day::date::text)
+          and (v_end_day is null or d.key < v_end_day::date::text)
+      ), classified_keys as (
+        select d.day,b.category,b.topic_mask,b.theme_mask,b.region_key,b.n
+        from snapshot_days d cross join lateral jsonb_to_recordset(d.value)
+          as b(category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
         where (v_topic_filter is null or (b.topic_mask & v_topic_filter) <> 0)
           and (v_theme_filter is null or (b.theme_mask & v_theme_filter) <> 0)
           and (p_categories is null or b.category = any(p_categories))
@@ -438,6 +454,14 @@ begin
         select b.* from public.gpir_m40_announcement_daily_bins(
           p_start,p_end,v_topic_filter,v_theme_filter,p_categories,p_query) b
         where v_bins is null
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          p_start,v_first_day,v_topic_filter,v_theme_filter,p_categories,null) b
+        where v_bins is not null and p_start < v_first_day
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          v_end_day,p_end,v_topic_filter,v_theme_filter,p_categories,null) b
+        where v_bins is not null and v_end_day < p_end
       ), classified as (
         select b.day, b.category, b.topic_mask, b.theme_mask, b.region_key, b.n
         from classified_keys b
@@ -498,6 +522,7 @@ begin
             group by 1,2) i group by region_key) x),'{}'::jsonb),
         'unmapped',coalesce((select sum(n) from dim_rollup where topic_mask = 0),0)::integer)
       into v_result;
+      end if;
       v_total := (v_result->>'total')::integer;
 
     v_result := v_result || jsonb_build_object('limit',p_limit,'offset',p_offset,
