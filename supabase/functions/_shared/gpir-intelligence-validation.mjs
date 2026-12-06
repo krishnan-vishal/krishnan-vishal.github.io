@@ -17,6 +17,8 @@ export const AUTO_PUBLICATION_THRESHOLDS = Object.freeze({
 // verifies a T3 article. This explicit profile is a conservative additional gate; the
 // full source, canonical, timestamp, evidence, relevance and summary checks still apply,
 // with stricter evidence minimums than the T1/T1.5/T2 route.
+export const CONTEXT_ASSESSMENT_VERSION = 'GOVERNED_CONTEXT_V3';
+
 export const T3_AUTOMATIC_PUBLICATION = Object.freeze({
   minConfidence: 95,
   minContentLength: 1000,
@@ -350,7 +352,8 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       sentences.length >= T3_AUTOMATIC_PUBLICATION.minSentences &&
       relevanceTerms.length >= T3_AUTOMATIC_PUBLICATION.minRelevanceTerms) {
     reassessment = await reassess(candidate, content, contentFingerprint);
-    if (Number.isFinite(reassessment?.score) && reassessment.score >= 95) {
+    if (reassessment?.accepted === true && Number.isInteger(reassessment.score) &&
+        reassessment.score >= T3_AUTOMATIC_PUBLICATION.minConfidence && reassessment.score <= 100) {
       confidence = reassessment.score;
       t3Automatic = true;
       confidenceGateMet = true;

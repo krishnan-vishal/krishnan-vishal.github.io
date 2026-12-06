@@ -2015,3 +2015,10 @@ Repository → Directory now has a proposed expert Smart Card destination in the
 - **Remote validation:** PR #909 head `ff2383b1a9d645aa11516cccdc9e7c0bbc162cc4` is mergeable and its applicable Payload CMS, G1 R07/Deno, Security and Integrity, and BIS GDELT workflows passed. The signed Payload edition workflow was path-skipped.
 - **Next governed gate:** Owner review and human-controlled merge remain required. Only reviewed main may release Pages and `gpir-intelligence-publish`; live acceptance requires the `CLASSIFY_GRAPHICS` receipt and browser checks on Global Alerts, Archive/Observatory, Smart Cards and ASK GPIR.
 - **Rollback:** Reviewed revert to starting branch head `47933e5ba87a056b5e2491428def2c807a4bef33` and the preceding Pages/publisher revisions. Existing five templates remain protected artifacts.
+
+## 2026-12-06 — M44 P1 release handoff
+
+The branch fix/m44-p1-production-completion repairs approved feed intake,
+historical review selection, assessment version checks and homepage relay
+ownership. Owner review, release and live acceptance remain pending. See
+the 2026-12-06 M44 P1 entry in the master project log for validation and recovery.

@@ -1,4 +1,4 @@
-import { isOfficialUrl, validateCandidateSource } from '../_shared/gpir-intelligence-validation.mjs';
+import { CONTEXT_ASSESSMENT_VERSION, T3_AUTOMATIC_PUBLICATION, isOfficialUrl, validateCandidateSource } from '../_shared/gpir-intelligence-validation.mjs';
 import { eventIdentity } from '../_shared/gpir-event-identity.mjs';
 import { ambiguousEditorialKeys, contentfulEditorialConfig, fetchEditorialEntriesForCandidate,
   fetchPublishedEditorialEntries, verifyEditorialApproval } from '../_shared/gpir-contentful-editorial.mjs';
@@ -110,14 +110,11 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
   const base = `${config.url}/rest/v1`;
   const headers = serviceHeaders(config);
 
-  // Reconsideration: a recent T3 candidate whose threshold review was recorded without
-  // any evidence fetch (NOT_ATTEMPTED or a pre-verification audit) is processed again so
-  // its article evidence is verified. This is bounded by the assessment version, the
-  // 30-minute backoff, the batch limit and the processing budget. It never raises the
-  // stored confidence: a verified article below its threshold remains in REVIEW.
+  // Reopen threshold reviews under a newer assessment version, after backoff.
+  // The publisher independently verifies the article before reassessing its score.
   async function reconsiderationDue(audit, candidate, now) {
     if (audit.decision !== 'REVIEW' || audit.reason_code !== THRESHOLD_REASON ||
-        audit.validation_payload?.evidence_reassessment?.method === 'GOVERNED_CONTEXT_V2') return false;
+        audit.validation_payload?.evidence_reassessment?.method === CONTEXT_ASSESSMENT_VERSION) return false;
     const published = Date.parse(candidate.published_at || '');
     const completed = Date.parse(audit.completed_at || '');
     if (!Number.isFinite(published) || !Number.isFinite(completed) ||
@@ -138,13 +135,13 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
           const query = new URLSearchParams({
             select: CANDIDATE_FIELDS,
             candidate_status: status,
-            order: 'published_at.asc,id.asc',
+            order: archiveRetry ? 'validated_at.asc.nullsfirst,id.asc' : 'published_at.asc,id.asc',
             limit: String(CANDIDATE_PAGE_SIZE),
             offset: String(page * CANDIDATE_PAGE_SIZE)
           });
           if (lower) query.set('published_at', `gte.${lower}`);
           if (upper) query.append('published_at', `lt.${upper}`);
-          if (archiveRetry) query.set('validation_notes', 'in.(SOURCE_FETCH_FAILED,SOURCE_HTTP_429,SOURCE_HTTP_500,SOURCE_HTTP_502,SOURCE_HTTP_503,SOURCE_HTTP_504,PROCESSING_ERROR,AUTO_PUBLICATION_THRESHOLD_NOT_MET)');
+          if (archiveRetry) query.set('validation_notes', 'in.(SOURCE_FETCH_FAILED,SOURCE_HTTP_429,SOURCE_HTTP_500,SOURCE_HTTP_502,SOURCE_HTTP_503,SOURCE_HTTP_504,PROCESSING_ERROR,AUTO_PUBLICATION_THRESHOLD_NOT_MET,"Gate 2 REVIEW; quarantined for explicit resolution")');
           const candidates = await jsonFetch(fetchImpl, `${base}/intelligence_candidates?${query}`, { headers });
           if (!Array.isArray(candidates) || !candidates.length) break;
 
@@ -167,6 +164,7 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
           }
 
           for (const item of candidates) {
+            if (archiveRetry && selected.length + retries.length >= limit) return;
             if (seen.has(item.id)) continue;
             const audit = audited.get(item.id);
             if (!audit || !FINAL_DECISIONS.has(audit.decision)) { seen.add(item.id); selected.push(item); }
@@ -190,7 +188,7 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
         // Reserve remaining capacity for eligible live retries before historical work.
         selected.push(...retries.splice(0, Math.max(0, limit - selected.length)));
         await scan({ status: 'eq.PENDING', upper: liveFrom });
-        if (!selected.length && !retries.length)
+        if (selected.length + retries.length < limit)
           await scan({ status: 'eq.REVIEW', upper: liveFrom, archiveRetry: true });
       }
 
@@ -203,18 +201,20 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
         method: 'POST', headers, body: JSON.stringify({ p_title: candidate.title,
           p_url: candidate.canonical_url, p_summary: content.slice(0, 12000) })
       });
-      const score = Number(assessment?.score);
+      if (assessment?.assessment_method !== CONTEXT_ASSESSMENT_VERSION) throw Error('ASSESSMENT_VERSION_MISMATCH');
+      const score = assessment.score;
       const previous = Number(candidate.confidence_score);
       const receipt = { attempted: true, previous_score: previous, score, evidence_fingerprint: fingerprint,
-        method: assessment?.assessment_method, evidence_bonus: assessment?.summary_evidence_bonus };
-      if (assessment?.decision !== 'CANDIDATE' || !Number.isInteger(score) || score < 95 || score > 100 || score <= previous) return receipt;
+        method: assessment.assessment_method, evidence_bonus: assessment.summary_evidence_bonus,
+        governed_topic_ids: assessment.governed_topic_ids, accepted: false };
+      if (assessment?.decision !== 'CANDIDATE' || !Number.isInteger(score) || score < T3_AUTOMATIC_PUBLICATION.minConfidence || score > 100 || score <= previous) return receipt;
       const query = new URLSearchParams({ id: `eq.${candidate.id}`, candidate_status: 'in.(PENDING,REVIEW,VALIDATING)', confidence_score: `eq.${previous}` });
       const rows = await jsonFetch(fetchImpl, `${base}/intelligence_candidates?${query}`, {
         method: 'PATCH', headers: serviceHeaders(config, { Prefer: 'return=representation' }),
         body: JSON.stringify({ confidence_score: score })
       });
       if (!Array.isArray(rows) || rows.length !== 1) throw Error('REASSESSMENT_CONCURRENT_CHANGE');
-      return receipt;
+      return { ...receipt, accepted: true };
     },
 
     async editorialEntries() {

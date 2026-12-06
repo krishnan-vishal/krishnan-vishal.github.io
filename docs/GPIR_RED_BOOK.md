@@ -161,3 +161,11 @@ G1 R07 targeted tests including the Deno graph gate, GPIR Security and
 Integrity, and BIS GDELT Adapter Tests. This supersedes only the pending-CI
 qualifier above; merge, deployment and live production acceptance remain
 unclaimed and owner-controlled.
+
+**PA-008 M44 P1 local checkpoint | 2026-12-06:** Approved registry RSS/Atom
+discovery, oldest-due rotation, version-aware review and governed ticker
+ownership are locally validated. Evidence includes 128 focused Node tests and
+seven existing LangGraph tests. The 95% T3 threshold, source verification,
+deduplication and 12-hour relay retain their existing publication gates.
+Status is LOCAL_VALIDATED / UNDEPLOYED. See the 2026-12-06 master log entry
+for release acceptance and recovery.
