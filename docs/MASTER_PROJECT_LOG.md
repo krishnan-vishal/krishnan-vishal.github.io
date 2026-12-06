@@ -3810,3 +3810,21 @@ Governed Intelligence Operations workflow in sfa-date-plan, then
 sfa-date-apply mode for SFA-APAC-001 after reviewing the receipt. Recovery
 uses preceding Edge revisions and a reviewed Pages revert. Retain verified
 date evidence for audit during rollback.
+
+## 2026-12-06 — M40 aggregate performance gate on PR #933
+
+On code commit 40005ddb362f347d2a2c0d3ca543430451319c43, GitHub Actions
+run 47637832680 passed the unchanged 500,000-record benchmark at 10, 25,
+50 and 100 concurrent readers. At 100 readers, dashboard aggregate p95
+fell from 17,326.41 ms to 2,473.36 ms and throughput rose from 5.57 to
+29.28 requests/s. Filtered cards and historical cursor p95 were 1,731.25
+and 2,016.82 ms. All three workloads recorded zero errors.
+
+The existing revision-checked snapshot supplies the exact unfiltered
+summary and complete UTC-day bins. Exact SQL handles partial days, text
+queries and invalidated snapshots. The existing publisher refreshes the
+projection after its normal run. Independent counts, rolling 24-hour
+results, topic OR, offset and cursor IDs, date precision and service-role
+grants passed. The production release and live readback remain pending.
+Rollback uses the preceding M40 SQL and publisher revision, retaining the
+existing snapshot and verified date evidence.

@@ -183,3 +183,11 @@ and bounded governed archive access beyond 1,000. The first three SFA
 publisher dates were verified read-only and production recovery remains
 pending. The existing publication confidence and 12-hour relay gates remain
 authoritative. See the master project log for scope, recovery and receipts.
+
+**M40 capacity protection checkpoint | 2026-12-06:** At commit
+40005ddb362f347d2a2c0d3ca543430451319c43, PR #933 benchmark run 47637832680
+passed at 500,000 records and 100 concurrent readers. Dashboard, filtered-card
+and historical-cursor p95 were 2,473.36, 1,731.25 and 2,016.82 ms, with zero
+errors. Preserve exact counts, rolling windows, OR filters, date precision,
+pagination and service-role execution. Status is CI_PASS / UNDEPLOYED.
+See the master log for scope and rollback.
