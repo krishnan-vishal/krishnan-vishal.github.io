@@ -1,6 +1,6 @@
 (function () {
   const GPIR_SMART_CONFIG = {
-    backupJsonUrl: "https://raw.githubusercontent.com/krishnan-vishal/krishnan-vishal.github.io/main/backup-alerts.json",
+    backupJsonUrl: "https://githubusercontent.com",
     liveWindowHours: 48
   };
 
@@ -10,6 +10,24 @@
     "Emerging Tech & Digital Assets": { color: "#6d28d9", bg: "#f5f3ff", code: "TECH-DA" },
     "Payments & Fintech Infrastructure": { color: "#b45309", bg: "#fffbeb", code: "INFRA-PAY" }
   };
+
+  function escapeHTML(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeUrl(url) {
+    try {
+      const parsed = new URL(url);
+      return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
+    } catch (_) {
+      return "#";
+    }
+  }
 
   function injectSatoriCardStyles() {
     if (document.getElementById("gpir-satori-card-styles")) return;
@@ -38,24 +56,24 @@
   function renderSmartCardHTML(item) {
     const accent = DOMAIN_ACCENTS[item.category] || { color: "#334155", bg: "#f8fafc", code: "GPIR" };
     const isValidated = (item.summary || "").includes("[VALIDATED]") || /RBI|BIS|Federal Reserve|ECB|MAS|Banco Central/i.test(item.source_name || "");
-    const cleanSummary = (item.summary || "").replace(/^\[(VALIDATED|DEVELOPING)[^\]]*\]\s*/i, "");
-    const tags = (item.matched_keywords || []).map(k => `<span class="gpir-sc-tag">${k}</span>`).join("");
+    const cleanSummary = escapeHTML((item.summary || "").replace(/^\[(VALIDATED|DEVELOPING)[^\]]*\]\s*/i, ""));
+    const tags = (item.matched_keywords || []).map(k => `<span class="gpir-sc-tag">${escapeHTML(k)}</span>`).join("");
     const dateStr = item.published_at ? new Date(item.published_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Recent";
 
     return `
-      <article class="gpir-satori-card" data-region="${item.region || "GLOBAL"}" data-category="${item.category || "Payments"}">
+      <article class="gpir-satori-card" data-region="${escapeHTML(item.region || "GLOBAL")}" data-category="${escapeHTML(item.category || "Payments")}">
         <div>
           <div class="gpir-sc-top">
-            <span class="gpir-sc-region">${item.region || "GLOBAL"}</span>
-            <span class="gpir-sc-cat" style="color:${accent.color};background:${accent.bg};">${accent.code} · ${item.category || "Payments"}</span>
+            <span class="gpir-sc-region">${escapeHTML(item.region || "GLOBAL")}</span>
+            <span class="gpir-sc-cat" style="color:${accent.color};background:${accent.bg};">${escapeHTML(accent.code)} · ${escapeHTML(item.category || "Payments")}</span>
           </div>
-          <h3 class="gpir-sc-headline">${item.headline}</h3>
+          <h3 class="gpir-sc-headline">${escapeHTML(item.headline)}</h3>
           <p class="gpir-sc-summary">${cleanSummary || "Institutional payment ecosystem development tracked by GPIR Global Intelligence Relay."}</p>
           <div class="gpir-sc-tags">${tags}</div>
         </div>
         <div class="gpir-sc-footer">
-          <span class="${isValidated ? "gpir-sc-badge-valid" : "gpir-sc-badge-dev"}">${isValidated ? "✓ Validated" : "● Live Feed"} · ${item.source_name} (${dateStr})</span>
-          <a class="gpir-sc-link" href="${item.source_url}" target="_blank" rel="noopener noreferrer">Source →</a>
+          <span class="${isValidated ? "gpir-sc-badge-valid" : "gpir-sc-badge-dev"}">${isValidated ? "✓ Validated" : "● Live Feed"} · ${escapeHTML(item.source_name)} (${escapeHTML(dateStr)})</span>
+          <a class="gpir-sc-link" href="${safeUrl(item.source_url)}" target="_blank" rel="noopener noreferrer">Source →</a>
         </div>
       </article>
     `;
