@@ -1,4 +1,3 @@
-c19da197345a6987614fc003841527a1c4b96c26
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
