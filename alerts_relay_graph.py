@@ -136,8 +136,8 @@ def validate_and_tag(state: RelayState):
     return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"], reverse=True)}
 
 def publish_and_backup(state: RelayState):
-    base = os.environ["SUPABASE_URL"].rstrip("/")
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    base = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if urlparse(base).scheme != "https" or not key:
         raise RuntimeError("Invalid Supabase configuration")
     endpoint = base + "/rest/v1/gpir_alerts"
