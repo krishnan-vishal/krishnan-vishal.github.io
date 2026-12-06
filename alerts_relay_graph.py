@@ -1,4 +1,4 @@
-"""Isolated deterministic RSS relay; no FX or existing graph dependencies."""
+"""Collect supplementary RSS discovery leads and maintain their recovery snapshot."""
 import calendar
 import hashlib
 import html
@@ -52,6 +52,7 @@ KEYWORDS = {
 }
 PATTERNS = {k: re.compile(r"\b(?:" + v + r")\b", re.I) for k,v in KEYWORDS.items()}
 CONTEXT = re.compile(r"\b(?:payments?|banking|banks?|fintech|remittances?|money transfers?|financial services|stablecoins?|cbdcs?|digital wallets?)\b", re.I)
+ZONED_TIME = re.compile(r"\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$", re.I)
 REGIONS = {
     "GCC": r"Saudi Arabia|UAE|United Arab Emirates|Qatar|Kuwait|Bahrain|Oman",
     "SOUTH ASIA": r"India|Pakistan|Bangladesh|Nepal|Sri Lanka|Bhutan|Maldives",
@@ -104,7 +105,7 @@ def observe_feeds(state: RelayState):
     return {"observed": [row for _, rows in results for row in rows],
             "successful_feeds": count}
 
-def validate_and_tag(state: RelayState):
+def tag_discoveries(state: RelayState):
     now = datetime.now(timezone.utc)
     unique = {}
     for item in state["observed"]:
@@ -112,28 +113,47 @@ def validate_and_tag(state: RelayState):
         headline = clean(entry.get("title"))
         summary = clean(entry.get("summary"))
         url = entry.get("link", "")
-        stamp = entry.get("published_parsed")
+        declared = str(entry.get("published") or "").strip()
+        stamp = entry.get("published_parsed") if ZONED_TIME.search(declared) else None
         parsed = urlparse(url)
-        if not headline or not stamp or parsed.scheme != "https" or not parsed.hostname or parsed.username:
+        if not headline or parsed.scheme != "https" or not parsed.hostname or parsed.username:
             continue
+        if parsed.hostname == "news.google.com":
+            # Use an explicit article link when supplied. A publisher homepage
+            # and an opaque aggregator reference cannot identify the article.
+            for link in entry.get("links", []):
+                alternative = urlparse(link.get("href", ""))
+                if (link.get("rel") == "alternate" and alternative.scheme == "https"
+                    and alternative.hostname not in (None, "news.google.com")
+                    and not alternative.username and alternative.path.strip("/")):
+                    url = alternative.geturl()
+                    break
         try:
-            published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc)
+            published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else None
         except (ValueError, OverflowError, TypeError):
             continue
-        if not now - timedelta(hours=12) <= published <= now:
+        if published and not now - timedelta(hours=168) <= published <= now:
             continue
         content = headline + " " + summary
         matches = [k for k,p in PATTERNS.items() if p.search(content)]
-        if not matches or not CONTEXT.search(content):
+        if not matches:
             continue
         region = next((k for k,p in REGIONS.items() if re.search(r"\b(?:" + p + r")\b", content, re.I)), item["region"])
-        digest = hashlib.sha256(unicodedata.normalize("NFKC", headline).casefold().encode()).hexdigest()
+        source = entry.get("source") or {}
+        publisher = clean(source.get("title")) if isinstance(source, dict) else ""
+        publisher = publisher or item["name"]
+        if item["name"].startswith("Google News ") and headline.casefold().endswith((" - " + publisher).casefold()):
+            headline = headline[:-(len(publisher) + 3)].strip()
+        # Distinct publisher URLs must survive even when headlines are identical.
+        identity = unicodedata.normalize("NFKC", urlparse(url)._replace(fragment="").geturl())
+        digest = hashlib.sha256(identity.encode()).hexdigest()
         row = dict(headline_hash=digest, region=region, category=matches[0],
                    matched_keywords=matches, headline=headline, summary=summary[:500],
-                   source_name=item["name"], source_url=url, published_at=published.isoformat())
-        if digest not in unique or row["published_at"] > unique[digest]["published_at"]:
+                   source_name="[DEVELOPING] " + publisher, source_url=url,
+                   published_at=published.isoformat() if published else None)
+        if digest not in unique or (row["published_at"] or "") > (unique[digest]["published_at"] or ""):
             unique[digest] = row
-    return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"], reverse=True)}
+    return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"] or "", reverse=True)}
 
 def publish_and_backup(state: RelayState):
     base = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
@@ -149,26 +169,29 @@ def publish_and_backup(state: RelayState):
         response = requests.post(endpoint, params={"on_conflict":"headline_hash"},
                                  headers=headers, json=rows[offset:offset+100], timeout=(5,30))
         response.raise_for_status()
-    cutoff = (datetime.now(timezone.utc)-timedelta(hours=12)).isoformat()
+    cutoff = (datetime.now(timezone.utc)-timedelta(hours=168)).isoformat()
     response = requests.get(endpoint, headers=headers, params={
-        "select":"headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
-        "published_at":"gte."+cutoff,"order":"published_at.desc,headline_hash.asc","limit":"50"}, timeout=(5,30))
+        "select": "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at,discovered_at",
+        "or": f"(discovered_at.gte.{cutoff},and(discovered_at.is.null,published_at.gte.{cutoff}))",
+        "order": "discovered_at.desc.nullslast,published_at.desc.nullslast,headline_hash.asc",
+        "limit": "50",
+    }, timeout=(5,30))
     response.raise_for_status()
     backup = ROOT / "backup-alerts.json"
     temporary = backup.with_suffix(".tmp")
     temporary.write_text(json.dumps(response.json(), ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     temporary.replace(backup)
     logging.info("Matched %d alerts; %d feeds succeeded", len(rows), state["successful_feeds"])
-    return {}
+    return {"alerts": rows}
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     graph = StateGraph(RelayState)
     graph.add_node("observe_feeds", observe_feeds)
-    graph.add_node("validate_and_tag", validate_and_tag)
+    graph.add_node("tag_discoveries", tag_discoveries)
     graph.add_node("publish_and_backup", publish_and_backup)
     graph.add_edge(START, "observe_feeds")
-    graph.add_edge("observe_feeds", "validate_and_tag")
-    graph.add_edge("validate_and_tag", "publish_and_backup")
+    graph.add_edge("observe_feeds", "tag_discoveries")
+    graph.add_edge("tag_discoveries", "publish_and_backup")
     graph.add_edge("publish_and_backup", END)
-    graph.compile().invoke({"observed": [], "alerts": [], "successful_feeds": []})
+    graph.compile().invoke({"observed": [], "alerts": [], "successful_feeds": 0})

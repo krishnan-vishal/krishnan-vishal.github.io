@@ -2015,3 +2015,26 @@ Repository → Directory now has a proposed expert Smart Card destination in the
 - **Remote validation:** PR #909 head `ff2383b1a9d645aa11516cccdc9e7c0bbc162cc4` is mergeable and its applicable Payload CMS, G1 R07/Deno, Security and Integrity, and BIS GDELT workflows passed. The signed Payload edition workflow was path-skipped.
 - **Next governed gate:** Owner review and human-controlled merge remain required. Only reviewed main may release Pages and `gpir-intelligence-publish`; live acceptance requires the `CLASSIFY_GRAPHICS` receipt and browser checks on Global Alerts, Archive/Observatory, Smart Cards and ASK GPIR.
 - **Rollback:** Reviewed revert to starting branch head `47933e5ba87a056b5e2491428def2c807a4bef33` and the preceding Pages/publisher revisions. Existing five templates remain protected artifacts.
+
+## 2026-12-06 — M44 P1 release handoff
+
+The branch fix/m44-p1-production-completion repairs approved feed intake,
+historical review selection, assessment version checks and homepage relay
+ownership. Owner review, release and live acceptance remain pending. See
+the 2026-12-06 M44 P1 entry in the master project log for validation and recovery.
+
+## 2026-12-06 — M44 P1 supplementary RSS handoff
+
+Vishal Krishnan owns review of `fix/m44-governed-rss-integration`, based on
+`cbf5e38672c8bbe164fb8621b41e7e82c7e43d1f` (main with PRs 925–927).
+The existing scheduled graph reads supplementary discovery URLs, then sends
+registry-matched leads to existing Edge acquisition and assessment. See the
+master log for validation, remote handoff blockers and release acceptance.
+
+## 2026-12-06 — Consolidated M44 production correction
+
+The feature branch incorporates PR #932. Existing SFA acquisition can
+reassess canonical approved records, and the reader uses matching M40
+pagination and publication precision. The three publisher-verified dates
+await the owner-operated recovery workflow. Thirty-six dates remain
+unverified. See the master project log for tests and production readback.

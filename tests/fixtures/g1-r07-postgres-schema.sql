@@ -3,6 +3,8 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin;
 create table public.source_registry(source_id text primary key,source_name text,official_url text,trust_tier text,source_status text);
+create table public.gpir_alerts(headline_hash text primary key, source_url text, published_at timestamptz not null);
+insert into public.gpir_alerts values ('legacy', 'https://a.example/legacy', '2026-12-01T10:00:00Z');
 create table public.intelligence_candidates(
  id uuid primary key,raw_ingestion_id uuid,source_id text,canonical_url text,title text,
  published_at timestamptz,category text,event_type text,confidence_score numeric,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluateEditorialEntry } from '../supabase/functions/_shared/gpir-contentful-editorial.mjs';
-import { AUTO_PUBLICATION_THRESHOLDS, T3_AUTOMATIC_PUBLICATION, validateCandidateSource }
+import { AUTO_PUBLICATION_THRESHOLDS, CONTEXT_ASSESSMENT_VERSION, T3_AUTOMATIC_PUBLICATION, validateCandidateSource }
   from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
 import { createRestPublicationRepository, processCandidate, processEditorialApprovals }
   from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
@@ -379,11 +379,11 @@ test('T3 threshold reviews are reconsidered once per assessment version, includi
     audit(attempted, { evidence_verification: { attempted: true, status: 'SUCCEEDED' } }),
     audit(notAttempted, { evidence_verification: { attempted: false, status: 'NOT_ATTEMPTED' } }),
     audit(stale, { source_verified: false }),
-    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80, method: 'TITLE_URL_PLUS_BOUNDED_SUMMARY_CONTEXT' } }),
-    audit(currentVersion, { evidence_reassessment: { attempted: true, score: 80, method: 'GOVERNED_CONTEXT_V2' } })];
+    audit(reassessed, { evidence_reassessment: { attempted: true, score: 80, method: 'GOVERNED_CONTEXT_V2' } }),
+    audit(currentVersion, { evidence_reassessment: { attempted: true, score: 80, method: CONTEXT_ASSESSMENT_VERSION } })];
   const requests = [];
   const selected = await retryStore([legacy, attempted, notAttempted, stale, reassessed, currentVersion], audits, T3, requests).candidates({ limit: 5, now: NOW });
-  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id, reassessed.id],
+  assert.deepEqual(selected.map(item => item.id), [legacy.id, attempted.id, notAttempted.id, reassessed.id, stale.id],
     'legacy and old-version reviews qualify; current-version reassessment does not');
   assert.match(requests.find(request => request.pathname.endsWith('/intelligence_publication_audits')).searchParams.get('select'), /validation_payload/);
   assert.deepEqual((await retryStore([stale], audits).candidates({ limit: 5, now: NOW })).map(item => item.id), [stale.id], 'historical threshold review is eligible when live work is exhausted');
@@ -459,9 +459,12 @@ test('a published T3 article reaches both tickers, the Smart Intelligence view a
   const item = candidate({ confidence_score: 80 });
   for (const score of [94, 95]) {
     const result = await validateCandidateSource({ candidate: item, source: T3,
-      fetchImpl: fetchPage(item), now: () => NOW, reassess: async () => ({ score, attempted: true }) });
+      fetchImpl: fetchPage(item), now: () => NOW, reassess: async () => ({ score, attempted: true, accepted: score === 95 }) });
     assert.equal(result.decision, score === 95 ? 'PUBLISHED' : 'REVIEW');
   }
+  const denied = await validateCandidateSource({ candidate: item, source: T3,
+    fetchImpl: fetchPage(item), now: () => NOW, reassess: async () => ({ score: 100, accepted: false }) });
+  assert.equal(denied.decision, 'REVIEW');
   let called = false;
   const thin = await validateCandidateSource({ candidate: item, source: T3,
     fetchImpl: fetchPage(item, { body: SHORT_BODY }), now: () => NOW,

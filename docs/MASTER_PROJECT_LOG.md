@@ -3726,3 +3726,105 @@ publisher function must be released only from reviewed main, followed by a
 real graph receipt containing `CLASSIFY_GRAPHICS`, reader/browser verification
 across the required surfaces and rollback readiness to starting head
 `47933e5ba87a056b5e2491428def2c807a4bef33`.
+
+## 2026-12-06 — M44 P1 governed acquisition and relay recovery
+
+The review candidate routes approved generic RSS and Atom articles through
+existing raw intake and assessment, retries stranded RAW records, and schedules
+due sources by oldest attempt. Historical reviews use spare publisher capacity.
+The V3 assessment identifies governed taxonomy in its evidence receipt and
+requires a qualifying decision and persisted score before verified T3 evidence
+can promote a withheld item. The Satori panel uses a 12-hour window and the
+governed announcement renderer owns the homepage ticker.
+
+Local verification covers 128 focused Node tests and seven Deno LangGraph
+tests. The separate rolling relay suite has a pre-existing FX page copy
+assertion failure. Production verification is pending. After owner review and
+merge, verify the existing taxonomy release, matching fetch/publisher Edge
+revisions and Pages deployment. Observe a genuine automatic publication in
+Global Alerts, then confirm its permanent history record after 12 hours.
+Recovery uses the preceding assessment SQL, Edge revisions and reviewed Pages
+revert. No paid resources were added.
+
+## 2026-12-06 — M44 P1 supplementary RSS acquisition checkpoint
+
+The existing publisher schedule reads URL-only leads from `public.gpir_alerts`
+and matches a unique GREEN, acquisition-enabled publisher in the source
+registry. The acquisition function validates redirect and canonical hosts,
+retrieves substantive original evidence and stages it for the existing raw
+processor. RSS summaries, publisher names, labels and timestamps never supply
+publication evidence. Opaque aggregator URLs are withheld unless a publisher
+article URL is available. The publisher retains the existing deduplication,
+taxonomy and publication RPCs and requires at least 95 for supplementary
+candidates. It records approved alternative evidence as review context.
+
+The existing release transaction adds separate collection metadata to
+`gpir_alerts` and atomically keeps publisher-verified dates with day-only
+precision archival. The 12-hour reader window still expires verified exact-time
+alerts while retaining their governed history.
+
+Branch `fix/m44-governed-rss-integration` starts at
+`cbf5e38672c8bbe164fb8621b41e7e82c7e43d1f`. Local evidence includes 129 focused
+Node tests, 17 acquisition/reader cases, the BIS and GDELT adapter suite,
+seven pinned Deno LangGraph tests, both Edge type checks and a clean
+`git diff --check`. The secret scan found zero unapproved matches. The separate
+secret-count and FX copy assertions also fail on the starting checkout.
+PostgreSQL acceptance could not run locally because `psql` is unavailable.
+Production schema readback and remote writes remain pending. The Git transport
+cannot connect to GitHub on port 443 and the GitHub connector rejects write
+approval under this session's policy.
+
+After required CI and owner-controlled merge, verify the approved SQL release
+and matching acquisition/publisher revisions. Observe a real RSS discovery
+through raw ingestion, LangGraph assessment, live relay and durable archival
+after 12 hours. If recovery is required, restore the preceding reviewed Edge
+revisions and disable the new date-only audit trigger through a reviewed
+rollback, retaining stored discovery metadata and all published history.
+
+## 2026-12-06 — M44 consolidated SFA and archive recovery
+
+The feature branch starts from main including PR #932. A production read found
+39 approved SFA rows with no publication date. Read-only publisher verification
+confirmed calendar dates for three exact canonical URLs (2025-09-02,
+2026-08-03 and 2026-08-24). The other 36 produced no accepted HTML evidence.
+The guarded SFA date operation updates existing approved rows by identity and
+canonical URL, with publisher provenance. Calendar dates remain archive-only.
+
+The production history-records RPC failed because its M40 topic dictionary was
+absent. The legacy history endpoint returned two rows at offset 1,000 with
+1,003 visible dated records. Production SQL showed 38 dated PYMNTS rows with
+no summary. Explicit archive views now retain approved dated metadata without
+creating summaries. ASK and Global Alerts retain their existing evidence gates.
+The complete M40 SQL, date precision, public reader function and acquisition
+function are released together by the existing G1 workflow after owner merge.
+
+Local acceptance includes 134 focused Node tests, seven LangGraph tests,
+eight Playwright tests, Edge type checks, PostgreSQL offset and keyset tests on
+1,077 fixtures, UI assurance, and the secret scan. The Windows editorial
+suite has one existing LF-only assertion failure on its CRLF checkout.
+Production verified two successful acquisition runs each for BCB, BoC, BoE,
+Fed and SARB. Kazakhstan remains AMBER. The sampled public relay was empty.
+
+Production write and post-release acceptance are pending. Use the existing
+Governed Intelligence Operations workflow in sfa-date-plan, then
+sfa-date-apply mode for SFA-APAC-001 after reviewing the receipt. Recovery
+uses preceding Edge revisions and a reviewed Pages revert. Retain verified
+date evidence for audit during rollback.
+
+## 2026-12-06 — M40 aggregate performance gate on PR #933
+
+On code commit 40005ddb362f347d2a2c0d3ca543430451319c43, GitHub Actions
+run 47637832680 passed the unchanged 500,000-record benchmark at 10, 25,
+50 and 100 concurrent readers. At 100 readers, dashboard aggregate p95
+fell from 17,326.41 ms to 2,473.36 ms and throughput rose from 5.57 to
+29.28 requests/s. Filtered cards and historical cursor p95 were 1,731.25
+and 2,016.82 ms. All three workloads recorded zero errors.
+
+The existing revision-checked snapshot supplies the exact unfiltered
+summary and complete UTC-day bins. Exact SQL handles partial days, text
+queries and invalidated snapshots. The existing publisher refreshes the
+projection after its normal run. Independent counts, rolling 24-hour
+results, topic OR, offset and cursor IDs, date precision and service-role
+grants passed. The production release and live readback remain pending.
+Rollback uses the preceding M40 SQL and publisher revision, retaining the
+existing snapshot and verified date evidence.

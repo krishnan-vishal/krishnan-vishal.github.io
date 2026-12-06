@@ -35,9 +35,10 @@ WITH original AS (
 SELECT assessment || jsonb_build_object(
  'score',final_score,
  'decision',CASE WHEN final_score>=60 THEN 'CANDIDATE' WHEN final_score>=30 THEN 'REVIEW' ELSE 'REJECT' END,
- 'assessment_method','GOVERNED_CONTEXT_V2',
+ 'assessment_method','GOVERNED_CONTEXT_V3',
  'summary_evidence_bonus',evidence_bonus,
  'financial_context',financial_context,
+ 'taxonomy_version','GOVERNED_CONTEXT_V3',
  'governed_topic_ids',public.gpir_assessment_topic_context(p_title,p_summary)
 ) FROM final
 $g1$;

@@ -1,4 +1,5 @@
-import { isRegistryGenericSource, isRegistrySourceUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
+import { isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
+import { articleContent, publisherRetryAt, sourcePublicationDate } from "../_shared/gpir-intelligence-validation.mjs";
 // ============================================================
 // GPIR M33-F2 — CONTROLLED INTELLIGENCE ACQUISITION
 // Phase 1: SFA-APAC-001 only
@@ -7,7 +8,7 @@ import { isRegistryGenericSource, isRegistrySourceUrl } from "../_shared/gpir-ad
 // source_registry -> external source -> RAW staging
 //
 // SAFETY
-// - DOES NOT write to global_announcements
+// - Only explicit SFA recovery can amend verified date evidence on approved rows
 // - DOES NOT publish to GPIR
 // - DOES NOT approve candidates
 // - DOES NOT schedule cron
@@ -22,12 +23,14 @@ import {
   GITHUB_TECHNICAL_SOURCES,
   buildBisDataUrl,
   buildBisReleaseCalendarUrl,
+  discoverRegistryFeed,
   buildGdeltQueryUrl,
   matchGdeltPublisherSource,
   parseBisReleaseCalendarCsv,
   parseBisSdmxCsv,
   parseGdeltDiscovery,
 } from "../_shared/gpir-public-source-adapters.mjs";
+import { discoverSfaNewsCards, loadSfaListingEvidence, recoverSfaPublicationDates, SFA_SOURCE_ID, verifySfaPublicationDate } from "../_shared/gpir-sfa-publication-recovery.mjs";
 import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
@@ -40,7 +43,7 @@ import {
   selectUnseenItems,
 } from "../_shared/gpir-payments-publishers.mjs";
 
-const TEST_SOURCE_ID = "SFA-APAC-001";
+const TEST_SOURCE_ID = SFA_SOURCE_ID;
 const RBI_SOURCE_ID = "CB-APAC-010";
 const FINTECH_FUTURES_SOURCE_ID = "FS-GLOBAL-003";
 const PYMNTS_SOURCE_ID = "PYMNTS-GLOBAL-004";
@@ -82,7 +85,41 @@ type DiscoveredItem = {
   indexPublishedAt?: string | null;
   discovery?: Record<string, unknown> | null;
   publisherSource?: SourceRecord;
+  supplementary?: boolean;
 };
+
+async function fetchSupplementaryArticle(url: string, source: SourceRecord, options: RequestInit): Promise<Response> {
+  const signal = AbortSignal.timeout(6000);
+  for (let redirects = 0; redirects <= 3; redirects++) {
+    const response = await fetch(url, { ...options, redirect: "manual", signal });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get("location");
+    await response.body?.cancel();
+    const next = location && supplementaryArticleUrl(new URL(location, url).href, source);
+    if (!next) throw new Error("SUPPLEMENTARY_REDIRECT_NOT_APPROVED");
+    url = next;
+  }
+  throw new Error("SUPPLEMENTARY_REDIRECT_LIMIT");
+}
+
+async function readSupplementaryHtml(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let html = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return html + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > 2_000_000) throw new Error("SUPPLEMENTARY_DOCUMENT_TOO_LARGE");
+      html += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
 
 function cleanText(value: string): string {
   return value
@@ -158,24 +195,6 @@ function looksLikeUsefulPath(url: string): boolean {
   }
 }
 
-function looksLikeNewsArticle(url: string): boolean {
-  try {
-    const u = new URL(url);
-    const path = u.pathname.toLowerCase().replace(/\/+$/, "");
-
-    // /news/ itself is a discovery container, not an article.
-    if (path === "/news") {
-      return false;
-    }
-
-    // Accept only individual SFA news article paths.
-    return path.startsWith("/news/");
-  } catch {
-    return false;
-  }
-}
-
-
 function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
   const results: DiscoveredItem[] = [];
   const seen = new Set<string>();
@@ -215,91 +234,10 @@ function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
   return results;
 }
 
-function discoverNewsLinks(
-  html: string,
-  baseUrl: string,
-): DiscoveredItem[] {
-  const results: DiscoveredItem[] = [];
-  const seen = new Set<string>();
-
-  // M33-F5
-  // SFA News index: bind each article to the date
-  // contained inside its own news-item card.
-
-  const cardRegex =
-    /<div\b[^>]*class=["'][^"']*\bnews-item\b[^"']*["'][^>]*>([\s\S]*?)(?=<div\b[^>]*class=["'][^"']*\bnews-item\b|$)/gi;
-
-  let cardMatch: RegExpExecArray | null;
-
-  while ((cardMatch = cardRegex.exec(html)) !== null) {
-    const cardHtml = cardMatch[1] ?? "";
-
-    const anchorMatch = cardHtml.match(
-      /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i,
-    );
-
-    if (!anchorMatch) continue;
-
-    const href = anchorMatch[1]?.trim();
-    const rawTitle = anchorMatch[2] ?? "";
-
-    if (!href) continue;
-
-    const url = absoluteUrl(href, baseUrl);
-    if (!url) continue;
-
-    if (!looksLikeNewsArticle(url)) continue;
-
-    try {
-      const parsed = new URL(url);
-
-      if (parsed.hostname !== "singaporefintech.org") {
-        continue;
-      }
-    } catch {
-      continue;
-    }
-
-    const normalizedUrl = url.split("#")[0];
-    const title = cleanText(rawTitle);
-
-    if (!title || title.length < 8) continue;
-    if (seen.has(normalizedUrl)) continue;
-
-    // Extract date only from THIS article's card.
-    const dateMatch = cardHtml.match(
-      /\b(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b/i,
-    );
-
-    let indexPublishedAt: string | null = null;
-
-    if (dateMatch?.[1]) {
-      const parsedDate = new Date(
-        dateMatch[1].trim(),
-      );
-
-      if (!Number.isNaN(parsedDate.getTime())) {
-        indexPublishedAt =
-          parsedDate.toISOString();
-      }
-    }
-
-    seen.add(normalizedUrl);
-
-    results.push({
-      title,
-      url: normalizedUrl,
-      indexPublishedAt,
-    });
-
-    if (results.length >= MAX_DISCOVERED_LINKS) {
-      break;
-    }
-  }
-
-  return results;
+function discoverNewsLinks(html: string, baseUrl: string): DiscoveredItem[] {
+  return discoverSfaNewsCards(html, baseUrl, MAX_DISCOVERED_LINKS)
+    .map(({ title, url, date }) => ({ title, url, indexPublishedAt: date ? date + "T00:00:00.000Z" : null }));
 }
-
 
 // RBA: parse official RSS items only; never treat index containers as articles.
 
@@ -706,6 +644,8 @@ export default {
       const startedAt = new Date().toISOString();
       let runId: string | null = null;
       let gdeltRetryAfterAt: string | null = null;
+      let publisherRetryAfter: string | null = null;
+      let publisherRestriction: number | null = null;
       let runSourceId: string | null = null;
       let sourceClaimToken: string | null = null;
       let sourceClaimHeld = false;
@@ -741,6 +681,8 @@ export default {
           component_filters?: Record<string, string>;
           last_n_observations?: number;
           max_observations?: number;
+          supplementary_article_urls?: unknown[];
+          recover_missing_dates?: boolean;
         } = {};
 
         try {
@@ -815,6 +757,32 @@ const source = sourceRows[0] as SourceRecord;
             `SOURCE_NOT_GREEN: ${source.source_status}`,
           );
         }
+        if (payload.recover_missing_dates === true) {
+          if (requestedSource !== SFA_SOURCE_ID) throw new Error("SFA_RECOVERY_SOURCE_REQUIRED");
+          const pending = ctx.supabaseAdmin.from("global_announcements").select("id,canonical_url")
+            .eq("source_id", SFA_SOURCE_ID).eq("publication_status", "approved")
+            .is("published_at", null).is("publication_date", null)
+            .order("id").limit(50);
+          const { data: rows, error } = await pending;
+          if (error) throw new Error("SFA_RECOVERY_LOOKUP_FAILED");
+          const listing = await loadSfaListingEvidence();
+          const results = await recoverSfaPublicationDates({ rows: rows || [],
+            verify: (url: string) => verifySfaPublicationDate(url, { listing }), apply: dryRun ? null :
+            async (row: {id: string; canonical_url: string}, patch: Record<string, unknown>) => {
+              const { data, error } = await ctx.supabaseAdmin.from("global_announcements").update(patch)
+                .eq("id", row.id).eq("source_id", SFA_SOURCE_ID).eq("canonical_url", row.canonical_url)
+                .eq("publication_status", "approved").is("published_at", null).is("publication_date", null).select("id");
+              if (error) throw new Error("SFA_RECOVERY_UPDATE_FAILED");
+              return Boolean(data?.length);
+            }
+          });
+          return Response.json({ ok: true, mode: dryRun ? "SFA_DATE_PLAN" : "SFA_DATE_RECOVERY", results });
+        }
+        const supplementary: DiscoveredItem[] = requestedSource === BIS_SOURCE_ID ||
+          !Array.isArray(payload.supplementary_article_urls) ? [] :
+          [...new Set(payload.supplementary_article_urls.slice(0, MAX_DISCOVERED_LINKS)
+            .map((url) => supplementaryArticleUrl(url, source)))]
+            .flatMap((url) => url ? [{ url, title: "", supplementary: true }] : []);
         if (requestedSource === GDELT_SOURCE_ID && source.parser_profile !== "gdelt-doc-discovery") throw new Error("GDELT_PARSER_PROFILE_MISMATCH");
         if (requestedSource === BIS_SOURCE_ID && source.parser_profile !== "bis-sdmx-csv-v2") throw new Error("BIS_PARSER_PROFILE_MISMATCH");
         const technicalSource = TECHNICAL_SOURCE_IDS.includes(requestedSource as typeof TECHNICAL_SOURCE_IDS[number]);
@@ -1155,6 +1123,9 @@ const source = sourceRows[0] as SourceRecord;
                 : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           },
           redirect: registryGeneric ? "error" : "follow",
+        }).catch((error) => {
+          if (!supplementary.length || paymentsHistoryWindow) throw error;
+          return new Response("", { status: 502 });
         });
 
         if (!indexResponse.ok) {
@@ -1170,10 +1141,16 @@ const source = sourceRows[0] as SourceRecord;
             gdeltRetryAfterAt = new Date(Date.now() +
               Math.max(15 * 60 * 1000, Math.min(6 * 60 * 60 * 1000, delayMs))).toISOString();
           }
-          throw new Error(`INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`);
+          if (!supplementary.length || paymentsHistoryWindow ||
+              [401, 403, 429].includes(indexResponse.status)) {
+            if (supplementary.length && indexResponse.status === 429) {
+              publisherRetryAfter = publisherRetryAt(indexResponse.headers);
+            }
+            throw new Error(`INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`);
+          }
         }
 
-        const indexHtml = await indexResponse.text();
+        const indexHtml = indexResponse.ok ? await indexResponse.text() : "";
         let windowTruncated = false;
         if (paymentsHistoryWindow) {
           const posts = JSON.parse(indexHtml);
@@ -1186,7 +1163,7 @@ const source = sourceRows[0] as SourceRecord;
         // 5. Discover likely intelligence links
         // ----------------------------------------------------
 
-        const discovered = requestedSource === GDELT_SOURCE_ID
+        const discovered: DiscoveredItem[] = !indexResponse.ok ? [] : requestedSource === GDELT_SOURCE_ID
           ? parseGdeltDiscovery(JSON.parse(indexHtml), gdeltTopic, { maxRecords: MAX_DISCOVERED_LINKS }) as DiscoveredItem[]
           : requestedSource === RBA_SOURCE_ID
           ? discoverRbaMediaLinks(indexHtml)
@@ -1206,6 +1183,10 @@ const source = sourceRows[0] as SourceRecord;
             start: payload.start_datetime,
             end: payload.end_datetime,
           }) as DiscoveredItem[]
+          : (registryGeneric || requestedSource === MAS_SOURCE_ID)
+          ? discoverRegistryFeed(indexHtml, indexResponse.url,
+            (url: string) => isRegistrySourceUrl(url, source.official_url), MAX_DISCOVERED_LINKS)
+            ?? discoverLinks(indexHtml, indexResponse.url)
           : discoverLinks(indexHtml, indexResponse.url);
 
         let unmatchedPublisherSources = 0;
@@ -1227,25 +1208,35 @@ const source = sourceRows[0] as SourceRecord;
             routedDiscoveries.push({ ...item, publisherSource });
           }
         }
+        const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, source)));
+        const supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
+        routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
 
         // Already-ingested article URLs are skipped before the page-fetch cap so new items
         // are never starved by older items that stay at the top of the index.
         const knownUrls = new Set<string>();
         if (requestedSource !== GDELT_SOURCE_ID && routedDiscoveries.length) {
-          const { data: knownRows, error: knownError } = await ctx.supabaseAdmin
-            .from("intelligence_raw_ingestion")
-            .select("discovered_url")
-            .eq("source_id", source.source_id)
-            .in("discovered_url", routedDiscoveries.map((item) => item.url));
-          if (knownError) throw new Error(`KNOWN_URL_LOOKUP_FAILED: ${knownError.message}`);
-          for (const row of knownRows || []) knownUrls.add((row as { discovered_url: string }).discovered_url);
+          const urls = [...new Set(routedDiscoveries.map(item => item.url))];
+          // Keep URL-filter requests within existing REST gateway limits.
+          const batchSize = supplementaryOnly.length ? 10 : urls.length;
+          for (let offset = 0; offset < urls.length; offset += batchSize) {
+            const { data: knownRows, error: knownError } = await ctx.supabaseAdmin
+              .from("intelligence_raw_ingestion")
+              .select("discovered_url")
+              .eq("source_id", source.source_id)
+              .neq("ingestion_status", "RAW")
+              .in("discovered_url", urls.slice(offset, offset + batchSize));
+            if (knownError) throw new Error(`KNOWN_URL_LOOKUP_FAILED: ${knownError.message}`);
+            for (const row of knownRows || []) knownUrls.add((row as { discovered_url: string }).discovered_url);
+          }
         }
-        const unseenDiscoveryCount = routedDiscoveries.filter((item) => !knownUrls.has(item.url)).length;
-        const selected = selectUnseenItems(
-          routedDiscoveries,
-          knownUrls,
-          paymentsHistoryWindow ? MAX_BACKFILL_PAGE_FETCHES : MAX_PAGE_FETCHES,
-        ) as DiscoveredItem[];
+        const unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
+        const selectedLeads = selectUnseenItems(supplementaryOnly, knownUrls, 2) as DiscoveredItem[];
+        const selected = [...selectedLeads, ...selectUnseenItems(
+          routedDiscoveries.filter(item => !item.supplementary),
+          new Set([...knownUrls, ...selectedLeads.map(item => item.url)]),
+          (paymentsHistoryWindow ? MAX_BACKFILL_PAGE_FETCHES : MAX_PAGE_FETCHES) - selectedLeads.length,
+        )] as DiscoveredItem[];
 
         const preview: unknown[] = [];
         let deferredPdfCount = 0;
@@ -1253,11 +1244,14 @@ const source = sourceRows[0] as SourceRecord;
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
 
-        for (let batchStart = 0; batchStart < selected.length; batchStart += PAGE_FETCH_CONCURRENCY) {
-          await Promise.all(selected.slice(batchStart, batchStart + PAGE_FETCH_CONCURRENCY).map(async (item) => {
+        for (let batchStart = 0; batchStart < selected.length && !publisherRestriction;) {
+          const batchSize = selected[batchStart].supplementary ? 1 : PAGE_FETCH_CONCURRENCY;
+          const batch = selected.slice(batchStart, batchStart + batchSize);
+          batchStart += batch.length;
+          await Promise.all(batch.map(async (item) => {
           const articleSource = item.publisherSource || source;
           try {
-            let pageResponse = await fetch(item.url, {
+            const pageOptions: RequestInit = {
               headers: {
                 "User-Agent":
                   "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)",
@@ -1265,7 +1259,10 @@ const source = sourceRows[0] as SourceRecord;
                   "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
               },
               redirect: registryGeneric ? "error" : "follow",
-            });
+            };
+            let pageResponse = item.supplementary
+              ? await fetchSupplementaryArticle(item.url, articleSource, pageOptions)
+              : await fetch(item.url, pageOptions);
 
             let contentType =
               pageResponse.headers.get("content-type") || "";
@@ -1320,6 +1317,11 @@ const source = sourceRows[0] as SourceRecord;
 
             if (!pageResponse.ok) {
               fetchErrors++;
+              if (supplementary.length && [401, 403, 429].includes(pageResponse.status)) {
+                publisherRestriction = pageResponse.status;
+                if (pageResponse.status === 429) publisherRetryAfter = publisherRetryAt(pageResponse.headers);
+              }
+              await pageResponse.body?.cancel();
 
               preview.push({
                 discovered_title: item.title,
@@ -1328,6 +1330,11 @@ const source = sourceRows[0] as SourceRecord;
                 type: "FETCH_ERROR",
               });
 
+              return;
+            }
+            if (item.supplementary && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+              await pageResponse.body?.cancel();
+              fetchErrors++;
               return;
             }
 
@@ -1339,7 +1346,7 @@ const source = sourceRows[0] as SourceRecord;
               return;
             }
 
-            const pageHtml = await pageResponse.text();
+            const pageHtml = item.supplementary ? await readSupplementaryHtml(pageResponse) : await pageResponse.text();
 
             const meta = extractMeta(
               pageHtml,
@@ -1351,6 +1358,10 @@ const source = sourceRows[0] as SourceRecord;
               meta.canonicalUrl = collapseOfficialPathSlashes(meta.canonicalUrl || pageResponse.url, "www.ecb.europa.eu");
             }
             if (registryGeneric && !isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)) { fetchErrors++; return; }
+            if (item.supplementary && !supplementaryArticleUrl(meta.canonicalUrl || pageResponse.url, articleSource)) {
+              fetchErrors++;
+              return;
+            }
             meta.description = articleSpecificDescription(articleSource.source_id, meta.description);
             if (requestedSource === GDELT_SOURCE_ID &&
               !matchGdeltPublisherSource(meta.canonicalUrl || pageResponse.url || item.url, [articleSource])) {
@@ -1398,10 +1409,9 @@ const source = sourceRows[0] as SourceRecord;
     // M33-F5
     // Prefer article-page publication metadata.
     // Fall back to publication date discovered from the source index.
-          const resolvedPublishedAt =
-          meta.sourcePublishedAt ||
-          item.indexPublishedAt ||
-          null;
+          const supplementaryDate = item.supplementary ? sourcePublicationDate(pageHtml) : null;
+          const resolvedPublishedAt = item.supplementary ? supplementaryDate?.value ?? null :
+            meta.sourcePublishedAt || item.indexPublishedAt || null;
             const fingerprint =
               await sha256(
                 [
@@ -1422,7 +1432,12 @@ const source = sourceRows[0] as SourceRecord;
 
             const institutionalRawText=requestedSource===RBA_SOURCE_ID
               ? rbaArticleBody
-              : publisherEvidence || meta.description || null;
+              : item.supplementary ? articleContent(pageHtml, true).slice(0, 12000) || publisherEvidence
+                : publisherEvidence || meta.description || null;
+            if (item.supplementary && (!meta.title || (institutionalRawText?.length || 0) < 600)) {
+              fetchErrors++;
+              return;
+            }
             // This hash identifies evidence actually extracted from the leaf,
             // NOT the URL/title fingerprint used for deduplication.
             const institutionalEvidenceHash=institutionalRawText
@@ -1471,9 +1486,10 @@ const source = sourceRows[0] as SourceRecord;
                 dry_run:
                   dryRun,
                 discovery:
-                  item.discovery || null,
+                  item.supplementary ? { method: "SUPPLEMENTARY_RSS", table: "gpir_alerts" } : item.discovery || null,
+                ...(supplementaryDate ? { publication_precision: supplementaryDate.precision } : {}),
                 source_verification_required:
-                  requestedSource === GDELT_SOURCE_ID,
+                  item.supplementary === true || requestedSource === GDELT_SOURCE_ID,
                 discovery_source_id: requestedSource === GDELT_SOURCE_ID ? GDELT_SOURCE_ID : null,
                 publisher_source_id: articleSource.source_id,
                 // RAW remains discovery-only; this additional provenance
@@ -1606,34 +1622,40 @@ if (gate1Decision === "PASS") {
 
             // M33-G1: retain evidence before processor-owned Gate 1/Gate 2.
             // Check whether this exact content already exists.
-            const { data: existing } =
+            const { data: existing, error: existingError } =
               await ctx.supabaseAdmin
                 .from("intelligence_raw_ingestion")
-                .select("id")
+                .select("id,ingestion_status")
                 .eq("content_hash", fingerprint)
                 .limit(1);
 
-            if (existing && existing.length > 0) {
+            if (existingError) throw new Error("RAW_LOOKUP_ERROR: " + existingError.message);
+            const previousRaw = existing?.[0];
+            if (previousRaw && previousRaw.ingestion_status !== "RAW") {
               skippedExisting++;
               return;
             }
 
-            const { data: insertedRaw, error: insertError } =
-              await ctx.supabaseAdmin
-                .from("intelligence_raw_ingestion")
-                .insert({ ...rawRecord, ingestion_run_id: runId })
-                .select("id")
-                .single();
+            let rawId = previousRaw?.id;
+            if (!rawId) {
+              const { data: insertedRaw, error: insertError } =
+                await ctx.supabaseAdmin
+                  .from("intelligence_raw_ingestion")
+                  .insert({ ...rawRecord, ingestion_run_id: runId })
+                  .select("id")
+                  .single();
 
-            if (insertError || !insertedRaw) {
-              throw new Error(
-                `RAW_INSERT_ERROR: ${insertError?.message || "no RAW id returned"}`,
-              );
+              if (insertError || !insertedRaw) {
+                throw new Error(
+                  `RAW_INSERT_ERROR: ${insertError?.message || "no RAW id returned"}`,
+                );
+              }
+
+              inserted++;
+              rawId = insertedRaw.id;
             }
-
-            inserted++;
             const { data: processorResult, error: processorError } =
-              await ctx.supabaseAdmin.rpc("gpir_process_raw_record", { p_raw_id: insertedRaw.id });
+              await ctx.supabaseAdmin.rpc("gpir_process_raw_record", { p_raw_id: rawId });
             if (processorError) {
               processingErrors++;
               throw new Error(`RAW_PROCESS_ERROR: ${processorError.message}`);
@@ -1668,12 +1690,14 @@ if (gate1Decision === "PASS") {
               completed_at: new Date().toISOString(), run_status: completedStatus,
               records_discovered: selected.length, records_candidate: reviewCount + pendingCandidateCount,
               records_rejected: rejectedCount, records_published: 0,
-              error_message: fetchErrors || processingErrors ? `fetch_errors=${fetchErrors}; processing_errors=${processingErrors}` : null,
+              error_message: publisherRestriction ? `ARTICLE_FETCH_FAILED_HTTP_${publisherRestriction}` :
+                fetchErrors || processingErrors ? `fetch_errors=${fetchErrors}; processing_errors=${processingErrors}` : null,
               metadata: {
                 milestone: "M33-G1-6E", canary: true, source_id: runSourceId, dry_run: false,
                 max_page_fetches: paymentsHistoryWindow ? MAX_BACKFILL_PAGE_FETCHES : MAX_PAGE_FETCHES,
                 start_datetime: payload.start_datetime || null, end_datetime: payload.end_datetime || null,
                 ...(paymentsHistoryWindow ? { window_truncated: windowTruncated } : {}),
+                ...(publisherRetryAfter ? { retry_after: publisherRetryAfter } : {}),
                 links_discovered: routedDiscoveries.length,
                 unseen_remaining: Math.max(0, unseenDiscoveryCount - selected.length),
                 fetched_count: selected.length - fetchErrors, raw_inserted_count: inserted,
@@ -1758,7 +1782,7 @@ if (gate1Decision === "PASS") {
           await ctx.supabaseAdmin.from("intelligence_ingestion_runs").update({
             completed_at: new Date().toISOString(), run_status: "FAILED",
             records_published: 0, error_message: errorMessage,
-            metadata: { milestone: "M33-G1-6E", canary: true, source_id: runSourceId, dry_run: false, max_page_fetches: MAX_PAGE_FETCHES, raw_inserted_count: inserted, duplicate_skipped_count: skippedExisting, fetch_error_count: fetchErrors, processing_error_count: processingErrors, ...windowCheckpoint, ...(gdeltRetryAfterAt ? { gdelt_retry_after_at: gdeltRetryAfterAt } : {}) },
+            metadata: { milestone: "M33-G1-6E", canary: true, source_id: runSourceId, dry_run: false, max_page_fetches: MAX_PAGE_FETCHES, raw_inserted_count: inserted, duplicate_skipped_count: skippedExisting, fetch_error_count: fetchErrors, processing_error_count: processingErrors, ...windowCheckpoint, ...(gdeltRetryAfterAt ? { gdelt_retry_after_at: gdeltRetryAfterAt } : {}), ...(publisherRetryAfter ? { retry_after: publisherRetryAfter } : {}) },
           }).eq("id", runId);
         }
         console.error("GPIR M33-F5 failure:", error);

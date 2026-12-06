@@ -17,6 +17,8 @@ export const AUTO_PUBLICATION_THRESHOLDS = Object.freeze({
 // verifies a T3 article. This explicit profile is a conservative additional gate; the
 // full source, canonical, timestamp, evidence, relevance and summary checks still apply,
 // with stricter evidence minimums than the T1/T1.5/T2 route.
+export const CONTEXT_ASSESSMENT_VERSION = 'GOVERNED_CONTEXT_V3';
+
 export const T3_AUTOMATIC_PUBLICATION = Object.freeze({
   minConfidence: 95,
   minContentLength: 1000,
@@ -108,27 +110,35 @@ function jsonLdObjects(html) {
   return values;
 }
 
-function sourceTimestamp(html) {
+export function sourcePublicationDate(html) {
   const candidates = [
     metaContent(html, 'article:published_time'),
     metaContent(html, 'datePublished'),
     ...jsonLdObjects(html).map(item => item.datePublished),
-    html.match(/<time\b[^>]*datetime=["']([^"']+)["']/i)?.[1]
+    ...[...html.matchAll(/<time\b([^>]*)>/gi)]
+      .filter(([, attributes]) => /\bitemprop=["']datePublished["']|\spubdate(?:\s|=|$)/i.test(attributes))
+      .map(([, attributes]) => attributes.match(/\bdatetime=["']([^"']+)["']/i)?.[1])
   ].filter(value => typeof value === 'string' && value.trim());
   for (const value of candidates) {
-    const time = Date.parse(value);
-    if (Number.isFinite(time)) return new Date(time).toISOString();
+    const normalized = value.trim();
+    const [, date, clock, zone] = normalized.match(
+      /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i
+    ) || [];
+    if (!date || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) continue;
+    if (!zone) return { value: date, precision: 'DATE_ONLY' };
+    const time = Date.parse(`${date}T${clock}${zone}`);
+    if (Number.isFinite(time)) return { value: new Date(time).toISOString(), precision: 'EXACT' };
   }
   return null;
 }
 
-function canonicalUrl(html, responseUrl) {
+export function canonicalUrl(html, responseUrl, explicit = false) {
   const href = html.match(/<link\b[^>]*rel=["'][^"']*canonical[^"']*["'][^>]*href=["']([^"']+)["']/i)?.[1] ||
     html.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*canonical[^"']*["']/i)?.[1];
-  return absoluteHttpsUrl(href || responseUrl, responseUrl);
+  return href || !explicit ? absoluteHttpsUrl(href || responseUrl, responseUrl) : null;
 }
 
-function articleContent(html, strict = false) {
+export function articleContent(html, strict = false) {
   const jsonBody = jsonLdObjects(html)
     .map(item => typeof item.articleBody === 'string' ? cleanText(item.articleBody) : '')
     .sort((left, right) => right.length - left.length)[0];
@@ -222,10 +232,16 @@ function reject(reasonCode, evidence = {}) {
   return { decision: 'REJECTED', reasonCode, ...evidence };
 }
 
+export function publisherRetryAt(headers, now = Date.now()) {
+  const header = headers?.get('Retry-After')?.trim() || '';
+  const until = /^\d{1,9}$/.test(header) ? now + Number(header) * 1000 : Date.parse(header);
+  return new Date(Math.max(now + 3 * 60 * 60 * 1000, until || 0)).toISOString();
+}
+
 // Evidence verification is recorded separately from the confidence gate so that an
 // unattempted fetch (NOT_ATTEMPTED) is never mistaken for a failed verification (FAILED).
 // Confidence is never changed by fetching an article; it only gates publication.
-async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence, reassess }) {
+async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence, reassess, supplementary }) {
   if (!source || source.source_status !== 'GREEN' || !source.official_url)
     return review('SOURCE_NOT_APPROVED');
   if (!candidate?.canonical_url || !isOfficialUrl(candidate.canonical_url, source.official_url))
@@ -237,12 +253,14 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   // Only a T3 source with a verified Contentful editorial approval replaces the
   // automatic threshold; every evidence check below still applies to it.
   const editorialRoute = source.trust_tier === 'T3' && isVerifiedEditorialApproval(editorialApproval);
-  const threshold = AUTO_PUBLICATION_THRESHOLDS[source.trust_tier];
+  const tierThreshold = AUTO_PUBLICATION_THRESHOLDS[source.trust_tier];
+  const threshold = supplementary && tierThreshold ? Math.max(95, tierThreshold) : tierThreshold;
   let confidence = Number(candidate.confidence_score);
   const t3Profile = source.trust_tier === 'T3' && !editorialRoute;
   let t3Automatic = t3Profile && Number.isFinite(confidence) &&
     confidence >= T3_AUTOMATIC_PUBLICATION.minConfidence;
-  let confidenceGateMet = editorialRoute || t3Automatic ||
+  let confidenceGateMet = (editorialRoute && !supplementary) ||
+    (editorialRoute && confidence >= 95) || t3Automatic ||
     Boolean(threshold && Number.isFinite(confidence) && confidence >= threshold);
   const thresholdReview = (extra = {}) => review('AUTO_PUBLICATION_THRESHOLD_NOT_MET', {
     canonicalUrl: candidate.canonical_url,
@@ -258,7 +276,9 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   });
   if (!confidenceGateMet) {
     const eligibleTier = Boolean(threshold) || source.trust_tier === 'T3';
-    if (!eligibleTier || (!isWithinLiveWindow(candidate.published_at, now()) && !(t3Profile && typeof reassess === 'function' && Number.isFinite(Date.parse(candidate.published_at || '')) && Date.parse(candidate.published_at) <= now()))) {
+    const canReassess = (t3Profile || supplementary) && typeof reassess === 'function' &&
+      Number.isFinite(Date.parse(candidate.published_at || '')) && Date.parse(candidate.published_at) <= now();
+    if (!eligibleTier || (!isWithinLiveWindow(candidate.published_at, now()) && !canReassess)) {
       evidence.reason = eligibleTier ? 'OUTSIDE_LIVE_WINDOW' : 'SOURCE_TIER_NOT_ELIGIBLE';
       return thresholdReview();
     }
@@ -295,7 +315,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   }
 
   const responseUrl = response.url || requestUrl;
-  if (!response.ok) return review(`SOURCE_HTTP_${response.status}`, { sourceHttpStatus: response.status });
+  if (!response.ok) return review(`SOURCE_HTTP_${response.status}`, {
+    sourceHttpStatus: response.status,
+    ...(supplementary && response.status === 429
+      ? { validationPayload: { retry_after: publisherRetryAt(response.headers, now()) } } : {})
+  });
   if (!isOfficialUrl(responseUrl, source.official_url))
     return reject('SOURCE_REDIRECT_DOMAIN_MISMATCH', { sourceHttpStatus: response.status });
   const contentType = response.headers?.get?.('content-type') || '';
@@ -311,8 +335,9 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       new URL(canonical).pathname.replace(/\/+$/, '') !== new URL(candidate.canonical_url).pathname.replace(/\/+$/, ''))
     return review('CANONICAL_URL_NOT_VERIFIED', { sourceHttpStatus: response.status });
 
-  const publishedAt = sourceTimestamp(html);
-  if (!publishedAt) return review('SOURCE_TIMESTAMP_MISSING', { canonicalUrl: canonical, sourceHttpStatus: response.status });
+  const publicationDate = sourcePublicationDate(html);
+  if (!publicationDate) return review('SOURCE_TIMESTAMP_MISSING', { canonicalUrl: canonical, sourceHttpStatus: response.status });
+  const publishedAt = publicationDate.value;
   const publishedTime = Date.parse(publishedAt);
   const candidateTime = Date.parse(candidate.published_at || '');
   if (!Number.isFinite(candidateTime) || publishedTime > now() + 5 * 60 * 1000)
@@ -320,7 +345,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (Math.abs(publishedTime - candidateTime) > 36 * 60 * 60 * 1000)
     return review('SOURCE_TIMESTAMP_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
-  const content = articleContent(html, t3Profile);
+  const content = articleContent(html, t3Profile || supplementary);
   const sentences = meaningfulSentences(content, candidate.title);
   if (content.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minContentLength : 600) ||
       sentences.length < (t3Automatic ? T3_AUTOMATIC_PUBLICATION.minSentences : 2))
@@ -345,14 +370,15 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     return review('EDITORIAL_CANONICAL_URL_MISMATCH', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
   let reassessment = null;
-  if (!confidenceGateMet && typeof reassess === 'function' && t3Profile &&
+  if (!confidenceGateMet && typeof reassess === 'function' && (t3Profile || supplementary) &&
       content.length >= T3_AUTOMATIC_PUBLICATION.minContentLength &&
       sentences.length >= T3_AUTOMATIC_PUBLICATION.minSentences &&
       relevanceTerms.length >= T3_AUTOMATIC_PUBLICATION.minRelevanceTerms) {
     reassessment = await reassess(candidate, content, contentFingerprint);
-    if (Number.isFinite(reassessment?.score) && reassessment.score >= 95) {
+    if (reassessment?.accepted === true && Number.isInteger(reassessment.score) &&
+        reassessment.score >= T3_AUTOMATIC_PUBLICATION.minConfidence && reassessment.score <= 100) {
       confidence = reassessment.score;
-      t3Automatic = true;
+      t3Automatic = t3Profile;
       confidenceGateMet = true;
     }
   }
@@ -373,6 +399,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       source_verified: true,
       canonical_verified: true,
       timestamp_verified: true,
+      publication_precision: publicationDate.precision,
       content_verified: true,
       relevance_verified: true,
       summary_grounded: true,
@@ -398,10 +425,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 }
 
 export async function validateCandidateSource({ candidate, source, fetchImpl = fetch,
-  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null }) {
+  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null, supplementary = false }) {
   const evidence = { attempted: false, status: 'NOT_ATTEMPTED', reason: 'SOURCE_NOT_ELIGIBLE' };
   const result = await validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs,
-    editorialApproval, evidence, reassess });
+    editorialApproval, evidence, reassess, supplementary });
   if (evidence.status === 'FAILED') evidence.reason = result.reasonCode;
   return { ...result, evidenceVerification: { ...evidence },
     validationPayload: { ...result.validationPayload, evidence_verification: { ...evidence } } };

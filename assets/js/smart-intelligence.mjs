@@ -113,16 +113,16 @@ function normalizeDimensions(value) {
 export function normalizeSmartRecords(value) {
   if (value?.status !== 'OK' || !Array.isArray(value.records)) return [];
   return value.records.flatMap(item => {
-    const dateOnly = item?.dataClass === 'REGULATORY_REFERENCE' &&
-      item.publicationPrecision === 'DATE_ONLY' && /^\d{4}-\d{2}-\d{2}$/.test(item.publicationDate);
+    const dateOnly = item?.publicationPrecision === 'DATE_ONLY' && /^\d{4}-\d{2}-\d{2}$/.test(item.publicationDate);
     const publishedAt = Date.parse(dateOnly ? item.publicationDate : item?.publishedAt || '');
     const url = safeHttps(item?.canonicalUrl || item?.source?.url);
     const title = clean(item?.title || item?.headline, 240);
     const summary = clean(item?.summary, 2000);
-    if (!Number.isFinite(publishedAt) || !url || !title || summary.length < 40) return [];
+    if (!Number.isFinite(publishedAt) || !url || !title || (summary.length < 40 && item.contentStatus !== 'APPROVED_METADATA')) return [];
     const record = {
       id: clean(item.id, 100), title, summary, url,
       publishedAt: dateOnly ? item.publicationDate : new Date(publishedAt).toISOString(),
+      publicationPrecision: dateOnly ? 'DATE_ONLY' : clean(item.publicationPrecision,20),
       category: clean(item.category, 100) || 'Payments',
       topics: Array.isArray(item.topics) ? item.topics.map(value => clean(value, 100)).filter(Boolean) : [],
       country: clean(item.country, 100), region: clean(item.region, 100),
@@ -130,7 +130,7 @@ export function normalizeSmartRecords(value) {
       keywords: Array.isArray(item.keywords) ? item.keywords.map(value => clean(value, 80)).filter(Boolean) : [],
       sourceName: clean(item?.source?.name, 140) || 'Authoritative source',
       sourceTrustTier: clean(item?.source?.trustTier || item?.sourceTrustTier, 20),
-      lifecycle: clean(item.displayLifecycleStatus || item.lifecycleStatus, 40) || 'ARCHIVED',
+      lifecycle: dateOnly ? 'ARCHIVED' : clean(item.displayLifecycleStatus || item.lifecycleStatus, 40) || 'ARCHIVED',
       outcomeStatus: clean(item.outcomeStatus, 40),
       dataClass: clean(item.dataClass, 60),
       observationPeriod: clean(item.observationPeriod, 24),
@@ -157,14 +157,16 @@ export function normalizeSmartRecords(value) {
 export function normalizeM40Records(value) {
   if (value?.status !== 'OK' || !Array.isArray(value.records)) return [];
   return value.records.flatMap(item => {
-    const publishedAt = Date.parse(item?.published_at || '');
+    const dateOnly = item?.publication_precision === 'DATE_ONLY' && /^\d{4}-\d{2}-\d{2}$/.test(item.publication_date);
+    const publishedAt = Date.parse(dateOnly ? item.publication_date : item?.published_at || '');
     const url = safeHttps(item?.canonical_url);
     const title = clean(item?.title, 240);
     const summary = clean(item?.summary, 2000);
-    if (!Number.isFinite(publishedAt) || !url || !title || summary.length < 40) return [];
+    if (!Number.isFinite(publishedAt) || !url || !title || (summary && summary.length < 40)) return [];
     return [{
       id: clean(item.id,100), title, summary, url,
-      publishedAt: new Date(publishedAt).toISOString(), category: clean(item.category,100) || 'Payments',
+      publishedAt: dateOnly ? item.publication_date : new Date(publishedAt).toISOString(),
+      publicationPrecision: dateOnly ? 'DATE_ONLY' : clean(item.publication_precision,20), category: clean(item.category,100) || 'Payments',
       topics: Array.isArray(item.topic_headers) ? item.topic_headers.map(value => clean(value,100)).filter(Boolean) : [],
       topicIds: Array.isArray(item.topic_ids) ? item.topic_ids.map(value => clean(value,60)).filter(Boolean) : [],
       themeIds: Array.isArray(item.theme_ids) ? item.theme_ids.map(value => clean(value,60)).filter(Boolean) : [],
@@ -203,7 +205,7 @@ export async function fetchM40HistoryCursor(fetchImpl, origin, state, bounds, cu
   const query = m40Query(state,bounds,{view:'history-cursor',limit:10,offset:0});
   query.delete('offset');
   if (cursor) {
-    query.set('afterTime',cursor.publishedAt);
+    query.set('afterTime',cursor.sortAt || cursor.publishedAt);
     query.set('afterId',cursor.id);
   }
   const response = await fetchImpl(`${origin}/functions/v1/gpir-public-intelligence?${query}`,
@@ -212,7 +214,7 @@ export async function fetchM40HistoryCursor(fetchImpl, origin, state, bounds, cu
   const payload = await response.json();
   if (payload?.status !== 'OK' || payload.kind !== 'announcements' || !Array.isArray(payload.records) ||
       payload.records.length > 10 || typeof payload.hasMore !== 'boolean' ||
-      (payload.hasMore && (!payload.nextCursor?.publishedAt || !payload.nextCursor?.id)))
+      (payload.hasMore && (!(payload.nextCursor?.sortAt || payload.nextCursor?.publishedAt) || !payload.nextCursor?.id)))
     throw new Error('M40_HISTORY_INVALID');
   return payload;
 }
@@ -535,7 +537,7 @@ export function developmentMarkup(record) {
     .filter(([, value]) => value).map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
   const ask = askHref(buildAskQuery({}, { record }));
   const graphic = visualDescription(record);
-  return `<li class="smp-dev" style="--theme-color:${primary.color}" data-theme="${primary.id}" data-record-id="${escapeHtml(record.id)}" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}"><time datetime="${escapeHtml(isoDay(record.publishedAt))}">${escapeHtml(LONG_DATE.format(new Date(record.publishedAt)))}</time><span class="smp-dev-dot" aria-hidden="true"></span><div class="smp-dev-body"><img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:min(240px,100%);height:auto;margin:0 0 8px"><div class="smp-dev-tags">${themeTags(record)}</div><h3>${escapeHtml(record.title)}</h3><p class="smp-dev-meta">${escapeHtml(sourceProvenanceLabel(record))} · ${escapeHtml(geography)}</p><p class="smp-dev-summary">${escapeHtml(record.summary)}</p><div class="smp-dev-actions"><a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Verify source</a><a href="${escapeHtml(ask)}" data-smart-item-ask data-smart-ask-query="${escapeHtml(buildAskQuery({}, { record }))}">Ask GPIR</a><button type="button" data-smart-share-item="${escapeHtml(record.id)}">Share</button></div><details class="smp-dev-more"><summary>Source &amp; methodology</summary><p>${escapeHtml(record.summary)}</p><dl class="smp-facts">${facts}</dl><p class="smp-method-note">Dated, validated record from the governed GPIR repository. Themes are classified from the record's own metadata and text; counts imply no market impact.</p></details></div></li>`;
+  return `<li class="smp-dev" style="--theme-color:${primary.color}" data-theme="${primary.id}" data-record-id="${escapeHtml(record.id)}" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}"><time datetime="${escapeHtml(isoDay(record.publishedAt))}">${escapeHtml(LONG_DATE.format(new Date(record.publishedAt)))}</time><span class="smp-dev-dot" aria-hidden="true"></span><div class="smp-dev-body"><img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:min(240px,100%);height:auto;margin:0 0 8px"><div class="smp-dev-tags">${themeTags(record)}</div><h3>${escapeHtml(record.title)}</h3><p class="smp-dev-meta">${escapeHtml(sourceProvenanceLabel(record))} · ${escapeHtml(geography)}</p>${record.summary ? `<p class="smp-dev-summary">${escapeHtml(record.summary)}</p>` : ''}<div class="smp-dev-actions"><a href="${escapeHtml(record.url)}" target="_blank" rel="noopener noreferrer">Verify source</a><a href="${escapeHtml(ask)}" data-smart-item-ask data-smart-ask-query="${escapeHtml(buildAskQuery({}, { record }))}">Ask GPIR</a><button type="button" data-smart-share-item="${escapeHtml(record.id)}">Share</button></div><details class="smp-dev-more"><summary>Source &amp; methodology</summary>${record.summary ? `<p>${escapeHtml(record.summary)}</p>` : ''}<dl class="smp-facts">${facts}</dl><p class="smp-method-note">Dated, validated record from the governed GPIR repository. Themes are classified from the record's own metadata and text; counts imply no market impact.</p></details></div></li>`;
 }
 
 function renderTopSignal(root, records) {

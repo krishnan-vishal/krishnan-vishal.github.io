@@ -21,13 +21,6 @@
       "NORTH AMERICA"
     ]
   },
-  "MAS": {
-    "region": "APAC",
-    "url": "https://www.mas.gov.sg/rss/news-and-publications",
-    "regions": [
-      "APAC"
-    ]
-  },
   "RBI": {
     "region": "SOUTH ASIA",
     "url": "https://www.rbi.org.in/pressreleases_rss.xml",
@@ -96,20 +89,89 @@
       "LATAM"
     ]
   },
-  "The Paypers": {
-    "region": "GLOBAL",
-    "url": "https://thepaypers.com/rss",
-    "regions": [
-      "GLOBAL",
-      "CIS"
-    ]
-  },
   "CoinDesk": {
     "region": "GLOBAL",
     "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
     "regions": [
       "GLOBAL",
       "CIS"
+    ]
+  },
+  "Google News GLOBAL": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=cross+border+payments+OR+stablecoins+OR+SWIFT+ISO+20022&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "GLOBAL"
+    ]
+  },
+  "Google News APAC": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=APAC+OR+Singapore+OR+Hong+Kong+fintech+payments+CBDC+OR+wallets&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "APAC"
+    ]
+  },
+  "Google News SOUTH ASIA": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=India+UPI+OR+RBI+fintech+remittances+cross+border+payments&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "SOUTH ASIA"
+    ]
+  },
+  "Google News GCC": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=UAE+OR+Saudi+Arabia+OR+Qatar+fintech+licensing+payments+remittances&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "GCC"
+    ]
+  },
+  "Google News MENA": {
+    "region": "MENA",
+    "url": "https://news.google.com/rss/search?q=Egypt+OR+Jordan+OR+Morocco+OR+Middle+East+fintech+payments+wallets&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "MENA"
+    ]
+  },
+  "Google News MEA": {
+    "region": "MEA",
+    "url": "https://news.google.com/rss/search?q=Middle+East+Africa+remittances+OR+cross+border+payments+fintech&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "MEA"
+    ]
+  },
+  "Google News CIS": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=Kazakhstan+OR+Uzbekistan+OR+Georgia+OR+Central+Asia+fintech+payments+banking&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "CIS"
+    ]
+  },
+  "Google News NORTH AMERICA": {
+    "region": "NORTH AMERICA",
+    "url": "https://news.google.com/rss/search?q=US+OR+Canada+FedNow+OR+RTP+stablecoins+fintech+payments&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "NORTH AMERICA"
+    ]
+  },
+  "Google News LATAM": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=Brazil+PIX+OR+Mexico+SPEI+OR+LATAM+fintech+remittances+payments&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "LATAM"
+    ]
+  },
+  "Google News AFRICA": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=Nigeria+OR+Kenya+OR+South+Africa+OR+PAPSS+fintech+payments+mobile+money&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "AFRICA"
+    ]
+  },
+  "Google News EUROPE": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=Europe+SEPA+instant+payments+MiCA+stablecoins+fintech+licensing&hl=en-US&gl=US&ceid=US:en",
+    "regions": [
+      "EUROPE"
     ]
   }
 }

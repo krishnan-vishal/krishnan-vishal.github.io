@@ -161,3 +161,33 @@ G1 R07 targeted tests including the Deno graph gate, GPIR Security and
 Integrity, and BIS GDELT Adapter Tests. This supersedes only the pending-CI
 qualifier above; merge, deployment and live production acceptance remain
 unclaimed and owner-controlled.
+
+**PA-008 M44 P1 local checkpoint | 2026-12-06:** Approved registry RSS/Atom
+discovery, oldest-due rotation, version-aware review and governed ticker
+ownership are locally validated. Evidence includes 128 focused Node tests and
+seven existing LangGraph tests. The 95% T3 threshold, source verification,
+deduplication and 12-hour relay retain their existing publication gates.
+Status is LOCAL_VALIDATED / UNDEPLOYED. See the 2026-12-06 master log entry
+for release acceptance and recovery.
+
+**PA-008 M44 P1 supplementary RSS checkpoint | 2026-12-06:** Targeted local
+fixtures verify approved publisher routing, duplicate suppression, cooldown,
+independent publisher evidence, the 95-point threshold, date-only historical
+eligibility and exact-time relay expiry with retained history. PostgreSQL CI
+and live acceptance remain pending. The master log records the working branch,
+test boundaries and recovery reference.
+
+**PA-008 M44 archive precision checkpoint | 2026-12-06:** Deno, Node,
+PostgreSQL and browser checks validated the SFA date-only recovery candidate
+and bounded governed archive access beyond 1,000. The first three SFA
+publisher dates were verified read-only and production recovery remains
+pending. The existing publication confidence and 12-hour relay gates remain
+authoritative. See the master project log for scope, recovery and receipts.
+
+**M40 capacity protection checkpoint | 2026-12-06:** At commit
+40005ddb362f347d2a2c0d3ca543430451319c43, PR #933 benchmark run 47637832680
+passed at 500,000 records and 100 concurrent readers. Dashboard, filtered-card
+and historical-cursor p95 were 2,473.36, 1,731.25 and 2,016.82 ms, with zero
+errors. Preserve exact counts, rolling windows, OR filters, date precision,
+pagination and service-role execution. Status is CI_PASS / UNDEPLOYED.
+See the master log for scope and rollback.
