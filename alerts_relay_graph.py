@@ -104,10 +104,23 @@ def observe_feeds(state: RelayState):
     return {"observed": [row for _, rows in results for row in rows],
             "successful_feeds": count}
 
+OFFICIAL_DOMAINS = ("bis.org", "ecb.europa.eu", "federalreserve.gov",
+                    "mas.gov.sg", "rbi.org.in", "bankofengland.co.uk", "bcb.gov.br")
+
+def official_domain(url):
+    parsed = urlparse(url or "")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    return parsed.scheme == "https" and not parsed.username and not parsed.password and any(
+        host == domain or host.endswith("." + domain) for domain in OFFICIAL_DOMAINS)
+
+def publisher_key(name):
+    return re.sub(r"[^\w]+", "", unicodedata.normalize("NFKC", name).casefold())
+
 def validate_and_tag(state: RelayState):
     now = datetime.now(timezone.utc)
     unique = {}
     outlets = {}
+    official = {}
     for item in state["observed"]:
         entry = item["entry"]
         headline = clean(entry.get("title"))
@@ -135,16 +148,34 @@ def validate_and_tag(state: RelayState):
             headline = headline[:-(len(publisher) + 3)].strip()
         digest = hashlib.sha256(unicodedata.normalize("NFKC", headline).casefold().encode()).hexdigest()
         if not publisher.startswith("Google News "):
-            outlets.setdefault(digest, {})[publisher.casefold()] = publisher
+            source_link = source.get("href", "") if isinstance(source, dict) else ""
+            source_host = (urlparse(source_link or url).hostname or "").lower()
+            source_host = source_host.removeprefix("www.")
+            key = publisher_key(publisher)
+            if key and source_host and source_host != "news.google.com":
+                outlets.setdefault(digest, {})[key] = (publisher, source_host)
+            if official_domain(url):
+                official.setdefault(digest, set()).add(publisher)
         row = dict(headline_hash=digest, region=region, category=matches[0],
                    matched_keywords=matches, headline=headline, summary=summary[:500],
                    source_name=publisher, source_url=url, published_at=published.isoformat())
         if digest not in unique or row["published_at"] > unique[digest]["published_at"]:
             unique[digest] = row
     for digest, row in unique.items():
-        names = sorted(outlets.get(digest, {}).values())
-        if len(names) > 1:
-            row["summary"] = ("Cross-source headline match (not independent verification): " + ", ".join(names) + ". " + row["summary"])[:500]
+        evidence = list(outlets.get(digest, {}).values())
+        names = sorted({name for name, _ in evidence})
+        hosts = {host for _, host in evidence}
+        if official.get(digest):
+            label = "[VALIDATED]"
+            basis = "Official source: " + ", ".join(sorted(official[digest]))
+        elif len(names) >= 2 and len(hosts) >= 2:
+            label = "[VALIDATED]"
+            basis = "Matching headlines from distinct publisher names and domains: " + ", ".join(names) + ". Syndication and editorial independence not independently established"
+        else:
+            label = "[DEVELOPING]"
+            basis = "Single-source or insufficient corroboration"
+        row["summary"] = (label + " " + basis + ". " + row["summary"])[:500]
+        row["source_name"] = label + " " + row["source_name"]
     return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"], reverse=True)}
 
 def publish_and_backup(state: RelayState):
