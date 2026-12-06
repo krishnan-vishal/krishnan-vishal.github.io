@@ -181,31 +181,47 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 read.status === 'fulfilled' ? read.value : []), eligible),
             available: reads.every(read => read.status === 'fulfilled')
         }));
-        const checkpointReads = await Promise.allSettled(eligible.map(async ({ source_id: sourceId }) => {
-            const historical = HISTORY_SOURCES.includes(sourceId);
+        const acquisitionModes = eligible.flatMap(source =>
+            HISTORY_SOURCES.includes(source.source_id)
+                ? [{ ...source, historical: false }, { ...source, historical: true }]
+                : [{ ...source, historical: false }]);
+        const checkpointReads = await Promise.allSettled(acquisitionModes.map(async ({ source_id: sourceId, historical }) => {
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
                 order: 'started_at.desc,id.desc', limit: historical ? '512' : '12' };
-            if (historical) filter['metadata->>start_datetime'] = 'not.is.null';
+            if (HISTORY_SOURCES.includes(sourceId)) {
+                filter['metadata->>start_datetime'] = historical ? 'not.is.null' : 'is.null';
+            }
             const runs = await list('intelligence_ingestion_runs', filter);
-            return { sourceId, runs };
+            return { sourceId, runs, historical };
         }));
 
         const checkpoints = checkpointReads.flatMap(item => item.status === 'fulfilled' ? [item.value] : []);
-        const unavailableSources = eligible.filter((_, index) => checkpointReads[index].status === 'rejected')
+        const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
         const supplementary = await rssRead;
 
         const attempts = [];
-        const oldestFirst = checkpoints.filter(({ sourceId, runs }) => due(runs[0], time, liveSource(sourceId))).sort((left, right) =>
-            Number(liveSource(right.sourceId)) - Number(liveSource(left.sourceId)) ||
+        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
+            Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
         // At most two concurrent requests, five total, within the existing deadline.
-        const queue = oldestFirst.flatMap(({ sourceId, runs }) => {
-            const window = HISTORY_SOURCES.includes(sourceId) ? nextHistoryWindow(runs, time)
+        const scheduled = oldestFirst.flatMap(({ sourceId, runs, historical }) => {
+            const window = historical ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
             return window ? [{ sourceId, window }] : [];
-        }).slice(0, 5);
+        });
+        const live = scheduled.filter(item => !item.window.start_datetime && !item.window.start_date);
+        const archive = scheduled.filter(item => item.window.start_datetime || item.window.start_date);
+        const queue = live.slice(0, archive.length ? 4 : 5);
+        for (const item of archive) {
+            if (queue.length >= 5) break;
+            if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
+        }
+        for (const item of live) {
+            if (queue.length >= 5) break;
+            if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
+        }
         async function acquire({ sourceId, window }, remaining) {
             const result = { sourceId, mode: window.start_datetime ? 'HISTORY' : window.start_date ? 'TECHNICAL' : 'LIVE',
                 ...(window.start_datetime ? { from: window.start_datetime, to: window.end_datetime } : {}),
