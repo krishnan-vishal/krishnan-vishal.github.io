@@ -100,3 +100,58 @@ jobs:
             ${{ runner.temp }}/gpir-ui-after
           retention-days: 60
           if-no-files-found: error
+
+  gpir-browser-protection:
+    name: GPIR protected browser experience
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out candidate release
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pinned browser test dependencies
+        working-directory: tests/browser
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: tests/browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Start candidate website
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gpir-browser.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/gpir-browser.log
+          exit 1
+
+      - name: Verify candidate browser experience
+        working-directory: tests/browser
+        env:
+          GPIR_BASE_URL: http://127.0.0.1:8765
+        run: npx playwright test --reporter=list
+
+      - name: Verify live production continuity
+        if: github.event_name != 'pull_request'
+        working-directory: tests/browser
+        env:
+          GPIR_BASE_URL: https://fintechoisis.com
+        run: npx playwright test --reporter=list
+
+      - name: Retain browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-browser-regression-evidence
+          path: tests/browser/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
