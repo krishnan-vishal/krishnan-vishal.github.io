@@ -1,7 +1,7 @@
 (function () {
   const GPIR_SMART_CONFIG = {
     backupJsonUrl: "/backup-alerts.json",
-    liveWindowHours: 48
+    liveWindowHours: 72
   };
 
   const DOMAIN_ACCENTS = {
@@ -34,10 +34,10 @@
     const style = document.createElement("style");
     style.id = "gpir-satori-card-styles";
     style.textContent = `
-      .gpir-satori-panel { margin: 2rem auto; max-width: 1280px; padding: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; }
+      .gpir-satori-panel { margin: 1.5rem auto; max-width: 1280px; padding: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; }
       .gpir-satori-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
-      .gpir-satori-title { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0; }
-      .gpir-satori-meta { font-size: 0.8rem; font-weight: 600; color: #475569; }
+      .gpir-satori-title { font-size: 1.2rem; font-weight: 800; color: #0f172a; margin: 0; }
+      .gpir-satori-meta { font-size: 0.8rem; font-weight: 600; color: #0f766e; background: #f0fdfa; padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid #99f6e4; }
       .gpir-satori-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.25rem; margin-top: 1rem; }
       .gpir-satori-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: transform 0.18s ease, box-shadow 0.18s ease; }
       .gpir-satori-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
@@ -53,6 +53,12 @@
       .gpir-sc-badge-dev { color: #b45309; background: #fef3c7; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 4px; }
       .gpir-sc-link { color: #0284c7; font-weight: 600; text-decoration: none; }
       .gpir-sc-link:hover { text-decoration: underline; }
+      .gpir-top-marquee { display: flex; gap: 2.5rem; white-space: nowrap; animation: gpirTickerScroll 55s linear infinite; padding: 0.25rem 0; }
+      .gpir-top-marquee:hover { animation-play-state: paused; }
+      .gpir-top-item { color: #f8fafc; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; }
+      .gpir-top-item:hover { color: #fbbf24; }
+      .gpir-top-pill { background: #d97706; color: #ffffff; font-weight: 700; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px; }
+      @keyframes gpirTickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
     `;
     document.head.appendChild(style);
   }
@@ -83,6 +89,26 @@
     `;
   }
 
+  function applyTopTicker(ticker, alerts) {
+    if (!ticker || !alerts.length || ticker.querySelector(".gpir-top-marquee")) return;
+    const itemsHTML = alerts.slice(0, 15).map(a =>
+      `<a class="gpir-top-item" href="/pages/intelligence/index.html#gpir-satori-relay-panel"><span class="gpir-top-pill">${escapeHTML(a.region || "GLOBAL")}</span><span>${escapeHTML(a.headline)}</span><span style="opacity:0.7;">(${escapeHTML(a.source_name)})</span></a>`
+    ).join("");
+    ticker.innerHTML = `<div class="gpir-top-marquee">${itemsHTML}${itemsHTML}</div>`;
+  }
+
+  function populateTopGlobalAlertsTicker(alerts) {
+    const ticker = document.getElementById("announcementTicker");
+    if (!ticker || !alerts.length) return;
+    applyTopTicker(ticker, alerts);
+    const observer = new MutationObserver(() => {
+      if (!ticker.querySelector(".gpir-top-marquee")) {
+        applyTopTicker(ticker, alerts);
+      }
+    });
+    observer.observe(ticker, { childList: true, subtree: true });
+  }
+
   async function initGpirSatoriCards() {
     injectSatoriCardStyles();
     const res = await fetch(GPIR_SMART_CONFIG.backupJsonUrl);
@@ -103,6 +129,8 @@
       return ageMs > cutoffMs;
     });
 
+    populateTopGlobalAlertsTicker(liveAlerts.length > 0 ? liveAlerts : alerts);
+
     const anchor = document.querySelector("main") || document.body;
     if (!anchor || document.getElementById("gpir-satori-relay-panel")) return;
 
@@ -112,20 +140,22 @@
     panel.setAttribute("aria-label", "GPIR Real-Time Intelligence Smart Cards");
 
     const liveSectionHTML = liveAlerts.length > 0
-      ? `<div class="gpir-satori-header"><h2 class="gpir-satori-title">Live Intelligence Relay (Latest 48 Hours)</h2><span class="gpir-satori-meta">${liveAlerts.length} Active Smart Cards</span></div><div class="gpir-satori-grid">${liveAlerts.slice(0, 12).map(renderSmartCardHTML).join("")}</div>`
-      : `<div class="gpir-satori-header"><h2 class="gpir-satori-title">Live Intelligence Relay</h2><span class="gpir-satori-meta">0 items within 48h window</span></div>`;
+      ? `<div class="gpir-satori-header"><h2 class="gpir-satori-title">Global Search Augmented Relay (Latest 72 Hours)</h2><span class="gpir-satori-meta">${liveAlerts.length} Active Satori Smart Cards</span></div><div class="gpir-satori-grid">${liveAlerts.slice(0, 12).map(renderSmartCardHTML).join("")}</div>`
+      : `<div class="gpir-satori-header"><h2 class="gpir-satori-title">Global Search Augmented Relay</h2><span class="gpir-satori-meta">0 items within 72h window</span></div>`;
 
     const archiveSectionHTML = archivedAlerts.length > 0
-      ? `<div class="gpir-satori-header" style="margin-top:2rem;"><h2 class="gpir-satori-title">Relayed Intelligence Archive</h2><span class="gpir-satori-meta">${archivedAlerts.length} Archived Smart Cards</span></div><div class="gpir-satori-grid">${archivedAlerts.slice(0, 24).map(renderSmartCardHTML).join("")}</div>`
+      ? `<div class="gpir-satori-header" style="margin-top:2rem;"><h2 class="gpir-satori-title">Augmented Relay Archive</h2><span class="gpir-satori-meta">${archivedAlerts.length} Archived Smart Cards</span></div><div class="gpir-satori-grid">${archivedAlerts.slice(0, 24).map(renderSmartCardHTML).join("")}</div>`
       : "";
 
     panel.innerHTML = liveSectionHTML + archiveSectionHTML;
-    anchor.appendChild(panel);
+
+    const currentAlertsCard = Array.from(document.querySelectorAll("section, div")).find(el =>
+      el.textContent && el.textContent.includes("Current Alerts") && el.textContent.includes("Latest 12 hours") && el.children.length <= 4
+    );
+    if (currentAlertsCard && currentAlertsCard.parentNode) {
+      currentAlertsCard.parentNode.insertBefore(panel, currentAlertsCard.nextSibling);
+    } else {
+      anchor.prepend(panel);
+    }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initGpirSatoriCards);
-  } else {
-    initGpirSatoriCards();
-  }
-})();
