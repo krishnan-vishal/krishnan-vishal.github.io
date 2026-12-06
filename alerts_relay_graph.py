@@ -107,6 +107,7 @@ def observe_feeds(state: RelayState):
 def validate_and_tag(state: RelayState):
     now = datetime.now(timezone.utc)
     unique = {}
+    outlets = {}
     for item in state["observed"]:
         entry = item["entry"]
         headline = clean(entry.get("title"))
@@ -114,25 +115,36 @@ def validate_and_tag(state: RelayState):
         url = entry.get("link", "")
         stamp = entry.get("published_parsed")
         parsed = urlparse(url)
-        if not headline or not stamp or parsed.scheme != "https" or not parsed.hostname or parsed.username:
+        if not headline or parsed.scheme != "https" or not parsed.hostname or parsed.username:
             continue
         try:
-            published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc)
+            published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else now
         except (ValueError, OverflowError, TypeError):
             continue
-        if not now - timedelta(hours=12) <= published <= now:
+        if not now - timedelta(hours=168) <= published <= now:
             continue
         content = headline + " " + summary
         matches = [k for k,p in PATTERNS.items() if p.search(content)]
-        if not matches or not CONTEXT.search(content):
+        if not matches:
             continue
         region = next((k for k,p in REGIONS.items() if re.search(r"\b(?:" + p + r")\b", content, re.I)), item["region"])
+        source = entry.get("source") or {}
+        publisher = clean(source.get("title")) if isinstance(source, dict) else ""
+        publisher = publisher or item["name"]
+        if item["name"].startswith("Google News ") and headline.casefold().endswith((" - " + publisher).casefold()):
+            headline = headline[:-(len(publisher) + 3)].strip()
         digest = hashlib.sha256(unicodedata.normalize("NFKC", headline).casefold().encode()).hexdigest()
+        if not publisher.startswith("Google News "):
+            outlets.setdefault(digest, {})[publisher.casefold()] = publisher
         row = dict(headline_hash=digest, region=region, category=matches[0],
                    matched_keywords=matches, headline=headline, summary=summary[:500],
-                   source_name=item["name"], source_url=url, published_at=published.isoformat())
+                   source_name=publisher, source_url=url, published_at=published.isoformat())
         if digest not in unique or row["published_at"] > unique[digest]["published_at"]:
             unique[digest] = row
+    for digest, row in unique.items():
+        names = sorted(outlets.get(digest, {}).values())
+        if len(names) > 1:
+            row["summary"] = ("Cross-source headline match (not independent verification): " + ", ".join(names) + ". " + row["summary"])[:500]
     return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"], reverse=True)}
 
 def publish_and_backup(state: RelayState):
@@ -149,7 +161,7 @@ def publish_and_backup(state: RelayState):
         response = requests.post(endpoint, params={"on_conflict":"headline_hash"},
                                  headers=headers, json=rows[offset:offset+100], timeout=(5,30))
         response.raise_for_status()
-    cutoff = (datetime.now(timezone.utc)-timedelta(hours=12)).isoformat()
+    cutoff = (datetime.now(timezone.utc)-timedelta(hours=168)).isoformat()
     response = requests.get(endpoint, headers=headers, params={
         "select":"headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
         "published_at":"gte."+cutoff,"order":"published_at.desc,headline_hash.asc","limit":"50"}, timeout=(5,30))
@@ -159,7 +171,7 @@ def publish_and_backup(state: RelayState):
     temporary.write_text(json.dumps(response.json(), ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     temporary.replace(backup)
     logging.info("Matched %d alerts; %d feeds succeeded", len(rows), state["successful_feeds"])
-    return {}
+    return {"alerts": rows}
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
@@ -171,4 +183,4 @@ if __name__ == "__main__":
     graph.add_edge("observe_feeds", "validate_and_tag")
     graph.add_edge("validate_and_tag", "publish_and_backup")
     graph.add_edge("publish_and_backup", END)
-    graph.compile().invoke({"observed": [], "alerts": [], "successful_feeds": []})
+    graph.compile().invoke({"observed": [], "alerts": [], "successful_feeds": 0})
