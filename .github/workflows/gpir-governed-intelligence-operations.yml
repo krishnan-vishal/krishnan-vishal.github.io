@@ -7,15 +7,15 @@ on:
         description: "plan (no writes) or apply (owner-authorized bounded historical months)"
         required: true
         type: choice
-        options: [plan, apply]
+        options: [plan, apply, sfa-date-plan, sfa-date-apply]
       source_id:
         description: "Existing validated historical acquisition source"
         required: true
         type: choice
-        options: [FINTECHNEWS-SG-008, ATLAS-APAC-009]
+        options: [FINTECHNEWS-SG-008, ATLAS-APAC-009, SFA-APAC-001]
       month:
-        description: "UTC month YYYY-MM, 2021-11 through 2026-11"
-        required: true
+        description: "UTC month YYYY-MM for monthly plan/apply only"
+        required: false
         type: string
       through_month:
         description: "Optional inclusive final UTC month (up to three months total)"
@@ -44,6 +44,10 @@ jobs:
         run: |
           node --input-type=module -e '
             const {SOURCE,MONTH,MODE}=process.env;
+            if (MODE==="sfa-date-plan"||MODE==="sfa-date-apply") {
+              if(SOURCE!=="SFA-APAC-001"||MONTH||process.env.THROUGH_MONTH)throw Error("INVALID_SFA_DATE_RECOVERY_SCOPE");
+              process.exit(0);
+            }
             const last=process.env.THROUGH_MONTH||MONTH;
             if(!["FINTECHNEWS-SG-008","ATLAS-APAC-009"].includes(SOURCE))throw Error("SOURCE_NOT_APPROVED");
             if(!/^(202[1-6])-(0[1-9]|1[0-2])$/.test(MONTH)||MONTH<"2021-11"||MONTH>"2026-11")throw Error("MONTH_NOT_APPROVED");
@@ -64,6 +68,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$MODE" == sfa-date-* ]]; then
+            node --input-type=module -e '
+              const { SUPABASE_URL, GPIR_EDGE_FUNCTION_SECRET, SOURCE, MODE } = process.env;
+              if (!SUPABASE_URL || !GPIR_EDGE_FUNCTION_SECRET) throw Error("ACQUISITION_CONFIGURATION_REQUIRED");
+              const headers = new Headers({ "content-type": "application/json" });
+              headers.set("apikey", GPIR_EDGE_FUNCTION_SECRET);
+              const res = await fetch(new URL("/functions/v1/gpir-intelligence-fetch", SUPABASE_URL), {
+                method: "POST", headers,
+                body: JSON.stringify({ source_id: SOURCE, recover_missing_dates: true, dry_run: MODE === "sfa-date-plan" })
+              });
+              if (!res.ok) throw Error("SFA_RECOVERY_HTTP_" + res.status);
+              const payload = await res.json();
+              if (!payload.ok || !Array.isArray(payload.results)) throw Error("SFA_RECOVERY_RECEIPT_INVALID");
+              console.log(JSON.stringify(payload));
+            '
+            exit 0
+          fi
           start="${MONTH}-01T00:00:00.000Z"
           end="$(node -e 'const [y,m]=process.argv[1].split("-").map(Number);process.stdout.write(new Date(Date.UTC(y,m,1)).toISOString())' "${THROUGH_MONTH:-$MONTH}")"
           if [ "$MODE" = "apply" ]; then

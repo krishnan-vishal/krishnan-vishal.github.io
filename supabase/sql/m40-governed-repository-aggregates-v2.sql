@@ -256,15 +256,23 @@ alter table public.global_announcements
 
 -- Covering partial indexes: aggregate and pagination scans run as index-only scans
 -- over approved, published rows without touching wide heap tuples.
-create index if not exists idx_m40_announcements_time_classified
-  on public.global_announcements (published_at desc, id)
-  include (source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
-  where publication_status = 'approved' and published_at is not null;
+-- The archive key is for sorting only; date-only evidence carries no publication time.
+alter table public.global_announcements
+  add column if not exists publication_date date,
+  add column if not exists publication_date_evidence jsonb;
+alter table public.global_announcements
+  add column if not exists gpir_archive_sort_at timestamptz generated always as
+    (coalesce(publication_date::timestamp at time zone 'UTC', published_at)) stored;
 
-create index if not exists idx_m40_announcements_id_classified
+create index if not exists idx_m40_announcements_time_classified_archive
+  on public.global_announcements (gpir_archive_sort_at desc, id)
+  include (source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
+  where publication_status = 'approved' and gpir_archive_sort_at is not null;
+
+create index if not exists idx_m40_announcements_id_classified_archive
   on public.global_announcements (id)
-  include (published_at, source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
-  where publication_status = 'approved' and published_at is not null;
+  include (gpir_archive_sort_at, source_id, topic_headers, gpir_m40_topic_mask, gpir_m40_theme_mask)
+  where publication_status = 'approved' and gpir_archive_sort_at is not null;
 
 create index if not exists idx_m40_intelligence_topics_announcement_geography
   on public.gpir_intelligence_topics (announcement_id, id)
@@ -272,6 +280,58 @@ create index if not exists idx_m40_intelligence_topics_announcement_geography
 
 create index if not exists idx_m40_intelligence_topics_geography
   on public.gpir_intelligence_topics (geography);
+
+-- Group exact governed rows before region lookup. The same bins feed live SQL and the existing snapshot.
+create or replace function public.gpir_m40_announcement_daily_bins(
+  p_start timestamptz, p_end timestamptz, p_topic_mask bigint, p_theme_mask integer,
+  p_categories text[], p_query text
+) returns table(day date, category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
+language sql stable security invoker
+as $bins$
+with base as (
+  select a.id, a.gpir_archive_sort_at as published_at, a.source_id,
+         coalesce(a.topic_headers[1], 'Payments') as category,
+         a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask
+  from public.global_announcements a
+  where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+    and (p_start is null or a.gpir_archive_sort_at >= p_start)
+    and (p_end is null or a.gpir_archive_sort_at < p_end)
+    and (p_topic_mask is null or (a.gpir_m40_topic_mask & p_topic_mask) <> 0)
+    and (p_theme_mask is null or (a.gpir_m40_theme_mask & p_theme_mask) <> 0)
+    and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
+    and (p_query is null or a.id in (
+      select qa.id from public.global_announcements qa
+      where concat_ws(' ', qa.title, qa.summary_narration, coalesce(qa.topic_headers[1], 'Payments')) ilike '%' || p_query || '%'))
+-- Reduce joined rows before region lookup without losing joined-row counts.
+), grouped as materialized (
+  select b.published_at::date as day, b.category, b.topic_mask, b.theme_mask,
+         coalesce(g.geography, 'UNSPECIFIED') as geography,
+         coalesce(s.country, '') as country, coalesce(s.region_tags, '{}'::text[]) as region_tags,
+         count(*) as n
+  from base b
+  join public.source_registry s on s.source_id = b.source_id and s.source_status = 'GREEN'
+  left join public.gpir_intelligence_topics g on g.announcement_id = b.id
+  group by 1, 2, 3, 4, 5, 6, 7
+), region_keys as materialized (
+  select distinct geography, country, region_tags from grouped
+), region_lookup as materialized (
+  select geography, country, region_tags,
+         public.gpir_m40_region_key(geography, nullif(country, ''), region_tags) as region_key
+  from region_keys
+), classified_keys as materialized (
+  select b.day, b.category, b.topic_mask, b.theme_mask, b.n, r.region_key
+  from grouped b
+  join region_lookup r on r.geography = b.geography
+                      and r.country = b.country
+                      and r.region_tags = b.region_tags
+), bins as (
+  select b.day,b.category,b.topic_mask,b.theme_mask,b.region_key,sum(b.n)::bigint as n
+  from classified_keys b group by 1,2,3,4,5
+)
+select * from bins;
+$bins$;
+revoke all on function public.gpir_m40_announcement_daily_bins(timestamptz,timestamptz,bigint,integer,text[],text) from public,anon,authenticated;
+grant execute on function public.gpir_m40_announcement_daily_bins(timestamptz,timestamptz,bigint,integer,text[],text) to service_role;
 
 -- Retain the earlier seven-argument M40 draft as a compatibility overload. The Edge
 -- function calls only this ten-argument contract, so no dependency needs to be dropped.
@@ -293,6 +353,9 @@ set work_mem = '64MB'
 as $$
 declare
   v_result jsonb;
+  v_bins jsonb;
+  v_first_day timestamptz;
+  v_end_day timestamptz;
   v_total integer;
   v_records jsonb;
   v_topic_filter bigint;
@@ -319,15 +382,15 @@ begin
 
     -- Preserve the existing joined-row pagination and geography semantics.
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -338,14 +401,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
+      order by a.gpir_archive_sort_at desc, a.id
       limit p_limit offset p_offset
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -358,42 +423,45 @@ begin
     ) x;
 
       -- Every page carries the same exact aggregate breakdowns.
-      with base as (
-        select a.id, a.published_at, a.source_id,
-               coalesce(a.topic_headers[1], 'Payments') as category,
-               a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask
-        from public.global_announcements a
-        where a.publication_status = 'approved' and a.published_at is not null
-          and (p_start is null or a.published_at >= p_start)
-          and (p_end is null or a.published_at < p_end)
-          and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
-          and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
-          and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
-          and (p_query is null or a.id in (
-            select qa.id from public.global_announcements qa
-            where concat_ws(' ', qa.title, qa.summary_narration, coalesce(qa.topic_headers[1], 'Payments')) ilike '%' || p_query || '%'))
-      -- Reduce joined rows before region lookup without losing joined-row counts.
-      ), grouped as materialized (
-        select b.published_at::date as day, b.category, b.topic_mask, b.theme_mask,
-               coalesce(g.geography, 'UNSPECIFIED') as geography,
-               coalesce(s.country, '') as country, coalesce(s.region_tags, '{}'::text[]) as region_tags,
-               count(*) as n
-        from base b
-        join public.source_registry s on s.source_id = b.source_id and s.source_status = 'GREEN'
-        left join public.gpir_intelligence_topics g on g.announcement_id = b.id
-        group by 1, 2, 3, 4, 5, 6, 7
-      ), region_keys as materialized (
-        select distinct geography, country, region_tags from grouped
-      ), region_lookup as materialized (
-        select geography, country, region_tags,
-               public.gpir_m40_region_key(geography, nullif(country, ''), region_tags) as region_key
-        from region_keys
-      ), classified_keys as materialized (
-        select b.day, b.category, b.topic_mask, b.theme_mask, b.n, r.region_key
-        from grouped b
-        join region_lookup r on r.geography = b.geography
-                            and r.country = b.country
-                            and r.region_tags = b.region_tags
+      -- Snapshot bins cover complete UTC days. Boundary fragments use exact rows.
+      v_first_day := case when p_start = date_trunc('day', p_start) then p_start
+        else date_trunc('day', p_start) + interval '1 day' end;
+      v_end_day := date_trunc('day', p_end);
+      if p_query is null and current_setting('TimeZone') in ('UTC','Etc/UTC','GMT')
+         and (v_first_day is null or v_end_day is null or v_first_day < v_end_day)
+         and to_regprocedure('public.gpir_m40_read_dashboard_bins_v1()') is not null then
+        if p_start is null and p_end is null and p_topics is null and p_themes is null
+           and p_categories is null and p_region is null then
+          execute 'select public.gpir_m40_read_dashboard_payload_v1()' into v_result;
+        end if;
+        if v_result is null then
+          execute 'select public.gpir_m40_read_dashboard_bins_v1()' into v_bins;
+        end if;
+      end if;
+      if v_result is null then
+      with snapshot_days as materialized (
+        select d.key::date as day, d.value from jsonb_each(v_bins) d
+        where (v_first_day is null or d.key >= v_first_day::date::text)
+          and (v_end_day is null or d.key < v_end_day::date::text)
+      ), classified_keys as (
+        select d.day,b.category,b.topic_mask,b.theme_mask,b.region_key,b.n
+        from snapshot_days d cross join lateral jsonb_to_recordset(d.value)
+          as b(category text, topic_mask bigint, theme_mask integer, region_key text, n bigint)
+        where (v_topic_filter is null or (b.topic_mask & v_topic_filter) <> 0)
+          and (v_theme_filter is null or (b.theme_mask & v_theme_filter) <> 0)
+          and (p_categories is null or b.category = any(p_categories))
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          p_start,p_end,v_topic_filter,v_theme_filter,p_categories,p_query) b
+        where v_bins is null
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          p_start,v_first_day,v_topic_filter,v_theme_filter,p_categories,null) b
+        where v_bins is not null and p_start < v_first_day
+        union all
+        select b.* from public.gpir_m40_announcement_daily_bins(
+          v_end_day,p_end,v_topic_filter,v_theme_filter,p_categories,null) b
+        where v_bins is not null and v_end_day < p_end
       ), classified as (
         select b.day, b.category, b.topic_mask, b.theme_mask, b.region_key, b.n
         from classified_keys b
@@ -454,6 +522,7 @@ begin
             group by 1,2) i group by region_key) x),'{}'::jsonb),
         'unmapped',coalesce((select sum(n) from dim_rollup where topic_mask = 0),0)::integer)
       into v_result;
+      end if;
       v_total := (v_result->>'total')::integer;
 
     v_result := v_result || jsonb_build_object('limit',p_limit,'offset',p_offset,
@@ -542,9 +611,9 @@ grant execute on function public.gpir_m40_repository_query_v2(text,text[],text[]
 
 -- The production advisor reports the source_id foreign key as unindexed. This partial
 -- covering index also supplies the approved/public timestamp scan and stable page order.
-create index if not exists idx_m40_announcements_approved_time_source
-  on public.global_announcements (published_at desc,id,source_id)
-  where publication_status='approved' and published_at is not null;
+create index if not exists idx_m40_announcements_approved_time_source_archive
+  on public.global_announcements (gpir_archive_sort_at desc,id,source_id)
+  where publication_status='approved' and gpir_archive_sort_at is not null;
 
 
 -- Bounded records-only path: no repository-wide rollup for historical page requests.
@@ -587,15 +656,15 @@ begin
   v_theme_filter := case when p_themes is null then null else
     (select coalesce(bit_or(1 << d.bit_position), 0) from public.gpir_m40_theme_dictionary() d where d.theme_id = any(p_themes)) end;
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -606,14 +675,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
-      limit p_limit offset p_offset
+      order by a.gpir_archive_sort_at desc, a.id
+      limit p_limit + 1 offset p_offset
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -626,7 +697,8 @@ begin
     ) x;
 
   return jsonb_build_object('status','OK','kind','announcements','limit',p_limit,'offset',p_offset,
-    'records',v_records,'hasMore',jsonb_array_length(v_records) = p_limit);
+    'records',coalesce((select jsonb_agg(value order by ord) from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord <= p_limit),'[]'::jsonb),
+    'hasMore',jsonb_array_length(v_records) > p_limit);
 end $$;
 
 revoke all on function public.gpir_m40_repository_records_v1(text,text[],text[],text[],text,text,timestamptz,timestamptz,integer,integer) from public,anon,authenticated;
@@ -673,16 +745,16 @@ begin
   v_theme_filter := case when p_themes is null then null else
     (select coalesce(bit_or(1 << d.bit_position), 0) from public.gpir_m40_theme_dictionary() d where d.theme_id = any(p_themes)) end;
     with page as (
-      select a.id, a.published_at, a.source_id, a.topic_headers,
+      select a.id, a.gpir_archive_sort_at as published_at, a.source_id, a.topic_headers,
              a.gpir_m40_topic_mask as topic_mask, a.gpir_m40_theme_mask as theme_mask,
              coalesce(t.geography, 'UNSPECIFIED') as geography
       from public.global_announcements a
       join public.source_registry s on s.source_id = a.source_id and s.source_status = 'GREEN'
       left join public.gpir_intelligence_topics t on t.announcement_id = a.id
-      where a.publication_status = 'approved' and a.published_at is not null
-        and (p_after_time is null or a.published_at < p_after_time or (a.published_at = p_after_time and a.id > p_after_id))
-        and (p_start is null or a.published_at >= p_start)
-        and (p_end is null or a.published_at < p_end)
+      where a.publication_status = 'approved' and a.gpir_archive_sort_at is not null
+        and (p_after_time is null or a.gpir_archive_sort_at < p_after_time or (a.gpir_archive_sort_at = p_after_time and a.id > p_after_id))
+        and (p_start is null or a.gpir_archive_sort_at >= p_start)
+        and (p_end is null or a.gpir_archive_sort_at < p_end)
         and (v_topic_filter is null or (a.gpir_m40_topic_mask & v_topic_filter) <> 0)
         and (v_theme_filter is null or (a.gpir_m40_theme_mask & v_theme_filter) <> 0)
         and (p_categories is null or coalesce(a.topic_headers[1], 'Payments') = any(p_categories))
@@ -693,14 +765,16 @@ begin
              or public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) = p_region
              or (p_region = 'americas' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('na','latam'))
              or (p_region = 'mea' and public.gpir_m40_region_key(coalesce(t.geography, 'UNSPECIFIED'), s.country, s.region_tags) in ('gcc','afr')))
-      order by a.published_at desc, a.id
+      order by a.gpir_archive_sort_at desc, a.id
       limit p_limit + 1
     )
-    select coalesce(jsonb_agg(to_jsonb(x) order by x.published_at desc, x.id), '[]'::jsonb)
+    select coalesce(jsonb_agg(to_jsonb(x) - 'archive_sort_at' order by x.archive_sort_at desc, x.id), '[]'::jsonb)
     into v_records
     from (
       select p.id, a.title, a.summary_narration as summary, a.canonical_url, p.source_id,
-             s.source_name, s.trust_tier, p.published_at, p.topic_headers,
+             s.source_name, s.trust_tier, case when a.publication_date is null then a.published_at end as published_at,
+             a.publication_date, case when a.publication_date is null then 'EXACT' else 'DATE_ONLY' end as publication_precision,
+             p.published_at as archive_sort_at, p.topic_headers,
              coalesce(p.topic_headers[1], 'Payments') as category, s.country, s.region_tags,
              p.geography,
              public.gpir_m40_region_key(p.geography, s.country, s.region_tags) as region_key,
@@ -716,7 +790,8 @@ begin
     'records',coalesce((select jsonb_agg(value order by ord) from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord <= p_limit),'[]'::jsonb),
     'hasMore',jsonb_array_length(v_records) > p_limit,
     'nextCursor',case when jsonb_array_length(v_records) > p_limit then
-      (select jsonb_build_object('publishedAt',value->>'published_at','id',value->>'id')
+      (select jsonb_build_object('publishedAt',value->>'published_at','sortAt',
+         coalesce(value->>'published_at', (value->>'publication_date') || 'T00:00:00.000Z'),'id',value->>'id')
        from jsonb_array_elements(v_records) with ordinality as e(value,ord) where ord = p_limit)
       else null end);
 end $$;

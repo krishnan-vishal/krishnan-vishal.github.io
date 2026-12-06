@@ -3780,3 +3780,51 @@ through raw ingestion, LangGraph assessment, live relay and durable archival
 after 12 hours. If recovery is required, restore the preceding reviewed Edge
 revisions and disable the new date-only audit trigger through a reviewed
 rollback, retaining stored discovery metadata and all published history.
+
+## 2026-12-06 — M44 consolidated SFA and archive recovery
+
+The feature branch starts from main including PR #932. A production read found
+39 approved SFA rows with no publication date. Read-only publisher verification
+confirmed calendar dates for three exact canonical URLs (2025-09-02,
+2026-08-03 and 2026-08-24). The other 36 produced no accepted HTML evidence.
+The guarded SFA date operation updates existing approved rows by identity and
+canonical URL, with publisher provenance. Calendar dates remain archive-only.
+
+The production history-records RPC failed because its M40 topic dictionary was
+absent. The legacy history endpoint returned two rows at offset 1,000 with
+1,003 visible dated records. Production SQL showed 38 dated PYMNTS rows with
+no summary. Explicit archive views now retain approved dated metadata without
+creating summaries. ASK and Global Alerts retain their existing evidence gates.
+The complete M40 SQL, date precision, public reader function and acquisition
+function are released together by the existing G1 workflow after owner merge.
+
+Local acceptance includes 134 focused Node tests, seven LangGraph tests,
+eight Playwright tests, Edge type checks, PostgreSQL offset and keyset tests on
+1,077 fixtures, UI assurance, and the secret scan. The Windows editorial
+suite has one existing LF-only assertion failure on its CRLF checkout.
+Production verified two successful acquisition runs each for BCB, BoC, BoE,
+Fed and SARB. Kazakhstan remains AMBER. The sampled public relay was empty.
+
+Production write and post-release acceptance are pending. Use the existing
+Governed Intelligence Operations workflow in sfa-date-plan, then
+sfa-date-apply mode for SFA-APAC-001 after reviewing the receipt. Recovery
+uses preceding Edge revisions and a reviewed Pages revert. Retain verified
+date evidence for audit during rollback.
+
+## 2026-12-06 — M40 aggregate performance gate on PR #933
+
+On code commit 40005ddb362f347d2a2c0d3ca543430451319c43, GitHub Actions
+run 47637832680 passed the unchanged 500,000-record benchmark at 10, 25,
+50 and 100 concurrent readers. At 100 readers, dashboard aggregate p95
+fell from 17,326.41 ms to 2,473.36 ms and throughput rose from 5.57 to
+29.28 requests/s. Filtered cards and historical cursor p95 were 1,731.25
+and 2,016.82 ms. All three workloads recorded zero errors.
+
+The existing revision-checked snapshot supplies the exact unfiltered
+summary and complete UTC-day bins. Exact SQL handles partial days, text
+queries and invalidated snapshots. The existing publisher refreshes the
+projection after its normal run. Independent counts, rolling 24-hour
+results, topic OR, offset and cursor IDs, date precision and service-role
+grants passed. The production release and live readback remain pending.
+Rollback uses the preceding M40 SQL and publisher revision, retaining the
+existing snapshot and verified date evidence.

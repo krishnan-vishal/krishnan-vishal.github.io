@@ -8,7 +8,7 @@ import { articleContent, publisherRetryAt, sourcePublicationDate } from "../_sha
 // source_registry -> external source -> RAW staging
 //
 // SAFETY
-// - DOES NOT write to global_announcements
+// - Only explicit SFA recovery can amend verified date evidence on approved rows
 // - DOES NOT publish to GPIR
 // - DOES NOT approve candidates
 // - DOES NOT schedule cron
@@ -30,6 +30,7 @@ import {
   parseBisSdmxCsv,
   parseGdeltDiscovery,
 } from "../_shared/gpir-public-source-adapters.mjs";
+import { discoverSfaNewsCards, loadSfaListingEvidence, recoverSfaPublicationDates, SFA_SOURCE_ID, verifySfaPublicationDate } from "../_shared/gpir-sfa-publication-recovery.mjs";
 import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
@@ -42,7 +43,7 @@ import {
   selectUnseenItems,
 } from "../_shared/gpir-payments-publishers.mjs";
 
-const TEST_SOURCE_ID = "SFA-APAC-001";
+const TEST_SOURCE_ID = SFA_SOURCE_ID;
 const RBI_SOURCE_ID = "CB-APAC-010";
 const FINTECH_FUTURES_SOURCE_ID = "FS-GLOBAL-003";
 const PYMNTS_SOURCE_ID = "PYMNTS-GLOBAL-004";
@@ -194,24 +195,6 @@ function looksLikeUsefulPath(url: string): boolean {
   }
 }
 
-function looksLikeNewsArticle(url: string): boolean {
-  try {
-    const u = new URL(url);
-    const path = u.pathname.toLowerCase().replace(/\/+$/, "");
-
-    // /news/ itself is a discovery container, not an article.
-    if (path === "/news") {
-      return false;
-    }
-
-    // Accept only individual SFA news article paths.
-    return path.startsWith("/news/");
-  } catch {
-    return false;
-  }
-}
-
-
 function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
   const results: DiscoveredItem[] = [];
   const seen = new Set<string>();
@@ -251,91 +234,10 @@ function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
   return results;
 }
 
-function discoverNewsLinks(
-  html: string,
-  baseUrl: string,
-): DiscoveredItem[] {
-  const results: DiscoveredItem[] = [];
-  const seen = new Set<string>();
-
-  // M33-F5
-  // SFA News index: bind each article to the date
-  // contained inside its own news-item card.
-
-  const cardRegex =
-    /<div\b[^>]*class=["'][^"']*\bnews-item\b[^"']*["'][^>]*>([\s\S]*?)(?=<div\b[^>]*class=["'][^"']*\bnews-item\b|$)/gi;
-
-  let cardMatch: RegExpExecArray | null;
-
-  while ((cardMatch = cardRegex.exec(html)) !== null) {
-    const cardHtml = cardMatch[1] ?? "";
-
-    const anchorMatch = cardHtml.match(
-      /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i,
-    );
-
-    if (!anchorMatch) continue;
-
-    const href = anchorMatch[1]?.trim();
-    const rawTitle = anchorMatch[2] ?? "";
-
-    if (!href) continue;
-
-    const url = absoluteUrl(href, baseUrl);
-    if (!url) continue;
-
-    if (!looksLikeNewsArticle(url)) continue;
-
-    try {
-      const parsed = new URL(url);
-
-      if (parsed.hostname !== "singaporefintech.org") {
-        continue;
-      }
-    } catch {
-      continue;
-    }
-
-    const normalizedUrl = url.split("#")[0];
-    const title = cleanText(rawTitle);
-
-    if (!title || title.length < 8) continue;
-    if (seen.has(normalizedUrl)) continue;
-
-    // Extract date only from THIS article's card.
-    const dateMatch = cardHtml.match(
-      /\b(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b/i,
-    );
-
-    let indexPublishedAt: string | null = null;
-
-    if (dateMatch?.[1]) {
-      const parsedDate = new Date(
-        dateMatch[1].trim(),
-      );
-
-      if (!Number.isNaN(parsedDate.getTime())) {
-        indexPublishedAt =
-          parsedDate.toISOString();
-      }
-    }
-
-    seen.add(normalizedUrl);
-
-    results.push({
-      title,
-      url: normalizedUrl,
-      indexPublishedAt,
-    });
-
-    if (results.length >= MAX_DISCOVERED_LINKS) {
-      break;
-    }
-  }
-
-  return results;
+function discoverNewsLinks(html: string, baseUrl: string): DiscoveredItem[] {
+  return discoverSfaNewsCards(html, baseUrl, MAX_DISCOVERED_LINKS)
+    .map(({ title, url, date }) => ({ title, url, indexPublishedAt: date ? date + "T00:00:00.000Z" : null }));
 }
-
 
 // RBA: parse official RSS items only; never treat index containers as articles.
 
@@ -780,6 +682,7 @@ export default {
           last_n_observations?: number;
           max_observations?: number;
           supplementary_article_urls?: unknown[];
+          recover_missing_dates?: boolean;
         } = {};
 
         try {
@@ -853,6 +756,27 @@ const source = sourceRows[0] as SourceRecord;
           throw new Error(
             `SOURCE_NOT_GREEN: ${source.source_status}`,
           );
+        }
+        if (payload.recover_missing_dates === true) {
+          if (requestedSource !== SFA_SOURCE_ID) throw new Error("SFA_RECOVERY_SOURCE_REQUIRED");
+          const pending = ctx.supabaseAdmin.from("global_announcements").select("id,canonical_url")
+            .eq("source_id", SFA_SOURCE_ID).eq("publication_status", "approved")
+            .is("published_at", null).is("publication_date", null)
+            .order("id").limit(50);
+          const { data: rows, error } = await pending;
+          if (error) throw new Error("SFA_RECOVERY_LOOKUP_FAILED");
+          const listing = await loadSfaListingEvidence();
+          const results = await recoverSfaPublicationDates({ rows: rows || [],
+            verify: (url: string) => verifySfaPublicationDate(url, { listing }), apply: dryRun ? null :
+            async (row: {id: string; canonical_url: string}, patch: Record<string, unknown>) => {
+              const { data, error } = await ctx.supabaseAdmin.from("global_announcements").update(patch)
+                .eq("id", row.id).eq("source_id", SFA_SOURCE_ID).eq("canonical_url", row.canonical_url)
+                .eq("publication_status", "approved").is("published_at", null).is("publication_date", null).select("id");
+              if (error) throw new Error("SFA_RECOVERY_UPDATE_FAILED");
+              return Boolean(data?.length);
+            }
+          });
+          return Response.json({ ok: true, mode: dryRun ? "SFA_DATE_PLAN" : "SFA_DATE_RECOVERY", results });
         }
         const supplementary: DiscoveredItem[] = requestedSource === BIS_SOURCE_ID ||
           !Array.isArray(payload.supplementary_article_urls) ? [] :
