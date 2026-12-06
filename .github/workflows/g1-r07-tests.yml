@@ -7,6 +7,7 @@ on:
       - 'supabase/functions/_shared/gpir-event-identity.mjs'
       - 'supabase/functions/_shared/gpir-operational-graph.ts'
       - 'supabase/functions/_shared/gpir-adaptive-acquisition.mjs'
+      - 'supabase/functions/_shared/gpir-public-source-adapters.mjs'
       - 'supabase/functions/_shared/gpir-mas-source.mjs'
       - 'supabase/functions/gpir-intelligence-fetch/index.ts'
       - 'supabase/functions/_shared/gpir-research-graph.ts'
@@ -47,8 +48,10 @@ on:
       - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
       - 'scripts/m44/assessment-topic-context.sql'
       - 'scripts/m44/sync-assessment-taxonomy.mjs'
+      - 'supabase/functions/gpir-intelligence-fetch/**'
       - 'supabase/functions/gpir-intelligence-publish/**'
       - 'supabase/functions/_shared/gpir-adaptive-acquisition.mjs'
+      - 'supabase/functions/_shared/gpir-public-source-adapters.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - '.github/workflows/g1-r07-tests.yml'
@@ -126,6 +129,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.121.0
+      - name: Deploy matching acquisition function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
       - name: Deploy matching publisher
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
