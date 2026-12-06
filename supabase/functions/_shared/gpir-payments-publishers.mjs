@@ -59,7 +59,19 @@ export function buildPaymentsPublisherDiscoveryUrl(sourceId, options = {}) {
     const { start, end, maxRecords = 40 } = options;
     const config = PAYMENTS_PUBLISHERS[sourceId];
     if (!config) throw Error('UNAPPROVED_PAYMENTS_PUBLISHER');
-    if (!start && !end) return config.indexUrl;
+    if (!start && !end) {
+        if (!config.historyApiUrl) return config.indexUrl;
+
+        // Direct publisher REST discovery, independent of RSS.
+        // Existing article and publication validation remains mandatory.
+        const url = new URL(config.historyApiUrl);
+        url.searchParams.set('categories', String(config.historyCategoryId));
+        url.searchParams.set('per_page', String(Math.max(1, Math.min(100, Number(maxRecords) || 40))));
+        url.searchParams.set('orderby', 'date');
+        url.searchParams.set('order', 'desc');
+        url.searchParams.set('_fields', 'id,date_gmt,link,title,categories');
+        return url.toString();
+    }
     if (!config.historyApiUrl || !start || !end) throw Error('PAYMENTS_HISTORY_WINDOW_UNSUPPORTED');
 
     const startMs = Date.parse(start);
