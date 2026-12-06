@@ -1,6 +1,6 @@
 (function () {
   const GPIR_SMART_CONFIG = {
-    backupJsonUrl: "https://githubusercontent.com",
+    backupJsonUrl: "https://raw.githubusercontent.com/krishnan-vishal/krishnan-vishal.github.io/main/backup-alerts.json",
     liveWindowHours: 48
   };
 
