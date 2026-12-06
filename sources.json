@@ -127,21 +127,21 @@
   },
   "Google News MENA": {
     "region": "MENA",
-    "url": "https://news.google.com/rss/search?q=MENA+OR+Middle+East+fintech+digital+wallets+BNPL+payments&hl=en-US&gl=US&ceid=US:en",
+    "url": "https://news.google.com/rss/search?q=Egypt+OR+Jordan+OR+Morocco+OR+Middle+East+fintech+payments+wallets&hl=en-US&gl=US&ceid=US:en",
     "regions": [
       "MENA"
     ]
   },
   "Google News MEA": {
     "region": "MEA",
-    "url": "https://news.google.com/rss/search?q=Middle+East+Africa+cross+border+payments+remittances+fintech&hl=en-US&gl=US&ceid=US:en",
+    "url": "https://news.google.com/rss/search?q=Middle+East+Africa+remittances+OR+cross+border+payments+fintech&hl=en-US&gl=US&ceid=US:en",
     "regions": [
       "MEA"
     ]
   },
   "Google News CIS": {
     "region": "CIS",
-    "url": "https://news.google.com/rss/search?q=Central+Asia+OR+Kazakhstan+OR+Uzbekistan+fintech+payments+digital+banking&hl=en-US&gl=US&ceid=US:en",
+    "url": "https://news.google.com/rss/search?q=Kazakhstan+OR+Uzbekistan+OR+Georgia+OR+Central+Asia+fintech+payments+banking&hl=en-US&gl=US&ceid=US:en",
     "regions": [
       "CIS"
     ]
@@ -162,7 +162,7 @@
   },
   "Google News AFRICA": {
     "region": "AFRICA",
-    "url": "https://news.google.com/rss/search?q=Africa+PAPSS+OR+mobile+money+remittances+fintech+payments&hl=en-US&gl=US&ceid=US:en",
+    "url": "https://news.google.com/rss/search?q=Nigeria+OR+Kenya+OR+South+Africa+OR+PAPSS+fintech+payments+mobile+money&hl=en-US&gl=US&ceid=US:en",
     "regions": [
       "AFRICA"
     ]
