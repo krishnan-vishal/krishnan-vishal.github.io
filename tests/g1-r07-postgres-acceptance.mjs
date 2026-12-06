@@ -10,6 +10,10 @@ run(base);
 file('supabase/migrations/20261101000000_g1_r07_event_consolidation.sql');
 file('supabase/migrations/20261108140000_m39_t3_editorial_publication.sql');
 file('supabase/migrations/20261109020000_m39_t3_automatic_publication.sql');
+file('supabase/release/m44-rss-publication-precision.sql');
+assert.equal(run("select (discovered_at is null)::text from public.gpir_alerts where headline_hash='legacy'").trim(), 'true');
+assert.equal(run(`insert into public.gpir_alerts(headline_hash,source_url,published_at)
+values('undated','https://a.example/undated',null) returning ((published_at is null) and (discovered_at is not null))::text`).split('\n')[0], 'true');
 file('supabase/migrations/20261128120000_m44_fx_snapshot_projection.sql');
 file('supabase/migrations/20261128121000_m44_fx_projection_pair_coverage.sql');
 const ids=['00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000102','00000000-0000-4000-8000-000000000103','00000000-0000-4000-8000-000000000104'];
@@ -103,6 +107,17 @@ const expiredPublished=await concurrent(expiredCall);
 assert.equal(expiredPublished.code,0,expiredPublished.stderr);
 assert.equal(run("select ticker_eligible||':'||publication_status||':'||(published_at<now()-interval '13 hours') from global_announcements where canonical_url='https://d.example/news/6'").trim(),'false:approved:true','expired article is retained, approved, original-time and not ticker eligible');
 assert.equal(run("select candidate_status||':'||ticker_eligible from intelligence_candidates where id='00000000-0000-4000-8000-000000000206'").trim(),'APPROVED:false');
+// A date-only evidence receipt must suppress relay even if the database
+// timestamp supplied to the RPC falls inside the live window.
+const dateOnlyId = '00000000-0000-4000-8000-000000000207';
+const dateOnlySubject = 'Payment settlement operator publishes a dated implementation circular';
+run(`insert into intelligence_candidates(id,source_id,canonical_url,title,published_at,category,event_type,confidence_score,candidate_status)
+values('${dateOnlyId}','D','https://d.example/news/date-only','${dateOnlySubject}',now()-interval '1 hour','Payments','UPDATE',96,'PENDING');`);
+const dateOnlyPublished = await concurrent(autoCall(dateOnlyId, 'b'.repeat(64),
+    autoPayload({ publication_precision: 'DATE_ONLY' }), dateOnlySubject, '2'.repeat(64)));
+assert.equal(dateOnlyPublished.code, 0, dateOnlyPublished.stderr);
+assert.equal(run("select ticker_eligible||':'||publication_status from global_announcements where canonical_url='https://d.example/news/date-only'").trim(), 'false:approved');
+assert.equal(run(`select ticker_eligible||':'||freshness_status from intelligence_candidates where id='${dateOnlyId}'`).trim(), 'false:HISTORICAL');
 const autoRoles=run("select has_function_privilege('anon','public.gpir_publish_t3_automatic_candidate(uuid,text,timestamptz,text,jsonb,text,text,text,text,date,text,text[],text)','execute')||':'||has_function_privilege('authenticated','public.gpir_publish_t3_automatic_candidate(uuid,text,timestamptz,text,jsonb,text,text,text,text,date,text,text[],text)','execute')").trim();
 assert.equal(autoRoles,'false:false','automatic T3 publication must not be executable by anon or authenticated');
 // M44: the public FX response can read only the bounded service-role projection.

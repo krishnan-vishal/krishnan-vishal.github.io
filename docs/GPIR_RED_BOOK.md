@@ -169,3 +169,10 @@ seven existing LangGraph tests. The 95% T3 threshold, source verification,
 deduplication and 12-hour relay retain their existing publication gates.
 Status is LOCAL_VALIDATED / UNDEPLOYED. See the 2026-12-06 master log entry
 for release acceptance and recovery.
+
+**PA-008 M44 P1 supplementary RSS checkpoint | 2026-12-06:** Targeted local
+fixtures verify approved publisher routing, duplicate suppression, cooldown,
+independent publisher evidence, the 95-point threshold, date-only historical
+eligibility and exact-time relay expiry with retained history. PostgreSQL CI
+and live acceptance remain pending. The master log records the working branch,
+test boundaries and recovery reference.

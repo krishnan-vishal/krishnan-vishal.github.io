@@ -95,6 +95,7 @@ Deno.test("the scheduled publisher progresses after an approved source is empty"
         { source_id: "NEW-SOURCE", parser_profile: "universal-finance" }
       ]);
       if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json([]);
+      if (url.pathname.endsWith("gpir_alerts")) return Response.json([]);
       assert.equal(url.pathname, "/functions/v1/gpir-intelligence-fetch");
       assert.equal(new Headers(init?.headers).get("apikey"), "verified-scheduler-fixture");
       const body = JSON.parse(String(init?.body));
@@ -145,6 +146,7 @@ Deno.test("adaptive discovery admits AMBER GDELT only and respects cooldown", as
         { source_id: "FS-GLOBAL-003", parser_profile: "universal-finance", source_status: "DISABLED" }
       ]);
       if (url.pathname.endsWith("intelligence_ingestion_runs")) return Response.json(cooling ? [{ started_at: "2026-11-28T12:00:00Z", run_status: "FAILED", metadata: { gdelt_retry_after_at: "2026-11-28T15:00:00Z" } }] : []);
+      if (url.pathname.endsWith("gpir_alerts")) return Response.json([]);
       called.push(JSON.parse(String(init?.body)).source_id);
       return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
     }
