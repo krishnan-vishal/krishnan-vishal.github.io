@@ -171,4 +171,4 @@ if __name__ == "__main__":
     graph.add_edge("observe_feeds", "validate_and_tag")
     graph.add_edge("validate_and_tag", "publish_and_backup")
     graph.add_edge("publish_and_backup", END)
-    graph.compile().invoke({})
+    graph.compile().invoke({"observed": [], "alerts": [], "successful_feeds": []})
