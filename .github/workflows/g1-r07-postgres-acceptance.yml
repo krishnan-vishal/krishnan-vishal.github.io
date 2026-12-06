@@ -5,6 +5,7 @@ on:
       - 'supabase/migrations/**'
       - 'tests/g1-r07-postgres-acceptance.mjs'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
+      - 'supabase/release/m44-rss-publication-precision.sql'
       - '.github/workflows/g1-r07-postgres-acceptance.yml'
   workflow_dispatch:
 jobs:

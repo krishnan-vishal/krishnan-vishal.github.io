@@ -44,6 +44,7 @@ const THRESHOLD_REASON = 'AUTO_PUBLICATION_THRESHOLD_NOT_MET';
 
 function auditIsFinal(audit, candidate, now) {
   if (audit.decision !== 'REVIEW' || !RETRYABLE_REASONS.test(audit.reason_code || '')) return true;
+  if (Date.parse(audit.validation_payload?.retry_after || '') > now) return true;
   const published = Date.parse(candidate.published_at || '');
   const completed = Date.parse(audit.completed_at || '');
   const delay = now - published > RETRY_WINDOW_MS ? ARCHIVE_RETRY_BACKOFF_MS : RETRY_BACKOFF_MS;
@@ -255,13 +256,20 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
 
     async audit(candidateId) {
       const query = new URLSearchParams({
-        select: 'candidate_id,decision,reason_code,attempted_at,completed_at',
+        select: 'candidate_id,decision,reason_code,attempted_at,completed_at,validation_payload',
         candidate_id: `eq.${candidateId}`,
         order: 'attempted_at.desc',
         limit: '20'
       });
       const rows = await jsonFetch(fetchImpl, `${base}/intelligence_publication_audits?${query}`, { headers });
       return Array.isArray(rows) && rows.length ? effectiveAudit(rows) : null;
+    },
+
+    async discoveryMethod(rawId) {
+      const query = new URLSearchParams({ id: `eq.${rawId}`, select: 'discovery:metadata->discovery', limit: '1' });
+      const rows = await jsonFetch(fetchImpl, `${base}/intelligence_raw_ingestion?${query}`, { headers });
+      if (!Array.isArray(rows)) throw Error('RAW_PROVENANCE_LOOKUP_INVALID');
+      return rows[0]?.discovery?.method ?? null;
     },
 
     async source(sourceId) {
@@ -394,7 +402,11 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
 export async function processCandidate({ candidate, repository, fetchImpl = fetch, now = () => Date.now(),
   editorial = null }) {
   await repository.start(candidate);
-  const source = await repository.source(candidate.source_id);
+  const [source, discoveryMethod] = await Promise.all([
+    repository.source(candidate.source_id),
+    candidate.raw_ingestion_id && repository.discoveryMethod?.(candidate.raw_ingestion_id)
+  ]);
+  const supplementary = discoveryMethod === 'SUPPLEMENTARY_RSS';
   const editorialApproval = editorial
     ? verifyEditorialApproval({ entries: editorial.entries, candidate, source, ambiguous: editorial.ambiguous })
     : null;
@@ -403,11 +415,14 @@ export async function processCandidate({ candidate, repository, fetchImpl = fetc
     await repository.record(candidate, denied);
     return denied;
   }
-  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval,
+  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval, supplementary,
     reassess: typeof repository.reassess === 'function' ? repository.reassess.bind(repository) : null });
   if (validation.decision !== 'PUBLISHED') {
+    const supplementaryFailure = supplementary &&
+      /^SOURCE_(?:FETCH_FAILED|HTTP_\d{3})$/.test(validation.reasonCode);
     if (validation.decision === 'REVIEW' && source?.source_status === 'GREEN' &&
-        ['AUTO_PUBLICATION_THRESHOLD_NOT_MET', 'INSUFFICIENT_SOURCE_EVIDENCE', 'SOURCE_TIMESTAMP_MISSING'].includes(validation.reasonCode) &&
+        (supplementaryFailure || ['AUTO_PUBLICATION_THRESHOLD_NOT_MET', 'INSUFFICIENT_SOURCE_EVIDENCE',
+          'SOURCE_TIMESTAMP_MISSING'].includes(validation.reasonCode)) &&
         typeof repository.corroboration === 'function') {
       // Exact-subject matches are review evidence. Preserve the primary's
       // canonical identity and run the original candidate through its own gate.
@@ -431,6 +446,7 @@ export async function processCandidate({ candidate, repository, fetchImpl = fetc
 function editorialDue(audit, candidate, entry, now) {
   if (!audit || !FINAL_DECISIONS.has(audit.decision)) return true;
   if (TERMINAL_DECISIONS.has(audit.decision)) return false;
+  if (Date.parse(audit.validation_payload?.retry_after || '') > now) return false;
   if (audit.reason_code === THRESHOLD_REASON) return true;
   if (!auditIsFinal(audit, candidate, now)) return true;
   const updated = Date.parse(entry.updatedAt || '');

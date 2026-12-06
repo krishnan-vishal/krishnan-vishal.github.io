@@ -39,6 +39,31 @@ export function isRegistrySourceUrl(value, official) {
     } catch { return false; }
 }
 
+// Only actual article URLs on an unambiguous, acquisition-enabled registry
+// identity are forwarded. Neither the RSS label nor its clock is read.
+export function supplementaryArticleUrl(value, source) {
+    if (typeof value !== 'string' || value.length > 600 || source.source_status !== 'GREEN' ||
+        source.source_id === DISCOVERY_SOURCE || TECHNICAL_SOURCES.includes(source.source_id) ||
+        !isRegistrySourceUrl(value, source.official_url)) return null;
+    const url = new URL(value);
+    if (url.hostname === 'news.google.com' || (!url.pathname.replace(/\//g, '') && !url.search)) return null;
+    url.hash = '';
+    return url.href;
+}
+
+export function groupSupplementaryDiscoveries(rows, registry) {
+    const discoveries = new Map();
+    for (const row of rows) {
+        const matches = registry.filter(source => supplementaryArticleUrl(row.source_url, source));
+        if (matches.length !== 1) continue;
+        const source = matches[0];
+        const urls = discoveries.get(source.source_id) || new Set();
+        urls.add(supplementaryArticleUrl(row.source_url, source));
+        discoveries.set(source.source_id, urls);
+    }
+    return discoveries;
+}
+
 function iso(time) { return new Date(time).toISOString(); }
 
 function bounds(run) {
@@ -146,6 +171,16 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             (row.source_status === 'GREEN' ||
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
             (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
+        const rssRead = Promise.allSettled([
+            list('gpir_alerts', { select: 'source_url', discovered_at: `gte.${iso(time - 7 * DAY)}`,
+                order: 'discovered_at.desc,headline_hash.asc', limit: '400' }),
+            list('gpir_alerts', { select: 'source_url', discovered_at: 'is.null',
+                published_at: `gte.${iso(time - 7 * DAY)}`, order: 'published_at.desc,headline_hash.asc', limit: '100' })
+        ]).then(reads => ({
+            discoveries: groupSupplementaryDiscoveries(reads.flatMap(read =>
+                read.status === 'fulfilled' ? read.value : []), eligible),
+            available: reads.every(read => read.status === 'fulfilled')
+        }));
         const checkpointReads = await Promise.allSettled(eligible.map(async ({ source_id: sourceId }) => {
             const historical = HISTORY_SOURCES.includes(sourceId);
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
@@ -158,6 +193,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const checkpoints = checkpointReads.flatMap(item => item.status === 'fulfilled' ? [item.value] : []);
         const unavailableSources = eligible.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
+        const supplementary = await rssRead;
 
         const attempts = [];
         const oldestFirst = checkpoints.filter(({ sourceId, runs }) => due(runs[0], time, liveSource(sourceId))).sort((left, right) =>
@@ -178,9 +214,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 const sourceHeaders = new Headers({ 'content-type': 'application/json' });
                 sourceHeaders.set('apikey', apiKey);
                 sourceHeaders.set('authorization', `Bearer ${apiKey}`);
+                const leads = [...(supplementary.discoveries.get(sourceId) || [])].slice(0, 40);
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
-                    body: JSON.stringify({ source_id: sourceId, dry_run: false, ...(sourceId === DISCOVERY_SOURCE ? { gdelt_topic: rotatingGdeltTopic(time) } : {}), ...window })
+                    body: JSON.stringify({ source_id: sourceId, dry_run: false,
+                        ...(sourceId === DISCOVERY_SOURCE ? { gdelt_topic: rotatingGdeltTopic(time) } : {}),
+                        ...(leads.length ? { supplementary_article_urls: leads } : {}),
+                        ...window })
                 });
                 const payload = await response.json();
                 const stats = payload.statistics;
@@ -204,6 +244,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             attempts.push(...await Promise.all(queue.slice(offset, offset + 2)
                 .map(item => acquire(item, remaining))));
         }
-        return attempts.length || unavailableSources.length ? { attempts, unavailableSources } : null;
+        return attempts.length || unavailableSources.length || !supplementary.available
+            ? { attempts, unavailableSources, ...(!supplementary.available ? { supplementaryRead: 'UNAVAILABLE' } : {}) }
+            : null;
     };
 }

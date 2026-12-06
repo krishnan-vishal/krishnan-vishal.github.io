@@ -2022,3 +2022,11 @@ The branch fix/m44-p1-production-completion repairs approved feed intake,
 historical review selection, assessment version checks and homepage relay
 ownership. Owner review, release and live acceptance remain pending. See
 the 2026-12-06 M44 P1 entry in the master project log for validation and recovery.
+
+## 2026-12-06 — M44 P1 supplementary RSS handoff
+
+Vishal Krishnan owns review of `fix/m44-governed-rss-integration`, based on
+`cbf5e38672c8bbe164fb8621b41e7e82c7e43d1f` (main with PRs 925–927).
+The existing scheduled graph reads supplementary discovery URLs, then sends
+registry-matched leads to existing Edge acquisition and assessment. See the
+master log for validation, remote handoff blockers and release acceptance.

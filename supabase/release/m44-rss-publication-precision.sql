@@ -1,0 +1,37 @@
+-- The supplementary collector may retain a discovery without a source date.
+alter table if exists public.gpir_alerts
+    alter column published_at drop not null,
+    add column if not exists discovered_at timestamptz;
+-- Existing discoveries keep an unknown collection time. New rows can be
+-- ordered independently of whether the feed supplied a publication time.
+alter table if exists public.gpir_alerts alter column discovered_at set default clock_timestamp();
+
+-- The existing publication RPCs write their audit in the same transaction as
+-- the announcement. A verified calendar date belongs in history only, even
+-- when its storage representation happens to fall inside the relay window.
+create or replace function public.gpir_keep_date_only_publication_archival()
+returns trigger language plpgsql security invoker set search_path = pg_catalog
+as $$
+begin
+    update public.global_announcements
+       set ticker_eligible = false
+     where id = new.announcement_id and ticker_eligible;
+
+    update public.intelligence_candidates
+       set ticker_eligible = false, freshness_status = 'HISTORICAL'
+     where id = new.candidate_id;
+    return new;
+end;
+$$;
+
+revoke all on function public.gpir_keep_date_only_publication_archival() from public, anon, authenticated;
+grant execute on function public.gpir_keep_date_only_publication_archival() to service_role;
+
+create or replace trigger gpir_keep_date_only_publication_archival
+after insert or update on public.intelligence_publication_audits
+for each row when (
+    new.decision = 'PUBLISHED'
+    and new.announcement_id is not null
+    and new.validation_payload ->> 'publication_precision' = 'DATE_ONLY'
+)
+execute function public.gpir_keep_date_only_publication_archival();

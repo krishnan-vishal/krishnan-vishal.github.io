@@ -3745,3 +3745,38 @@ revisions and Pages deployment. Observe a genuine automatic publication in
 Global Alerts, then confirm its permanent history record after 12 hours.
 Recovery uses the preceding assessment SQL, Edge revisions and reviewed Pages
 revert. No paid resources were added.
+
+## 2026-12-06 — M44 P1 supplementary RSS acquisition checkpoint
+
+The existing publisher schedule reads URL-only leads from `public.gpir_alerts`
+and matches a unique GREEN, acquisition-enabled publisher in the source
+registry. The acquisition function validates redirect and canonical hosts,
+retrieves substantive original evidence and stages it for the existing raw
+processor. RSS summaries, publisher names, labels and timestamps never supply
+publication evidence. Opaque aggregator URLs are withheld unless a publisher
+article URL is available. The publisher retains the existing deduplication,
+taxonomy and publication RPCs and requires at least 95 for supplementary
+candidates. It records approved alternative evidence as review context.
+
+The existing release transaction adds separate collection metadata to
+`gpir_alerts` and atomically keeps publisher-verified dates with day-only
+precision archival. The 12-hour reader window still expires verified exact-time
+alerts while retaining their governed history.
+
+Branch `fix/m44-governed-rss-integration` starts at
+`cbf5e38672c8bbe164fb8621b41e7e82c7e43d1f`. Local evidence includes 129 focused
+Node tests, 17 acquisition/reader cases, the BIS and GDELT adapter suite,
+seven pinned Deno LangGraph tests, both Edge type checks and a clean
+`git diff --check`. The secret scan found zero unapproved matches. The separate
+secret-count and FX copy assertions also fail on the starting checkout.
+PostgreSQL acceptance could not run locally because `psql` is unavailable.
+Production schema readback and remote writes remain pending. The Git transport
+cannot connect to GitHub on port 443 and the GitHub connector rejects write
+approval under this session's policy.
+
+After required CI and owner-controlled merge, verify the approved SQL release
+and matching acquisition/publisher revisions. Observe a real RSS discovery
+through raw ingestion, LangGraph assessment, live relay and durable archival
+after 12 hours. If recovery is required, restore the preceding reviewed Edge
+revisions and disable the new date-only audit trigger through a reviewed
+rollback, retaining stored discovery metadata and all published history.
