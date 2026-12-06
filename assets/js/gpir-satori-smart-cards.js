@@ -158,4 +158,12 @@
       anchor.prepend(panel);
     }
   }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGpirSatoriCards);
+  } else {
+    initGpirSatoriCards();
+  }
+})();
+
+  
 
