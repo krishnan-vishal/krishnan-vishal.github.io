@@ -160,7 +160,9 @@ export async function openWeightVision(key, image, prompt, fetchImpl = fetch) {
         { type:'image_url', image_url:{url:'data:'+image.mime+';base64,'+image.data} },
       ] }],
       response_format: { type:'json_object' },
-      max_tokens: 3500, temperature: .15,
+      // Match the approved structured-claims budget; a smaller fallback cap
+      // can exhaust output on a substantive executive summary.
+      max_tokens: 6000, temperature: .15,
     }),
   })
   if (!response.ok) throw Error('OPENWEIGHT_PROVIDER_'+response.status)
