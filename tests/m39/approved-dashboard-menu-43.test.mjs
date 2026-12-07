@@ -129,10 +129,10 @@ test('BLOOM is exclusively under Cards → BLOOM Initiatives, not Digital Financ
  assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM Initiatives')
  assert.ok(!cards.includes('<strong>BLOOM Initiative</strong><small>Dedicated page pending'))
 });
-test('Global Banking Structure is retired from the navigation title under Global Correspondent Banking',()=>{
+test('Global Banking Structure is retired from the navigation title under Correspondent Banking',()=>{
  const eco=navGroup('Money Movement Ecosystem')
  const path='/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/'
- const from=eco.indexOf('aria-label="Global Correspondent Banking"')
+ const from=eco.indexOf('aria-label="Correspondent Banking"')
  const end=eco.indexOf('</section>',from)
  assert.ok(from>=0&&end>from)
  const block=eco.slice(from,end)
