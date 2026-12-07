@@ -130,3 +130,35 @@
 @media(max-width:599px){
  #home.gpir-composite-hero>.gpir-hero-main{display:flex!important;flex-direction:column!important;grid-template-columns:none!important;}
 }
+
+/* Compact independent homepage ribbons. Metadata remains in detail records.
+   Do not change ticker cadence, links, data status or navigation stacking. */
+#fx-ribbon,#market-ribbon {
+  box-sizing:border-box!important;
+  height:24px!important; min-height:24px!important;
+  margin:0!important;
+}
+#fx-ribbon { margin-top:5px!important; }
+#market-ribbon { margin-top:2px!important; margin-bottom:5px!important; }
+#fx-ribbon .market-title,#market-ribbon .market-title {
+  flex:0 0 108px!important; width:108px!important;
+  font-size:10px!important; padding:0 6px!important;
+}
+#fx-ribbon .fx-ticker-item,#market-ribbon .ticker-card {
+  min-height:0!important; height:24px!important; box-sizing:border-box!important;
+  padding-block:0!important; font-size:11px!important; line-height:1.2!important;
+  align-items:center!important;
+}
+#fx-ribbon .market-time,#market-ribbon .ticker-card time,
+#market-ribbon .ticker-country,#market-ribbon .ticker-tag,
+#market-ribbon .ticker-lifecycle { display:none!important; }
+#market-ribbon .market-time--archive {
+  min-height:0!important; padding-block:0!important;
+  display:flex!important; align-items:center!important;
+}
+#market-ribbon .ticker-archive-link { font-size:10px!important; white-space:nowrap; }
+@media(max-width:700px){
+  #fx-ribbon .market-title,#market-ribbon .market-title {
+    flex-basis:88px!important; width:88px!important; font-size:9px!important;
+  }
+}

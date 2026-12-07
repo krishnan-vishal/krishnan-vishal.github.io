@@ -304,7 +304,7 @@ function renderTicker(){
                                     : "STALE";
             const compactStatus = statusText === "REFERENCE" ? "REF" : statusText;
             const fullTimestamp = `${statusText} FX snapshot retrieved ${dateText} at ${timeText}`;
-            const statusItem = `<span class="fx-ticker-item fx-ticker-status" title="${fxEscapeHtml(fullTimestamp)}" aria-label="${fxEscapeHtml(fullTimestamp)}">${fxEscapeHtml(compactStatus)} · ${fxEscapeHtml(timeText)}</span>`;
+            const statusItem = `<span class="fx-ticker-item fx-ticker-status" title="${fxEscapeHtml(fullTimestamp)}" aria-label="${fxEscapeHtml(fullTimestamp)}">${fxEscapeHtml(compactStatus)}</span>`;
             const tickerSequence = html + statusItem;
             track.innerHTML = tickerSequence + tickerSequence;
             updated.setAttribute("datetime", retrievedAt.toISOString());

@@ -3816,3 +3816,319 @@ button.ticker-card{
     scroll-behavior: auto;
   }
 }
+
+/* Compact approved GPIR navigation: preserve existing edge-shift controller
+   and mobile accordion; constrain desktop panels without clipping content. */
+@media (min-width: 1101px) {
+  .header #main-nav { flex-wrap: nowrap; gap: 6px; }
+  .header #main-nav > ul { flex-wrap: nowrap; gap: clamp(2px, .45vw, 8px); min-width: 0; }
+  .header #main-nav > ul > li > .nav-mega-trigger {
+    white-space: nowrap; font-size: clamp(12px, .92vw, 14px);
+    padding-inline: 3px; gap: 3px;
+  }
+  .header #main-nav .header-tools { gap: 6px; }
+  .header #main-nav .header-tools .repository-btn { padding: 9px 12px; font-size: 12px; }
+  .header #main-nav .mega-menu {
+    box-sizing: border-box;
+    max-width: calc(100vw - 32px);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 18px 48px rgba(15,41,77,.14);
+  }
+  .header #main-nav .mega-menu-inner { min-width: 0; }
+}
+
+/* Owner-approved integrated menu presentation. Existing navigation controller,
+   taxonomy, scroll surfaces and responsive accordion remain authoritative. */
+#main-nav .gpir-menu-intro {
+  display:flex; align-items:center; gap:16px; box-sizing:border-box;
+  padding:12px 16px; margin:0 0 16px; min-width:0;
+  border-bottom:1px solid #e6decb;
+  background:linear-gradient(110deg,#faf6ea,#fff 70%);
+  border-radius:12px 12px 0 0;
+}
+#main-nav .gpir-menu-emblem {
+  flex:0 0 36px; height:36px; display:grid; place-items:center;
+  border-radius:9px; background:#f5ead0; color:#a77b26;
+  font-size:23px; line-height:1;
+}
+#main-nav .gpir-menu-intro p {
+  margin:0; min-width:0; color:#142d4f;
+  font-family:Georgia,serif; font-weight:600; font-size:clamp(14px,1.2vw,18px);
+  line-height:1.35; overflow-wrap:break-word;
+}
+@media (min-width:1101px) {
+  .header #main-nav .mega-menu {
+    padding:12px 18px 16px; border:1px solid #dfd0ac;
+    border-radius:16px; box-shadow:0 14px 36px rgba(60,43,12,.14);
+  }
+  .header #main-nav > ul > li.is-open > .nav-mega-trigger {
+    background:#f8eed5; border-radius:6px;
+  }
+  .header #main-nav .header-tools .repository-btn {
+    min-height:34px; box-sizing:border-box; padding:7px 12px;
+    line-height:1.3; font-size:12px;
+  }
+  .header #main-nav .mega-menu-inner--headed {
+    max-height:min(54vh,calc(100vh - 270px));
+  }
+  #main-nav .gpir-money-markets-menu > .mega-menu-inner--headed > .mega-col--headed,
+  #main-nav .gpir-regulatory-menu > .mega-menu-inner--headed {
+    max-height:min(54vh,calc(100vh - 270px));
+  }
+}
+@media (max-width:1100px) {
+  #main-nav .gpir-menu-intro {padding:8px; gap:8px; margin-bottom:8px;}
+  #main-nav .gpir-menu-emblem {flex-basis:28px;height:28px;font-size:18px;}
+}
+
+/* Approved directional affordances: decorative, no new links or hit targets.
+   Use grid for the existing title/description stack; reserve an arrow column. */
+#main-nav .mega-menu a:has(> strong):has(> small) {
+  display:grid; grid-template-columns:minmax(0,1fr) 12px;
+  align-items:start; column-gap:8px;
+}
+#main-nav .mega-menu a:has(> strong):has(> small) > strong,
+#main-nav .mega-menu a:has(> strong):has(> small) > small {
+  grid-column:1; min-width:0; overflow-wrap:anywhere;
+}
+#main-nav .mega-menu a:has(> strong):has(> small)::after {
+  content:"↗"; grid-column:2; grid-row:1; position:static;
+  width:auto; height:auto; background:none; color:#a77b26;
+  font-size:12px; line-height:1.35; text-align:right;
+}
+#main-nav .mega-menu details > summary {cursor:pointer;}
+#main-nav .mega-menu details > summary::marker {color:#a77b26;}
+#main-nav .mega-menu .mega-col-icon {color:#a77b26;}
+#main-nav .mega-menu .mega-col-heading > strong {color:#142d4f;}
+@media(min-width:1101px){
+  .header #main-nav > ul > li.is-open > .nav-mega-trigger::after {
+    width:100%; background:#bd9539; bottom:0;
+  }
+}
+
+/* PR935 final presentation only: preserve taxonomy, existing scroll surfaces
+   and all link destinations, including runtime subscriber links. */
+#main-nav .mega-menu .mega-col--headed :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 12px;
+  column-gap:8px;
+  row-gap:2px;
+  align-items:start;
+}
+#main-nav .mega-menu .mega-col--headed :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small) > :is(strong,small) {
+  grid-column:1;
+  min-width:0;
+}
+#main-nav .mega-menu .mega-col--headed :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small)::after {
+  content:"↗";
+  grid-column:2;
+  grid-row:1;
+  color:#a77b26;
+  background:none;
+  width:auto;
+  height:auto;
+  position:static;
+  line-height:1.35;
+}
+#main-nav .mega-menu .mega-col-icon {
+  color:#a77b26;
+  background:#f7eed6;
+}
+#main-nav .mega-menu .mega-col-header {
+  border-bottom-color:#e8dfca;
+}
+#main-nav .mega-menu details > summary:focus-visible,
+#main-nav .mega-menu a:focus-visible {
+  outline:2px solid #a77b26;
+  outline-offset:2px;
+}
+@media(min-width:1101px){
+  #main-nav .mega-menu .mega-menu-inner--headed > .mega-col--headed:not(:last-child) {
+    border-inline-end:1px solid #e9e1d0;
+    padding-inline-end:12px;
+  }
+  .header #main-nav > ul > li.is-open > .nav-mega-trigger {
+    box-shadow:inset 0 -2px #bc9234;
+  }
+}
+
+/* PR935 approved typography: one role-based contract across every menu.
+   Specificity is intentional: supersede legacy per-menu typography only.
+   Pending items retain a muted colour; hierarchy, routes and scrolling stay intact. */
+#main-nav#main-nav > ul > li > .nav-mega-trigger,
+#main-nav#main-nav > ul > li > .nav-mega-trigger > span {
+  font-family:inherit;
+  font-size:clamp(12px,.97vw,14px);
+  font-weight:600;
+  line-height:20px;
+  color:#102849;
+}
+#main-nav#main-nav .gpir-menu-intro p {
+  font-family:Georgia,serif;
+  font-size:16px;
+  font-weight:600;
+  line-height:22px;
+  color:#102849;
+}
+#main-nav#main-nav .mega-menu .mega-col-header .mega-col-heading > strong {
+  font-family:Georgia,serif;
+  font-size:15px;
+  font-weight:700;
+  line-height:22px;
+  color:#102849;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu .mega-col-header {
+  gap:10px;
+  padding-bottom:10px;
+  margin-bottom:10px;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions,.gpir-currency-subtopics) :is(a,span) > strong,
+#main-nav#main-nav .mega-menu :is(.gpir-approved-domain-label,.gpir-approved-direction-label,.gpir-currency-topic-label,summary),
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a {
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  line-height:20px;
+  color:#23364d;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu .mega-item-soon strong {color:#647184;}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions,.gpir-currency-subtopics) :is(a,span) > small,
+#main-nav#main-nav .mega-menu .mega-col-heading > small {
+  font-family:inherit;
+  font-size:12px;
+  font-weight:400;
+  line-height:18px;
+  color:#687588;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) > li > :is(a,span):has(> strong):has(> small) {
+  row-gap:2px;
+  padding-block:7px;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 12px;
+  column-gap:8px;
+  align-items:start;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small)::after {
+  display:block;
+  content:"↗";
+  grid-column:2;
+  grid-row:1;
+  position:static;
+  color:#a77b26;
+}
+
+/* Owner final visual acceptance: no prefixed bullets on nested navigation.
+   Retain category SVG icons and trailing navigation/disclosure affordances. */
+#main-nav#main-nav .mega-menu :is(ul,li) {list-style:none;}
+#main-nav#main-nav .mega-menu li::marker {content:"";}
+#main-nav#main-nav .mega-menu :is(a,strong,.gpir-approved-domain-label,.gpir-approved-direction-label,.gpir-currency-topic-label,summary)::before {
+  content:none;
+  display:none;
+}
+#main-nav#main-nav .mega-menu :is(.gpir-approved-domain-label,.gpir-approved-direction-label) {
+  padding-inline-start:0 !important;
+}
+#main-nav#main-nav .mega-menu details > summary {
+  list-style:none;
+  position:relative;
+  padding-inline-end:18px;
+  cursor:pointer;
+}
+#main-nav#main-nav .mega-menu details > summary::-webkit-details-marker {display:none;}
+#main-nav#main-nav .mega-menu details > summary::marker {content:"";}
+#main-nav#main-nav .mega-menu details > summary::after {
+  content:"";
+  position:absolute;
+  inset-inline-end:4px;
+  top:.65em;
+  width:6px;
+  height:6px;
+  border:solid #a77b26;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+}
+#main-nav#main-nav .mega-menu details[open] > summary::after {transform:rotate(225deg);}
+#main-nav#main-nav .mega-menu .gpir-region-dashboard-disclosure > summary {
+  font-size:13px;
+  font-weight:600;
+  line-height:20px;
+  padding-block:7px;
+}
+#main-nav#main-nav .mega-menu .gpir-country-edition-disclosure > summary {
+  font-size:13px;
+  font-weight:600;
+  line-height:20px;
+}
+
+/* PR935 owner correction: indentation expresses existing parent-child
+   relationships, never a prefixed bullet. Each nested list owns one level. */
+#main-nav#main-nav .mega-menu :is(.gpir-approved-domain,.gpir-existing-use-case,.gpir-currency-topic,.gpir-approved-country-direction) > ul.gpir-approved-editions,
+#main-nav#main-nav .mega-menu .gpir-currency-topic > ul.gpir-currency-subtopics,
+#main-nav#main-nav .mega-menu .gpir-region-dashboard-disclosure > ul,
+#main-nav#main-nav .mega-menu .gpir-country-edition-disclosure > ul {
+  padding-inline-start:14px;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+}
+#main-nav#main-nav .mega-menu .gpir-country-disclosure > .gpir-approved-country-direction {
+  padding-inline-start:0;
+  border-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-editions > li > :is(a,span) {
+  margin-inline:0;
+  padding-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-domain > .gpir-approved-domain-label,
+#main-nav#main-nav .mega-menu .gpir-currency-topic > .gpir-currency-topic-label {
+  padding-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-editions > li {
+  margin-inline:0;
+  min-width:0;
+}
+
+/* PR935 unified column origin: heading text (34px icon + 10px gap),
+   direct rows at the same origin, and existing nested lists step inward.
+   Apply equally to all eight panels; no per-menu visual exceptions. */
+#main-nav#main-nav .mega-menu .mega-col-header {
+  padding-inline-start:0;
+  align-items:flex-start;
+}
+#main-nav#main-nav .mega-menu .mega-col-header:not(:has(> .mega-col-icon)) {
+  padding-inline-start:44px;
+}
+#main-nav#main-nav .mega-menu .mega-col--headed > ul.mega-col-desc-list,
+#main-nav#main-nav .mega-menu .mega-col--headed > section > ul.mega-col-desc-list {
+  padding-inline-start:44px;
+  margin-inline:0;
+  box-sizing:border-box;
+  width:100%;
+}
+#main-nav#main-nav .mega-menu .mega-col-desc-list > li > :is(a,span),
+#main-nav#main-nav .mega-menu .gpir-approved-editions > li > :is(a,span) {
+  margin-inline:0;
+  padding-inline-start:0;
+  min-width:0;
+  box-sizing:border-box;
+}
+#main-nav#main-nav .mega-menu .mega-col-header > .mega-col-heading {
+  margin-inline:0;
+  min-width:0;
+}
+#main-nav#main-nav .mega-menu .mega-col-header > .mega-col-icon {
+  width:34px;
+  flex:0 0 34px;
+}
+@media(max-width:1100px) {
+  #main-nav#main-nav .mega-menu .mega-col--headed > ul.mega-col-desc-list,
+  #main-nav#main-nav .mega-menu .mega-col--headed > section > ul.mega-col-desc-list {
+    padding-inline-start:44px;
+  }
+}
