@@ -23,10 +23,10 @@ const measurement=String.raw`(() => {
  ['library header','.gpir-payment-library-menu .mega-col-heading strong'],
  ['library placeholder','.gpir-payment-library-menu .mega-item-soon strong']
  ];
- const out=cases.map(([name,selector])=>{const el=document.querySelector(selector);if(!el)throw Error(name+' missing');const c=getComputedStyle(el);return {name,font:parseFloat(c.fontSize),align:c.textAlign}});
+ const out=cases.map(([name,selector])=>{const el=document.querySelector(selector);if(!el)throw Error(name+' missing');const c=getComputedStyle(el);return {name,font:parseFloat(c.fontSize),weight:c.fontWeight,line:parseFloat(c.lineHeight),align:c.textAlign}});
  const pobo=[...document.querySelectorAll('.gpir-payment-library-menu .mega-item-soon strong')].find(x=>x.textContent.trim()==='POBO');
- if(!pobo)throw Error('Library POBO missing');const cs=getComputedStyle(pobo);out.push({name:'library POBO',font:parseFloat(cs.fontSize),align:cs.textAlign});
- const descriptions=['.gpir-money-markets-menu .mega-item-soon small','.gpir-payment-infra-menu .mega-item-soon small','.gpir-payment-library-menu .mega-item-soon small'].map(selector=>{const e=document.querySelector(selector);if(!e)throw Error(selector);return parseFloat(getComputedStyle(e).fontSize)});
+ if(!pobo)throw Error('Library POBO missing');const cs=getComputedStyle(pobo);out.push({name:'library POBO',font:parseFloat(cs.fontSize),weight:cs.fontWeight,line:parseFloat(cs.lineHeight),align:cs.textAlign});
+ const descriptions=['.gpir-money-markets-menu .mega-item-soon small','.gpir-payment-infra-menu .mega-item-soon small','.gpir-payment-library-menu .mega-item-soon small'].map(selector=>{const e=document.querySelector(selector);if(!e)throw Error(selector);const c=getComputedStyle(e);return {font:parseFloat(c.fontSize),weight:c.fontWeight,line:parseFloat(c.lineHeight)}});
  const p=document.createElement('pre');p.id='font-gate-result';p.textContent=btoa(JSON.stringify({out,descriptions}));document.body.appendChild(p);
 })()`
 const fixture='<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="'+pathToFileURL(join(root,'assets/css/header.css')).href+'"><style>#main-nav .mega-menu {display:block!important;position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;width:1150px!important;height:auto!important;}#main-nav .mega-menu-inner {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;max-height:none!important;overflow:visible!important;}</style></head><body><nav id="main-nav" class="main-nav"><ul>'+menus.map(m=>'<li class="nav-item-mega">'+m).join('')+'</ul></nav><script>'+measurement+'</script></body></html>'
@@ -36,7 +36,7 @@ try{
  const m=dom.match(new RegExp('<pre id="font-gate-result">([A-Za-z0-9+/=]+)</pre>'))
  assert.ok(m,'Chromium returned no font measurements')
  const report=JSON.parse(Buffer.from(m[1],'base64').toString('utf8'))
- for(const x of report.out){const expected=x.name.includes('header')?14:13;assert.ok(Math.abs(x.font-expected)<0.51,x.name+' '+x.font+' not '+expected);assert.equal(x.align,'left',x.name+' alignment')}
- for(const x of report.descriptions)assert.ok(Math.abs(x-11.5)<0.51,'description font='+x)
+ for(const x of report.out){const header=x.name.includes('header');const expected=header?15:13;assert.equal(x.weight,header?'700':'600',x.name+' weight');assert.equal(x.line,header?22:20,x.name+' line height');assert.ok(Math.abs(x.font-expected)<0.51,x.name+' '+x.font+' not '+expected);assert.equal(x.align,'left',x.name+' alignment')}
+ for(const x of report.descriptions){assert.equal(x.font,12,'description font');assert.equal(x.weight,'400','description weight');assert.equal(x.line,18,'description line height')}
  console.log('GPIR consolidated menu rendered typography PASS: '+JSON.stringify(report))
 }finally{rmSync(temp,{recursive:true,force:true})}
