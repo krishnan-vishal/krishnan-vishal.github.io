@@ -5,12 +5,13 @@ const path = require('node:path');
 const labels = ['GPIR','Money Movement','Payment Infra Library','Global Flow','Cards','Regulation and AML','Payment Intelligence','Repository'];
 const base = process.env.GPIR_BASE_URL || 'http://127.0.0.1:8765';
 test('PR935 expanded desktop menu visual evidence', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Desktop expanded-menu evidence');
   test.setTimeout(120000);
   await page.setViewportSize({width:1440,height:900});
   await page.goto(base, {waitUntil:'domcontentloaded'});
   const triggers = page.locator('#main-nav > ul > li > .nav-mega-trigger');
   await expect(triggers).toHaveCount(8);
-  const names = await triggers.locator('span').allTextContents();
+  const names = await triggers.locator(':scope > span').allTextContents();
   expect(names.map(s=>s.trim())).toEqual(labels);
   const out = process.env.GPIR_EXPANDED_SCREENSHOT_DIR || testInfo.outputPath('expanded');
   fs.mkdirSync(out,{recursive:true});
