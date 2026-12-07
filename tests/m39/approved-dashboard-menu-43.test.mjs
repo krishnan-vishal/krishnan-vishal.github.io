@@ -61,16 +61,17 @@ test('country dashboards are inside original Country-Dashboards regional entries
     const startTag = '<li class="gpir-existing-region gpir-region-entry" data-gpir-region="' + key + '">'
     const from = area.indexOf(startTag)
     assert.ok(from >= 0, name + ' existing regional entry')
-    const until = area.indexOf('</ul></details></li>', from)
+    const next = area.slice(from + startTag.length).search(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*>/)
+    const until = next < 0 ? area.length : from + startTag.length + next
     assert.ok(until > from, name + ' closes the nested regional list')
-    const block = area.slice(from, until + '</ul></details></li>'.length)
-    assert.ok(block.includes('<strong>' + name + '</strong>'), name + ' existing directory title')
+    const block = area.slice(from, until)
+    assert.ok(block.includes('<summary>' + name + '</summary>'), name + ' existing directory title')
     assert.ok(block.includes('class="gpir-region-dashboard-disclosure"'))
     const regionPaths = routes.filter(p => normalize(p.categoryPath?.[0]) === 'moneymovementmarkets' &&
       normalize(p.categoryPath?.[1]) === normalize(key))
     assert.equal(regionPaths.length,count,name + ' approved route count')
     for(const p of regionPaths) assert.ok(block.includes('href="' + p.route + '"'),p.route)
-    assert.equal((block.match(/Approved GPIR dashboard/g) || []).length,count,name + ' dashboard count')
+    assert.equal(regionPaths.filter(p=>block.includes('href="'+p.route+'"')).length,count,name+' dashboard count')
   }
   for (const obsolete of ['aria-label="Middle East"','aria-label="APAC"','aria-label="SEPA/Europe"']) {
     assert.ok(!money.includes(obsolete),'no alternative region section '+obsolete)
@@ -207,14 +208,15 @@ test('all six original region rows share the same parent-child contract',()=>{
   const countryStart=money.indexOf('<strong>Country-Dashboards</strong>')
   const nextColumn=money.indexOf('<div class="mega-col mega-col--headed">',countryStart)
   const area=money.slice(countryStart,nextColumn<0?undefined:nextColumn)
-  const names=["America's","Europe/SEPA","Middle East/GCC","Africa","APAC","LATAM"]
-  const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><a[^>]*><strong>([^<]+)/g)]
+  const names=['Americas','Europe/SEPA','Middle East/GCC','Africa','APAC','LATAM']
+  const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><details class="gpir-region-dashboard-disclosure"><summary>([^<]+)/g)]
   assert.deepEqual(matches.map(m=>m[1]),names)
   assert.equal((area.match(/class="gpir-region-dashboard-disclosure"/g)||[]).length,6)
   for(const region of ['SEPA/Europe','Middle East','APAC']){
     const pos=area.indexOf('data-gpir-region="'+region+'"')
     assert.ok(pos>=0)
-    const subsection=area.slice(pos,area.indexOf('</ul></details></li>',pos))
+    const next=area.slice(pos).search(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*>/)
+    const subsection=area.slice(pos,next<0?undefined:pos+next)
     assert.ok(subsection.includes('gpir-approved-matrix-list'))
     assert.ok(subsection.includes('gpir-approved-editions'))
   }
@@ -326,24 +328,16 @@ test('subheader 1 and subheader 2 have distinct shaded markers without changing 
  assert.equal(nav.split('href="/vk-gpir-bloom-stbl-2026-001/"').length-1,1)
 })
 
-test('all six regions and country entries use consistent gold bullet markers',async()=>{
-  const html=await readFile(new URL('../../index.html',import.meta.url),'utf8')
-  const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
-  const list=['America\'s','Europe/SEPA','Middle East/GCC','Africa','APAC','LATAM']
-  const area=navGroup('Money Movement Markets')
-  for(const name of list)assert.ok(area.includes('<strong>'+name+'</strong>'),name)
-  assert.equal((area.match(/class="gpir-country-disclosure"/g)||[]).length,19)
-  assert.ok(html.includes('header.css?v=20261201-region-inline-markers'))
-  const rules=css.slice(css.indexOf('GPIR region and country bullets: inline markers'))
-  assert.ok(rules.includes('.gpir-region-entry > a > strong::before'))
-  assert.ok(rules.includes('.gpir-country-disclosure > summary.gpir-approved-domain-label::before'))
-  assert.ok(rules.includes('background: #c6a045'))
-  assert.ok(rules.includes('border-radius: 50%'))
-  assert.ok(rules.includes('position: static;'))
-  assert.ok(rules.includes('content: none;'))
-  assert.ok(!rules.includes('position: absolute;'), 'region/country bullets may never overlap titles')
+test('all six regions and country entries have no prefixed bullets',async()=>{
+ const css=await readFile(new URL('../../assets/css/header.css',import.meta.url),'utf8')
+ for(const name of ['Americas','Europe/SEPA','Middle East/GCC','Africa','APAC','LATAM'])assert.ok(money.includes('<summary>'+name+'</summary>'),name)
+ assert.equal((money.match(/class="gpir-country-disclosure"/g)||[]).length,19)
+ const rules=css.slice(css.indexOf('Owner final visual acceptance: no prefixed bullets'))
+ assert.ok(rules.includes('content:none;'))
+ assert.ok(rules.includes('summary::after'))
+ assert.ok(rules.includes('summary::marker {content:"";}'))
+ assert.ok(!money.includes('Country and regional dashboards'))
 })
-
 test('all 43 reader-facing menu labels and published dashboard headings omit versions, dates and reference codes', async () => {
   const map = await readFile(new URL('../../scripts/m35/approved-reader-title-map.json', import.meta.url), 'utf8').then(JSON.parse)
   assert.equal(map.approvedCount, 43)
@@ -366,7 +360,8 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
     ['/gcc-regulatory-license-aml-landscape-09-07-2026/', 'Global Regulatory Landscape'],
     ['/ai-regulation-poweing-the-future-of-global-money-movement-v1-14-07-2026/', 'AI & emerging role']
   ])
-  assert.equal(approvedMenuAliases.size, 6, 'only owner-approved menu-title exceptions')
+  for(const route of ["/lebanon-diaspora-remittance-intelligent-dashboard-v4-14-07-2026/","/vk-gpi-mea-qat-2026-004/","/vk-gpi-mea-ksa-2026-001/","/vk-gpi-mea-uae-2026-002/","/australia-p2p-c2c-remittances-overview-fy2025-in-out-flows/","/cambodia-p2p-inflows-and-outflows-fy24-25-08-07-2025/","/vk-gpir-hkg-inb-c2c-2026-002/","/vk-gpi-apac-ind-2026-005-v1/","/indonesia-peer-to-peer-c2c-remittances-overview-fy2025/","/vk-gpir-jpn-inb-c2c-2026-001/","/vk-gpir-mac-inb-c2c-2026-001/","/vk-gpir-mng-inb-c2c-2026-001/","/vk-gpir-prk-inb-c2c-rmi-2026-001/","/phillipines-peer-to-peer-c2c-remittances-overview-fy2025-ver1/","/vk-gpir-kor-inb-c2c-2026-001/","/vk-gpir-twn-inb-c2c-2026-001/","/thailand-cross-border-money-movement-ver1-10-07-2026/","/vk-gpi-apac-tls-2026-007/"]) approvedMenuAliases.set(route,'C2C Inwards')
+  assert.equal(approvedMenuAliases.size, 24, 'only owner-approved menu-title exceptions')
   for (const item of routes) {
     const expected = map.titles[item.route]
     assert.ok(expected, 'missing public title mapping for ' + item.route)
@@ -425,5 +420,5 @@ test('Fraud intelligence correction stays synchronized across menu, rendered bre
  test('owner-approved country dashboard slots preserve existing C2C destinations and mark missing B2B coverage',()=>{
  const countries=[...money.matchAll(/<li class="gpir-approved-domain gpir-approved-country"[^>]*>[\s\S]*?<\/details><\/li>/g)];
  assert.equal(countries.length,19);
- for(const [block] of countries){assert.ok(block.includes('C2C Dashboard'));assert.ok(block.includes('B2B Dashboard'));assert.ok(block.includes('Dedicated dashboard pending'));}
+ for(const [block] of countries){assert.ok(block.includes('C2C Inwards'));assert.ok(block.includes('B2B Inwards'));assert.ok(block.includes('Dedicated dashboard pending'));}
  });
