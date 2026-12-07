@@ -641,6 +641,54 @@
       "lon": 44.191,
       "status": "coming_soon",
       "url": null
+    },
+    {
+      "name": "Cambodia",
+      "region": "apac",
+      "lat": 11.5564,
+      "lon": 104.9282,
+      "status": "active",
+      "url": "/cambodia-p2p-inflows-and-outflows-fy24-25-08-07-2025/"
+    },
+    {
+      "name": "Macao",
+      "region": "apac",
+      "lat": 22.1987,
+      "lon": 113.5439,
+      "status": "active",
+      "url": "/vk-gpir-mac-inb-c2c-2026-001/"
+    },
+    {
+      "name": "Mongolia",
+      "region": "apac",
+      "lat": 47.8864,
+      "lon": 106.9057,
+      "status": "active",
+      "url": "/vk-gpir-mng-inb-c2c-2026-001/"
+    },
+    {
+      "name": "North Korea",
+      "region": "apac",
+      "lat": 39.0392,
+      "lon": 125.7625,
+      "status": "active",
+      "url": "/vk-gpir-prk-inb-c2c-rmi-2026-001/"
+    },
+    {
+      "name": "Taiwan",
+      "region": "apac",
+      "lat": 25.033,
+      "lon": 121.5654,
+      "status": "active",
+      "url": "/vk-gpir-twn-inb-c2c-2026-001/"
+    },
+    {
+      "name": "Timor-Leste",
+      "region": "apac",
+      "lat": -8.5569,
+      "lon": 125.5603,
+      "status": "active",
+      "url": "/vk-gpi-apac-tls-2026-007/"
     }
   ]
 }
