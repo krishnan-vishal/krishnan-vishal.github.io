@@ -208,9 +208,10 @@ content="#0B1120">
 <script src="assets/js/gpir-reader-auth.js?v=20261104a" defer></script>
 <link rel="stylesheet" href="assets/css/gpir-hero-composite.css?v=20261030c">
 <link rel="stylesheet" href="assets/css/m39-homepage-finalization.css?v=20261103a">
+<link rel="stylesheet" href="assets/css/gpir-compact-homepage.css?v=20261207">
 </head>
 
-<body>
+<body class="gpir-compact-homepage">
 
     <a href="#home" class="skip-link">Skip to main content</a>
 
@@ -443,33 +444,32 @@ content="#0B1120">
 </section> <!-- market-ribbon -->
 
 
-<section id="home" class="hero gpir-composite-hero" aria-label="Global payments intelligence coverage">
- <div class="gpir-hero-main">
-  <div class="gpir-hero-copy">
-   <p class="gpir-hero-eyebrow">THE INDEPENDENT KNOWLEDGE PLATFORM</p>
-   <h1>Intelligence Across <span>150+ Countries</span></h1>
-   <p class="gpir-hero-description">Mapping the global payments ecosystem through continuous intelligence, curated insights, and trusted knowledge.</p>
-   <div class="gpir-hero-actions"><a class="btn-primary" href="#repository">Explore Global Intelligence →</a><a class="btn-secondary" href="#research">Explore Research →</a></div>
-  </div>
-  <div class="gpir-hero-map" role="img" aria-label="World map illustrating connected global payments markets">
-   <img src="assets/maps/world/hero-global-coverage-map.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="high">
-   <span class="gpir-region gpir-region-na">North America<small>Real-time Payments</small></span>
-   <span class="gpir-region gpir-region-eu">Europe<small>Instant Payments</small></span>
-   <span class="gpir-region gpir-region-apac">APAC<small>Digital Wallets</small></span>
-   <span class="gpir-region gpir-region-me">Middle East<small>Cross-Border Hub</small></span>
-   <span class="gpir-region gpir-region-la">Latin America<small>Growing Flows</small></span>
-   <span class="gpir-region gpir-region-af">Africa<small>Financial Inclusion</small></span>
-   <span class="gpir-region gpir-region-oc">Oceania<small>Innovation Gateway</small></span>
-  </div>
- </div>
- <div class="gpir-hero-kpis" aria-label="Repository highlights">
+<section id="home" class="gpir-compact-hero" aria-label="Global payments intelligence coverage">
+<div class="gpir-compact-copy"><p class="gpir-compact-eyebrow">INTELLIGENCE COMMAND HUB</p><h1>The Global Payments Intelligence Platform</h1><p>Integrated, trusted and actionable intelligence across markets, infrastructures, regulation and payment ecosystems.</p><div class="gpir-compact-values"><span>Global Coverage</span><span>Continuous Intelligence</span><span>Role-based Access</span></div><a class="gpir-compact-primary" href="#gpir-capabilities">Explore the Platform →</a></div>
+<div class="gpir-compact-map"><div class="world-map-canvas" id="world-map-canvas">
+
+        <div class="world-map-stage">
+            <svg id="world-map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive world map of GPIR-tracked countries"></svg>
+            <div class="world-map-markers" id="world-map-markers"></div>
+            <div class="world-map-tooltip" id="world-map-tooltip" role="status" hidden></div>
+        </div>
+
+        <div class="world-map-legend">
+            <span class="world-map-legend-caption">Tap a market to explore country intelligence</span>
+            <div class="world-map-legend-items" id="world-map-legend-items"></div>
+        </div>
+    </div><aside class="gpir-country-selection" id="gpir-country-selection" aria-live="polite"><strong>Explore country intelligence</strong><p>Select a highlighted market to discover its available dashboards.</p><a href="/pages/research/approved-dashboards.html">Browse country dashboards →</a></aside></div>
+</section>
+<section id="gpir-capabilities" aria-label="GPIR capabilities"><a class="gpir-capability" href="#research"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4zm0 5 9 4 9-4M3 17l9 4 9-4"/></svg><h2>Trusted Research</h2><p>Expert research and approved intelligence.</p><span aria-hidden="true">→</span></a><a class="gpir-capability" href="/pages/intelligence/index.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-2-3V8a4 4 0 0 0-8 0v6l-2 3zm4 3h4"/></svg><h2>Global Alerts</h2><p>Regulatory, market and ecosystem updates.</p><span aria-hidden="true">→</span></a><a class="gpir-capability" href="/pages/research/approved-dashboards.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-8 7-13a7 7 0 1 0-14 0c0 5 7 13 7 13zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg><h2>Country Dashboards</h2><p>Markets, payment rails and ecosystem insights.</p><span aria-hidden="true">→</span></a><a class="gpir-capability" href="/pages/intelligence/trusted-source-network.html?view=preview"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 19h16L12 4zM12 4v1M4 19h1m14 0h1"/></svg><h2>Source Network</h2><p>Authoritative sources and data coverage.</p><span aria-hidden="true">→</span></a><a class="gpir-capability" href="?ask=Show%20validated%20current%20and%20archived%20payments%20intelligence#gpir-search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7z"/></svg><h2>ASK GPIR</h2><p>Discover sourced answers from GPIR.</p><span aria-hidden="true">→</span></a><a class="gpir-capability" href="#repository"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6c0-5 18-5 18 0s-18 5-18 0zm0 0v12c0 5 18 5 18 0V6M3 12c0 5 18 5 18 0"/></svg><h2>Repository</h2><p>Published dashboards, reports and intelligence.</p><span aria-hidden="true">→</span></a></section>
+<nav class="gpir-compact-attached" aria-label="Attached resources"><strong>Attached</strong><a href="#research">Research &amp; publications</a><a href="#home">Global Payments Map</a><a href="/pages/intelligence/index.html">Regulatory alerts</a><a href="#observatory">Innovation watch</a></nav>
+<details id="gpir-existing-content" class="gpir-existing-content"><summary>Explore all existing GPIR resources and coverage</summary><div class="gpir-preserved-highlights"><div class="gpir-hero-kpis" aria-label="Repository highlights">
   <div><strong>150+</strong><span>Countries</span><small>Global Coverage</small></div>
   <div><strong>50+</strong><span>Knowledge Domains</span><small>Curated Intelligence</small></div>
   <div><strong>24×7</strong><span>Market Intelligence</span><small>Continuous Updates</small></div>
   <div><strong>Published &amp;</strong><span>Curated References</span><small>Trusted &amp; Verified</small></div>
  </div>
  <nav class="gpir-hero-regions" aria-label="Key regions"><b>📍 KEY REGIONS</b><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#1268ba"><path fill="currentColor" d="M4 13 12 7 18 9 23 4 30 8 35 6 42 13 39 19 31 18 27 25 21 22 16 29 10 25 8 19Z M35 28 40 27 44 33 40 36 36 33Z"/></svg>APAC</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#1a72bf"><path fill="currentColor" d="M7 15 12 9 19 10 23 5 30 9 36 7 40 14 34 17 33 24 26 21 22 29 18 23 12 24Z"/></svg>Europe</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#c99a2d"><path fill="currentColor" d="M6 12 15 9 23 11 28 8 37 15 42 24 35 29 30 26 24 34 18 30 13 22 7 20Z"/></svg>Middle East</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#24915b"><path fill="currentColor" d="M17 4 29 5 38 12 40 22 33 29 29 40 22 46 17 36 13 30 7 21 11 12Z"/></svg>Africa</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#1c68bf"><path fill="currentColor" d="M3 11 11 5 18 8 23 4 33 9 41 8 43 17 34 22 31 29 25 26 21 37 16 31 13 23 7 22Z"/></svg>North America</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#e33c4c"><path fill="currentColor" d="M13 4 22 8 28 15 26 23 32 28 27 36 22 47 18 43 17 32 12 25 9 17Z"/></svg>Latin America</span><span><svg class="gpir-region-map-icon" viewBox="0 0 48 50" aria-hidden="true" focusable="false" style="color:#7445aa"><path fill="currentColor" d="M8 16 18 10 27 12 33 20 30 30 22 35 12 31 5 23Z M38 32 42 34 39 40 36 38Z"/></svg>Oceania</span></nav>
-</section>
+</div>
 
 <!-- =====================================================
      Executive Intelligence Centre
@@ -2732,19 +2732,7 @@ content="#0B1120">
 
     </div>
 
-    <div class="world-map-canvas" id="world-map-canvas">
-
-        <div class="world-map-stage">
-            <svg id="world-map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive world map of GPIR-tracked countries"></svg>
-            <div class="world-map-markers" id="world-map-markers"></div>
-            <div class="world-map-tooltip" id="world-map-tooltip" role="status" hidden></div>
-        </div>
-
-        <div class="world-map-legend">
-            <span class="world-map-legend-caption">Tap a market to explore country intelligence</span>
-            <div class="world-map-legend-items" id="world-map-legend-items"></div>
-        </div>
-    </div>
+    <p><a href="#home">Explore the interactive global map →</a></p>
 
 </div>
             <!-- REGIONS -->
@@ -3400,6 +3388,7 @@ content="#0B1120">
      FOOTER
 ========================================== -->
 
+</details>
 <footer id="footer">
 
     <div class="footer-container">
@@ -3786,6 +3775,7 @@ content="#0B1120">
 </footer>
 
 <script src="assets/js/world-map.js?v=20260815"></script>
+<script src="assets/js/gpir-compact-homepage.js?v=20261207" defer></script>
 
 <script src="assets/js/fx-ticker.js?v=20261108a"></script>
 
