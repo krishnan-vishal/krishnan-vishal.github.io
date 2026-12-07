@@ -13,8 +13,24 @@ const routes = manifest.routes.filter(item => approved.has(item.identity))
 const nav = html.slice(html.indexOf('id="main-nav"'), html.indexOf('</nav>', html.indexOf('id="main-nav"')))
 const navIndex = [...nav.matchAll(/<li class="nav-item-mega"><a[^>]*class="nav-mega-trigger"[^>]*><span>([^<]+)/g)]
   .map(m => ({index:m.index,label:m[1]}))
+// Approved display labels are distinct from immutable catalog category paths.
+const displayLabels = new Map([
+  ['Home GPIR', 'GPIR'],
+  ['Money Movement Markets', 'Money Movement'],
+  ['Payment Infrastructure & Library', 'Payment Infra Library'],
+  ['Money Movement Ecosystem', 'Global Flow'],
+  ['Regulation, Risk & Licensing', 'Regulation and AML'],
+  ['Payments Intelligence Library', 'Payment Intelligence']
+].map(([key, label]) => [normalize(key), label]))
+test('eight approved compact header labels retain their exact order', () => {
+  assert.deepEqual(navIndex.map(item => item.label), [
+    'GPIR', 'Money Movement', 'Payment Infra Library', 'Global Flow',
+    'Cards', 'Regulation and AML', 'Payment Intelligence', 'Repository'
+  ])
+})
 const navGroup = title => {
-  const entry = navIndex.find(item => normalize(item.label) === normalize(title))
+  const expected = displayLabels.get(normalize(title)) || title
+  const entry = navIndex.find(item => normalize(item.label) === normalize(expected))
   assert.ok(entry, 'top menu ' + title)
   const next = navIndex.find(item => item.index > entry.index)
   return nav.slice(entry.index, next?.index ?? nav.length)
