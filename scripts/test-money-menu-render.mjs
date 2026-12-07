@@ -126,8 +126,8 @@ try {
   assert.equal(result.markers.anchorContent,'none','link prefix removed')
     assert.equal(result.columns,3,'the menu retains three columns')
   for(const measure of result.measures) {
-    const nested = measure.name === 'Stable Coin subtitle/C2C dashboard'
-    assert.ok(nested ? (measure.dx >= 0 && measure.dx <= 48) : Math.abs(measure.dx)<=3,
+    const nested = /Stable Coin subtitle|Corporate Flows subtitle/.test(measure.name)
+    assert.ok(nested ? (measure.dx >= 10 && measure.dx <= 48) : Math.abs(measure.dx)<=3,
       measure.name+' has unexpected parent-child horizontal offset '+measure.dx+'px')
   }
   assert.ok(Math.abs(result.dashboard.fontSize-13)<=0.5,'dashboard font must be 13px')
