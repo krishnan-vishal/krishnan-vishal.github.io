@@ -116,17 +116,19 @@ test('Digital Currency is the sole navigation home for five market stablecoin da
  assert.ok(!ecosystem.includes('aria-label="Stable Coin &amp; CBDC"'))
  assert.ok(!money.includes('gpir-existing-use-case"><a href="/global-and-cross-border-payments-market-intelligence-report/"'))
 })
-test('BLOOM is exclusively under Cards → BLOOM Initiatives, not Digital Finance', () => {
+test('BLOOM is exclusively under Cards → BLOOM, not Digital Finance', () => {
  const route='/vk-gpir-bloom-stbl-2026-001/'
  const cards=navGroup('Cards')
  const markets=navGroup('Money Movement Markets')
  assert.equal(nav.split('href="'+route+'"').length-1,1,'exactly one homepage menu destination')
  assert.ok(!markets.includes('href="'+route+'"'),'BLOOM absent from Money Movement Markets')
- assert.ok(cards.includes('gpir-approved-domain-label">BLOOM Initiatives'))
- const from=cards.indexOf('gpir-approved-domain-label">BLOOM Initiatives')
+ assert.ok(cards.includes('gpir-approved-domain-label">BLOOM'))
+ const from=cards.indexOf('gpir-approved-domain-label">BLOOM')
  const end=cards.indexOf('</ul></li>',from)
  assert.ok(from>=0 && end>from,'BLOOM section boundary')
- assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM Initiatives')
+ assert.ok(cards.slice(from,end).includes('href="'+route+'"'),'approved dashboard nested under BLOOM')
+ assert.ok(cards.slice(from,end).includes('<strong>Fiat</strong>'))
+ assert.ok(cards.slice(from,end).includes('<strong>Stable coin</strong>'))
  assert.ok(!cards.includes('<strong>BLOOM Initiative</strong><small>Dedicated page pending'))
 });
 test('Global Banking Structure is retired from the navigation title under Correspondent Banking',()=>{
@@ -137,7 +139,8 @@ test('Global Banking Structure is retired from the navigation title under Corres
  assert.ok(from>=0&&end>from)
  const block=eco.slice(from,end)
  assert.ok(!eco.includes('<strong>Global Banking Structure — Cross-Border P2P</strong>'))
- assert.ok(block.includes('href="'+path+'"><strong>Global Correspondent Banking — Cross-Border P2P</strong>'))
+ assert.ok(block.includes('href="'+path+'"><strong>Inwards -C2C</strong>'))
+ assert.ok(block.includes('<strong>Inwards B2B</strong>'))
  assert.ok(block.includes('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"'))
  assert.equal(nav.split('href="'+path+'"').length-1,1)
  assert.equal(eco.split('href="/global-payment-infrastructure-networks-interoperability-gpir-research-fintechoisis/"').length-1,1)
@@ -147,10 +150,9 @@ test('Global Regulatory Landscape is one approved menu group with GCC dashboard 
  const route='/gcc-regulatory-license-aml-landscape-09-07-2026/'
  assert.equal((regulatory.match(/Global Regulatory Landscape/g)||[]).length,1,'one reader-facing subtitle')
  assert.ok(!regulatory.includes('<strong>Global Regulatory Landscape</strong><small>Dedicated page pending'),'obsolete pending placeholder removed')
- const from=regulatory.indexOf('gpir-approved-domain-label">Global Regulatory Landscape')
- const to=regulatory.indexOf('</ul></li>',from)
- assert.ok(from>=0&&to>from,'approved category present')
- assert.ok(regulatory.slice(from,to).includes('href="'+route+'"'),'GCC approved dashboard belongs to category')
+ assert.ok(regulatory.includes('href="'+route+'"><strong>Global Regulatory Landscape</strong>'),'existing GCC dashboard has one direct menu label')
+ assert.ok(!regulatory.includes('gpir-approved-domain-label">Global Regulatory Landscape'),'no redundant group')
+ assert.ok(!regulatory.includes('<strong>Global Payments Frauds Intelligence</strong>'),'no duplicate fraud placeholder')
  assert.equal(nav.split('href="'+route+'"').length-1,1,'canonical dashboard link appears once')
 });
 test('Regulatory panel has exactly one scroll surface and retains all categories',async()=>{
@@ -208,7 +210,7 @@ test('all six original region rows share the same parent-child contract',()=>{
   const names=["America's","Europe/SEPA","Middle East/GCC","Africa","APAC","LATAM"]
   const matches=[...area.matchAll(/<li class="(?:gpir-existing-region )?gpir-region-entry"[^>]*><a[^>]*><strong>([^<]+)/g)]
   assert.deepEqual(matches.map(m=>m[1]),names)
-  assert.equal((area.match(/class="gpir-region-dashboard-disclosure"/g)||[]).length,3)
+  assert.equal((area.match(/class="gpir-region-dashboard-disclosure"/g)||[]).length,6)
   for(const region of ['SEPA/Europe','Middle East','APAC']){
     const pos=area.indexOf('data-gpir-region="'+region+'"')
     assert.ok(pos>=0)
@@ -357,9 +359,14 @@ test('all 43 reader-facing menu labels and published dashboard headings omit ver
   // identities must continue to match the original 43-title registry.
   const approvedMenuAliases = new Map([
     ['/vk-gpi-glb-bnk-2026-001-global-banking-structure-cross-border-p2p-highres/',
-      'Global Correspondent Banking — Cross-Border P2P']
+      'Inwards -C2C'],
+    ['/corporate-chains-powering-global-money-transfers-c2a-v1-140-7-2026/', 'Corporate Chains'],
+    ['/global-c2c-cross-border-remittances-iban-va-wallet-v2/', 'IBAN vs Wallet C2C'],
+    ['/vk-gpir-bloom-stbl-2026-001/', 'Stable coin'],
+    ['/gcc-regulatory-license-aml-landscape-09-07-2026/', 'Global Regulatory Landscape'],
+    ['/ai-regulation-poweing-the-future-of-global-money-movement-v1-14-07-2026/', 'AI & emerging role']
   ])
-  assert.equal(approvedMenuAliases.size, 1, 'only one approved menu-title exception')
+  assert.equal(approvedMenuAliases.size, 6, 'only owner-approved menu-title exceptions')
   for (const item of routes) {
     const expected = map.titles[item.route]
     assert.ok(expected, 'missing public title mapping for ' + item.route)
@@ -414,3 +421,9 @@ test('Fraud intelligence correction stays synchronized across menu, rendered bre
       item.route + ': stable approved taxonomy path')
   }
 })
+
+ test('owner-approved country dashboard slots preserve existing C2C destinations and mark missing B2B coverage',()=>{
+ const countries=[...money.matchAll(/<li class="gpir-approved-domain gpir-approved-country"[^>]*>[\s\S]*?<\/details><\/li>/g)];
+ assert.equal(countries.length,19);
+ for(const [block] of countries){assert.ok(block.includes('C2C Dashboard'));assert.ok(block.includes('B2B Dashboard'));assert.ok(block.includes('Dedicated dashboard pending'));}
+ });
