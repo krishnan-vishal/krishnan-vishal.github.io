@@ -3952,3 +3952,73 @@ button.ticker-card{
     box-shadow:inset 0 -2px #bc9234;
   }
 }
+
+/* PR935 approved typography: one role-based contract across every menu.
+   Specificity is intentional: supersede legacy per-menu typography only.
+   Pending items retain a muted colour; hierarchy, routes and scrolling stay intact. */
+#main-nav#main-nav > ul > li > .nav-mega-trigger,
+#main-nav#main-nav > ul > li > .nav-mega-trigger > span {
+  font-family:inherit;
+  font-size:clamp(12px,.97vw,14px);
+  font-weight:600;
+  line-height:20px;
+  color:#102849;
+}
+#main-nav#main-nav .gpir-menu-intro p {
+  font-family:Georgia,serif;
+  font-size:16px;
+  font-weight:600;
+  line-height:22px;
+  color:#102849;
+}
+#main-nav#main-nav .mega-menu .mega-col-header .mega-col-heading > strong {
+  font-family:Georgia,serif;
+  font-size:15px;
+  font-weight:700;
+  line-height:22px;
+  color:#102849;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu .mega-col-header {
+  gap:10px;
+  padding-bottom:10px;
+  margin-bottom:10px;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions,.gpir-currency-subtopics) :is(a,span) > strong,
+#main-nav#main-nav .mega-menu :is(.gpir-approved-domain-label,.gpir-approved-direction-label,.gpir-currency-topic-label,summary),
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a {
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  line-height:20px;
+  color:#23364d;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu .mega-item-soon strong {color:#647184;}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions,.gpir-currency-subtopics) :is(a,span) > small,
+#main-nav#main-nav .mega-menu .mega-col-heading > small {
+  font-family:inherit;
+  font-size:12px;
+  font-weight:400;
+  line-height:18px;
+  color:#687588;
+  text-align:left;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) > li > :is(a,span):has(> strong):has(> small) {
+  row-gap:2px;
+  padding-block:7px;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 12px;
+  column-gap:8px;
+  align-items:start;
+}
+#main-nav#main-nav .mega-menu :is(.mega-col-desc-list,.gpir-approved-editions) a:has(> strong):has(> small)::after {
+  display:block;
+  content:"↗";
+  grid-column:2;
+  grid-row:1;
+  position:static;
+  color:#a77b26;
+}
