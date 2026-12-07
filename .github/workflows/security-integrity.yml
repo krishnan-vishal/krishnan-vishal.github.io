@@ -140,6 +140,15 @@ jobs:
           GPIR_BASE_URL: http://127.0.0.1:8765
         run: npx playwright test --reporter=list
 
+      - name: Retain expanded menu visual acceptance evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-expanded-menu-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/browser/test-results/**/expanded/
+          retention-days: 60
+          if-no-files-found: warn
+
       - name: Verify live production continuity
         if: github.event_name != 'pull_request'
         working-directory: tests/browser
