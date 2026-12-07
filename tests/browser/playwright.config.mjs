@@ -2,7 +2,7 @@
 
 export default defineConfig({
     testDir: '.',
-    testMatch: '**/*.spec.mjs',
+    testMatch: ['**/*.spec.mjs', '**/pr935-expanded-menu.spec.js'],
     timeout: 60000,
     retries: 0,
     workers: 1,
