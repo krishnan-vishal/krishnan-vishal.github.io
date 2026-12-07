@@ -3881,3 +3881,28 @@ button.ticker-card{
   #main-nav .gpir-menu-intro {padding:8px; gap:8px; margin-bottom:8px;}
   #main-nav .gpir-menu-emblem {flex-basis:28px;height:28px;font-size:18px;}
 }
+
+/* Approved directional affordances: decorative, no new links or hit targets.
+   Use grid for the existing title/description stack; reserve an arrow column. */
+#main-nav .mega-menu a:has(> strong):has(> small) {
+  display:grid; grid-template-columns:minmax(0,1fr) 12px;
+  align-items:start; column-gap:8px;
+}
+#main-nav .mega-menu a:has(> strong):has(> small) > strong,
+#main-nav .mega-menu a:has(> strong):has(> small) > small {
+  grid-column:1; min-width:0; overflow-wrap:anywhere;
+}
+#main-nav .mega-menu a:has(> strong):has(> small)::after {
+  content:"↗"; grid-column:2; grid-row:1; position:static;
+  width:auto; height:auto; background:none; color:#a77b26;
+  font-size:12px; line-height:1.35; text-align:right;
+}
+#main-nav .mega-menu details > summary {cursor:pointer;}
+#main-nav .mega-menu details > summary::marker {color:#a77b26;}
+#main-nav .mega-menu .mega-col-icon {color:#a77b26;}
+#main-nav .mega-menu .mega-col-heading > strong {color:#142d4f;}
+@media(min-width:1101px){
+  .header #main-nav > ul > li.is-open > .nav-mega-trigger::after {
+    width:100%; background:#bd9539; bottom:0;
+  }
+}
