@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { findChromiumExecutable } from './find-chromium.mjs'
 const root=resolve(import.meta.dirname,'..')
 const html=readFileSync(join(root,'index.html'),'utf8')
-const names=['Money Movement Markets','Payment Infrastructure &amp; Library','Payments Intelligence Library']
+const names=['Money Movement','Payment Infra Library','Payment Intelligence']
 const menus=names.map(name=>{const at=html.indexOf('<span>'+name+'</span>');assert.ok(at>0,name);const start=html.indexOf('<div class="mega-menu mega-menu--headed mega-menu--wide',at);const end=html.indexOf('<li class="nav-item-mega">',start);assert.ok(start>0&&end>start,name);return html.slice(start,end)})
 const menuCss=readFileSync(join(root,'assets/css/header.css'),'utf8')
 assert.match(menuCss, /#main-nav \.mega-menu-inner,\s*#main-nav \.mega-menu-inner--headed\s*\{\s*scroll-behavior: auto;/, 'all navigation panels reset their shared scroll positions without smooth animation')
