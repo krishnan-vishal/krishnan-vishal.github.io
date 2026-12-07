@@ -3816,3 +3816,24 @@ button.ticker-card{
     scroll-behavior: auto;
   }
 }
+
+/* Compact approved GPIR navigation: preserve existing edge-shift controller
+   and mobile accordion; constrain desktop panels without clipping content. */
+@media (min-width: 1101px) {
+  .header #main-nav { flex-wrap: nowrap; gap: 6px; }
+  .header #main-nav > ul { flex-wrap: nowrap; gap: clamp(2px, .45vw, 8px); min-width: 0; }
+  .header #main-nav > ul > li > .nav-mega-trigger {
+    white-space: nowrap; font-size: clamp(12px, .92vw, 14px);
+    padding-inline: 3px; gap: 3px;
+  }
+  .header #main-nav .header-tools { gap: 6px; }
+  .header #main-nav .header-tools .repository-btn { padding: 9px 12px; font-size: 12px; }
+  .header #main-nav .mega-menu {
+    box-sizing: border-box;
+    max-width: calc(100vw - 32px);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 18px 48px rgba(15,41,77,.14);
+  }
+  .header #main-nav .mega-menu-inner { min-width: 0; }
+}
