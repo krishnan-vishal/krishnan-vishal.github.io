@@ -4065,3 +4065,31 @@ button.ticker-card{
   font-weight:600;
   line-height:20px;
 }
+
+/* PR935 owner correction: indentation expresses existing parent-child
+   relationships, never a prefixed bullet. Each nested list owns one level. */
+#main-nav#main-nav .mega-menu :is(.gpir-approved-domain,.gpir-existing-use-case,.gpir-currency-topic,.gpir-approved-country-direction) > ul.gpir-approved-editions,
+#main-nav#main-nav .mega-menu .gpir-currency-topic > ul.gpir-currency-subtopics,
+#main-nav#main-nav .mega-menu .gpir-region-dashboard-disclosure > ul,
+#main-nav#main-nav .mega-menu .gpir-country-edition-disclosure > ul {
+  padding-inline-start:14px;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+}
+#main-nav#main-nav .mega-menu .gpir-country-disclosure > .gpir-approved-country-direction {
+  padding-inline-start:0;
+  border-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-editions > li > :is(a,span) {
+  margin-inline:0;
+  padding-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-domain > .gpir-approved-domain-label,
+#main-nav#main-nav .mega-menu .gpir-currency-topic > .gpir-currency-topic-label {
+  padding-inline-start:0;
+}
+#main-nav#main-nav .mega-menu .gpir-approved-editions > li {
+  margin-inline:0;
+  min-width:0;
+}
