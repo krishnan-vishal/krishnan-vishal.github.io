@@ -35,7 +35,7 @@ try { (function() {
       'a[href="/global-and-cross-border-payments-market-intelligence-report/"] strong'],
     ['Country-Dashboards header/region',
       '.mega-col--headed:nth-child(2) > .mega-col-header .mega-col-heading strong',
-      '.mega-col--headed:nth-child(2) .gpir-region-entry > a strong'],
+      '.mega-col--headed:nth-child(2) .gpir-region-entry > details > summary'],
     ['Digital Currency header/first item',
       '.mega-col--headed:nth-child(3) .mega-col-header .mega-col-heading strong',
       '.mega-col--headed:nth-child(3) .mega-item-soon strong'],
@@ -46,7 +46,7 @@ try { (function() {
       '.gpir-approved-domain-label',
       'a[href="/corporate-chains-powering-global-money-transfers-c2a-v1-140-7-2026/"] strong'],
     ['Europe region/disclosure',
-      '.gpir-existing-region[data-gpir-region="SEPA/Europe"] > a strong',
+      '.gpir-existing-region[data-gpir-region="SEPA/Europe"] > details > summary',
       '.gpir-existing-region[data-gpir-region="SEPA/Europe"] > details > summary']
   ]
   const measures = pairs.map(([name,parent,child]) => {
@@ -57,8 +57,8 @@ try { (function() {
   const dashboard = get('a[href="/vk-gpir-stbl-c2c-2026-001/"] strong')
   const caption = get('a[href="/vk-gpir-stbl-c2c-2026-001/"] small')
   const columnRects = cols.map(x=>{const b=x.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width}})
-  const region = menu.querySelector('.gpir-region-entry > a > strong')
-  const regionLink = menu.querySelector('.gpir-region-entry > a')
+  const region = menu.querySelector('.gpir-region-entry > details > summary')
+  const regionLink = menu.querySelector('.gpir-region-entry a')
   const country = menu.querySelector('.gpir-country-disclosure > summary.gpir-approved-domain-label')
   if (!region || !regionLink || !country) throw Error('REGIONAL_MARKER_TARGET_MISSING')
   const regionMarker = getComputedStyle(region,'::before')
@@ -121,12 +121,9 @@ try {
   assert.ok(found,'Chrome did not return computed layout measurements')
   const result=JSON.parse(Buffer.from(found[1],'base64').toString('utf8'))
   assert.ok(!result.error,'Rendered menu measurement error: '+result.error)
-  assert.equal(result.markers.regionPosition,'static','region bullet must stay in text flow')
-  assert.equal(result.markers.countryPosition,'static','country bullet must stay in text flow')
-  assert.equal(result.markers.regionDisplay,'inline-block')
-  assert.equal(result.markers.countryDisplay,'inline-block')
-  assert.ok(result.markers.regionWidth>=6 && result.markers.regionWidth<=8)
-  assert.ok(result.markers.countryWidth>=6 && result.markers.countryWidth<=8)
+  assert.equal(result.markers.regionDisplay,'none','region prefix removed')
+  assert.equal(result.markers.countryDisplay,'none','country prefix removed')
+  assert.equal(result.markers.anchorContent,'none','link prefix removed')
     assert.equal(result.columns,3,'the menu retains three columns')
   for(const measure of result.measures) {
     const nested = measure.name === 'Stable Coin subtitle/C2C dashboard'
@@ -134,7 +131,7 @@ try {
       measure.name+' has unexpected parent-child horizontal offset '+measure.dx+'px')
   }
   assert.ok(Math.abs(result.dashboard.fontSize-13)<=0.5,'dashboard font must be 13px')
-  assert.ok(Math.abs(result.caption.fontSize-11.5)<=0.5,'description font must be 11.5px')
+  assert.ok(Math.abs(result.caption.fontSize-12)<=0.5,'description font must be 12px')
   assert.equal(result.dashboard.textAlign,'left')
   assert.equal(result.caption.textAlign,'left')
   for(const col of result.columnRects)assert.ok(col.width>240,'every column must be readable')
