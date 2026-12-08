@@ -539,9 +539,19 @@ content="#0B1120">
 ========================================== -->
 
 
-<section id="payments-timeline" aria-label="Past, present and future of global payments" style="padding:0;background:#FBF9F4">
-  <iframe title="GPIR Time Engine — six ages of global payments" src="/assets/intelligence/GPIR_PastPresentFuture_Option3_Interactive.html" loading="lazy" style="display:block;width:100%;height:clamp(840px,82vw,1270px);border:0" sandbox="allow-scripts allow-top-navigation-by-user-activation"></iframe>
-  <p style="text-align:center;padding:12px 16px"><a href="/assets/intelligence/GPIR_PastPresentFuture_Option3_Interactive.html">Explore the full interactive timeline →</a></p>
+<section id="payments-timeline" aria-label="Past, present and future of global payments" style="padding:24px clamp(16px,4.7vw,80px) 30px;background:linear-gradient(180deg,#f5efdf,#fbf9f4);border:0;margin:0">
+  <iframe id="gpir-timeline-frame" title="GPIR Time Engine — six ages of global payments" src="/assets/intelligence/GPIR_PastPresentFuture_Option3_Interactive.html?v=20261208-continuity" loading="lazy" style="display:block;width:100%;height:1000px;border:0;background:transparent" sandbox="allow-scripts allow-top-navigation-by-user-activation"></iframe>
+  <noscript><a href="/assets/intelligence/GPIR_PastPresentFuture_Option3_Interactive.html">Explore the interactive timeline</a></noscript>
+  <script>
+  (function(){
+    const frame=document.getElementById('gpir-timeline-frame');
+    window.addEventListener('message',function(event){
+      if(event.source!==frame.contentWindow || event.origin!=='null' || event.data?.type!=='gpir-timeline-height') return;
+      const height=event.data.height;
+      if(Number.isFinite(height)&&height>=200&&height<=5000) frame.style.height=Math.ceil(height)+'px';
+    });
+  })();
+  </script>
 </section>
 
 <!-- ==========================================
