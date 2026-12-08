@@ -215,7 +215,7 @@ content="#0B1120">
 #command-centre .gpir-news-note:last-child{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:0}
 </style>
 <script>/* Preserve the former homepage archive deep link. */ if(location.hash==="#intelligence-library")location.replace("/pages/intelligence/visual-library.html#intelligence-library");</script>
-<style>.gpir-menu-discovery-target{outline:2px solid #b58b35!important;outline-offset:3px;border-radius:4px;box-shadow:0 0 0 4px #e3c27a44}</style></head>
+<style>.nav-item-mega.gpir-discovery-instant > .mega-menu{transition:none!important}.gpir-menu-discovery-target{outline:2px solid #b58b35!important;outline-offset:3px;border-radius:4px;box-shadow:0 0 0 4px #e3c27a44}</style></head>
 
 <body>
 
@@ -2983,11 +2983,27 @@ content="#0B1120">
       const mobile=matchMedia('(max-width:1100px)').matches;
       const toggle=document.querySelector('.nav-toggle');
       if(mobile&&toggle&&toggle.getAttribute('aria-expanded')!=='true')toggle.click();
+      const menu=target.closest('.mega-menu');
+      if(!mobile)item.classList.add('gpir-discovery-instant');
       if(trigger.getAttribute('aria-expanded')!=='true')trigger.click();
       target.classList.add('gpir-menu-discovery-target');
-      target.focus({preventScroll:true});
-      const menu=target.closest('.mega-menu');
-      if(menu&&menu.scrollHeight>menu.clientHeight){const a=target.getBoundingClientRect(),b=menu.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)menu.scrollTop+=a.top-b.top-20;}
+      function reveal(attempt){
+        if(trigger.getAttribute('aria-expanded')!=='true'){item.classList.remove('gpir-discovery-instant');return;}
+        // Resolve the desktop visibility transition before moving keyboard focus.
+        if(getComputedStyle(target).visibility==='visible'){
+          for(let region=target.parentElement;region&&menu&&menu.contains(region);region=region.parentElement){
+            const style=getComputedStyle(region);
+            if(/auto|scroll/.test(style.overflowY)&&region.scrollHeight>region.clientHeight){
+              const a=target.getBoundingClientRect(),b=region.getBoundingClientRect();
+              if(a.top<b.top||a.bottom>b.bottom)region.scrollTop+=a.top-b.top-20;
+            }
+          }
+          target.focus({preventScroll:true});
+        }
+        if(document.activeElement!==target&&attempt<30){requestAnimationFrame(()=>reveal(attempt+1));return;}
+        item.classList.remove('gpir-discovery-instant');
+      }
+      requestAnimationFrame(()=>reveal(0));
     }));
   });
 })();
