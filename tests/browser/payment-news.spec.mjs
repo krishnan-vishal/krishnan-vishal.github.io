@@ -24,9 +24,10 @@ test('Premium Midnight section: approved hierarchy, accessibility and archive bi
  for(const width of widths){
    await page.setViewportSize({width,height:1000});
    await page.evaluate(()=>document.fonts.ready);
-   const metrics=await section.evaluate(el=>{const shell=el.querySelector('.midnight-shell'),left=el.querySelector('.midnight-left').getBoundingClientRect(),right=el.querySelector('.midnight-rows').getBoundingClientRect();return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,columns:getComputedStyle(shell).gridTemplateColumns,stacked:right.top>=left.bottom-1,rows:new Set([...el.querySelectorAll('.midnight-row')].map(c=>Math.round(c.getBoundingClientRect().top))).size,targets:[...el.querySelectorAll('.midnight-action a,.midnight-buttons a')].map(a=>a.getBoundingClientRect().height)}});
+   const metrics=await section.evaluate(el=>{const shell=el.querySelector('.midnight-shell'),left=el.querySelector('.midnight-left').getBoundingClientRect(),right=el.querySelector('.midnight-rows').getBoundingClientRect();return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,columns:getComputedStyle(shell).gridTemplateColumns,stacked:right.top>=left.bottom-1,railWidth:el.querySelector(".midnight-rows").clientWidth,railScrollWidth:el.querySelector(".midnight-rows").scrollWidth,sectionHeight:el.getBoundingClientRect().height,rows:new Set([...el.querySelectorAll('.midnight-row')].map(c=>Math.round(c.getBoundingClientRect().top))).size,targets:[...el.querySelectorAll('.midnight-action a,.midnight-buttons a')].map(a=>a.getBoundingClientRect().height)}});
    expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewport+1);
-   expect(metrics.rows).toBe(6);
+   expect(metrics.rows).toBe(width<=1100?1:2);
+   if(width<=1100)expect(metrics.railScrollWidth).toBeGreaterThan(metrics.railWidth);
    expect(metrics.stacked).toBe(width<=1100);
    expect(metrics.targets.every(n=>n>=44)).toBe(true);
    await section.screenshot({path:join(dir,'payment-news-midnight-'+width+'.png'),animations:'disabled'});
