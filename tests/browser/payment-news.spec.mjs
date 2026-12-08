@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+test('Payment News compact layout and governed relay reuse',async({page},testInfo)=>{
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ const section=page.locator('.gpir-payment-news');
+ test.skip(await section.count()===0,'Compact homepage candidate only');
+ await expect(section.getByRole('heading',{name:'Payment News',exact:true})).toBeVisible();
+ const cards=section.locator('.gpir-news-card');
+ await expect(cards).toHaveCount(6);
+ await expect(section.locator('.gpir-news-state')).toHaveCount(6,{timeout:30000});
+ await expect(section.locator('.gpir-news-topic')).toHaveCount(6);
+ await expect(section.getByRole('link',{name:'ASK GPIR',exact:true})).toHaveCount(6);
+ await expect(section.locator('.gpir-news-card[data-news-category="deals"] .gpir-news-topic')).toHaveAttribute('href','/pages/intelligence/smart.html?period=YTD&topics=deals');
+ await section.scrollIntoViewIfNeeded();
+ const images=section.locator('.gpir-news-graphic');
+ for(let i=0;i<await images.count();i++)await expect.poll(()=>images.nth(i).evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+ const metrics=await section.evaluate(el=>({documentWidth:document.documentElement.scrollWidth,viewport:innerWidth,rows:new Set([...el.querySelectorAll('.gpir-news-card')].map(c=>Math.round(c.getBoundingClientRect().top))).size}));
+ expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewport+1);
+ expect(metrics.rows).toBe(1);
+ const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||testInfo.outputPath('payment-news');
+ mkdirSync(dir,{recursive:true});
+ await section.screenshot({path:join(dir,'payment-news-'+testInfo.project.name+'.png'),animations:'disabled'});
+});
