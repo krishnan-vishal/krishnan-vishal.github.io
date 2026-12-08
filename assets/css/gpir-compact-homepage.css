@@ -298,13 +298,32 @@
 #dashboard-gallery .ledger-selector a{padding:6px 9px}
 }
 
-/* Section 3: market-specific intelligence, kept inside each horizontal ledger. */
-#dashboard-gallery .ledger-significance{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 24px;background:#0D1E3F;border-top:1px solid rgba(196,154,69,.5);position:relative;min-width:0}
-#dashboard-gallery .ledger-significance .ledger-eyebrow{margin:0 0 6px;font-size:11px;color:#E3C27A}
-#dashboard-gallery .ledger-significance p:not(.ledger-eyebrow){font:400 13px/1.5 Inter,Arial,sans-serif;color:#C6D0E6;margin:0;max-width:1100px}
-#dashboard-gallery .ledger-significance-links{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
-#dashboard-gallery .ledger-significance-links a{display:flex;align-items:center;min-height:44px;font-size:12px;color:#E3C27A;text-decoration:underline}
-#dashboard-gallery .ledger-breadcrumb span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;font-weight:800}
-#dashboard-gallery .ledger-art{height:100%}
-@media(max-width:1200px){#dashboard-gallery .ledger-significance{padding:13px 20px}}
-@media(max-width:700px){#dashboard-gallery .ledger-significance{display:block;padding:12px 14px}#dashboard-gallery .ledger-significance p:not(.ledger-eyebrow){font-size:12px}#dashboard-gallery .ledger-significance-links{flex-direction:row;flex-wrap:wrap;gap:12px}}
+
+/* Restore the reference ledger proportions; only the outer card sequence scrolls. */
+#dashboard-gallery .ledger-stack{max-width:1540px;margin-inline:auto;grid-auto-columns:100%;align-items:start}
+#dashboard-gallery .ledger-card{min-height:450px;grid-template-columns:minmax(0,22%) minmax(0,51%) minmax(0,27%);grid-template-rows:1fr}
+#dashboard-gallery .ledger-heritage{padding:44px 12px 30px 44px}
+#dashboard-gallery .ledger-timeline{padding:34px 0 24px}
+#dashboard-gallery .ledger-timeline-head{margin-bottom:30px}
+#dashboard-gallery .ledger-timeline ol{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+#dashboard-gallery .ledger-timeline ol:before{top:71px;background:linear-gradient(90deg,transparent 0%,transparent 25%,#B08A3E 25%,#E3C27A 60%,#8FE3EA)}
+#dashboard-gallery .ledger-timeline ol:after{content:"";position:absolute;left:10%;width:20%;top:71px;border-top:3px dotted #A98440;pointer-events:none}
+#dashboard-gallery .ledger-node{z-index:1}
+#dashboard-gallery .ledger-today{margin:40px 0;padding:0 30px 0 24px}
+#dashboard-gallery .ledger-rail{padding:16px}
+#dashboard-gallery .ledger-kpis{gap:10px;margin:20px 0}
+#dashboard-gallery .ledger-kpis>div{padding:12px 9px}
+#dashboard-gallery .ledger-selector{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:thin}
+#dashboard-gallery .ledger-selector a{flex-shrink:0}
+@media(max-width:1200px){
+#dashboard-gallery .ledger-card{grid-template-columns:minmax(0,1fr);min-height:0;grid-template-rows:auto}
+#dashboard-gallery .ledger-heritage{padding:16px 22px 22px}
+#dashboard-gallery .ledger-timeline{padding:14px 16px}
+#dashboard-gallery .ledger-timeline-head{margin-bottom:9px}
+#dashboard-gallery .ledger-timeline ol{grid-template-columns:repeat(5,minmax(125px,1fr))}
+#dashboard-gallery .ledger-timeline ol:after{display:none}
+#dashboard-gallery .ledger-today{margin:0;padding:14px 20px}
+#dashboard-gallery .ledger-rail{padding:8px 12px}
+#dashboard-gallery .ledger-kpis{margin:8px 0;gap:6px}
+#dashboard-gallery .ledger-kpis>div{padding:9px 6px}
+}

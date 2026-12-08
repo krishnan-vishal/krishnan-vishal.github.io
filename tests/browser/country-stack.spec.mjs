@@ -8,11 +8,9 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
  await expect(section.locator('h2')).toHaveText('Dashboard Gallery');
  await expect(section.locator('.ledger-country')).toHaveCount(5);
  await expect(section.locator('.ledger-node')).toHaveCount(25);
- await expect(section.locator('.ledger-significance')).toHaveCount(5);
- await expect(section.locator('.ledger-significance-links a')).toHaveCount(10);
- const insights=await section.locator('.ledger-significance p:not(.ledger-eyebrow)').allTextContents();
- expect(new Set(insights).size).toBe(5);
- expect(insights.every(s=>s.length>100)).toBe(true);
+ await expect(section.locator('.ledger-significance')).toHaveCount(0);
+ await expect(section.locator('.ledger-node p')).toHaveCount(25);
+ expect((await section.locator('.ledger-node p').allTextContents()).every(s=>s.length>15)).toBe(true);
  await expect(section.locator('.ledger-breadcrumb')).toHaveCount(5);
  await expect(section.locator('.ledger-kpis>div')).toHaveCount(15);
  await expect(section.locator('.dashboard-grid')).toHaveCount(0);
@@ -39,7 +37,9 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
  await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(m.railWidth*3);
  await rail.evaluate(el=>{el.scrollLeft=0;});
  await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeLessThan(2);
- await section.screenshot({path:join(dir,'country-stack-'+width+'.png'),animations:'disabled'});report.push(m);
+ await section.screenshot({path:join(dir,'country-stack-'+width+'.png'),animations:'disabled'});
+ if(width===1700){for(let i=0;i<5;i++){await rail.evaluate((el,index)=>{el.scrollLeft=el.children[index].offsetLeft-el.children[0].offsetLeft;},i);await expect.poll(()=>rail.evaluate((el,index)=>Math.abs(el.children[index].getBoundingClientRect().left-el.getBoundingClientRect().left),i)).toBeLessThan(3);await section.screenshot({path:join(dir,'country-stack-desktop-country-'+(i+1)+'.png'),animations:'disabled'});}}
+ report.push(m);
  }
  writeFileSync(join(dir,'country-stack-'+info.project.name+'.json'),JSON.stringify(report,null,2));
 });
