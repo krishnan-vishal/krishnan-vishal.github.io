@@ -336,3 +336,13 @@
 @media(max-width:1200px){
   #dashboard-gallery .ledger-timeline-head span:last-child{display:block;padding-inline:0;text-align:center}
 }
+
+/* Reference fidelity: reserve the entire ivory zigzag extent for the
+   first two milestones, including their descriptions. */
+@media(min-width:1201px){
+  #dashboard-gallery .ledger-timeline ol{grid-template-columns:22% 22% repeat(3,minmax(0,1fr))}
+  #dashboard-gallery .ledger-node{padding-inline:10px}
+  #dashboard-gallery .ledger-node:nth-child(3){padding-inline-start:12px}
+  #dashboard-gallery .ledger-timeline ol:before{left:11%;right:9.333%;background:linear-gradient(90deg,transparent 0%,transparent 27.6%,#B08A3E 27.6%,#E3C27A 60%,#8FE3EA)}
+  #dashboard-gallery .ledger-timeline ol:after{left:11%;width:22%}
+}

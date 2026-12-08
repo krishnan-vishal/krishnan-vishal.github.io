@@ -42,6 +42,20 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
  }));
  for(const a of alignment){expect(a.leftInset).toBeGreaterThanOrEqual(-1);expect(a.rightInset).toBeGreaterThanOrEqual(-1);expect(a.centreError).toBeLessThan(5);}
  m.modernHeadingAlignment=alignment;
+ if(width>1200){
+   const descriptionBounds=await section.locator('.ledger-card').evaluateAll(cards=>cards.map(card=>{
+     const art=card.querySelector('.ledger-art').getBoundingClientRect();
+     const ivoryEnd=art.left+art.width*660/1540;
+     const navyStart=art.left+art.width*684/1540;
+     return [...card.querySelectorAll('.ledger-node')].map((node,i)=>{
+       const p=node.querySelector('p'),range=document.createRange();range.selectNodeContents(p);
+       const b=range.getBoundingClientRect();
+       return {text:p.textContent,clearance:i<2?ivoryEnd-b.right:b.left-navyStart};
+     });
+   }));
+   for(const card of descriptionBounds)for(const node of card){expect(node.text.trim().length).toBeGreaterThan(15);expect(node.clearance).toBeGreaterThanOrEqual(0);}
+   m.descriptionBounds=descriptionBounds;
+ }
  expect(m.railScrollWidth).toBeGreaterThan(m.railWidth*4);
  const rail=section.locator('.ledger-stack');
  await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
