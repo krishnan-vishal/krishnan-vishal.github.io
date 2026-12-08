@@ -31,6 +31,17 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
  expect(m.targets.every(n=>n>=44)).toBe(true);
  expect(m.columns.split(' ').length).toBe(width>1200?3:1);
  expect(m.cardRows).toBe(1);
+ const alignment=await section.locator('.ledger-card').evaluateAll(cards=>cards.map(card=>{
+   const timeline=card.querySelector('.ledger-timeline'),head=card.querySelector('.ledger-timeline-head span:last-child'),art=card.querySelector('.ledger-art');
+   const range=document.createRange();range.selectNodeContents(head);
+   const label=range.getBoundingClientRect(),tr=timeline.getBoundingClientRect(),ar=art.getBoundingClientRect(),hr=head.getBoundingClientRect();
+   const desktop=getComputedStyle(art).display!=='none';
+   const left=desktop?ar.left+ar.width*684/1540:hr.left;
+   const right=desktop?tr.right:hr.right;
+   return {leftInset:label.left-left,rightInset:right-label.right,centreError:Math.abs((label.left+label.right-left-right)/2)};
+ }));
+ for(const a of alignment){expect(a.leftInset).toBeGreaterThanOrEqual(-1);expect(a.rightInset).toBeGreaterThanOrEqual(-1);expect(a.centreError).toBeLessThan(5);}
+ m.modernHeadingAlignment=alignment;
  expect(m.railScrollWidth).toBeGreaterThan(m.railWidth*4);
  const rail=section.locator('.ledger-stack');
  await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth;});

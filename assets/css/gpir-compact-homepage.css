@@ -327,3 +327,12 @@
 #dashboard-gallery .ledger-kpis{margin:8px 0;gap:6px}
 #dashboard-gallery .ledger-kpis>div{padding:9px 6px}
 }
+
+/* Centre the modern timeline heading entirely within the navy timeline area.
+   The ivory artwork reaches x=684 of the 1540-unit card; the timeline
+   occupies x=22% through 73%. Reserve the full zigzag extent. */
+#dashboard-gallery .ledger-timeline-head{grid-template-columns:44% 56%}
+#dashboard-gallery .ledger-timeline-head span:last-child{padding-inline:6px;text-align:center;min-width:0}
+@media(max-width:1200px){
+  #dashboard-gallery .ledger-timeline-head span:last-child{display:block;padding-inline:0;text-align:center}
+}
