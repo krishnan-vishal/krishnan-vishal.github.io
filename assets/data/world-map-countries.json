@@ -8,7 +8,7 @@
       "lat": 25.2048,
       "lon": 55.2708,
       "status": "active",
-      "url": "/vk-gpi-mea-uae-2026-002/"
+      "url": "pages/countries/uae.html"
     },
     {
       "name": "Saudi Arabia",
@@ -16,7 +16,7 @@
       "lat": 24.7136,
       "lon": 46.6753,
       "status": "active",
-      "url": "/vk-gpi-mea-ksa-2026-001/"
+      "url": "pages/countries/saudi-arabia.html"
     },
     {
       "name": "Qatar",
@@ -24,7 +24,7 @@
       "lat": 25.2854,
       "lon": 51.531,
       "status": "active",
-      "url": "/vk-gpi-mea-qat-2026-004/"
+      "url": "pages/countries/qatar.html"
     },
     {
       "name": "India",
@@ -32,7 +32,7 @@
       "lat": 19.076,
       "lon": 72.8777,
       "status": "active",
-      "url": "/vk-gpi-apac-ind-2026-005-v1/"
+      "url": "pages/countries/india.html"
     },
     {
       "name": "Singapore",
@@ -47,8 +47,8 @@
       "region": "apac",
       "lat": -33.8688,
       "lon": 151.2093,
-      "status": "active",
-      "url": "/australia-p2p-c2c-remittances-overview-fy2025-in-out-flows/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Bangladesh",
@@ -63,32 +63,32 @@
       "region": "apac",
       "lat": 39.9042,
       "lon": 116.4074,
-      "status": "active",
-      "url": "/vk-gpi-chn-inb-c2c-2026-001/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Hong Kong",
       "region": "apac",
       "lat": 22.3193,
       "lon": 114.1694,
-      "status": "active",
-      "url": "/vk-gpir-hkg-inb-c2c-2026-002/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Indonesia",
       "region": "apac",
       "lat": -6.2088,
       "lon": 106.8456,
-      "status": "active",
-      "url": "/indonesia-peer-to-peer-c2c-remittances-overview-fy2025/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Japan",
       "region": "apac",
       "lat": 35.6762,
       "lon": 139.6503,
-      "status": "active",
-      "url": "/vk-gpir-jpn-inb-c2c-2026-001/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Malaysia",
@@ -119,16 +119,16 @@
       "region": "apac",
       "lat": 14.5995,
       "lon": 120.9842,
-      "status": "active",
-      "url": "/phillipines-peer-to-peer-c2c-remittances-overview-fy2025-ver1/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "South Korea",
       "region": "apac",
       "lat": 37.5665,
       "lon": 126.978,
-      "status": "active",
-      "url": "/vk-gpir-kor-inb-c2c-2026-001/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Sri Lanka",
@@ -143,8 +143,8 @@
       "region": "apac",
       "lat": 13.7563,
       "lon": 100.5018,
-      "status": "active",
-      "url": "/thailand-cross-border-money-movement-ver1-10-07-2026/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Vietnam",
@@ -599,8 +599,8 @@
       "region": "gcc",
       "lat": 33.8938,
       "lon": 35.5018,
-      "status": "active",
-      "url": "/lebanon-diaspora-remittance-intelligent-dashboard-v4-14-07-2026/"
+      "status": "coming_soon",
+      "url": null
     },
     {
       "name": "Palestine",
@@ -641,54 +641,6 @@
       "lon": 44.191,
       "status": "coming_soon",
       "url": null
-    },
-    {
-      "name": "Cambodia",
-      "region": "apac",
-      "lat": 11.5564,
-      "lon": 104.9282,
-      "status": "active",
-      "url": "/cambodia-p2p-inflows-and-outflows-fy24-25-08-07-2025/"
-    },
-    {
-      "name": "Macao",
-      "region": "apac",
-      "lat": 22.1987,
-      "lon": 113.5439,
-      "status": "active",
-      "url": "/vk-gpir-mac-inb-c2c-2026-001/"
-    },
-    {
-      "name": "Mongolia",
-      "region": "apac",
-      "lat": 47.8864,
-      "lon": 106.9057,
-      "status": "active",
-      "url": "/vk-gpir-mng-inb-c2c-2026-001/"
-    },
-    {
-      "name": "North Korea",
-      "region": "apac",
-      "lat": 39.0392,
-      "lon": 125.7625,
-      "status": "active",
-      "url": "/vk-gpir-prk-inb-c2c-rmi-2026-001/"
-    },
-    {
-      "name": "Taiwan",
-      "region": "apac",
-      "lat": 25.033,
-      "lon": 121.5654,
-      "status": "active",
-      "url": "/vk-gpir-twn-inb-c2c-2026-001/"
-    },
-    {
-      "name": "Timor-Leste",
-      "region": "apac",
-      "lat": -8.5569,
-      "lon": 125.5603,
-      "status": "active",
-      "url": "/vk-gpi-apac-tls-2026-007/"
     }
   ]
 }
