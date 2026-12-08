@@ -352,10 +352,16 @@
 #architecture-library .ast-heading h2{max-width:900px;margin:12px auto}
 #architecture-library .ast-card h4{min-height:2.4em;margin:6px 0 10px}
 #architecture-library .ast-card p{font-size:13px;line-height:1.55}
-#architecture-library .ast-card .ast-insight{font-size:12px;line-height:1.5;color:#43516a;border-left:2px solid #C49A45;padding-left:9px;margin:0 0 12px}
-#architecture-library .ast-card .ast-mapping{font-size:11px;line-height:1.45;color:#655426;margin:0 0 5px;overflow-wrap:anywhere}
 #architecture-library .ast-art{min-height:126px;box-sizing:border-box}
 #architecture-library .ast-art svg{max-height:138px}
 #architecture-library .ast-chips{margin-top:auto}
 #architecture-library .ast-side h3{letter-spacing:0}
 @media(max-width:700px){#architecture-library .ast-card h4{min-height:0}#architecture-library .ast-art{min-height:100px}#architecture-library .ast-art svg{max-height:110px}}
+
+/* One concise description in the original reference position; no additional card panels. */
+#architecture-library .ast-description{margin:0 0 18px;line-height:1.6;color:#46536a;min-height:5em}
+#architecture-library .ast-art{aspect-ratio:5/3;min-height:0}
+#architecture-library .ast-art svg{max-height:none;width:88%;height:auto}
+#architecture-library .ast-card h4{min-height:2.4em}
+#architecture-library .ast-cta{margin-top:0}
+@media(max-width:700px){#architecture-library .ast-description{min-height:0}#architecture-library .ast-card h4{min-height:0}}

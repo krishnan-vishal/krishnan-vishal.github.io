@@ -9,10 +9,12 @@ test('Architecture Stack: nine mapped cards and contained horizontal layers',asy
  await expect(section.locator('.ast-card')).toHaveCount(9);
  await expect(section.locator('.ast-art svg')).toHaveCount(9);
  await expect(section.locator('.ast-cta')).toHaveCount(9);
- await expect(section.locator('.ast-insight')).toHaveCount(9);
- await expect(section.locator('.ast-mapping')).toHaveCount(9);
- expect(new Set(await section.locator('.ast-insight').allTextContents()).size).toBe(9);
- expect((await section.locator('.ast-card p:not(.ast-insight):not(.ast-mapping)').allTextContents()).every(s=>s.trim().length>50)).toBe(true);
+ await expect(section.locator('.ast-description')).toHaveCount(9);
+ await expect(section.locator('.ast-cta[data-menu-mapping]')).toHaveCount(9);
+ await expect(section.locator('.ast-insight,.ast-mapping')).toHaveCount(0);
+ const descriptions=await section.locator('.ast-description').allTextContents();
+ expect(new Set(descriptions).size).toBe(9);
+ expect(descriptions.every(s=>s.length>50&&s.split(/\s+/).length<=30)).toBe(true);
  const rail=section.locator('.ast-rail');
  const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputPath('architecture-stack');mkdirSync(dir,{recursive:true});
  const report=[];
