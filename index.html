@@ -215,7 +215,7 @@ content="#0B1120">
 #command-centre .gpir-news-note:last-child{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:0}
 </style>
 <script>/* Preserve the former homepage archive deep link. */ if(location.hash==="#intelligence-library")location.replace("/pages/intelligence/visual-library.html#intelligence-library");</script>
-</head>
+<style>#payments-timeline.gpir-floating-worlds{padding:0;margin:0;background:#f7f2e5;max-width:none;border-top:1px solid #c49a45;box-sizing:border-box;overflow:hidden}#payments-timeline .gpir-timeline-embed{width:100%;margin:0}#payments-timeline .gpir-timeline-history summary{cursor:pointer;color:#102849;font-weight:650;padding:12px 0}#payments-timeline .gpir-timeline-history .container{padding-top:18px}</style></head>
 
 <body>
 
@@ -539,7 +539,10 @@ content="#0B1120">
 ========================================== -->
 
 
-<section id="payments-timeline" aria-label="Past, present and future of global payments">
+<section id="payments-timeline" class="gpir-floating-worlds" aria-label="Past, present and future of global payments">
+<div class="gpir-timeline-embed"><iframe id="gpir-floating-worlds-frame" title="Past, Present &amp; Future of Global Payments — interactive six ages of value" src="/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Interactive.html" loading="lazy" scrolling="no" style="display:block;width:100%;height:1200px;border:0;background:#f7f2e5"></iframe><noscript><img src="/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Floating_Worlds.png" alt="Approved Floating Worlds visual reference" loading="lazy" style="width:100%;height:auto"><a href="/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Interactive.html">Open interactive timeline</a></noscript></div>
+<div class="gpir-timeline-fallback" style="text-align:center;padding:0 16px 20px"><a href="/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Floating_Worlds.png" target="_blank" rel="noopener">View approved visual reference</a> · <a href="/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Interactive.html">Open interactive timeline</a><p style="font-size:12px">GPIR outlook scenarios are illustrative, not forecasts. Source: supplied GPIR timeline and Cross-Border Payments Industry Landscape Report (2021–2025 edition).</p></div>
+<details class="gpir-timeline-history" style="max-width:1540px;margin:0 auto;padding:0 24px 22px"><summary>Read the existing milestone narrative</summary>
 
     <div class="container">
 
@@ -726,6 +729,7 @@ content="#0B1120">
 
     </div>
 
+</details>
 </section>
 
 <!-- ==========================================
@@ -2964,6 +2968,6 @@ content="#0B1120">
 </script>
 
 <script type="module" src="assets/js/gpir-homepage-payment-news.mjs?v=20261208"></script>
-</body>
+<script>(function(){const f=document.getElementById('gpir-floating-worlds-frame');if(!f)return;let ro;f.addEventListener('load',()=>{try{ro?.disconnect();const d=f.contentDocument;if(!d)return;const resize=()=>{const height=Math.ceil(d.body.getBoundingClientRect().height);if(height>0&&Math.abs(f.clientHeight-height)>2)f.style.height=height+'px'};ro=new ResizeObserver(resize);ro.observe(d.body);resize()}catch(e){console.warn('GPIR timeline resize unavailable')}})})();</script></body>
 
 </html>

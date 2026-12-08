@@ -1,0 +1,23 @@
+import {test,expect} from '@playwright/test';
+test('Floating Worlds timeline is integrated and interactive',async({page})=>{
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ const section=page.locator('#payments-timeline.gpir-floating-worlds');
+ await expect(section).toHaveCount(1);
+ expect(await section.evaluate(el=>el.previousElementSibling?.id)).toBe('architecture-library');
+ const frame=page.frameLocator('#gpir-floating-worlds-frame');
+ await section.scrollIntoViewIfNeeded();
+ await expect(frame.locator('.head h2')).toHaveText('Past, Present & Future of Global Payments');
+ await expect(frame.locator('.rn')).toHaveCount(6);
+ await frame.locator('.rn[data-i="0"]').click();
+ await expect(frame.locator('.nm')).toHaveText('Age of Metal');
+ await frame.locator('#nx').click();
+ await expect(frame.locator('.nm')).toHaveText('Age of Paper & Promise');
+ await frame.locator('.rn[data-i="5"]').click();
+ await expect(frame.locator('.nm')).toHaveText('Age of Ambient Value');
+ await expect(frame.locator('.sc')).toContainText('not a forecast');
+ expect(await frame.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1)).toBe(true);
+ const img=await page.request.get('/assets/images/intelligence/templates/GPIR_PastPresentFuture_Option3_Floating_Worlds.png');
+ expect(img.ok()).toBe(true);
+ expect(img.headers()['content-type']).toContain('image/png');
+ await expect(page.locator('#command-centre a[href="#payments-timeline"]')).toHaveCount(1);
+});
