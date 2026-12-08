@@ -365,3 +365,15 @@
 #architecture-library .ast-card h4{min-height:2.4em}
 #architecture-library .ast-cta{margin-top:0}
 @media(max-width:700px){#architecture-library .ast-description{min-height:0}#architecture-library .ast-card h4{min-height:0}}
+
+/* Owner-approved 8 Dec 2026 artwork: use the exact nine image regions,
+   keep all card descriptions, headings and navigation as live HTML. */
+#architecture-library .ast-approved-art{display:block;position:relative;padding:0;aspect-ratio:232/154;overflow:hidden;background-image:url("../images/intelligence/templates/architecture-library-approved-20261208.png");background-repeat:no-repeat;background-size:calc(1024 / var(--art-w) * 100%) calc(1536 / var(--art-h) * 100%);background-position:calc(var(--art-x) / (1024 - var(--art-w)) * 100%) calc(var(--art-y) / (1536 - var(--art-h)) * 100%);border-color:#ded1af}
+#architecture-library .ast-card{padding:14px;background:linear-gradient(160deg,#fffefb,#faf7ee)}
+#architecture-library .ast-cards{gap:12px;padding:14px}
+#architecture-library .ast-heading{margin-bottom:14px}
+#architecture-library .ast-card h4{min-height:2.4em;font-size:clamp(17px,1.35vw,23px);margin-bottom:8px}
+#architecture-library .ast-description{min-height:0;margin-bottom:12px}
+#architecture-library .ast-layer{box-shadow:0 7px 0 #d6c38f99,0 15px 28px #10284918}
+#architecture-library .ast-side{background:radial-gradient(circle at 100% 100%,#0b203b 0 16%,#183656 16% 23%,#132d51 23% 30%,transparent 30%),linear-gradient(145deg,#16305F,#091730)}
+@media(max-width:700px){#architecture-library .ast-approved-art{aspect-ratio:232/154}}

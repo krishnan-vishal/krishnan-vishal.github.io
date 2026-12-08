@@ -7,7 +7,13 @@ test('Architecture Stack: nine mapped cards and contained horizontal layers',asy
  test.skip(await section.count()===0,'Architecture Stack candidate only');
  await expect(section.locator('.ast-layer')).toHaveCount(3);
  await expect(section.locator('.ast-card')).toHaveCount(9);
- await expect(section.locator('.ast-art svg')).toHaveCount(9);
+ await expect(section.locator('.ast-approved-art')).toHaveCount(9);
+ const artResponse=await page.request.get('/assets/images/intelligence/templates/architecture-library-approved-20261208.png');
+ expect(artResponse.ok()).toBe(true);
+ expect(artResponse.headers()['content-type']).toContain('image/');
+ const art=await section.locator('.ast-approved-art').evaluateAll(nodes=>nodes.map(el=>({image:getComputedStyle(el).backgroundImage,position:getComputedStyle(el).backgroundPosition})));
+ expect(art.every(a=>a.image.includes('architecture-library-approved-20261208.png'))).toBe(true);
+ expect(new Set(art.map(a=>a.position)).size).toBe(9);
  await expect(section.locator('.ast-cta')).toHaveCount(9);
  await expect(section.locator('.ast-description')).toHaveCount(9);
  await expect(section.locator('.ast-cta[data-menu-mapping]')).toHaveCount(9);
