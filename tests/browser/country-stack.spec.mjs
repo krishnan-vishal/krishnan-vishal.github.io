@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+test('Country Stack Midnight Gold: canonical destinations and responsive layout',async({page},info)=>{
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ const section=page.locator('#dashboard-gallery.gpir-country-ledgers');
+ test.skip(await section.count()===0,'Country Stack candidate only');
+ await expect(section.locator('h2')).toHaveText('Dashboard Gallery');
+ await expect(section.locator('.ledger-country')).toHaveCount(5);
+ await expect(section.locator('.ledger-node')).toHaveCount(25);
+ await expect(section.locator('.ledger-kpis>div')).toHaveCount(15);
+ await expect(section.locator('.dashboard-grid')).toHaveCount(0);
+ const expected=[{"title":"United Arab Emirates","href":"/vk-gpi-mea-uae-2026-002/"},{"title":"Saudi Arabia","href":"/vk-gpi-mea-ksa-2026-001/"},{"title":"Qatar","href":"/vk-gpi-mea-qat-2026-004/"},{"title":"Singapore","href":"/pages/countries/singapore.html"},{"title":"India","href":"/vk-gpi-apac-ind-2026-005-v1/"}];
+ for(const d of expected){
+ const card=section.locator('.ledger-country').filter({has:page.locator('.ledger-tab a',{hasText:d.title})});
+ await expect(card.locator('.ledger-tab a')).toHaveAttribute('href',d.href);
+ await expect(card.locator('.ledger-primary')).toHaveAttribute('href',d.href);
+ await expect(section.locator('.ledger-menu').getByRole('link',{name:d.title,exact:true})).toHaveAttribute('href',d.href);
+ }
+ const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputPath('country-stack');mkdirSync(dir,{recursive:true});
+ const report=[];
+ for(const width of (info.project.name==='desktop'?[1700,1200,700]:[390])){
+ await page.setViewportSize({width,height:1000});
+ await page.evaluate(()=>document.fonts.ready);
+ const m=await section.evaluate(el=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,sectionHeight:el.getBoundingClientRect().height,columns:getComputedStyle(el.querySelector('.ledger-card')).gridTemplateColumns,targets:[...el.querySelectorAll('.ledger-tab a,.ledger-menu a,.ledger-actions a')].map(a=>a.getBoundingClientRect().height)}));
+ expect(m.documentWidth).toBeLessThanOrEqual(m.viewport+1);
+ expect(m.targets.every(n=>n>=44)).toBe(true);
+ expect(m.columns.split(' ').length).toBe(width>1200?3:1);
+ await section.screenshot({path:join(dir,'country-stack-'+width+'.png'),animations:'disabled'});report.push(m);
+ }
+ writeFileSync(join(dir,'country-stack-'+info.project.name+'.json'),JSON.stringify(report,null,2));
+});
