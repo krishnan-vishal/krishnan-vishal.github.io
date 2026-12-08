@@ -337,12 +337,20 @@
   #dashboard-gallery .ledger-timeline-head span:last-child{display:block;padding-inline:0;text-align:center}
 }
 
-/* Reference fidelity: reserve the entire ivory zigzag extent for the
-   first two milestones, including their descriptions. */
+/* Reference geometry: timeline spans 22–73% of card width.
+   Ivory ends at 660/1540; navy begins at 684/1540.
+   Reserve the complete zigzag as a dedicated empty grid track.
+   All five text columns are constrained to their own colour region. */
 @media(min-width:1201px){
-  #dashboard-gallery .ledger-timeline ol{grid-template-columns:22% 22% repeat(3,minmax(0,1fr))}
-  #dashboard-gallery .ledger-node{padding-inline:10px}
-  #dashboard-gallery .ledger-node:nth-child(3){padding-inline-start:12px}
-  #dashboard-gallery .ledger-timeline ol:before{left:11%;right:9.333%;background:linear-gradient(90deg,transparent 0%,transparent 27.6%,#B08A3E 27.6%,#E3C27A 60%,#8FE3EA)}
-  #dashboard-gallery .ledger-timeline ol:after{left:11%;width:22%}
+  #dashboard-gallery .ledger-timeline ol{
+    grid-template-columns:repeat(2,minmax(0,20.4477%)) 3.0558% repeat(3,minmax(0,18.683%));
+    gap:0;
+  }
+  #dashboard-gallery .ledger-node{padding-inline:8px;min-width:0;box-sizing:border-box}
+  #dashboard-gallery .ledger-node:nth-child(3){grid-column:4}
+  #dashboard-gallery .ledger-node:nth-child(4){grid-column:5}
+  #dashboard-gallery .ledger-node:nth-child(5){grid-column:6}
+  #dashboard-gallery .ledger-node p{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+  #dashboard-gallery .ledger-timeline ol:before{left:10.22385%;right:9.3415%;background:linear-gradient(90deg,transparent 0%,transparent 25.42%,#B08A3E 25.42%,#E3C27A 60%,#8FE3EA)}
+  #dashboard-gallery .ledger-timeline ol:after{left:10.22385%;width:20.4477%}
 }

@@ -50,10 +50,10 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
      return [...card.querySelectorAll('.ledger-node')].map((node,i)=>{
        const p=node.querySelector('p'),range=document.createRange();range.selectNodeContents(p);
        const b=range.getBoundingClientRect();
-       return {text:p.textContent,clearance:i<2?ivoryEnd-b.right:b.left-navyStart};
+       return {country:card.closest('.ledger-country').dataset.country,milestone:node.querySelector('strong').textContent,text:p.textContent,clearance:i<2?ivoryEnd-b.right:b.left-navyStart};
      });
    }));
-   for(const card of descriptionBounds)for(const node of card){expect(node.text.trim().length).toBeGreaterThan(15);expect(node.clearance).toBeGreaterThanOrEqual(0);}
+   for(const card of descriptionBounds)for(const node of card){expect(node.text.trim().length).toBeGreaterThan(15);expect(node.clearance, node.country+' / '+node.milestone+' must clear the zigzag boundary').toBeGreaterThanOrEqual(0);}
    m.descriptionBounds=descriptionBounds;
  }
  expect(m.railScrollWidth).toBeGreaterThan(m.railWidth*4);
