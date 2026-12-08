@@ -8,6 +8,12 @@ test('Country Stack Midnight Gold: canonical destinations and responsive layout'
  await expect(section.locator('h2')).toHaveText('Dashboard Gallery');
  await expect(section.locator('.ledger-country')).toHaveCount(5);
  await expect(section.locator('.ledger-node')).toHaveCount(25);
+ await expect(section.locator('.ledger-significance')).toHaveCount(5);
+ await expect(section.locator('.ledger-significance-links a')).toHaveCount(10);
+ const insights=await section.locator('.ledger-significance p:not(.ledger-eyebrow)').allTextContents();
+ expect(new Set(insights).size).toBe(5);
+ expect(insights.every(s=>s.length>100)).toBe(true);
+ await expect(section.locator('.ledger-breadcrumb')).toHaveCount(5);
  await expect(section.locator('.ledger-kpis>div')).toHaveCount(15);
  await expect(section.locator('.dashboard-grid')).toHaveCount(0);
  const expected=[{"title":"United Arab Emirates","href":"/vk-gpi-mea-uae-2026-002/"},{"title":"Saudi Arabia","href":"/vk-gpi-mea-ksa-2026-001/"},{"title":"Qatar","href":"/vk-gpi-mea-qat-2026-004/"},{"title":"Singapore","href":"/pages/countries/singapore.html"},{"title":"India","href":"/vk-gpi-apac-ind-2026-005-v1/"}];
