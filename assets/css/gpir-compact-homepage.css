@@ -301,3 +301,46 @@
   #dashboard-gallery .ledger-timeline ol:before{left:10.22385%;right:9.3415%;background:linear-gradient(90deg,transparent 0%,transparent 25.42%,#B08A3E 25.42%,#E3C27A 60%,#8FE3EA)}
   #dashboard-gallery .ledger-timeline ol:after{left:10.22385%;width:20.4477%}
 }
+
+/* Section 3 production viewport correction: preserve full text and internal horizontal navigation. */
+#dashboard-gallery .ledger-stack,#dashboard-gallery .ledger-heading,#dashboard-gallery .ledger-selector{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#dashboard-gallery .ledger-country{max-width:100%;box-sizing:border-box}
+#dashboard-gallery .ledger-heading{margin-bottom:10px}
+#dashboard-gallery .ledger-scroll-hint{margin:2px 0 5px}
+#dashboard-gallery .ledger-selector{margin-bottom:4px}
+#dashboard-gallery .ledger-card{min-height:400px}
+@media(max-width:1200px){#dashboard-gallery .ledger-card{min-height:0}}
+/* Section 4 — approved Architecture Stack: ivory panels, navy layer labels, nine reference cards. */
+#architecture-library.gpir-architecture-stack{background:radial-gradient(ellipse at 50% 0,#fffdf8,#f5efdf 75%);padding:30px clamp(16px,4.7vw,80px) 36px;color:#102849;font-family:Inter,Arial,sans-serif;box-sizing:border-box;min-width:0}
+#architecture-library .ast-heading{max-width:980px;text-align:center;margin:0 auto 18px}
+#architecture-library .ast-pill{display:inline-block;padding:7px 20px;border-radius:999px;background:linear-gradient(100deg,#C49A45,#E3C27A);color:#091730;font:800 11px/1.4 Inter,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+#architecture-library h2{font:700 clamp(28px,3vw,49px)/1.13 "Playfair Display",Georgia,serif;margin:10px 0;color:#102849}
+#architecture-library .ast-heading p{font-size:14px;line-height:1.6;color:#536078;margin:0}
+#architecture-library .ast-selector{display:flex;justify-content:safe center;gap:8px;overflow-x:auto;max-width:1540px;margin:0 auto 12px;scrollbar-width:thin}
+#architecture-library .ast-selector a{display:flex;align-items:center;min-height:44px;flex-shrink:0;border:1px solid #C9AE72;border-radius:99px;padding:6px 15px;color:#102849;text-decoration:none;font-size:12px;font-weight:700;box-sizing:border-box}
+#architecture-library .ast-rail{display:grid;grid-auto-flow:column;grid-auto-columns:100%;grid-template-rows:1fr;gap:20px;max-width:1540px;margin:auto;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#C49A45 #f5efdf;padding:5px 0 16px;box-sizing:border-box}
+#architecture-library .ast-layer{display:grid;grid-template-columns:minmax(150px,19%) minmax(0,1fr);border:1px solid #ddd2b7;border-radius:24px;overflow:hidden;min-width:0;scroll-snap-align:start;background:#f9f6ec;box-shadow:0 7px 0 #d6c38f66,0 12px 25px #10284916}
+#architecture-library .ast-side{padding:24px 22px;background:radial-gradient(circle at 100% 100%,#102849 0 16%,#183656 16% 23%,#132d51 23% 30%,transparent 30%),linear-gradient(145deg,#16305F,#091730);color:#fff}
+#architecture-library .ast-number{font:700 65px/1 "Playfair Display",Georgia,serif;color:#E3C27A;display:block;margin-bottom:14px}
+#architecture-library .ast-kicker{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8FE3EA}
+#architecture-library .ast-side h3{font:700 clamp(19px,1.55vw,27px)/1.2 "Playfair Display",Georgia,serif;color:white;margin:8px 0 15px}
+#architecture-library .ast-side ul{list-style:none;padding:0;margin:0}
+#architecture-library .ast-side li{font-size:12px;color:#C6D0E6;border-top:1px solid #ffffff22;padding:7px 0}
+#architecture-library .ast-side li:before{content:"◆";color:#E3C27A;margin-right:7px;font-size:9px}
+#architecture-library .ast-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;min-width:0}
+#architecture-library .ast-card{position:relative;background:#fff;border:1px solid #e4dfd0;border-radius:18px;padding:15px;display:flex;flex-direction:column;min-width:0;box-shadow:0 8px 18px #1028490b;box-sizing:border-box}
+#architecture-library .ast-card:before{content:"";position:absolute;top:0;left:18px;width:44px;height:3px;background:#C49A45;border-radius:0 0 4px 4px}
+#architecture-library .ast-art{background:linear-gradient(135deg,#f9f4e5,#eee7cf);border:1px solid #e9e0c6;border-radius:12px;display:grid;place-items:center;padding:8px;margin-bottom:12px}
+#architecture-library .ast-art svg{width:100%;height:auto;max-height:145px}
+#architecture-library .ast-category{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#76591C}
+#architecture-library .ast-category:before{content:"◇ ";color:#9a792e}
+#architecture-library .ast-card h4{font:700 clamp(17px,1.3vw,23px)/1.2 "Playfair Display",Georgia,serif;color:#102849;margin:6px 0 12px}
+#architecture-library .ast-card p{font-size:13px;line-height:1.55;color:#46536a;margin:0 0 14px}
+#architecture-library .ast-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;margin-bottom:12px}
+#architecture-library .ast-chips span{border-radius:20px;background:#f3ead0;color:#6d531b;font-size:10px;padding:5px 8px;font-weight:650}
+#architecture-library .ast-cta{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid #e8e2d4;text-decoration:none;color:#102849;font-size:13px;font-weight:800;gap:6px}
+#architecture-library .ast-cta span{color:#946817}
+#architecture-library a:focus-visible,#architecture-library .ast-rail:focus-visible{outline:2px solid #946817;outline-offset:3px}
+@media(max-width:1100px){#architecture-library .ast-layer{grid-template-columns:minmax(125px,20%) minmax(0,1fr)}#architecture-library .ast-cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(235px,48%);overflow-x:auto;scroll-snap-type:x proximity}#architecture-library .ast-card{scroll-snap-align:start}}
+@media(max-width:700px){#architecture-library.gpir-architecture-stack{padding:20px 12px}#architecture-library .ast-layer{grid-template-columns:minmax(0,1fr)}#architecture-library .ast-side{padding:12px 16px;display:grid;grid-template-columns:44px 1fr;gap:2px 10px;align-items:center}#architecture-library .ast-number{font-size:40px;grid-row:1/3;margin:0}#architecture-library .ast-side h3{margin:0;font-size:20px}#architecture-library .ast-side ul{display:none}#architecture-library .ast-cards{grid-auto-columns:min(270px,86%);padding:12px}#architecture-library .ast-heading p{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#architecture-library *{animation:none!important;transition:none!important}}
