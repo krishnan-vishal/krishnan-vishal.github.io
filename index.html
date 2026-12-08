@@ -215,7 +215,7 @@ content="#0B1120">
 #command-centre .gpir-news-note:last-child{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:0}
 </style>
 <script>/* Preserve the former homepage archive deep link. */ if(location.hash==="#intelligence-library")location.replace("/pages/intelligence/visual-library.html#intelligence-library");</script>
-<style>.nav-item-mega.gpir-discovery-instant > .mega-menu{transition:none!important}.gpir-menu-discovery-target{outline:2px solid #b58b35!important;outline-offset:3px;border-radius:4px;box-shadow:0 0 0 4px #e3c27a44}</style></head>
+</head>
 
 <body>
 
@@ -2964,49 +2964,6 @@ content="#0B1120">
 </script>
 
 <script type="module" src="assets/js/gpir-homepage-payment-news.mjs?v=20261208"></script>
-<script>
-/* GPIR Section 4: use the existing menu controllers; never send readers to substitute assets. */
-(function(){
-  const section=document.getElementById('architecture-library');
-  if(!section)return;
-  section.addEventListener('click',function(e){
-    const card=e.target.closest('a[data-menu-target]');
-    if(!card||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    const target=document.getElementById(card.dataset.menuTarget);
-    const item=target&&target.closest('.nav-item-mega');
-    const trigger=item&&item.querySelector(':scope > .nav-mega-trigger');
-    if(!trigger)return;
-    e.preventDefault();
-    document.querySelectorAll('.gpir-menu-discovery-target').forEach(el=>el.classList.remove('gpir-menu-discovery-target'));
-    window.scrollTo({top:0,behavior:'instant'});
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      const mobile=matchMedia('(max-width:1100px)').matches;
-      const toggle=document.querySelector('.nav-toggle');
-      if(mobile&&toggle&&toggle.getAttribute('aria-expanded')!=='true')toggle.click();
-      const menu=target.closest('.mega-menu');
-      if(!mobile)item.classList.add('gpir-discovery-instant');
-      if(trigger.getAttribute('aria-expanded')!=='true')trigger.click();
-      target.classList.add('gpir-menu-discovery-target');
-      function reveal(attempt){
-        if(trigger.getAttribute('aria-expanded')!=='true'){item.classList.remove('gpir-discovery-instant');return;}
-        // Resolve the desktop visibility transition before moving keyboard focus.
-        if(getComputedStyle(target).visibility==='visible'){
-          for(let region=target.parentElement;region&&menu&&menu.contains(region);region=region.parentElement){
-            const style=getComputedStyle(region);
-            if(/auto|scroll/.test(style.overflowY)&&region.scrollHeight>region.clientHeight){
-              const a=target.getBoundingClientRect(),b=region.getBoundingClientRect();
-              if(a.top<b.top||a.bottom>b.bottom)region.scrollTop+=a.top-b.top-20;
-            }
-          }
-          target.focus({preventScroll:true});
-        }
-        if(document.activeElement!==target&&attempt<30){requestAnimationFrame(()=>reveal(attempt+1));return;}
-        item.classList.remove('gpir-discovery-instant');
-      }
-      requestAnimationFrame(()=>reveal(0));
-    }));
-  });
-})();
-</script></body>
+</body>
 
 </html>
