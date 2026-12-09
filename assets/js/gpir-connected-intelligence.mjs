@@ -30,7 +30,26 @@ function setLiveState(doc,live){
  const badge=doc.getElementById('gci-live-state');
  if(badge){badge.dataset.state=live?'live':'unavailable';badge.textContent=live?'Live & evolving':'Inventory unavailable';}
 }
+export function bindKnowledgeMenu(doc=globalThis.document){
+ const button=doc.getElementById('gci-explore-knowledge');
+ const heading=doc.getElementById('gpir-knowledge-menu-heading');
+ const group=doc.getElementById('gpir-knowledge-menu-group');
+ const item=heading?.closest('.nav-item-mega');
+ const trigger=item?.querySelector('.nav-mega-trigger');
+ if(!button||!heading||!group||!trigger)return;
+ button.addEventListener('click',()=>{
+  window.scrollTo({top:0,behavior:'instant'});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const mobile=matchMedia('(max-width:1100px)').matches;
+   if(mobile&&!doc.querySelector('.header')?.classList.contains('nav-open'))doc.querySelector('.nav-toggle')?.click();
+   if(!item.classList.contains(mobile?'is-expanded':'is-open'))trigger.click();
+   heading.focus({preventScroll:true});
+   heading.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  }));
+ });
+}
 if(typeof document!=='undefined'){
+ bindKnowledgeMenu();
  void refreshInventory();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshInventory();});
 }
