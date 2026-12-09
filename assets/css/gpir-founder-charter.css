@@ -1,0 +1,29 @@
+/* Approved GPIR Charter 9 Dec 2026, section-local responsive implementation */
+#founder.gpir-charter-section{box-sizing:border-box;margin:0!important;padding:24px clamp(16px,4.7vw,80px) 36px!important;background:radial-gradient(ellipse at 50% 0,#fffdf7,#efe7ce)!important;color:#102442}
+.gpir-charter-wrap{max-width:1220px;margin:auto}
+.gpir-charter-header{text-align:center;margin:0 0 28px}
+#founder .gpir-charter-header h2{font:700 clamp(26px,3.2vw,46px)/1.18 Georgia,serif;color:#102442;margin:16px 0}
+.gpir-charter-document{box-sizing:border-box;border:9px solid #cba451;border-radius:14px;padding:clamp(20px,5vw,70px);background-color:#faf6e6;background-image:linear-gradient(45deg,transparent 46%,#cbb57c18 47%,#cbb57c18 49%,transparent 50%),linear-gradient(-45deg,transparent 46%,#cbb57c18 47%,#cbb57c18 49%,transparent 50%);background-size:32px 32px;box-shadow:0 20px 45px #15243a26;text-align:center}
+.gpir-charter-seal{display:grid;place-content:center;border-radius:50%;width:108px;height:108px;margin:0 auto 16px;background:radial-gradient(circle at 35% 25%,#254675,#0c1d3d);border:2px solid #d6b45f;color:#e9c977;font:700 38px Georgia,serif;box-shadow:0 6px 16px #10244235}
+#founder .gpir-charter-kicker{font:800 11px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8f6827;margin:10px 0}
+#founder .gpir-charter-document h3{font:700 clamp(23px,3vw,38px)/1.18 Georgia,serif;color:#102442;margin:12px 0}
+#founder .gpir-charter-subtitle{font:italic 17px Georgia,serif;color:#6c5935}
+.gpir-charter-rule{display:flex;align-items:center;gap:12px;color:#b99143;margin:22px auto;max-width:90%}
+.gpir-charter-rule:before,.gpir-charter-rule:after{content:'';height:1px;background:#c9ad69;flex:1}
+#founder .gpir-charter-statement p{font:17px/1.7 Georgia,serif;color:#203552;max-width:860px;margin:16px auto}
+#founder .gpir-charter-statement p:first-child{font-style:italic;font-size:19px}
+.gpir-charter-articles{display:grid;grid-template-columns:1fr 1fr;gap:24px 32px;text-align:left;margin:24px 0 30px}
+.gpir-charter-articles article{display:flex;gap:18px;border-top:1px solid #c8ad6a;padding:16px 0}
+.gpir-charter-roman{font:700 27px Georgia,serif;color:#b58b39;min-width:30px}
+#founder .gpir-charter-articles h4{font:700 21px Georgia,serif;color:#102442;margin:6px 0}
+#founder .gpir-charter-articles p:not(.gpir-charter-kicker){font:14px/1.6 Arial,sans-serif;color:#43536a;margin:6px 0}
+.gpir-charter-signature{border-top:2px solid #c8a656;padding-top:24px;display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:end;text-align:left}
+#founder .gpir-charter-signature p{font:13px/1.5 Arial,sans-serif;color:#102442;margin:5px 0}
+#founder .gpir-charter-signature .gpir-charter-name{font:italic 29px Georgia,serif;border-bottom:1px solid #102442;padding-bottom:7px}
+.gpir-charter-signature>div:last-child{text-align:right}
+.gpir-charter-brand{font-size:24px;margin:0}
+.gpir-charter-brand small{font:700 8px/1.5 Arial,sans-serif;letter-spacing:.12em;color:#91d6e5;text-transform:uppercase}
+.gpir-charter-engine{display:flex;list-style:none;padding:0;margin:16px 0 0;gap:8px;counter-reset:engine;flex-wrap:wrap;justify-content:center}
+.gpir-charter-engine li{counter-increment:engine;display:flex;align-items:center;gap:6px;background:#fffdf7;border:1px solid #c5a35a;border-radius:30px;padding:9px 12px;font:700 11px/1.35 Arial,sans-serif;color:#102442}
+.gpir-charter-engine li:before{content:counter(engine);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#102442;color:#fff}
+@media(max-width:680px){.gpir-charter-articles,.gpir-charter-signature{grid-template-columns:1fr}.gpir-charter-signature>div:last-child{text-align:center}.gpir-charter-signature{text-align:center}.gpir-charter-brand{margin:auto}.gpir-charter-document{border-width:5px}.gpir-charter-articles{gap:8px}}
