@@ -39,7 +39,8 @@ export function bindMappedMenus(doc=globalThis.document){
    const label=link.dataset.gciMenu==='editorial'?'Why GPIR Exist ?':'Knowledge Structure';
    const heading=[...item?.querySelectorAll('.mega-col-heading strong')||[]].find(el=>el.textContent.trim()===label);
    const group=heading?.closest('.mega-col-header')?.nextElementSibling;
-   if(!trigger||!group)return;
+   const target=doc.getElementById('gpir-menu-'+link.dataset.gciMenu+'-'+link.dataset.gciTopic);
+   if(!trigger||!group||!target||!group.contains(target))return;
    event.preventDefault();
    event.stopImmediatePropagation();
    // Move to the existing menu before opening it; its scroll guard closes panels
@@ -51,8 +52,9 @@ export function bindMappedMenus(doc=globalThis.document){
     if(mobile&&!header?.classList.contains('nav-open'))doc.querySelector('.nav-toggle')?.click();
     if(!item.classList.contains(mobile?'is-expanded':'is-open'))trigger.click();
     doc.querySelectorAll('.gci-menu-highlight').forEach(el=>el.classList.remove('gci-menu-highlight'));
-    group.classList.add('gci-menu-highlight');
-    group.querySelector('a')?.focus({preventScroll:true});
+    target.classList.add('gci-menu-highlight');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
    }));
   },{capture:true});
  }
