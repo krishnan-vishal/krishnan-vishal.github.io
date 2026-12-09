@@ -16,15 +16,45 @@ export async function refreshInventory(doc=globalThis.document,fetcher=globalThi
   for(const [key,value] of Object.entries(counts)){const el=doc.querySelector('[data-gci-count="'+key+'"]');if(el)el.textContent=value.toLocaleString('en-US');}
   const details={countries:data.bankEntries+' banking entries · '+data.associationEntries+' association entries; directory reach, not published country dashboards.',chapters:'Distinct registered chapter identities with evidenced active policies',reports:'Distinct registered report identities with evidenced active policies',consumed:'Distinct canonical source URLs with approved or verified evidence'};
   for(const [key,value] of Object.entries(details)){const el=doc.querySelector('[data-gci-detail="'+key+'"]');if(el)el.textContent=value;}
-  status.textContent='Repository inventory refreshed from governed source and editorial records.';
+  status.textContent='Live Intelligence Assets · Repository inventory refreshed from governed records.';
+  setLiveState(doc,true);
   return true;
  }catch{
   for(const el of doc.querySelectorAll('[data-gci-count]'))el.textContent='—';
   status.textContent='Repository inventory temporarily unavailable; no estimated figures shown.';
+  setLiveState(doc,false);
   return false;
  }finally{pending=false;}
 }
+function setLiveState(doc,live){
+ const badge=doc.getElementById('gci-live-state');
+ if(badge){badge.dataset.state=live?'live':'unavailable';badge.textContent=live?'Live & evolving':'Inventory unavailable';}
+}
+export function bindMappedMenus(doc=globalThis.document){
+ for(const link of doc.querySelectorAll('[data-gci-menu]')){
+  link.addEventListener('click',event=>{
+   const nav=doc.getElementById('main-nav');
+   const trigger=[...nav?.querySelectorAll('.nav-mega-trigger')||[]].find(el=>el.querySelector('span')?.textContent.trim()==='GPIR');
+   const item=trigger?.closest('.nav-item-mega');
+   const label=link.dataset.gciMenu==='editorial'?'Why GPIR Exist ?':'Knowledge Structure';
+   const heading=[...item?.querySelectorAll('.mega-col-heading strong')||[]].find(el=>el.textContent.trim()===label);
+   const group=heading?.closest('.mega-col-header')?.nextElementSibling;
+   if(!trigger||!group)return;
+   event.preventDefault();
+   // Let the existing outside-click handler complete before opening the existing menu.
+   requestAnimationFrame(()=>{
+    const header=doc.querySelector('.header');
+    if(matchMedia('(max-width:1100px)').matches&&!header?.classList.contains('nav-open'))doc.querySelector('.nav-toggle')?.click();
+    if(trigger.getAttribute('aria-expanded')!=='true')trigger.click();
+    doc.querySelectorAll('.gci-menu-highlight').forEach(el=>el.classList.remove('gci-menu-highlight'));
+    group.classList.add('gci-menu-highlight');
+    group.querySelector('a')?.focus({preventScroll:true});
+   });
+  });
+ }
+}
 if(typeof document!=='undefined'){
+ bindMappedMenus();
  void refreshInventory();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshInventory();});
 }
