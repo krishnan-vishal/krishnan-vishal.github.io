@@ -98,3 +98,5 @@
 #research .gci-flagship{margin:0;box-sizing:border-box;width:100%}
 #repository .gci-capability:hover,#repository .gci-capability:focus-visible{border-color:#b58b39;background:#fffaf0}
 @media(max-width:740px){#repository.gci-section,#research.gci-section{padding-inline:clamp(16px,4.7vw,80px)!important}#repository.gci-section{padding-block:8px 12px!important}#research.gci-section{padding-block:10px 22px!important}}
+
+#gci-explore-knowledge{border:0;cursor:pointer;font-family:inherit;font-size:inherit;line-height:inherit}#gci-explore-knowledge:focus-visible,#gpir-knowledge-menu-heading:focus-visible{outline:2px solid #c49a45;outline-offset:3px}
