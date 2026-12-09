@@ -30,37 +30,7 @@ function setLiveState(doc,live){
  const badge=doc.getElementById('gci-live-state');
  if(badge){badge.dataset.state=live?'live':'unavailable';badge.textContent=live?'Live & evolving':'Inventory unavailable';}
 }
-export function bindMappedMenus(doc=globalThis.document){
- for(const link of doc.querySelectorAll('[data-gci-menu]')){
-  link.addEventListener('click',event=>{
-   const nav=doc.getElementById('main-nav');
-   const trigger=[...nav?.querySelectorAll('.nav-mega-trigger')||[]].find(el=>el.querySelector('span')?.textContent.trim()==='GPIR');
-   const item=trigger?.closest('.nav-item-mega');
-   const label=link.dataset.gciMenu==='editorial'?'Why GPIR Exist ?':'Knowledge Structure';
-   const heading=[...item?.querySelectorAll('.mega-col-heading strong')||[]].find(el=>el.textContent.trim()===label);
-   const group=heading?.closest('.mega-col-header')?.nextElementSibling;
-   const target=doc.getElementById('gpir-menu-'+link.dataset.gciMenu+'-'+link.dataset.gciTopic);
-   if(!trigger||!group||!target||!group.contains(target))return;
-   event.preventDefault();
-   event.stopImmediatePropagation();
-   // Move to the existing menu before opening it; its scroll guard closes panels
-   // when a competing smooth scroll moves the reader out of navigation context.
-   window.scrollTo({top:0,behavior:'instant'});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const mobile=matchMedia('(max-width:1100px)').matches;
-    const header=doc.querySelector('.header');
-    if(mobile&&!header?.classList.contains('nav-open'))doc.querySelector('.nav-toggle')?.click();
-    if(!item.classList.contains(mobile?'is-expanded':'is-open'))trigger.click();
-    doc.querySelectorAll('.gci-menu-highlight').forEach(el=>el.classList.remove('gci-menu-highlight'));
-    target.classList.add('gci-menu-highlight');
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
-   }));
-  },{capture:true});
- }
-}
 if(typeof document!=='undefined'){
- bindMappedMenus();
  void refreshInventory();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshInventory();});
 }
