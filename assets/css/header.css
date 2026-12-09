@@ -4132,3 +4132,13 @@ button.ticker-card{
     padding-inline-start:44px;
   }
 }
+
+/* GPIR regional directory migration: flags and availability within the existing region disclosure. */
+#main-nav .gpir-money-markets-menu .gpir-country-flag { display:inline-block; flex:0 0 auto; font-size:15px; line-height:1; margin-inline-end:5px; }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure > summary { display:flex; align-items:center; gap:5px; cursor:pointer; list-style:none; font-size:13px; font-weight:600; text-align:left; padding:7px 0; }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure > summary::-webkit-details-marker { display:none; }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure > summary::after { content:'›'; margin-inline-start:auto; }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure[open] > summary::after { transform:rotate(90deg); }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure > summary > small { font-size:10px; font-weight:500; opacity:.75; }
+#main-nav .gpir-money-markets-menu .gpir-region-directory-country { list-style:none; }
+#main-nav .gpir-money-markets-menu .gpir-directory-country-disclosure > ul { padding-inline-start:14px; }

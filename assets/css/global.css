@@ -1275,3 +1275,8 @@
 /*=====================================================
   END OF GLOBAL.CSS
 ======================================================*/
+/* GPIR homepage section 14: compact continuity, preserve map geometry. */
+body #global { padding: clamp(24px, 4vw, 56px) 0; }
+#global .global-header { margin: 0 auto 28px; }
+#global .map-panel { gap: 24px; }
+#global .world-map { margin-bottom: 0; }
