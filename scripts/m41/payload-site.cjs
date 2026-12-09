@@ -54,6 +54,20 @@ async function client(env, fetchImpl = fetch) {
     }
     return { manifest, record, request, mediaBytes };
 }
+// Compare the entire authenticated manifest to the actual public build inventory.
+function reconcileManagedInventory(outputRoot, manifest) {
+    site.validateManifest(manifest);
+    const current = site.inventory(outputRoot, manifest.sourceCommit);
+    const signed = new Map(manifest.files.map(item => [item.path, item]));
+    const local = new Map(current.files.map(item => [item.path, item]));
+    const missing = current.files.filter(item => !signed.has(item.path));
+    const changed = current.files.filter(item => signed.has(item.path) && signed.get(item.path).sha256 !== item.sha256)
+        .map(item => ({ path: item.path, checkoutSha256: item.sha256, signedSha256: signed.get(item.path).sha256 }));
+    const signedOnly = manifest.files.filter(item => !local.has(item.path));
+    return { status: 'AUTHENTICATED_MANIFEST_RECONCILIATION', snapshot: manifest.snapshot,
+        signedManagedFiles: manifest.files.length, checkoutManagedFiles: current.files.length,
+        missing, changed, signedOnly, nativeResearchCount: manifest.nativeResearch?.length ?? null };
+}
 async function materialize(outputRoot, env = process.env, fetchImpl = fetch) {
     const source = await client(env, fetchImpl);
     const current = site.inventory(outputRoot, source.manifest.sourceCommit);
@@ -72,7 +86,7 @@ async function materialize(outputRoot, env = process.env, fetchImpl = fetch) {
         'pages/risk/global-country-risk-monitor.html',
     ]);
     if (missing.some(file => !deferred.has(file.path))) {
-        throw new Error('Payload does not cover every existing managed public path.');
+        throw new Error('Payload does not cover every existing managed public path: ' + missing.filter(file => !deferred.has(file.path)).map(file => file.path).join(', '));
     }
     for (const item of missing) {
         const local = path.join(outputRoot, item.path);
@@ -102,6 +116,15 @@ async function materialize(outputRoot, env = process.env, fetchImpl = fetch) {
             throw new Error('Approved Observatory ASK GPIR Git page differs from website source.');
         }
         console.log('M41: newer approved Observatory ASK GPIR page retained unchanged.');
+    }
+    // Approved homepage migrations must be incorporated into the signed edition,
+    // not rolled back by an earlier CMS snapshot.
+    const homepage = current.files.find(item => item.path === 'index.html');
+    const signedHomepage = source.manifest.files.find(item => item.path === 'index.html');
+    const localHomepage = path.join(outputRoot, 'index.html');
+    if (homepage && signedHomepage && homepage.sha256 !== signedHomepage.sha256 &&
+        fs.readFileSync(localHomepage, 'utf8').includes('id="gci-explore-knowledge"')) {
+        throw new Error('Signed Payload homepage differs from approved GPIR homepage; reconcile before release.');
     }
     // Verify the entire source before replacing any output bytes.
     const pending = [];
@@ -170,5 +193,5 @@ async function materialize(outputRoot, env = process.env, fetchImpl = fetch) {
     fs.writeFileSync(path.join(outputRoot, 'assets/data/cms-source.json'), JSON.stringify(marker) + '\n');
     return marker;
 }
-module.exports = { client, materialize, configuration, requireLivePayloadSnapshot };
+module.exports = { client, materialize, configuration, requireLivePayloadSnapshot, reconcileManagedInventory };
 
