@@ -1,26 +1,28 @@
-// Public inventory only. No reader body access, credentials or new scheduler.
-export function inventoryCounts(manifest){
- if(manifest?.deploymentEligible!==true || !Array.isArray(manifest.routes) || manifest.routes.length!==manifest.recordCount) throw Error('INVENTORY_UNAVAILABLE');
- const rows=manifest.routes.filter(x=>typeof x.identity==='string' && /^\/[a-z0-9][a-z0-9-]*\/$/.test(x.route||'') && x.authAuthority==='supabase' && x.controlledValidation===false);
- const distinct=type=>new Set(rows.filter(x=>x.publicationType===type).map(x=>x.identity)).size;
- const countries=new Set(rows.filter(x=>x.publicationType==='Country Intelligence' && /-gpir-country-intelligence-fintechoisis\/$/.test(x.route)).map(x=>x.route.split('-gpir-country-intelligence-fintechoisis/')[0]));
- return {countries:countries.size,chapters:distinct('Research Chapter'),reports:distinct('Research Publication')};
+// Aggregate-only relay; no protected publication content or credentials.
+const ENDPOINT='https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-source-directory?view=editorial-inventory';
+export function inventoryCounts(data){
+ if(data?.schemaVersion!==1)throw Error('INVALID_INVENTORY');
+ const keys=['countries','bankEntries','associationEntries','consumed','evidencedChapters','evidencedReports'];
+ if(!keys.every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error('INVALID_COUNTS');
+ return {countries:data.countries,chapters:data.evidencedChapters,reports:data.evidencedReports,consumed:data.consumed};
 }
+let pending=false;
 export async function refreshInventory(doc=globalThis.document,fetcher=globalThis.fetch){
- const status=doc?.getElementById('gci-metric-status');if(!status)return false;
+ const status=doc?.getElementById('gci-metric-status');if(!status||pending)return false;
+ pending=true;
  try{
-  const response=await fetcher('/routes.json',{cache:'no-store'});if(!response.ok)throw Error('INVENTORY_UNAVAILABLE');
-  const counts=inventoryCounts(await response.json());
+  const response=await fetcher(ENDPOINT,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('INVENTORY_UNAVAILABLE');
+  const data=await response.json(),counts=inventoryCounts(data);
   for(const [key,value] of Object.entries(counts)){const el=doc.querySelector('[data-gci-count="'+key+'"]');if(el)el.textContent=value.toLocaleString('en-US');}
-  const detail=doc.querySelector('[data-gci-detail="countries"]');if(detail)detail.textContent='Distinct registered country profile routes; dashboard coverage may be broader.';
-  const consumed=doc.querySelector('[data-gci-detail="consumed"]');if(consumed)consumed.textContent='Awaiting verified distinct-source aggregate.';
-  status.textContent='Published route inventory checked • Source-publication total not yet verified. Counts reflect the latest deployed registry.';
+  const details={countries:data.bankEntries+' banking entries · '+data.associationEntries+' association entries; directory reach, not published country dashboards.',chapters:'Distinct evidenced active research lineages',reports:'Distinct evidenced active report lineages',consumed:'Distinct canonical source URLs with approved or verified evidence'};
+  for(const [key,value] of Object.entries(details)){const el=doc.querySelector('[data-gci-detail="'+key+'"]');if(el)el.textContent=value;}
+  status.textContent='Repository inventory refreshed from governed source and editorial records.';
   return true;
  }catch{
   for(const el of doc.querySelectorAll('[data-gci-count]'))el.textContent='—';
-  status.textContent='Published inventory temporarily unavailable; no estimated figures shown.';
+  status.textContent='Repository inventory temporarily unavailable; no estimated figures shown.';
   return false;
- }
+ }finally{pending=false;}
 }
 if(typeof document!=='undefined'){
  void refreshInventory();
