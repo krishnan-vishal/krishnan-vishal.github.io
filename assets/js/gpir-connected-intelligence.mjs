@@ -14,7 +14,7 @@ export async function refreshInventory(doc=globalThis.document,fetcher=globalThi
   const response=await fetcher(ENDPOINT,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('INVENTORY_UNAVAILABLE');
   const data=await response.json(),counts=inventoryCounts(data);
   for(const [key,value] of Object.entries(counts)){const el=doc.querySelector('[data-gci-count="'+key+'"]');if(el)el.textContent=value.toLocaleString('en-US');}
-  const details={countries:data.bankEntries+' banking entries · '+data.associationEntries+' association entries; directory reach, not published country dashboards.',chapters:'Distinct evidenced active research lineages',reports:'Distinct evidenced active report lineages',consumed:'Distinct canonical source URLs with approved or verified evidence'};
+  const details={countries:data.bankEntries+' banking entries · '+data.associationEntries+' association entries; directory reach, not published country dashboards.',chapters:'Distinct registered chapter identities with evidenced active policies',reports:'Distinct registered report identities with evidenced active policies',consumed:'Distinct canonical source URLs with approved or verified evidence'};
   for(const [key,value] of Object.entries(details)){const el=doc.querySelector('[data-gci-detail="'+key+'"]');if(el)el.textContent=value;}
   status.textContent='Repository inventory refreshed from governed source and editorial records.';
   return true;
