@@ -81,3 +81,20 @@
 .gci-live-state[data-state="unavailable"]:before{background:#e5a183}
 .gci-menu-highlight{outline:2px solid #c49a45!important;outline-offset:3px;border-radius:6px}
 @media(max-width:740px){#repository.gci-section,#research.gci-section{padding:20px 16px!important}#repository .gci-purpose{grid-template-columns:1fr;align-items:start}#repository .gci-purpose:before,#repository .gci-purpose:after{opacity:.35}#repository .gci-framework h3{max-width:none}#research .gci-flagship{padding:22px 16px 62px}#research .gci-metric{min-height:0}}
+
+/* Continuous Section 06–08 canvas; navigation is embedded in each card. */
+#repository.gci-section,#research.gci-section{background:#fbf9f4!important;padding-inline:clamp(16px,4.7vw,80px)!important;margin-block:0!important}
+#repository.gci-section{padding-block:8px 12px!important}
+#research.gci-section{padding-block:10px 26px!important}
+#research.gci-section .research-container{border-top:0;padding-top:0!important}
+#repository .gci-purpose{margin:0;width:100%;box-sizing:border-box}
+#repository .gci-heading-line,#research .gci-heading-line{justify-content:flex-start}
+#repository.gci-section h2{max-width:27ch}
+#repository .gci-capability{position:relative;align-items:start}
+.gci-card-route{display:block!important;margin-top:9px;color:#826221!important;font:700 10px/1.3 Inter,Arial,sans-serif}
+.gci-panel-route{display:inline-flex;align-items:center;font:700 11px/1.4 Inter,Arial,sans-serif;color:#826221;text-decoration:underline;text-underline-offset:3px;margin:0 0 18px}
+#research .gci-panel-route{display:flex;width:fit-content;color:#ffe1a0;margin:12px 0 0}
+#repository .gci-framework h3{margin-bottom:8px}
+#research .gci-flagship{margin:0;box-sizing:border-box;width:100%}
+#repository .gci-capability:hover,#repository .gci-capability:focus-visible{border-color:#b58b39;background:#fffaf0}
+@media(max-width:740px){#repository.gci-section,#research.gci-section{padding-inline:clamp(16px,4.7vw,80px)!important}#repository.gci-section{padding-block:8px 12px!important}#research.gci-section{padding-block:10px 22px!important}}
