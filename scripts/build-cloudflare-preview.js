@@ -284,7 +284,17 @@ async function main() {
   const contentSource = locked?.source || process.env.GPIR_CONTENT_SOURCE || 'repository';
   if (!['repository', 'payload'].includes(contentSource)) throw new Error('Invalid GPIR_CONTENT_SOURCE.');
   if (contentSource === 'payload') {
-    const marker = await require('./m41/payload-site.cjs').materialize(OUTPUT_ROOT);
+    const payload = require('./m41/payload-site.cjs');
+    if (process.argv.includes('--audit-managed')) {
+      const source = await payload.client(process.env);
+      const report = payload.reconcileManagedInventory(OUTPUT_ROOT, source.manifest);
+      const reportPath = path.join(ROOT, '.migration-data/m41-cutover/managed-path-reconciliation.json');
+      fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+      fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+      console.log(JSON.stringify(report));
+      return; // authenticated inventory only: never materialize, stage or synchronize BCP
+    }
+    const marker = await payload.materialize(OUTPUT_ROOT);
     console.log(`Payload primary content: ${marker.managedFiles} files; snapshot ${marker.snapshot}.`);
   }
   verifyOutput();
