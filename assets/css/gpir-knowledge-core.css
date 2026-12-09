@@ -1,9 +1,8 @@
 /* Owner-approved Section 18: original artwork, accessible navigation and continuous canvas. */
-body #global.gci-coverage-section{padding-bottom:0!important}
-body #about.gpir-core-section{box-sizing:border-box;width:100%;max-width:none;margin:0!important;padding:0!important;min-height:0;background:#fbf9f4!important;border:0;overflow:visible}
+body #about.gpir-core-section{box-sizing:border-box;width:100%;max-width:none;margin:0!important;padding:6px clamp(16px,4.7vw,80px) 0!important;min-height:0;background:#fbf9f4!important;border:0;overflow:visible}
 #about.gpir-core-section::before{display:none}
 .gpir-core-wrap{width:100%;max-width:none;margin:0}
-.gpir-core-artwork{position:relative;overflow:hidden;border-radius:0;line-height:0}
+.gpir-core-artwork{position:relative;overflow:hidden;border-radius:28px;line-height:0}
 #about .gpir-core-image{display:block;width:100%;height:auto;margin:0}
 #about .gpir-core-hotspot{position:absolute;display:block;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:14px;scroll-margin-top:110px;text-decoration:none}
 #about .gpir-core-hotspot:hover,#about .gpir-core-hotspot:focus-visible,#about .gpir-core-hotspot:target{outline:2px solid #b58b39;outline-offset:2px;background:#e6bd5930}
@@ -15,15 +14,17 @@ body #about.gpir-core-section{box-sizing:border-box;width:100%;max-width:none;ma
 #about .gpir-core-context .about-container{width:100%;max-width:none;padding:12px 0}
 #about .gpir-core-context .about-grid{gap:24px}
 #about .gpir-core-context .about-content,#about .gpir-core-context .about-card{animation:none}
-body #founder.gpir-charter-section{box-sizing:border-box;width:100%;max-width:none;margin:0!important;padding:0!important;background:#fbf9f4!important;border:0}
+body #founder.gpir-charter-section{box-sizing:border-box;width:100%;max-width:none;margin:0!important;padding:6px clamp(16px,4.7vw,80px) 24px!important;background:#fbf9f4!important;border:0}
 #founder.gpir-charter-section .gpir-charter-wrap{width:100%;max-width:none;margin:0}
 #founder.gpir-charter-section .gpir-charter-header{margin:0;padding:16px 16px 8px}
-#founder.gpir-charter-section .gpir-charter-document{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
+#founder.gpir-charter-section .gpir-charter-document{width:100%;max-width:none;margin:0;border-radius:28px;box-shadow:none}
 /* Preserve legacy context in the DOM without a redundant inter-section disclosure. */
 #about .gpir-core-context{display:none}
 @media(max-width:740px){
- body #about.gpir-core-section{padding:0!important}
- .gpir-core-artwork{border-radius:0}
+ body #about.gpir-core-section{padding:6px 16px 0!important}
+ body #founder.gpir-charter-section{padding:6px 16px 20px!important}
+ #founder.gpir-charter-section .gpir-charter-document{border-radius:22px}
+ .gpir-core-artwork{border-radius:22px}
  #about .gpir-core-hotspot{border-radius:4px}
  .gpir-core-readable{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;background:#fffaf0;border:1px solid #e1cda0;border-radius:16px;padding:18px;margin-top:8px;color:#102442}
  .gpir-core-kicker{font:800 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#876024}
@@ -39,3 +40,6 @@ body #founder.gpir-charter-section{box-sizing:border-box;width:100%;max-width:no
  #about .gpir-core-methodology a,#about .gpir-core-explore{display:inline-block;padding:8px 12px;border-radius:20px;border:1px solid #bc9650;color:#102442;font-size:13px;font-weight:700;text-decoration:none}
  #about .gpir-core-explore{background:#e8c46e}
 }
+
+/* Mask only the baked-in design-option annotation; retain the approved source PNG and hotspot geometry. */
+#about .gpir-core-artwork::after{content:'';position:absolute;top:1.6%;right:0.8%;width:12.3%;height:5.6%;background:linear-gradient(100deg,#fbf2e5,#fcf4e9);pointer-events:none;z-index:1}
