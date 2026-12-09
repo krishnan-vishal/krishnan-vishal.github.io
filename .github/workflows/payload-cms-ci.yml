@@ -24,7 +24,7 @@ on:
       mode:
         type: choice
         default: VALIDATE
-        options: [VALIDATE, REPAIR_MANAGEMENT, CLASSIFY_CHAPTERS_DRY_RUN, CLASSIFY_AND_SYNC_BCP, SYNC_BCP_ONLY]
+        options: [VALIDATE, REPAIR_MANAGEMENT, CLASSIFY_CHAPTERS_DRY_RUN, CLASSIFY_AND_SYNC_BCP, SYNC_BCP_ONLY, HYDRATE_CHAPTERS]
       recipient_public_key:
         type: string
         required: false
@@ -222,3 +222,38 @@ jobs:
           path: .migration-data/m41-bcp-recovery.json
           if-no-files-found: error
           retention-days: 90
+
+  hydrate-chapters:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'HYDRATE_CHAPTERS' && github.actor == 'krishnan-vishal' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 10
+    concurrency:
+      group: gpir-contentful-bcp
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Hydrate existing chapters via authenticated Payload API
+        env:
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL || secrets.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = new URL(process.env.PAYLOAD_PUBLIC_SERVER_URL);
+          const key = process.env.PAYLOAD_RELEASE_API_KEY;
+          if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || !key) throw Error('Invalid protected CMS configuration');
+          async function invoke(apply) {
+            const r = await fetch(origin.origin + '/api/release/editorial-entries', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(240000),
+              headers: { authorization: 'users API-Key ' + key, 'content-type': 'application/json' },
+              body: JSON.stringify({ action: 'hydrate-existing-research-chapters', apply })
+            });
+            const v = await r.json();
+            console.log(JSON.stringify({status:v.status,error:v.error,id:v.id,receipts:v.receipts}));
+            if (!r.ok || v.status !== (apply ? 'CHAPTER_DRAFT_HYDRATION_VERIFIED' : 'CHAPTER_DRAFT_PREFLIGHT_VERIFIED') || v.receipts?.length !== 16 || new Set(v.receipts.map(x=>x.publicationId)).size !== 16) throw Error('Chapter hydration receipt incomplete');
+          }
+          await invoke(false);
+          await invoke(true);
+          NODE

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { stableJson, legacyRecord } from './release'
 import { allNative, nativeReady, nativeBackupRecords, referenceBackupRecords, resolvedEditorialRecords } from './editorial-source'
 import { roleOf } from '../lib/access'
+import { contentfulToLexical } from '../lib/richText'
 
 export const editorialEndpoint: Endpoint = {
   path: '/release/editorial-entries', method: 'post',
@@ -11,6 +12,60 @@ export const editorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() } catch { return Response.json({ error: 'INVALID_JSON' }, { status: 400 }) }
     const action = input.action || 'published'
+
+    if (action === 'hydrate-existing-research-chapters') {
+      // Fixed owner-authorized recovery scope. This action cannot approve or publish.
+      if (typeof input.apply !== 'boolean') return Response.json({ error: 'INVALID_MODE' }, { status: 400 })
+      const ids = ["VK-GPIR-P-000000000005-9","VK-GPIR-P-000000000006-7","VK-GPIR-P-000000000007-5","VK-GPIR-P-000000000010-9","VK-GPIR-P-000000000012-5","VK-GPIR-P-000000000013-3","VK-GPIR-P-000000000014-1","VK-GPIR-P-000000000015-8","VK-GPIR-P-000000000016-6","VK-GPIR-P-000000000017-4","VK-GPIR-P-000000000018-2","VK-GPIR-P-000000000019-0","VK-GPIR-P-000000000020-8","VK-GPIR-P-000000000021-6","VK-GPIR-P-000000000022-4","VK-GPIR-P-000000000023-2"]
+      const client = req.payload
+      const plan: any[] = []
+      for (const id of ids) {
+        const found = await client.find({ collection: 'research-publications', where: { gpirPublicationId: { equals: id } }, limit: 2, depth: 0, draft: true, req, overrideAccess: true })
+        if (found.totalDocs !== 1) return Response.json({ error: 'CHAPTER_IDENTITY_UNRESOLVED', id }, { status: 409 })
+        const doc: any = found.docs[0]
+        if (doc.publicationType !== 'Research Chapter' || doc._status !== 'draft' || doc.validationStatus !== 'WARN' || doc.migrationStatus !== 'MIGRATION_BLOCKED' || doc.accessClass !== 'ENTITLED' || !doc.contentfulEntryId)
+          return Response.json({ error: 'CHAPTER_STATE_CHANGED', id }, { status: 409 })
+        const mirrors = await client.find({ collection: 'editorial-metadata', where: { sourceRecordKey: { equals: 'm41:editorial:' + doc.contentfulEntryId } }, limit: 2, depth: 0, req, overrideAccess: true })
+        const mirror: any = mirrors.docs[0]
+        const value = mirror?.sourcePayload
+        const source = doc.contentfulSourceBody
+        if (mirrors.totalDocs !== 1 || createHash('sha256').update(stableJson(value)).digest('hex') !== mirror.sourceHash ||
+            value?.kind !== 'editorial-entry' || value.fields?.gpirPublicationId !== id ||
+            value.fields?.supabaseRecordId !== doc.supabaseRecordId || value.fields?.canonicalUrlCandidate !== doc.canonicalUrlCandidate ||
+            !source || stableJson(source) !== stableJson(value.fields?.editorialBody))
+          return Response.json({ error: 'SOURCE_IDENTITY_OR_HASH_MISMATCH', id }, { status: 409 })
+        // Only the verified paragraph/text source subset is accepted. No silent loss of tables or embedded records.
+        if (source.nodeType !== 'document' || !Array.isArray(source.content) || !source.content.length ||
+            source.content.some((p: any) => p.nodeType !== 'paragraph' || !Array.isArray(p.content) ||
+              p.content.some((t: any) => t.nodeType !== 'text' || typeof t.value !== 'string' ||
+                (t.marks || []).some((m: any) => !['bold', 'italic'].includes(m.type)))))
+          return Response.json({ error: 'UNSUPPORTED_SOURCE_STRUCTURE', id }, { status: 409 })
+        const body = contentfulToLexical(source)
+        const textValues = (root: any): string[] => root?.type === 'text' ? [root.text] : (root?.children || []).flatMap(textValues)
+        const original = source.content.flatMap((p: any) => p.content.map((t: any) => t.value))
+        if (stableJson(textValues(body.root)) !== stableJson(original))
+          return Response.json({ error: 'CONVERSION_TEXT_MISMATCH', id }, { status: 409 })
+        const already = stableJson(doc.editorialBody) === stableJson(body)
+        const placeholder = textValues(doc.editorialBody?.root).join('') === 'Migration draft awaiting source editorial hydration.'
+        if (!already && !placeholder) return Response.json({ error: 'EXISTING_EDITORIAL_WORK_PRESERVED', id }, { status: 409 })
+        plan.push({ id, doc, body, already, sourceHash: mirror.sourceHash, blocks: source.content.length })
+      }
+      const receipts: any[] = []
+      for (const item of plan) {
+        if (input.apply && !item.already) {
+          // Use the native Payload update API, including collection hooks and version history.
+          const current: any = await client.findByID({ collection: 'research-publications', id: item.doc.id, draft: true, depth: 0, req, overrideAccess: true })
+          if (current.updatedAt !== item.doc.updatedAt || current._status !== 'draft') return Response.json({ error: 'CONCURRENT_EDITORIAL_CHANGE', id: item.id, receipts }, { status: 409 })
+          const saved: any = await client.update({ collection: 'research-publications', id: item.doc.id, draft: true, req, overrideAccess: true, data: { editorialBody: item.body, _status: 'draft' } })
+          const verified: any = await client.findByID({ collection: 'research-publications', id: saved.id, draft: true, depth: 0, req, overrideAccess: true })
+          if (stableJson(verified.editorialBody) !== stableJson(item.body) || verified.gpirPublicationId !== item.id ||
+              verified.validationStatus !== 'WARN' || verified.migrationStatus !== 'MIGRATION_BLOCKED' ||
+              verified._status !== 'draft' || verified.accessClass !== 'ENTITLED') throw Error('CHAPTER_HYDRATION_READBACK_FAILED')
+        }
+        receipts.push({ publicationId: item.id, blocks: item.blocks, sourceHash: item.sourceHash, status: item.already ? 'ALREADY_HYDRATED' : input.apply ? 'HYDRATED_DRAFT' : 'READY' })
+      }
+      return Response.json({ status: input.apply ? 'CHAPTER_DRAFT_HYDRATION_VERIFIED' : 'CHAPTER_DRAFT_PREFLIGHT_VERIFIED', receipts }, { headers: { 'cache-control': 'no-store' } })
+    }
     if (action === 'classify-money-movement-markets') {
       if (typeof input.apply !== 'boolean') return Response.json({ error: 'INVALID_MODE' }, { status: 400 })
       const groups = {
