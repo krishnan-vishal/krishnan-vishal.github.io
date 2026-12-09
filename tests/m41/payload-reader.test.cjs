@@ -207,3 +207,25 @@ test('signed earlier edition retains newer Git-approved Observatory ASK GPIR con
     assert.ok(!f.reads.some(key => key === 'm41:blob:' +
         f.manifest.files.find(item => item.path === 'pages/intelligence/index.html').sha256));
 });
+
+test('authenticated reconciliation identifies added and changed managed paths without replacing bytes', async t => {
+    const f = fixture(t);
+    const extra = path.join(f.output, 'pages/intelligence/thematic-market-library.html');
+    fs.mkdirSync(path.dirname(extra), { recursive: true });
+    fs.writeFileSync(extra, 'relocated content');
+    fs.writeFileSync(path.join(f.output, 'index.html'), '<button id="gci-explore-knowledge">Explore Intelligence</button>');
+    const { reconcileManagedInventory, client } = require('../../scripts/m41/payload-site.cjs');
+    const authenticated = await client(f.env, f.fetchImpl);
+    const report = reconcileManagedInventory(f.output, authenticated.manifest);
+    assert.ok(report.missing.some(item => item.path === 'pages/intelligence/thematic-market-library.html'));
+    assert.ok(report.changed.some(item => item.path === 'index.html'));
+    assert.equal(fs.readFileSync(extra, 'utf8'), 'relocated content');
+    assert.equal(f.reads.length, 0);
+});
+test('old signed edition cannot replace newer approved GPIR homepage', async t => {
+    const f = fixture(t);
+    const approved = '<button id="gci-explore-knowledge">Explore Intelligence</button>';
+    fs.writeFileSync(path.join(f.output, 'index.html'), approved);
+    await assert.rejects(materialize(f.output, f.env, f.fetchImpl), /Signed Payload homepage differs/);
+    assert.equal(fs.readFileSync(path.join(f.output, 'index.html'), 'utf8'), approved);
+});

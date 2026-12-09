@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: PREVIEW builds the site, RELEASE proposes a reviewed edition, and RECOVER synchronizes the live edition to Contentful.
+        description: AUDIT authenticates and compares managed paths without publication; PREVIEW builds the site; RELEASE proposes a reviewed edition; RECOVER synchronizes the live edition to Contentful.
         required: true
         default: PREVIEW
         type: choice
-        options: [PREVIEW, RELEASE, RECOVER]
+        options: [AUDIT, PREVIEW, RELEASE, RECOVER]
       snapshot:
         description: Exact reviewed Payload managed-site snapshot SHA-256 selected by the source lock
         required: true
@@ -76,8 +76,11 @@ jobs:
             console.log('Signed 43-record edition verified; protected source lock staged for review.');
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE
+      - name: Authenticate signed manifest and reconcile current managed inventory
+        if: inputs.mode == 'AUDIT'
+        run: node scripts/build-cloudflare-preview.js --audit-managed
       - name: Reconstruct full public content from the signed Payload snapshot
-        if: inputs.mode != 'RECOVER'
+        if: inputs.mode == 'PREVIEW' || inputs.mode == 'RELEASE'
         run: node scripts/build-cloudflare-preview.js
       - name: Validate and stage only the managed public edition
         if: inputs.mode == 'RELEASE'
@@ -134,6 +137,7 @@ jobs:
           path: |
             .cloudflare-preview-dist/assets/data/cms-source.json
             .migration-data/m41-cutover/pages-stage-report.json
+            .migration-data/m41-cutover/managed-path-reconciliation.json
             .migration-data/m41-bcp-recovery.json
           if-no-files-found: warn
           retention-days: 7
