@@ -21,8 +21,8 @@
 #founder .gpir-charter-signature p{font:13px/1.5 Arial,sans-serif;color:#102442;margin:5px 0}
 #founder .gpir-charter-signature .gpir-charter-name{font:italic 29px Georgia,serif;border-bottom:1px solid #102442;padding-bottom:7px}
 .gpir-charter-signature>div:last-child{text-align:right}
-.gpir-charter-brand{font-size:24px;margin:0}
-.gpir-charter-brand small{font:700 8px/1.5 Arial,sans-serif;letter-spacing:.12em;color:#91d6e5;text-transform:uppercase}
+#founder .gpir-charter-brand{box-sizing:border-box;width:112px;height:112px;min-width:112px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;font:700 23px/1 Georgia,serif;margin:0 auto}
+#founder .gpir-charter-brand small{display:block;width:100%;max-width:80px;margin:0;font:700 7px/1.35 Arial,sans-serif;letter-spacing:.035em;text-align:center;color:#91d6e5;text-transform:uppercase;white-space:normal}
 .gpir-charter-engine{display:flex;list-style:none;padding:0;margin:16px 0 0;gap:8px;counter-reset:engine;flex-wrap:wrap;justify-content:center}
 .gpir-charter-engine li{counter-increment:engine;display:flex;align-items:center;gap:6px;background:#fffdf7;border:1px solid #c5a35a;border-radius:30px;padding:9px 12px;font:700 11px/1.35 Arial,sans-serif;color:#102442}
 .gpir-charter-engine li:before{content:counter(engine);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#102442;color:#fff}
