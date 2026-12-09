@@ -51,20 +51,26 @@ Deno.serve(async (request) => {
                 }
                 throw Error('Inventory bound exceeded');
             };
-            const [directory,announcements,candidates,regulatory,evidence,identities,policies] = await Promise.all([
+            const [directory,announcements,candidates,regulatory,evidence,manifest,policies] = await Promise.all([
                 read('gpir_source_directory',{select:'kind,country_code,name'},'region,kind,country_code,name'),
                 read('global_announcements',{select:'canonical_url',publication_status:'eq.approved'},'id'),
                 read('intelligence_candidates',{select:'canonical_url',candidate_status:'eq.APPROVED',validated_at:'not.is.null'},'id'),
                 read('gpir_regulatory_documents',{select:'canonical_url',validation_state:'eq.VALIDATED'},'id'),
                 read('gpir_intelligence_topic_sources',{select:'canonical_url',verified_at:'not.is.null'},'id'),
-                read('gpir_identity_publications',{select:'gpir_publication_id,lineage_id,publication_type',identity_status:'eq.GOVERNED_ASSIGNED',collision_state:'eq.none'},'id'),
-                read('gpir_publication_access_policies',{select:'publication_id',status:'eq.ACTIVE',review_state:'eq.EVIDENCED'},'publication_id')
+                fetch('https://fintechoisis.com/routes.json',{redirect:'error'}).then(async res => {
+                    if (!res.ok) throw Error('Public route manifest unavailable');
+                    const data = await res.json();
+                    if (!Array.isArray(data?.routes) || data.routes.length !== data.recordCount || data.routes.length > 10000) throw Error('Invalid route manifest');
+                    return data;
+                }),
+                read('gpir_publication_access_policies',{select:'publication_id',status:'eq.ACTIVE',review_state:'eq.EVIDENCED',access_class:'in.(PUBLIC,AUTHENTICATED,ENTITLED)'},'publication_id')
             ]);
             const countries=new Set(directory.map(row=>String(row.country_code||'').trim().toUpperCase()).filter(code=>/^[A-Z]{2,3}$/.test(code)));
             const urls=new Set([...announcements,...candidates,...regulatory,...evidence].map(row=>String(row.canonical_url||'').trim()).filter(url=>/^https?:\/\//i.test(url)));
             const eligible=new Set(policies.map(row=>row.publication_id));
-            const published=identities.filter(row=>eligible.has(row.gpir_publication_id)&&row.lineage_id);
-            const count=(type:string)=>new Set(published.filter(row=>String(row.publication_type).toLowerCase().replace(/ /g,'-')===type).map(row=>row.lineage_id)).size;
+            // Public route metadata is not itself a release approval. Intersect it with active evidenced policies.
+            const published=manifest.routes.filter((row:any)=>eligible.has(row.identity)&&row.authAuthority==='supabase'&&row.controlledValidation===false&&/^\/[a-z0-9][a-z0-9-]*\/$/.test(row.route||''));
+            const count=(type:string)=>new Set(published.filter((row:any)=>String(row.publicationType).toLowerCase().replace(/ /g,'-')===type).map((row:any)=>row.identity)).size;
             return reply({schemaVersion:1,countries:countries.size,bankEntries:directory.filter(row=>row.kind==='bank').length,associationEntries:directory.filter(row=>row.kind==='association').length,consumed:urls.size,evidencedChapters:count('research-chapter'),evidencedReports:count('research-publication')});
         }
         if (experts) {
