@@ -17,6 +17,9 @@ on:
       - apps/gpir-cms/test/m44-research-evidence.test.ts
       - apps/gpir-cms/src/payload.config.ts
       - scripts/m44/editorial-agent.mjs
+      - scripts/m44/blogger-relay.mjs
+      - scripts/m44/blogger-approved-publications.json
+      - tests/m44-blogger-relay.test.mjs
       - tests/m44-editorial-agent.test.mjs
       - .github/workflows/m44-dashboard-editorial.yml
   schedule:
@@ -47,7 +50,7 @@ jobs:
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
-          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts .github/workflows/m44-dashboard-editorial.yml | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
@@ -227,3 +230,36 @@ jobs:
           GPIR_BCP_EDITORIAL_SCOPE: 'true'
           GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs
+
+  official-blog:
+    # Existing cadence only; independent of entitled editorial and BCP mutations.
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Verify public-only Blogger template boundary
+        run: node --test tests/m44-blogger-relay.test.mjs
+      - name: Reconcile authorized public posts and verify official blog identity
+        env:
+          GPIR_BLOGGER_CLIENT_ID: ${{ secrets.GPIR_BLOGGER_CLIENT_ID }}
+          GPIR_BLOGGER_CLIENT_SECRET: ${{ secrets.GPIR_BLOGGER_CLIENT_SECRET }}
+          GPIR_BLOGGER_REFRESH_TOKEN: ${{ secrets.GPIR_BLOGGER_REFRESH_TOKEN }}
+          GPIR_BLOGGER_BLOG_ID: ${{ secrets.GPIR_BLOGGER_BLOG_ID }}
+        run: |
+          set -o pipefail
+          node scripts/m44/blogger-relay.mjs | tee "$RUNNER_TEMP/gpir-blogger-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpir-blogger-receipt
+          path: ${{ runner.temp }}/gpir-blogger-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
