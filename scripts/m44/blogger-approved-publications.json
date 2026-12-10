@@ -1,1 +1,37 @@
-[]
+[
+  {
+    "publicationId": "GPIR-BLOG-WELCOME-20261210",
+    "status": "APPROVED_PUBLIC_BLOG",
+    "accessClass": "PUBLIC",
+    "category": "executive_intelligence",
+    "canonicalUrl": "https://fintechoisis.com/",
+    "title": "Welcome to GPIR Insights",
+    "summary": "Intelligence Beyond Borders. Understanding the past. Interpreting the present. Anticipating the future. GPIR Insights is the official editorial and research publication platform of FINTECHOISIS — Global Payments Intelligence Repository (GPIR). Our objective is to provide independent, evidence-based and globally oriented intelligence for industry professionals, financial institutions, fintech innovators, researchers and policymakers.",
+    "sections": [
+      {
+        "heading": "What we cover",
+        "text": "Global and cross-border money movement; consumer remittances and corporate payments; payment infrastructure, architecture and interoperability; global banking, settlement, treasury and liquidity; card networks and digital payment ecosystems; regulation, AML and financial crime intelligence; stablecoins, digital currencies, artificial intelligence and emerging technologies."
+      },
+      {
+        "heading": "Executive Intelligence Briefs",
+        "text": "Timely, concise interpretations of relevant industry developments and regulatory changes."
+      },
+      {
+        "heading": "Research & Analytical Journal",
+        "text": "Structured original research, evidence-based analysis and strategic insights into global payment ecosystems."
+      },
+      {
+        "heading": "Strategic Perspectives",
+        "text": "Forward-looking assessments of emerging technologies, industry transformation and future opportunities."
+      },
+      {
+        "heading": "A living knowledge repository",
+        "text": "GPIR Insights is designed to complement the broader GPIR knowledge ecosystem, connecting editorial publications with research dashboards, historical intelligence, source references and analytical frameworks. Our guiding principle is to transform information into meaningful intelligence while maintaining accuracy, independence and responsible publication standards."
+      },
+      {
+        "heading": "Independent Intelligence. Global Perspective. Continuous Evolution.",
+        "text": "Explore the Global Payments Intelligence Repository at fintechoisis.com."
+      }
+    ]
+  }
+]
