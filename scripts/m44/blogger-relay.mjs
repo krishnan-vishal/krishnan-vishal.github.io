@@ -1,0 +1,63 @@
+import { pathToFileURL } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+const BLOG='4732516801175004211', BLOG_URL='https://gpirinsights.blogspot.com/';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const styles={brief:{label:'INTELLIGENCE BRIEF',accent:'#B58A3E'},research:{label:'RESEARCH & ANALYSIS',accent:'#276A78'},perspective:{label:'EDITORIAL PERSPECTIVE',accent:'#9B6742'}};
+const categories=Object.freeze({
+ regulatory:'brief',market_update:'brief',executive_intelligence:'brief',
+ country_research:'research',corridor_research:'research',white_paper:'research',market_analysis:'research',research_report:'research',
+ agentic_ai:'perspective',blockchain:'perspective',future_payments:'perspective',thought_leadership:'perspective',founder_editorial:'perspective'
+});
+export function selectTemplate(p){
+ const category=String(p.category||'').trim().toLowerCase().replace(/[ -]+/g,'_');
+ if(!Object.hasOwn(categories,category))throw Error('BLOG_CATEGORY_UNCLASSIFIED');
+ return categories[category];
+}
+export function renderPost(p){
+ if(p.accessClass!=='PUBLIC'||p.status!=='APPROVED_PUBLIC_BLOG'||!p.publicationId||!p.title||!p.summary||!Array.isArray(p.sections)||!p.sections.length)throw Error('BLOG_PUBLIC_APPROVAL_REQUIRED');
+ const kind=selectTemplate(p),t=styles[kind];
+ const u=new URL(p.canonicalUrl);if(u.origin!=='https://fintechoisis.com'||u.username||u.password)throw Error('BLOG_CANONICAL_INVALID');
+ const hero=p.heroUrl?new URL(p.heroUrl):null;
+ if(hero&&(hero.origin!=='https://fintechoisis.com'||!hero.pathname.startsWith('/assets/')||hero.username||hero.password))throw Error('BLOG_HERO_INVALID');
+ const image=hero?'<img src="'+esc(hero.href)+'" alt="'+esc(p.heroAlt||p.title)+'" style="display:block;width:100%;height:auto" loading="lazy">':'';
+ const mast='<p style="font:700 12px Arial;letter-spacing:2px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'">GPIR INSIGHTS | '+t.label+'</p>';
+ const title='<h2 style="font-size:clamp(24px,4vw,34px);line-height:1.2;margin:12px 0">'+esc(p.title)+'</h2>';
+ const summary='<p style="background:#F8F3E8;color:#142943;padding:20px;border-left:4px solid '+t.accent+'">'+esc(p.summary)+'</p>';
+ const sections=p.sections.map((v,i)=>'<section style="margin:24px 0"><h3 style="color:#0B1D3A;border-bottom:1px solid #D4AF37;padding-bottom:8px">'+(kind==='perspective'?'<span style="color:#94702D">0'+(i+1)+' · </span>':'')+esc(v.heading)+'</h3><p>'+esc(v.text)+'</p></section>').join('');
+ const header=kind==='research'?'<header style="background:#FCF9F1;color:#102442;padding:26px;border-top:5px solid #B58A3E">'+mast+title+'</header>'+image:kind==='perspective'?'<header style="background:#0B1D3A;padding:18px">'+mast+'</header>'+image+'<div style="background:#102442;color:white;padding:24px">'+title+'</div>':'<header style="background:#0B1D3A;color:white;padding:26px;border-top:5px solid '+t.accent+'">'+mast+title+'</header>'+image;
+ const sources=Array.isArray(p.sources)?p.sources.map(v=>{const link=new URL(v.url);if(link.protocol!=='https:'||link.username||link.password)throw Error('BLOG_SOURCE_URL_INVALID');return '<li><a href="'+esc(link.href)+'">'+esc(v.title)+'</a></li>';}).join(''):'';
+ return '<article style="font:16px/1.7 Georgia,serif;color:#142943;max-width:760px;margin:auto">'+header+'<div style="padding:16px">'+summary+sections+(sources?'<h3>Source references</h3><ul>'+sources+'</ul>':'')+'<p><a href="'+esc(u.href)+'" style="background:#0B1D3A;color:#fff;padding:10px 16px;display:inline-block">Explore original GPIR research →</a></p><footer style="border-top:1px solid #D4AF37;font:12px/1.5 Arial;color:#43536A;padding-top:12px">FINTECHOISIS · Global Payments Intelligence Repository</footer></div></article>';
+}
+export async function run(env=process.env,fetchImpl=fetch){
+ if(env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_ACTIONS!=='true')throw Error('BLOG_MAIN_RUNNER_REQUIRED');
+ if(env.GPIR_BLOGGER_BLOG_ID!==BLOG)throw Error('BLOG_ID_MISMATCH');
+ for(const k of ['GPIR_BLOGGER_CLIENT_ID','GPIR_BLOGGER_CLIENT_SECRET','GPIR_BLOGGER_REFRESH_TOKEN'])if(!env[k])throw Error('BLOG_CONFIGURATION_MISSING');
+ async function checked(url,opts){const r=await fetchImpl(url,{...opts,redirect:'error',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('BLOG_API_HTTP_'+r.status);return r.json();}
+ const token=await checked('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id:env.GPIR_BLOGGER_CLIENT_ID,client_secret:env.GPIR_BLOGGER_CLIENT_SECRET,refresh_token:env.GPIR_BLOGGER_REFRESH_TOKEN,grant_type:'refresh_token'})});
+ if(!token.access_token)throw Error('BLOG_TOKEN_MISSING');
+ const headers={authorization:'Bearer '+token.access_token,'content-type':'application/json'};
+ const base='https://www.googleapis.com/blogger/v3/blogs/'+BLOG;
+ const blog=await checked(base,{headers});
+ if(String(blog.id)!==BLOG||String(blog.url).replace(/\/$/,'')!==BLOG_URL.replace(/\/$/,''))throw Error('BLOG_IDENTITY_MISMATCH');
+ const manifest=JSON.parse(await readFile(new globalThis.URL('./blogger-approved-publications.json',import.meta.url),'utf8'));
+ if(!Array.isArray(manifest)||manifest.length>20)throw Error('BLOG_MANIFEST_INVALID');
+ const receipts=[];
+ for(const p of manifest){
+  const content=renderPost(p);
+  const label='GPIR-ID-'+createHash('sha256').update(String(p.publicationId)).digest('hex').slice(0,24);
+  const q=new URLSearchParams({labels:label,fetchBodies:'false',maxResults:'10',status:'live',view:'ADMIN'});
+  const list=await checked(base+'/posts?'+q,{headers});
+  if(list.nextPageToken||(list.items||[]).length>1)throw Error('BLOG_DUPLICATE_CONFLICT');
+  const old=list.items?.[0];
+  if(old){receipts.push({publicationId:p.publicationId,status:'ALREADY_PUBLISHED',postId:old.id});continue;}
+  const post=await checked(base+'/posts?isDraft=false',{method:'POST',headers,body:JSON.stringify({title:p.title,content,labels:[label,'GPIR Original Research',styles[selectTemplate(p)].label]})});
+  if(!post.id)throw Error('BLOG_POST_ID_MISSING');
+  const verified=await checked(base+'/posts/'+encodeURIComponent(post.id),{headers});
+  if(String(verified.id)!==String(post.id)||verified.title!==p.title)throw Error('BLOG_READBACK_MISMATCH');
+  receipts.push({publicationId:p.publicationId,status:'PUBLISHED_READBACK_VERIFIED',postId:post.id});
+ }
+ const posts=await checked(base+'/posts?fetchBodies=false&maxResults=50',{headers});
+ return {status:'BLOGGER_CONNECTIVITY_VERIFIED',blogId:BLOG,publicPostsObserved:posts.items?.length||0,additionalPages:!!posts.nextPageToken,receipts};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(/^BLOG_[A-Z0-9_]+$/.test(e.message)?e.message:'BLOG_RELAY_FAILED');process.exitCode=1;});
