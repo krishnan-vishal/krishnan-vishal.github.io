@@ -29,7 +29,7 @@ export function renderPost(p){
  const sources=Array.isArray(p.sources)?p.sources.map(v=>{const link=new URL(v.url);if(link.protocol!=='https:'||link.username||link.password)throw Error('BLOG_SOURCE_URL_INVALID');return '<li><a href="'+esc(link.href)+'">'+esc(v.title)+'</a></li>';}).join(''):'';
  return '<article style="font:16px/1.7 Georgia,serif;color:#142943;max-width:760px;margin:auto">'+header+'<div style="padding:16px">'+summary+sections+(sources?'<h3>Source references</h3><ul>'+sources+'</ul>':'')+'<p><a href="'+esc(u.href)+'" style="background:#0B1D3A;color:#fff;padding:10px 16px;display:inline-block">Explore original GPIR research →</a></p><footer style="border-top:1px solid #D4AF37;font:12px/1.5 Arial;color:#43536A;padding-top:12px">FINTECHOISIS · Global Payments Intelligence Repository</footer></div></article>';
 }
-export async function run(env=process.env,fetchImpl=fetch){
+export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
  if(env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_ACTIONS!=='true')throw Error('BLOG_MAIN_RUNNER_REQUIRED');
  if(env.GPIR_BLOGGER_BLOG_ID!==BLOG)throw Error('BLOG_ID_MISMATCH');
  for(const k of ['GPIR_BLOGGER_CLIENT_ID','GPIR_BLOGGER_CLIENT_SECRET','GPIR_BLOGGER_REFRESH_TOKEN'])if(!env[k])throw Error('BLOG_CONFIGURATION_MISSING');
@@ -40,7 +40,7 @@ export async function run(env=process.env,fetchImpl=fetch){
  const base='https://www.googleapis.com/blogger/v3/blogs/'+BLOG;
  const blog=await checked(base,{headers});
  if(String(blog.id)!==BLOG||String(blog.url).replace(/\/$/,'')!==BLOG_URL.replace(/\/$/,''))throw Error('BLOG_IDENTITY_MISMATCH');
- const manifest=JSON.parse(await readFile(new globalThis.URL('./blogger-approved-publications.json',import.meta.url),'utf8'));
+ const manifest=fixtureManifest ?? JSON.parse(await readFile(new globalThis.URL('./blogger-approved-publications.json',import.meta.url),'utf8'));
  if(!Array.isArray(manifest)||manifest.length>20)throw Error('BLOG_MANIFEST_INVALID');
  const receipts=[];
  for(const p of manifest){
