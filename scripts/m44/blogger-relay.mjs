@@ -21,7 +21,7 @@ export function renderPost(p){
  const hero=p.heroUrl?new URL(p.heroUrl):null;
  if(hero&&(hero.origin!=='https://fintechoisis.com'||!hero.pathname.startsWith('/assets/')||hero.username||hero.password))throw Error('BLOG_HERO_INVALID');
  const image=hero?'<img src="'+esc(hero.href)+'" alt="'+esc(p.heroAlt||p.title)+'" style="display:block;width:100%;height:auto" loading="lazy">':'';
- const mast='<p style="font:700 12px Arial;letter-spacing:2px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'">GPIR INSIGHTS | '+t.label+'</p>';
+ const mast='<p style="font:700 12px Arial;letter-spacing:2px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'"><img src="https://fintechoisis.com/assets/branding/logos/fo-mark.svg" alt="GPIR" width="32" height="32" style="vertical-align:middle;background:#fff;border-radius:5px;margin-right:10px">GPIR INSIGHTS | '+t.label+'</p>';
  const title='<h2 style="font-size:clamp(24px,4vw,34px);line-height:1.2;margin:12px 0">'+esc(p.title)+'</h2>';
  const summary='<p style="background:#F8F3E8;color:#142943;padding:20px;border-left:4px solid '+t.accent+'">'+esc(p.summary)+'</p>';
  const sections=p.sections.map((v,i)=>'<section style="margin:24px 0"><h3 style="color:#0B1D3A;border-bottom:1px solid #D4AF37;padding-bottom:8px">'+(kind==='perspective'?'<span style="color:#94702D">0'+(i+1)+' · </span>':'')+esc(v.heading)+'</h3><p>'+esc(v.text)+'</p></section>').join('');
