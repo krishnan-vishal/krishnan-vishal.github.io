@@ -1,8 +1,817 @@
 {
-  "generatedAt": "2026-12-09T23:23:13.910Z",
+  "generatedAt": "2026-12-10T11:32:09.466Z",
   "source": "fx_historical_archive",
   "windowDays": 7,
   "captures": [
+    {
+      "hour": "2026-12-10T11:00:00Z",
+      "pairs": [
+        {
+          "pair": "CHF/KZT",
+          "rate": 547.905377,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CHF/RUB",
+          "rate": 96.788548,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CHF/UZS",
+          "rate": 14126.551044,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/CHF",
+          "rate": 0.92954,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/GBP",
+          "rate": 0.834244,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/KZT",
+          "rate": 509.299735,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/RUB",
+          "rate": 89.968786,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/UZS",
+          "rate": 13131.188345,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/CHF",
+          "rate": 1.11423,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/KZT",
+          "rate": 610.492631,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/RUB",
+          "rate": 107.844708,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/UZS",
+          "rate": 15740.227547,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "KZT/UZS",
+          "rate": 25.78283,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "RUB/KZT",
+          "rate": 5.660849,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "RUB/UZS",
+          "rate": 145.952712,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/CHF",
+          "rate": 0.854298,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/EUR",
+          "rate": 0.919055,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/GBP",
+          "rate": 0.766716,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/KZT",
+          "rate": 468.074468,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/RUB",
+          "rate": 82.686263,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/UZS",
+          "rate": 12068.284304,
+          "region": "EURO / GBP / CIS",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "IDR/NZD",
+          "rate": 0.0001,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "IDR/PHP",
+          "rate": 0.003495,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "IDR/VND",
+          "rate": 1.412314,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MYR/IDR",
+          "rate": 4441.418316,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MYR/NZD",
+          "rate": 0.445065,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MYR/PHP",
+          "rate": 15.524183,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MYR/VND",
+          "rate": 6272.677446,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PHP/NZD",
+          "rate": 0.028669,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PHP/VND",
+          "rate": 404.058449,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "THB/IDR",
+          "rate": 542.126576,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "THB/MYR",
+          "rate": 0.122062,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "THB/NZD",
+          "rate": 0.054325,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "THB/PHP",
+          "rate": 1.894906,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "THB/VND",
+          "rate": 765.652975,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/IDR",
+          "rate": 18364.043348,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/MYR",
+          "rate": 4.134725,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/NZD",
+          "rate": 1.840223,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/PHP",
+          "rate": 64.188229,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/THB",
+          "rate": 33.874088,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/VND",
+          "rate": 25935.796251,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "VND/NZD",
+          "rate": 0.000071,
+          "region": "FAR EAST / ASEAN / OCEANIC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/AED",
+          "rate": 3.6725,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/BHD",
+          "rate": 0.376,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/KWD",
+          "rate": 0.30892,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/OMR",
+          "rate": 0.384497,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/QAR",
+          "rate": 3.64,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/SAR",
+          "rate": 3.75,
+          "region": "GCC / MIDDLE EAST",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/USD",
+          "rate": 1.088074,
+          "region": "GLOBAL",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/USD",
+          "rate": 1.304264,
+          "region": "GLOBAL",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ARS/EGP",
+          "rate": 0.033287,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ARS/KES",
+          "rate": 0.080073,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ARS/NGN",
+          "rate": 0.846202,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ARS/ZAR",
+          "rate": 0.010693,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/ARS",
+          "rate": 285.495873,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/EGP",
+          "rate": 9.503253,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/KES",
+          "rate": 22.86047,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/MXN",
+          "rate": 3.476341,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/NGN",
+          "rate": 241.58714,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BRL/ZAR",
+          "rate": 3.052666,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "KES/EGP",
+          "rate": 0.415707,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MXN/ARS",
+          "rate": 82.125392,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MXN/EGP",
+          "rate": 2.733694,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MXN/KES",
+          "rate": 6.576015,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MXN/NGN",
+          "rate": 69.49466,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "MXN/ZAR",
+          "rate": 0.878126,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "NGN/EGP",
+          "rate": 0.039337,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "NGN/KES",
+          "rate": 0.094626,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/ARS",
+          "rate": 1624.4364,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/BRL",
+          "rate": 5.689877,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/EGP",
+          "rate": 54.072342,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/KES",
+          "rate": 130.073261,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/MXN",
+          "rate": 19.779953,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/NGN",
+          "rate": 1374.60111,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/ZAR",
+          "rate": 17.369292,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ZAR/EGP",
+          "rate": 3.1131,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ZAR/KES",
+          "rate": 7.488691,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "ZAR/NGN",
+          "rate": 79.139732,
+          "region": "LATAM / AFRICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/CAD",
+          "rate": 1.427802,
+          "region": "NORTH AMERICA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "AUD/USD",
+          "rate": 0.65954,
+          "region": "OCEANIA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "NZD/USD",
+          "rate": 0.543412,
+          "region": "OCEANIA",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "AED/INR",
+          "rate": 25.225732,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "AUD/HKD",
+          "rate": 5.163114,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "AUD/INR",
+          "rate": 61.100787,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "AUD/SGD",
+          "rate": 0.852466,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/AUD",
+          "rate": 0.012178,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/CNY",
+          "rate": 0.053699,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/HKD",
+          "rate": 0.062878,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/JPY",
+          "rate": 1.294106,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/LKR",
+          "rate": 2.673538,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "BDT/SGD",
+          "rate": 0.010382,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CAD/INR",
+          "rate": 64.883998,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CNY/AUD",
+          "rate": 0.226789,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CNY/HKD",
+          "rate": 1.170937,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CNY/INR",
+          "rate": 13.856975,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CNY/JPY",
+          "rate": 24.09929,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "CNY/SGD",
+          "rate": 0.19333,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "EUR/INR",
+          "rate": 100.800825,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "GBP/INR",
+          "rate": 120.828967,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/AUD",
+          "rate": 0.016366,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/BDT",
+          "rate": 1.343897,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/CNY",
+          "rate": 0.072166,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/HKD",
+          "rate": 0.084502,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/JPY",
+          "rate": 1.739145,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/LKR",
+          "rate": 3.59296,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/PKR",
+          "rate": 2.981911,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "INR/SGD",
+          "rate": 0.013952,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "JPY/AUD",
+          "rate": 0.009411,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "JPY/HKD",
+          "rate": 0.048588,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "JPY/INR",
+          "rate": 0.574995,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "JPY/SGD",
+          "rate": 0.008022,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "LKR/AUD",
+          "rate": 0.004555,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "LKR/CNY",
+          "rate": 0.020085,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "LKR/HKD",
+          "rate": 0.023519,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "LKR/JPY",
+          "rate": 0.484042,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "LKR/SGD",
+          "rate": 0.003883,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/AUD",
+          "rate": 0.005489,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/BDT",
+          "rate": 0.450683,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/CNY",
+          "rate": 0.024201,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/HKD",
+          "rate": 0.028338,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/JPY",
+          "rate": 0.583232,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/LKR",
+          "rate": 1.204919,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "PKR/SGD",
+          "rate": 0.004679,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "SGD/HKD",
+          "rate": 6.056679,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "SGD/INR",
+          "rate": 71.675323,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/AUD",
+          "rate": 1.516208,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/BDT",
+          "rate": 124.500653,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/CNY",
+          "rate": 6.68555,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/HKD",
+          "rate": 7.828355,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/INR",
+          "rate": 92.641502,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/JPY",
+          "rate": 161.117008,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/LKR",
+          "rate": 332.857239,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/PKR",
+          "rate": 276.248709,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        },
+        {
+          "pair": "USD/SGD",
+          "rate": 1.292516,
+          "region": "SOUTH ASIA / APAC",
+          "source": "reference-open-er-api"
+        }
+      ]
+    },
     {
       "hour": "2026-12-09T07:00:00Z",
       "pairs": [
@@ -4852,815 +5661,6 @@
         {
           "pair": "USD/SGD",
           "rate": 1.294314,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        }
-      ]
-    },
-    {
-      "hour": "2026-12-03T04:00:00Z",
-      "pairs": [
-        {
-          "pair": "CHF/KZT",
-          "rate": 536.666945,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CHF/RUB",
-          "rate": 97.799194,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CHF/UZS",
-          "rate": 14130.70002,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/CHF",
-          "rate": 0.92098,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/GBP",
-          "rate": 0.833432,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/KZT",
-          "rate": 494.25953,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/RUB",
-          "rate": 90.071103,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/UZS",
-          "rate": 13014.09229,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/CHF",
-          "rate": 1.105045,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/KZT",
-          "rate": 593.04119,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/RUB",
-          "rate": 108.072522,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/UZS",
-          "rate": 15615.06114,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "KZT/UZS",
-          "rate": 26.330483,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "RUB/KZT",
-          "rate": 5.487437,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "RUB/UZS",
-          "rate": 144.486876,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/CHF",
-          "rate": 0.849057,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/EUR",
-          "rate": 0.921906,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/GBP",
-          "rate": 0.768346,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/KZT",
-          "rate": 455.660826,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/RUB",
-          "rate": 83.03709,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/UZS",
-          "rate": 11997.769767,
-          "region": "EURO / GBP / CIS",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "IDR/NZD",
-          "rate": 0.0001,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "IDR/PHP",
-          "rate": 0.003472,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "IDR/VND",
-          "rate": 1.420051,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MYR/IDR",
-          "rate": 4426.788303,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MYR/NZD",
-          "rate": 0.44263,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MYR/PHP",
-          "rate": 15.368416,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MYR/VND",
-          "rate": 6286.266092,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PHP/NZD",
-          "rate": 0.028801,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PHP/VND",
-          "rate": 409.037994,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "THB/IDR",
-          "rate": 541.423197,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "THB/MYR",
-          "rate": 0.122306,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "THB/NZD",
-          "rate": 0.054136,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "THB/PHP",
-          "rate": 1.879651,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "THB/VND",
-          "rate": 768.848666,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/IDR",
-          "rate": 18428.994166,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/MYR",
-          "rate": 4.163062,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/NZD",
-          "rate": 1.842697,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/PHP",
-          "rate": 63.979669,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/THB",
-          "rate": 34.038058,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/VND",
-          "rate": 26170.115491,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "VND/NZD",
-          "rate": 0.00007,
-          "region": "FAR EAST / ASEAN / OCEANIC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/AED",
-          "rate": 3.6725,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/BHD",
-          "rate": 0.376,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/KWD",
-          "rate": 0.310785,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/OMR",
-          "rate": 0.384497,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/QAR",
-          "rate": 3.64,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/SAR",
-          "rate": 3.75,
-          "region": "GCC / MIDDLE EAST",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/USD",
-          "rate": 1.084709,
-          "region": "GLOBAL",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/USD",
-          "rate": 1.301497,
-          "region": "GLOBAL",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ARS/EGP",
-          "rate": 0.033385,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ARS/KES",
-          "rate": 0.080461,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ARS/NGN",
-          "rate": 0.841797,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ARS/ZAR",
-          "rate": 0.010738,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/ARS",
-          "rate": 289.399348,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/EGP",
-          "rate": 9.661523,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/KES",
-          "rate": 23.285272,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/MXN",
-          "rate": 3.501528,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/NGN",
-          "rate": 243.615416,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BRL/ZAR",
-          "rate": 3.107654,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "KES/EGP",
-          "rate": 0.41492,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MXN/ARS",
-          "rate": 82.64944,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MXN/EGP",
-          "rate": 2.75923,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MXN/KES",
-          "rate": 6.650031,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MXN/NGN",
-          "rate": 69.574026,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "MXN/ZAR",
-          "rate": 0.887514,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "NGN/EGP",
-          "rate": 0.039659,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "NGN/KES",
-          "rate": 0.095582,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/ARS",
-          "rate": 1617.5855,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/BRL",
-          "rate": 5.589458,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/EGP",
-          "rate": 54.002676,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/KES",
-          "rate": 130.152048,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/MXN",
-          "rate": 19.571645,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/NGN",
-          "rate": 1361.678136,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/ZAR",
-          "rate": 17.370102,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ZAR/EGP",
-          "rate": 3.108944,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ZAR/KES",
-          "rate": 7.492878,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "ZAR/NGN",
-          "rate": 78.392063,
-          "region": "LATAM / AFRICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/CAD",
-          "rate": 1.42381,
-          "region": "NORTH AMERICA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "AUD/USD",
-          "rate": 0.663343,
-          "region": "OCEANIA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "NZD/USD",
-          "rate": 0.542683,
-          "region": "OCEANIA",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "AED/INR",
-          "rate": 25.345321,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "AUD/HKD",
-          "rate": 5.198397,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "AUD/INR",
-          "rate": 61.744454,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "AUD/SGD",
-          "rate": 0.858512,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/AUD",
-          "rate": 0.012038,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/CNY",
-          "rate": 0.0533,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/HKD",
-          "rate": 0.062576,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/JPY",
-          "rate": 1.284509,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/LKR",
-          "rate": 2.657152,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "BDT/SGD",
-          "rate": 0.010334,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CAD/INR",
-          "rate": 65.374376,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CNY/AUD",
-          "rate": 0.225845,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CNY/HKD",
-          "rate": 1.174035,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CNY/INR",
-          "rate": 13.944706,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CNY/JPY",
-          "rate": 24.099631,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "CNY/SGD",
-          "rate": 0.193891,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "EUR/INR",
-          "rate": 100.965489,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "GBP/INR",
-          "rate": 121.144237,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/AUD",
-          "rate": 0.016196,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/BDT",
-          "rate": 1.345439,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/CNY",
-          "rate": 0.071712,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/HKD",
-          "rate": 0.084192,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/JPY",
-          "rate": 1.728228,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/LKR",
-          "rate": 3.575036,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/PKR",
-          "rate": 2.970549,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "INR/SGD",
-          "rate": 0.013904,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "JPY/AUD",
-          "rate": 0.009371,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "JPY/HKD",
-          "rate": 0.048716,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "JPY/INR",
-          "rate": 0.578627,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "JPY/SGD",
-          "rate": 0.008045,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "LKR/AUD",
-          "rate": 0.00453,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "LKR/CNY",
-          "rate": 0.020059,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "LKR/HKD",
-          "rate": 0.02355,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "LKR/JPY",
-          "rate": 0.483416,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "LKR/SGD",
-          "rate": 0.003889,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/AUD",
-          "rate": 0.005452,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/BDT",
-          "rate": 0.452926,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/CNY",
-          "rate": 0.024141,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/HKD",
-          "rate": 0.028342,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/JPY",
-          "rate": 0.581787,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/LKR",
-          "rate": 1.203493,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "PKR/SGD",
-          "rate": 0.004681,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "SGD/HKD",
-          "rate": 6.055128,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "SGD/INR",
-          "rate": 71.920355,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/AUD",
-          "rate": 1.507515,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/BDT",
-          "rate": 125.23436,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/CNY",
-          "rate": 6.674984,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/HKD",
-          "rate": 7.836662,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/INR",
-          "rate": 93.08069,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/JPY",
-          "rate": 160.864648,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/LKR",
-          "rate": 332.766782,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/PKR",
-          "rate": 276.500751,
-          "region": "SOUTH ASIA / APAC",
-          "source": "reference-open-er-api"
-        },
-        {
-          "pair": "USD/SGD",
-          "rate": 1.294219,
           "region": "SOUTH ASIA / APAC",
           "source": "reference-open-er-api"
         }
