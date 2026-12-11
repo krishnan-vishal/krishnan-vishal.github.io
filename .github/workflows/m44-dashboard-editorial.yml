@@ -165,6 +165,29 @@ jobs:
           GPIR_BCP_LOCAL_MIGRATION: 'true'
           GPIR_BCP_PAYLOAD_SECRET: build-only-secondary-placeholder-not-production
         run: npm run bcp:build:worker
+      - name: Initialize remote D1 through existing Payload migration ledger
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_PAYLOAD_SECRET: ${{ secrets.GPIR_BCP_PAYLOAD_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test "${#GPIR_BCP_PAYLOAD_SECRET}" -ge 32
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json
+          # Use the reviewed Payload-generated migration, not a hand-authored schema.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path='wrangler.bcp.remote.jsonc';
+          const c=JSON.parse(fs.readFileSync('wrangler.bcp.jsonc','utf8'));
+          if(c.d1_databases.length!==1||c.d1_databases[0].database_id!=='bd1dee2b-da16-4887-ae97-cf4aea1de554') throw Error('D1_TARGET_MISMATCH');
+          c.d1_databases[0].remote=true;
+          fs.writeFileSync(path,JSON.stringify(c),{flag:'wx'});
+          NODE
+          trap 'rm -f wrangler.bcp.remote.jsonc' EXIT
+          GPIR_BCP_REMOTE_MIGRATION=true NODE_ENV=production PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts npx --no-install payload migrate
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name,batch FROM payload_migrations ORDER BY batch" --json
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('editorial_metadata','research_publications','media','payload_migrations') ORDER BY name" --json
       - name: Deploy isolated secondary Worker without public ingress
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
