@@ -23,3 +23,19 @@ body .FeaturedPost .post-snippet{display:-webkit-box!important;-webkit-line-clam
 body .FeaturedPost .post-footer a,body .search-toggle,body .sharing-button{color:#8a6a1f!important}
 a[href*="GPIR-ID-"]{display:none!important}
 @media(max-width:600px){.widget.Header h1::before{display:block!important;margin:0 0 6px!important}.widget.Header h1{font-size:20px!important}body .post-body article{font-size:16px!important}}
+
+/* Native fancy/Notable view classes confirmed in owner template. */
+body.homepage-view,body.item-view{background:#fcfaf5!important}
+body .centered-top-container{background:#fcfaf5!important;border-top:3px solid #c9a24a!important}
+body .centered-top-container .widget.Header h1::before{content:"";display:inline-block;width:185px!important;height:45px!important;background:url("https://fintechoisis.com/assets/branding/logos/fo-logo-horizontal.svg") center/contain no-repeat!important}
+body.homepage-view .hero-image{background-color:#0f1f3a!important}
+body.homepage-view .FeaturedPost{background:#fcfaf5!important;color:#0f1f3a!important}
+body.homepage-view .FeaturedPost .post-title-container{background:#0f1f3a!important}
+body.homepage-view .FeaturedPost .post-title-container *{color:white!important}
+body.homepage-view .FeaturedPost .post-snippet-container,body.homepage-view .FeaturedPost .post-snippet{background:#fcfaf5!important;color:#0f1f3a!important}
+body.item-view .main-page-body-content{max-width:none!important;width:calc(100% - 40px)!important;margin-inline:auto!important}
+body.item-view .post-body article{max-width:1000px!important;width:100%!important}
+body.item-view .post-body article header{padding:14px 20px!important}
+body.item-view .post-body article section{margin:12px 0!important}
+body .search-toggle,body .sharing-button,body .post-footer a,body .post-labels a{color:#8a6a1f!important}
+@media(max-width:600px){body.item-view .main-page-body-content{width:calc(100% - 24px)!important}}
