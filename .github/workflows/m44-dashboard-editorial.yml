@@ -266,6 +266,7 @@ jobs:
           CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
           GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
+          GPIR_BCP_CURRENT_RELAY: 'true'
           GPIR_BCP_EDITORIAL_SCOPE: 'true'
           GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs

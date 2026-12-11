@@ -220,3 +220,47 @@ test('current secondary relay updates only an existing approved identity and reu
     await assert.rejects(syncSecondarySummary({ ...approved, entryId: 'different' }, env, transport, options), /SECONDARY_IDENTITY_CONFLICT/);
     assert.equal(writes, 2);
 });
+
+test('routine GitHub fallback uses a fresh signed, approved current projection and rejects tampering', async () => {
+    const { createHmac } = require('node:crypto');
+    const { canonical, sha256 } = require('../../scripts/m41/site-content.cjs');
+    const { relayCurrentSecondary } = require('../../scripts/m41/sync-site-bcp.cjs');
+    const publicationId = 'VK-GPIR-P-000000000094-3';
+    const secret = 'fixture-secret-0123456789abcdefghijklmnop';
+    const env = { GPIR_RELEASE_SIGNING_SECRET: secret };
+    const route = 'https://fintechoisis.com/research/fixture/';
+    const decision = { identity: publicationId, route, supabaseRecordId: 'fixture', accessClass: 'ENTITLED',
+        policyStatus: 'ACTIVE', reviewState: 'EVIDENCED', releaseEligible: true };
+    const record = {
+        fields: { gpirPublicationId: publicationId, canonicalUrlCandidate: route, supabaseRecordId: 'fixture',
+            publicationStatus: 'CURRENT', validationStatus: 'PASS', editorialBody: 'protected fixture' },
+        presentation: { accessClass: 'ENTITLED', publicDescription: 'public fixture' },
+    };
+    const artifact = { records: [record] };
+    const decisions = { decisions: [decision] };
+    const body = canonical({ artifact, decisions });
+    const signed = { artifact, decisions, integrity: { sha256: sha256(body),
+        signature: createHmac('sha256', secret).update(body).digest('hex') } };
+    let requests = 0;
+    let writes = 0;
+    const source = { request: async (endpoint, request) => {
+        assert.equal(endpoint, '/api/release/research-publications');
+        assert.deepEqual(JSON.parse(request.body), { mode: 'RELEASE', publicationIds: [publicationId] });
+        requests++;
+        return signed;
+    } };
+    const sync = async (payload, _env, _fetch, options) => {
+        assert.deepEqual(payload, { publicationId, entryId: null, canonicalUrl: route,
+            supabaseRecordId: 'fixture', summary: 'public fixture' });
+        await options.beforeUpdate();
+        writes++;
+        return { entryId: 'fixture', digest: 'a'.repeat(64), outcome: 'UPDATED' };
+    };
+    const result = await relayCurrentSecondary(source, new Set([publicationId]), env, sync);
+    assert.equal(result[0].status, 'BCP_SECONDARY_VERIFIED');
+    assert.equal(requests, 2);
+    assert.equal(writes, 1);
+    record.presentation.publicDescription = 'tampered';
+    await assert.rejects(relayCurrentSecondary(source, new Set([publicationId]), env, sync), /Invalid signed/);
+    assert.equal(writes, 1);
+});
