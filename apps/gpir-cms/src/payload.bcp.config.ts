@@ -13,7 +13,7 @@ import { ReleaseEvents } from './collections/ReleaseEvents'
 import { ResearchPublications } from './collections/ResearchPublications'
 import { Users } from './collections/Users'
 import { migrations } from './migrations-bcp'
-import { secondaryRelayEndpoint } from './release/secondary-relay'
+import { secondaryRelayEndpoint, secondaryReadEndpoint } from './release/secondary-relay'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const localMigration = process.env.GPIR_BCP_LOCAL_MIGRATION === 'true'
@@ -31,7 +31,7 @@ export default buildConfig({
   admin: { user: Users.slug, disable: true },
   collections: [Users, Regions, Countries, Chapters, EditorialMetadata, Media, ResearchPublications, ReleaseEvents],
   editor: lexicalEditor(),
-  endpoints: [secondaryRelayEndpoint],
+  endpoints: [secondaryRelayEndpoint, secondaryReadEndpoint],
   secret,
   db: sqliteD1Adapter({
     binding,
