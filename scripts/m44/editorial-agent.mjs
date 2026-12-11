@@ -527,7 +527,6 @@ export function inspectM44Navigation(root = path.resolve(path.dirname(fileURLToP
 // Discovery-only / REVIEW / statistical rows do not satisfy this function.
 export async function selectEvidenceReadyEditorial(publications, {max=8,runNumber=1}={}, researchFor) {
   const pool=publications.filter(candidateReady)
-  const pending=pool.filter(p=>p.editorialState!=='PUBLISHED_EVIDENCED')
   // Owner-reported published edition defects require controlled reassessment,
   // not indefinite priority behind the remaining backlog. Already-corrected
   // fingerprints are skipped before any multimodal model usage.
@@ -542,7 +541,7 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       countryCorrections.has(p.publicationId)) &&
     p.editorialState==='PUBLISHED_EVIDENCED')
   const activeCorrectionIds=new Set(correction.map(p=>p.publicationId))
-  const regular=(pending.length?pending:pool).filter(p=>
+  const regular=pool.filter(p=>
       !activeCorrectionIds.has(p.publicationId))
   const batch=Math.max(1,Math.min(MAX_BATCH,Number(max)||8))
   const start=((Math.max(1,Number(runNumber)||1)-1)*batch)%Math.max(1,regular.length)
@@ -561,11 +560,9 @@ export async function selectEvidenceReadyEditorial(publications, {max=8,runNumbe
       // revalidator. Never count multiple observations from one publisher.
       const institutions=new Set(evidence.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
       if(institutions.size<2) {lackingEvidence++;missing.push({publication:p,existing:evidence});continue}
-      // Existing G2G/fraud remediation still respects its source fingerprint.
-      // A confirmed mismatched country subject must get a fresh verified
-      // narrative even when source hashes themselves have not changed.
-      if(correctionIds.has(p.publicationId) &&
-         p.editorialState==='PUBLISHED_EVIDENCED' &&
+      // An existing country-subject correction can still require a fresh
+      // narrative for the same source version.
+      if(p.sourceFingerprint && !countryCorrections.has(p.publicationId) &&
          p.sourceFingerprint===evidenceFingerprint(p,evidence)) continue
       researched.set(p.publicationId,evidence)
       eligible.push(p)
@@ -642,31 +639,24 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }, p=>retrieveGPIRResearch(p,env,fetchImpl))
   const {eligible,researched}=preflight
   const receipts = []
-  const imageCache=new Map()
   const referenceReconciliation={attempted:0,eligible:0,withheld:0}
-  // Only previously approved originals: verify the Drive image SHA, transcribe
-  // URLs visible in that image, then independently match exact approved GREEN
-  // source rows. No new publication authority, scheduler, or altered dashboard.
+  // Reconcile acquisition hints against the approved archive before calling a
+  // model. The next bounded pass checks again as independent approvals change.
   for(const {publication:p,existing} of preflight.missing.slice(0,Math.max(0,max-eligible.length))){
     referenceReconciliation.attempted++
     try {
-      const image=await fetchApprovedImage(p,driveToken,fetchImpl,
-        {optimize:env.GPIR_M44_IMAGE_OPTIMIZE==='true'})
-      const urls=await extractApprovedDashboardCitationUrls(p,image,
-        prompt=>governedVision(model,modelKey,openrouterKey,image,prompt,fetchImpl))
-      const matched=urls.length
-        ? await retrieveDashboardCitedResearch(p,urls,env,fetchImpl) : []
+      const {lookupUrls, ...discovery}=await discoverM44EvidenceInventory(p,env,fetchImpl)
+      const matched=await retrieveDashboardCitedResearch(p,lookupUrls,env,fetchImpl)
       const combined=[...existing,...matched].filter((v,i,all)=>
         all.findIndex(x=>x.id===v.id)===i).slice(0,6)
       const institutions=new Set(combined.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
       if(institutions.size<2){
         referenceReconciliation.withheld++
         receipts.push({publicationId:p.publicationId,status:'WITHHELD',
-          reason:'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED'})
+          reason:'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED', evidenceDiscovery:discovery})
         continue
       }
       researched.set(p.publicationId,combined)
-      imageCache.set(p.publicationId,image)
       eligible.push(p)
       referenceReconciliation.eligible++
     }catch(error){
@@ -684,9 +674,8 @@ export async function run(env = process.env, fetchImpl = fetch) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
-      const image = imageCache.get(p.publicationId) ||
-        await fetchApprovedImage(p, driveToken, fetchImpl,
-          { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
+      const image = await fetchApprovedImage(p, driveToken, fetchImpl,
+        { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await governedVision(model, modelKey, openrouterKey, image, firstPrompt(p, research), fetchImpl)
       ;({draft} = await ensureStructuredClaims({
         p, draft, research,
@@ -712,20 +701,12 @@ export async function run(env = process.env, fetchImpl = fetch) {
       const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
       const receipt = await postPayload(origin, key, submission, fetchImpl)
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
-        fingerprint: receipt.fingerprint || null, wordCount: receipt.wordCount || null })
+        canonicalUrl: p.canonicalUrl, fingerprint: receipt.fingerprint || null,
+        wordCount: receipt.wordCount || null, updatedAt: receipt.updatedAt || null })
     } catch (error) {
       // Do not retry unauthorized or quota-limited provider responses in loops.
       const code = String(error?.message || 'UNKNOWN').slice(0, 110)
-      // Only when approved editorial research is missing, inspect existing
-      // broader acquisition/review inventories. Never make review candidates
-      // or reference statistics eligible by merely discovering them.
-      let discovery = undefined
-      if (code === 'INSUFFICIENT_APPROVED_TOPIC_RESEARCH') {
-        try { discovery = await discoverM44EvidenceInventory(p, env, fetchImpl) }
-        catch { discovery = { classification:'DISCOVERY_UNAVAILABLE_NO_GOVERNANCE_BYPASS' } }
-      }
-      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code,
-        ...(discovery ? {evidenceDiscovery:discovery} : {}) })
+      receipts.push({ publicationId: p.publicationId, status: 'WITHHELD', reason: code })
       if (/MULTIMODAL_PROVIDER_(429|403)|GOVERNED_EDITORIAL_CONFIGURATION/.test(code)) break
     }
   }
@@ -795,3 +776,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = 1
   })
 }
+

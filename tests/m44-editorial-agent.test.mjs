@@ -775,3 +775,58 @@ test('previously approved incomplete edition enters original dashboard citation 
  assert.equal(screened.missing.length,1)
  assert.equal(screened.missing[0].publication.publicationId,pending.publicationId)
 })
+
+
+test('completed editions release their slot until approved evidence changes', async()=>{
+ const evidence=[
+  {id:'SRC:ONE-001:1111111111',sourceSha256:'a'.repeat(64)},
+  {id:'SRC:TWO-002:2222222222',sourceSha256:'b'.repeat(64)}
+ ]
+ const complete={...p,editorialState:'PUBLISHED_EVIDENCED',sourceFingerprint:evidenceFingerprint(p,evidence)}
+ const pending={...p,publicationId:'VK-GPIR-P-000000000098-1'}
+ const unchanged=await selectEvidenceReadyEditorial([complete,pending],{max:1},async()=>evidence)
+ assert.deepEqual(unchanged.eligible,[pending])
+ const revised=[evidence[0],{...evidence[1],sourceSha256:'c'.repeat(64)}]
+ const changed=await selectEvidenceReadyEditorial([complete,pending],{max:1},async()=>revised)
+ assert.deepEqual(changed.eligible,[complete])
+})
+
+test('early withholding checks discovery URLs against the approved archive without model usage', async()=>{
+ const url='https://www.bis.org/stablecoin-remittance'
+ let exactLookups=0
+ const fetchImpl=async (input,options)=>{
+  const request=new URL(input)
+  const respond=(body)=>new Response(JSON.stringify(body))
+  if(request.pathname==='/api/release/m44-editorial'){
+   assert.equal(JSON.parse(options.body).action,'candidates')
+   return respond({status:'CANDIDATES',publications:[p]})
+  }
+  if(request.pathname.endsWith('/source_registry'))return respond([
+   {source_id:'BIS-001',source_name:'BIS',source_status:'GREEN',trust_tier:'T1'}
+  ])
+  if(request.pathname.endsWith('/intelligence_raw_ingestion'))return respond([
+   {source_id:'BIS-001',canonical_url:url}
+  ])
+  if(request.pathname.endsWith('/intelligence_candidates'))return respond([])
+  if(request.pathname.endsWith('/global_announcements')){
+   if(request.searchParams.has('canonical_url')){
+    assert.equal(request.searchParams.get('canonical_url'),'eq.'+url)
+    assert.equal(request.searchParams.get('publication_status'),'eq.approved')
+    exactLookups++
+   }
+   return respond([])
+  }
+  assert.fail('Unexpected request to '+request.hostname)
+ }
+ const result=await run({
+  PAYLOAD_RELEASE_API_KEY:'fixture',GPIR_DRIVE_WIF_ACCESS_TOKEN:'fixture',GEMINI_API_KEY:'fixture',
+  GPIR_M44_EDITORIAL_APPLY:'true',GPIR_M44_EDITORIAL_BATCH:'1',
+  PAYLOAD_PUBLIC_SERVER_URL:'https://payload.invalid',
+  GPIR_CORE_SUPABASE_URL:'https://fixture.supabase.co',GPIR_CORE_SUPABASE_SECRET_KEY:'fixture'
+ },fetchImpl)
+ assert.equal(exactLookups,1)
+ assert.equal(result.examined,0)
+ assert.equal(result.receipts[0].reason,'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED')
+ assert.equal(result.receipts[0].evidenceDiscovery.potentialSources,1)
+ assert.equal(result.receipts[0].evidenceDiscovery.lookupUrls,undefined)
+})
