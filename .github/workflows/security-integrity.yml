@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Verify governed Blogger relay before merge
+        run: node --test tests/m44-blogger-relay.test.mjs
+
       - name: Validate structured content
         run: node scripts/validate-content.js
 
