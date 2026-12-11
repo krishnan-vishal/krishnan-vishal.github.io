@@ -9,7 +9,7 @@ const sha = (value: string) => createHash('sha256').update(value).digest('hex')
 
 function classify(error: unknown) {
   const message = error instanceof Error ? error.message : ''
-  if (/^SECONDARY_(ENTRY_MISSING|IDENTITY_CONFLICT|DRAFT_OR_UNPUBLISHED|SOURCE_IDENTITY_INVALID|UPDATE_MISMATCH|READBACK_MISMATCH)$/.test(message)) return message
+  if (/^SECONDARY_(ENTRY_MISSING|IDENTITY_CONFLICT|DRAFT_OR_UNPUBLISHED|SOURCE_IDENTITY_INVALID|UPDATE_MISMATCH|READBACK_MISMATCH|SOURCE_CHANGED)$/.test(message)) return message
   if (/^BCP_CAPACITY_EXHAUSTED |code=(?:LimitExceeded|SpaceLimitExceeded|EnvironmentLimitExceeded)\b/.test(message))
     return 'BCP_CAPACITY_EXHAUSTED'
   if (/^BCP combined record capacity unavailable/.test(message)) return 'BCP_CAPACITY_UNAVAILABLE'
@@ -82,6 +82,15 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
           summary: publicSummary || '',
         }, process.env, boundedFetch, {
           redirect: 'manual',
+          beforeUpdate: async () => {
+            const latest = await req.payload.findByID({
+              collection: 'research-publications', id: doc.id, req, draft: false,
+              overrideAccess: true, depth: 0,
+            })
+            if (!nativeReady(latest) || latest.publicationStatus !== 'CURRENT' ||
+                latest.updatedAt !== committed.updatedAt || latest.gpirPublicationId !== publicationId)
+              throw new Error('SECONDARY_SOURCE_CHANGED')
+          },
           sleep: async ms => { await setTimeout(ms, undefined, { signal: deadline }) },
         })
         stage = 'READBACK_VERIFY'

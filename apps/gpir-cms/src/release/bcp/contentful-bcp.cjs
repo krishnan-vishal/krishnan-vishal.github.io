@@ -215,6 +215,7 @@ async function syncSecondarySummary(approved, env, fetchImpl = fetch, options = 
     const digest = site.sha256(site.canonical(desired));
     if (site.canonical(fields) === site.canonical(desired))
         return { entryId: listedId, digest, outcome: 'UNCHANGED' };
+    await options.beforeUpdate?.();
     const updated = await remote.call('PUT', route, { fields: desired },
         { 'x-contentful-version': String(current.sys.version) });
     if (updated?.sys?.id !== listedId || updated?.sys?.version !== current.sys.version + 1 ||

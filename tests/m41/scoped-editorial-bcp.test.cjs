@@ -203,6 +203,10 @@ test('current secondary relay updates only an existing approved identity and reu
         return Response.json(item);
     };
     const options = { redirect: 'manual', sleep: async () => {} };
+    await assert.rejects(syncSecondarySummary(approved, env, transport, {
+        ...options, beforeUpdate: async () => { throw new Error('SECONDARY_SOURCE_CHANGED'); },
+    }), /SECONDARY_SOURCE_CHANGED/);
+    assert.equal(writes, 0);
     const result = await syncSecondarySummary(approved, env, transport, options);
     assert.equal(result.outcome, 'UPDATED');
     assert.equal(writes, 2);
