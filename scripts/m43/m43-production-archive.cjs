@@ -234,6 +234,7 @@ async function main(){
  need(env,['GPIR_DRIVE_CLIENT_ID','GPIR_DRIVE_CLIENT_SECRET','GPIR_DRIVE_REFRESH_TOKEN','GPIR_ARCHIVE_KEY']);
  if(!env.GITHUB_ACTIONS||env.GITHUB_REF!=='refs/heads/main')throw Error('M43 production archive requires the main branch GitHub cloud runner');
  await mk(target);
+ console.log('M43_STAGE EXPORT');
  const exports=[{source:'github_repository',file:await exportRepository(),status:'GIT_BUNDLE_VERIFIED'}];
  exports.push({source:'supabase_data',...await exportSupabase(env)});
  const postgres=await exportNativePostgres(env);
@@ -244,7 +245,9 @@ async function main(){
  const verified=[];let recoveredSourceManifest=null;
  for(const item of exports){
   const expected=await hashFile(item.file);
+  console.log('M43_STAGE ARCHIVE '+item.source);
   const snap=await snapshot(item.file,sendRetry,env);
+  console.log('M43_STAGE INDEPENDENT_READBACK '+item.source);
   const load=await driveLoader(env);
   const mode=item.source==='postgres_reconciliation_manifest'?'reconciliation-manifest':
    item.source==='supabase_postgresql'?(recoveredSourceManifest||(()=>{throw Error('Recovered PostgreSQL manifest required')})()):false;
