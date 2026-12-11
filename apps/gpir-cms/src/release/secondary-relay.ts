@@ -65,3 +65,34 @@ export const secondaryRelayEndpoint: Endpoint = {
     } catch { return reply({ error: 'BCP_PERSISTENCE_FAILED' }, 503) }
   },
 }
+
+ // Server-to-server read only. The existing protected reader gateway must
+ // authenticate the reader and resolve entitlement before requesting a copy.
+export const secondaryReadEndpoint: Endpoint = {
+  path: '/bcp/read', method: 'post',
+  handler: async req => {
+    const secret = process.env.GPIR_BCP_READ_SECRET || ''
+    const relaySecret = process.env.GPIR_BCP_RELAY_SECRET || ''
+    if (secret.length < 32 || relaySecret.length < 32 || secret === relaySecret)
+      return reply({ error: 'BCP_NOT_CONFIGURED' }, 503)
+    if (!equal(req.headers.get('authorization') || '', 'Bearer ' + secret))
+      return reply({ error: 'BCP_AUTH_REQUIRED' }, 401)
+    let input: any
+    try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if (!ID.test(input?.publicationId || '') || !UUID.test(input?.supabaseRecordId || ''))
+      return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
+    try {
+      const found = await req.payload.find({ collection: 'editorial-metadata',
+        where: { sourceRecordKey: { equals: 'bcp:current:' + input.publicationId } },
+        limit: 2, depth: 0, req, overrideAccess: true })
+      if (found.docs.length !== 1) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+      const doc = found.docs[0]
+      const p: any = doc.sourcePayload
+      if (!validSecondaryPackage(p) || p.publicationId !== input.publicationId ||
+          p.supabaseRecordId !== input.supabaseRecordId ||
+          signArtifact(p, relaySecret).sha256 !== doc.sourceHash)
+        return reply({ error: 'BCP_INTEGRITY_ERROR' }, 409)
+      return reply({ publication: p, integrity: signArtifact(p, secret) })
+    } catch { return reply({ error: 'BCP_READ_FAILED' }, 503) }
+  },
+}
