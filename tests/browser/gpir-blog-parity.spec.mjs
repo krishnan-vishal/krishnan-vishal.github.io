@@ -1,0 +1,40 @@
+import {test,expect} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+
+const blog='https://gpirinsights.blogspot.com';
+const article=blog+'/2026/12/welcome-to-gpir-insights.html';
+const cssPath='/assets/css/gpir-blogger-brand-parity.css';
+test('GPIR official publication index renders verified records, canonical identity and valid navigation',async({page},info)=>{
+ await page.goto('/pages/research/blog.html');
+ await expect(page.locator('.identity strong')).toHaveText('FINTECHOISIS');
+ await expect(page.locator('.identity b')).toHaveText('GPIR');
+ await expect(page.locator('#status')).toContainText('Verified publication index');
+ await expect(page.locator('#editions article').first()).toBeVisible();
+ const links=await page.locator('#editions article h2 a').evaluateAll(a=>a.map(x=>x.href));
+ expect(links).toContain(article);
+ expect(new Set(links).size).toBe(links.length);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputDir;
+ await mkdir(dir,{recursive:true});
+ await page.screenshot({path:join(dir,'gpir-blog-index-'+info.project.name+'.png'),fullPage:true});
+});
+test('Blogger native homepage and article load central stylesheet and preserve publication rendering',async({page,request},info)=>{
+ const candidate=await request.get(cssPath);
+ expect(candidate.ok()).toBeTruthy();
+ const css=await candidate.text();
+ // Test candidate CSS on the actual public native theme, without mutating production.
+ let stylesheetRequests=0;
+ await page.route('https://fintechoisis.com'+cssPath+'*',async route=>{stylesheetRequests++;await route.fulfill({status:200,contentType:'text/css',body:css,headers:{'access-control-allow-origin':'*'}})});
+ const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputDir;
+ await mkdir(dir,{recursive:true});
+ for(const [name,url] of [['home',blog+'/'],['article',article]]){
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await expect(page.locator('link[rel="stylesheet"][href*="gpir-blogger-brand-parity.css"]')).toHaveCount(1);
+  await expect(page.getByText('Welcome to GPIR Insights',{exact:true}).first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe('rgb(252, 250, 245)');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await page.screenshot({path:join(dir,'blogger-'+name+'-'+info.project.name+'.png'),fullPage:true});
+ }
+ expect(stylesheetRequests).toBeGreaterThan(0);
+});
