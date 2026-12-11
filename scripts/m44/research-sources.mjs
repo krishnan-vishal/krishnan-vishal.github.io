@@ -353,8 +353,7 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   return [...official,...approved.filter(item=>!officialInstitutions.has(item.id.split(':')[1]))]
     .slice(0,MAX_SOURCES)
 }
-// Visually transcribed links from an original SHA-verified approved dashboard
-// are lookup hints, not self-certified evidence or permission to publish.
+// Dashboard citations and acquisition URLs are lookup hints.
 // Only exact matches to the existing approved GPIR archive and GREEN registry
 // are eligible; the Payload publisher rechecks source hashes independently.
 export async function retrieveDashboardCitedResearch(publication, urls, env=process.env, fetchImpl=fetch) {
@@ -389,11 +388,11 @@ export async function discoverM44EvidenceInventory(publication, env = process.en
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !key)
     throw Error('GPIR_RESEARCH_AUTHORITY_UNAVAILABLE')
   const topics = researchTopics(publication)
-  if (!topics.length) return {potentialSources:0,processed:0,inReview:0,sourceIds:[]}
+  if (!topics.length) return {potentialSources:0,processed:0,inReview:0,sourceIds:[],lookupUrls:[]}
   const registry = await readJson(origin,key,
     'source_registry?select=source_id,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
   const permitted = new Set(registry.filter(validRegistry).map(s=>s.source_id))
-  const processed = new Map(), review = new Map()
+  const processed = new Map(), review = new Map(), lookupUrls = new Map()
   for (const topic of topics) {
     const a = new URLSearchParams({
       select:'source_id,raw_title,metadata,canonical_url',ingestion_status:'eq.PROCESSED',
@@ -404,6 +403,10 @@ export async function discoverM44EvidenceInventory(publication, env = process.en
       // Official statistics remain references even when the raw record is
       // PROCESSED. Neither they nor general acquisition rows are approved here.
       if (!safeLink(item.canonical_url)) continue
+      if (item.metadata?.publication_eligible !== false &&
+          item.metadata?.data_class !== 'STATISTICAL_REFERENCE' &&
+          !lookupUrls.has(item.source_id))
+        lookupUrls.set(item.source_id,item.canonical_url)
       const count = processed.get(item.source_id)||0
       processed.set(item.source_id,count+1)
     }
@@ -421,6 +424,7 @@ export async function discoverM44EvidenceInventory(publication, env = process.en
     processed:[...processed.values()].reduce((n,v)=>n+v,0),
     inReview:[...review.values()].reduce((n,v)=>n+v,0),
     sourceIds:[...new Set([...processed.keys(),...review.keys()])].sort().slice(0,20),
+    lookupUrls:[...new Set(lookupUrls.values())].slice(0,8),
     classification:'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION'
   }
 }
@@ -428,3 +432,4 @@ export function m44ResearchFingerprint(evidence) {
   if (!evidence.every(item => SHA.test(item.sourceSha256 || ''))) throw Error('EVIDENCE_HASH_MISSING')
   return evidence.map(e => [e.id,e.sourceSha256]).sort((a,b)=>a[0].localeCompare(b[0]))
 }
+

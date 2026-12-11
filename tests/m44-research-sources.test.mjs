@@ -141,6 +141,7 @@ test('bounded M44 evidence discovery sees multiple existing sources but never pu
   GPIR_CORE_SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',
   GPIR_CORE_SUPABASE_SECRET_KEY:'dummy'},fetchImpl)
  assert.equal(output.potentialSources,2)
+ assert.deepEqual(output.lookupUrls,[])
  assert.deepEqual(output.sourceIds,['CB-GLOBAL-001','PYMNTS-GLOBAL-004'])
  assert.equal(output.classification,'DISCOVERY_ONLY_NOT_APPROVED_FOR_PUBLICATION')
  assert.ok(calls.some(url=>url.includes('intelligence_raw_ingestion?')))
@@ -339,3 +340,4 @@ test('pending dashboard evidence lookup uses governed country aliases without lo
   assert.deepEqual(verifiedResearchCandidates([qatarOfficial],registry,['Qatar','remittance']).length,1)
   assert.equal(verifiedResearchCandidates([unrelated],registry,['Qatar','remittance']).length,0)
 })
+
