@@ -31,7 +31,16 @@ test('Blogger native homepage and article load central stylesheet and preserve p
  for(const [name,url] of [['home',blog+'/'],['article',article]]){
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await expect(page.locator('link[rel="stylesheet"][href*="gpir-blogger-brand-parity.css"]')).toHaveCount(1);
-  await expect(page.getByText('Welcome to GPIR Insights',{exact:true}).first()).toBeVisible();
+  // Native title is deliberately hidden on the article; the editorial h2 must be visible.
+  const title=name==='article'?page.locator('.post-body article').getByRole('heading',{name:'Welcome to GPIR Insights',exact:true,level:2}):page.locator('.FeaturedPost .big-post-title').getByRole('heading',{name:'Welcome to GPIR Insights',exact:true});
+  await expect(title).toBeVisible();
+  if(name==='home'){
+   await expect(page.locator('.FeaturedPost .big-post-title')).toHaveCSS('background-color','rgb(15, 31, 58)');
+   await expect(page.locator('.FeaturedPost .snippet-item')).toBeVisible();
+  }else{
+   await expect(page.locator('.post-body article').getByRole('heading',{name:'What we cover',exact:true})).toBeVisible();
+   await expect(page.locator('.post-body article').getByRole('link',{name:'Explore original GPIR research →'})).toHaveAttribute('href','https://fintechoisis.com/');
+  }
   await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe('rgb(252, 250, 245)');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   await page.screenshot({path:join(dir,'blogger-'+name+'-'+info.project.name+'.png'),fullPage:true});
