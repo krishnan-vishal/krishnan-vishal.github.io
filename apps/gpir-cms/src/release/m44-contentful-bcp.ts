@@ -5,10 +5,15 @@ import { sync } from './bcp/contentful-bcp.cjs'
 import { nativeBackupRecords, nativeReady } from './editorial-source'
 import { stableJson } from './release'
 
+// workerd rejects a maxOutputLength above 128 MiB, even for tiny archives.
+const WORKER_MAX_BACKUP_BYTES = 128 * 1024 * 1024
+
 const sha = (value: string) => createHash('sha256').update(value).digest('hex')
 
 function classify(error: unknown) {
   const message = error instanceof Error ? error.message : ''
+  if (/maxOutputLength|ERR_BUFFER_TOO_LARGE/.test(message)) return 'BCP_DECOMPRESSION_LIMIT'
+  if (/Published BCP model required/.test(message)) return 'BCP_MODEL_UNAVAILABLE'
   if (/HTTP (401|403);/.test(message)) return 'BCP_AUTHORIZATION_DENIED'
   if (/immutable|integrity|digest|mismatch|conflict/i.test(message)) return 'BCP_INTEGRITY_ERROR'
   if (/timeout|aborted|retry budget|HTTP (408|429|5[0-9]{2});/i.test(message)) return 'BCP_RETRYABLE_FAILURE'
@@ -19,8 +24,12 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
   const started = Date.now()
   const publicationId = doc.gpirPublicationId
   const key = sha('m44-contentful-bcp:' + publicationId + ':' + fingerprint)
-  const receipt = (status: string, recoverySnapshot: string | null = null) => ({
+  let stage = 'AUDIT_LOOKUP'
+  let operation: string | null = null
+  let httpStatus: number | null = null
+  const receipt = (status: string, recoverySnapshot: string | null = null, errorClass: string | null = null) => ({
     status, publicationId, fingerprint, recoverySnapshot, elapsedMs: Date.now() - started,
+    stage, operation, httpStatus, errorClass,
   })
 
   try {
@@ -31,11 +40,13 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
     const verified = existing.docs[0]?.summary as ReturnType<typeof receipt> | undefined
     if (verified?.status === 'BCP_READBACK_VERIFIED') return verified
 
+    stage = 'CONFIGURATION'
     let result = receipt('BCP_CONFIGURATION_PENDING')
     if (process.env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED === 'true' &&
         process.env.CONTENTFUL_MANAGEMENT_TOKEN && process.env.CONTENTFUL_SPACE_ID &&
         process.env.CONTENTFUL_ENVIRONMENT) {
       try {
+        stage = 'COMMITTED_READ'
         const committed = await req.payload.findByID({
           collection: 'research-publications', id: doc.id, req, draft: false,
           overrideAccess: true, depth: 1,
@@ -45,25 +56,52 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
             lineage?.m44Editorial?.sourceFingerprint !== fingerprint)
           throw new Error('Committed publication fingerprint mismatch')
 
+        stage = 'RECOVERY_PACKAGE'
         const records = nativeBackupRecords([committed], [committed])
         const contents = stableJson(records)
         const snapshot = sha(contents)
         const deadline = AbortSignal.timeout(20000)
-        const boundedFetch: typeof fetch = (url, options) => fetch(url, {
-          ...options, signal: AbortSignal.any([deadline, ...(options?.signal ? [options.signal] : [])]),
-        })
+        const boundedFetch: typeof fetch = async (url, options) => {
+          // Emit only a fixed method/resource label. URLs contain provider identifiers.
+          const resource = /\/(content_types|locales|entries)(?:\/|$)/.exec(new URL(String(url)).pathname)?.[1]
+          const method = options?.method
+          operation = resource && (method === 'GET' || method === 'PUT')
+            ? method + '_' + resource.toUpperCase() : null
+          httpStatus = null
+          const response = await fetch(url, {
+            ...options, signal: AbortSignal.any([deadline, ...(options?.signal ? [options.signal] : [])]),
+          })
+          httpStatus = response.status
+          return response
+        }
+        stage = 'CONTENTFUL_SYNC'
         const recovered = await sync(records, snapshot, process.env, boundedFetch, {
           existingModelOnly: true,
+          maxOutputLength: WORKER_MAX_BACKUP_BYTES,
           sleep: async ms => { await setTimeout(ms, undefined, { signal: deadline }) },
         })
+        stage = 'READBACK_VERIFY'
         if (stableJson(recovered) !== contents) throw new Error('Contentful readback mismatch')
         result = receipt('BCP_READBACK_VERIFIED', snapshot)
       } catch (error) {
-        result = receipt(classify(error))
+        const status = classify(error)
+        if (status === 'BCP_DECOMPRESSION_LIMIT') stage = 'READBACK_DECOMPRESSION'
+        const failure = error instanceof Error
+          ? /^Contentful BCP request failed: HTTP ([1-5]\d{2}); (GET|PUT) (content_types|locales|entries);/.exec(error.message)
+          : null
+        if (failure) {
+          httpStatus = Number(failure[1])
+          operation = failure[2] + '_' + failure[3].toUpperCase()
+        }
+        const name = error instanceof Error ? error.name : ''
+        const errorClass = ['Error', 'RangeError', 'TypeError', 'SyntaxError', 'TimeoutError', 'AbortError'].includes(name)
+          ? name : 'UnknownError'
+        result = receipt(status, null, errorClass)
       }
     }
     const artifactId = 'm44-bcp:' + key +
       (result.status === 'BCP_READBACK_VERIFIED' ? '' : ':' + randomUUID())
+    stage = 'AUDIT_WRITE'
     await req.payload.create({
       collection: 'release-events', req, overrideAccess: true,
       data: {

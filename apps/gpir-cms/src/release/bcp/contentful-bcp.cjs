@@ -15,7 +15,7 @@ function pack(records) {
     }
     return { digest: site.sha256(bytes), chunks };
 }
-function unpack(index, chunks) {
+function unpack(index, chunks, maxOutputLength = 1024 * 1024 * 1024) {
     if (!Array.isArray(index.chunks) || !index.chunks.length) throw new Error('BCP index has no chunks.');
     const encoded = index.chunks.map(id => {
         const body = chunks.get(id);
@@ -24,7 +24,7 @@ function unpack(index, chunks) {
     });
     const bytes = Buffer.concat(encoded);
     if (site.sha256(bytes) !== index.digest) throw new Error('BCP archive digest mismatch.');
-    return JSON.parse(zlib.gunzipSync(bytes, { maxOutputLength: 1024 * 1024 * 1024 }).toString('utf8'));
+    return JSON.parse(zlib.gunzipSync(bytes, { maxOutputLength }).toString('utf8'));
 }
 // Fixed-size batches preserve input order and stop scheduling after a failed batch.
 async function boundedMap(items, width, fn) {
@@ -195,7 +195,7 @@ async function recover(snapshot, env, fetchImpl = fetch, options = {}) {
         }
         console.log('BCP: readback chunks ' + Math.min(offset + 40, unique.length) + '/' + unique.length);
     }
-    return unpack(index, chunks);
+    return unpack(index, chunks, options.maxOutputLength);
 }
 
 // The full migrated archive was already read back and verified in run #145.

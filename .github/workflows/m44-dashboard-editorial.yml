@@ -108,7 +108,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
-          npx wrangler deploy --config wrangler.jsonc
+          npx wrangler deploy --config wrangler.jsonc --keep-vars
       # Editorial-only changes reuse the last authorized Worker deployment.
       # Protected endpoint is rechecked before any agent can publish.
       - name: Verify protected editorial endpoint
@@ -123,6 +123,7 @@ jobs:
       always() &&
       !inputs.recover_48703615396 &&
       needs.deploy-existing-payload-worker.outputs.recovery_integration != 'true' &&
+      !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       (github.event_name != 'push' || needs.deploy-existing-payload-worker.result == 'success')
     runs-on: ubuntu-latest
@@ -246,7 +247,14 @@ jobs:
         run: node scripts/m41/sync-site-bcp.cjs
 
   recover-existing-editions:
-    if: github.event_name == 'workflow_dispatch' && inputs.recover_48703615396 && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main'
+    needs: [deploy-existing-payload-worker]
+    if: >-
+      always() &&
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.recover_48703615396) ||
+       (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
+        contains(github.event.head_commit.message, '[recover-bcp-48703615396]')))
     environment: payload-production-cutover
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -265,7 +273,7 @@ jobs:
 
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
-    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.recover_48703615396
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
