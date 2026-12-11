@@ -5,7 +5,10 @@ import { signArtifact } from './signing'
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
 const SHA = /^[a-f0-9]{64}$/
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
-const equal = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+const equal = (a: string, b: string) => {
+  const left = Buffer.from(a), right = Buffer.from(b)
+  return left.length === right.length && timingSafeEqual(left, right)
+}
 const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'cache-control': 'private, no-store' } })
 
 export function validSecondaryPackage(p: any) {
