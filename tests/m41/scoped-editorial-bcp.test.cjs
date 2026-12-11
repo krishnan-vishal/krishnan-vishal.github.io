@@ -179,9 +179,10 @@ test('current secondary relay updates only an existing approved identity and reu
         publicationStatus: { 'en-US': 'CURRENT' }, validationStatus: { 'en-US': 'PASS' },
         executiveSummary: { 'en-US': 'Earlier public summary' }, editorialBody: { 'en-US': 'Preserved body' },
     };
+    const metadata = { tags: [{ sys: { type: 'Link', linkType: 'Tag', id: 'fixture' } }] };
     let item = {
         sys: { id: 'existing', version: 8, publishedVersion: 7, contentType: { sys: { id: 'gpirPublication' } } },
-        fields,
+        fields, metadata,
     };
     let writes = 0;
     const transport = async (url, options) => {
@@ -210,6 +211,7 @@ test('current secondary relay updates only an existing approved identity and reu
     const result = await syncSecondarySummary(approved, env, transport, options);
     assert.equal(result.outcome, 'UPDATED');
     assert.equal(writes, 2);
+    assert.deepEqual(item.metadata, metadata);
     assert.deepEqual(item.fields, { ...fields, executiveSummary: { 'en-US': approved.summary } });
     assert.deepEqual(await syncSecondarySummary(approved, env, transport, options), { ...result, outcome: 'UNCHANGED' });
     assert.equal(writes, 2);

@@ -212,19 +212,21 @@ async function syncSecondarySummary(approved, env, fetchImpl = fetch, options = 
         !entry.sys.archivedVersion && !entry.sys.archivedAt;
     if (!isClean(current)) throw new Error('SECONDARY_DRAFT_OR_UNPUBLISHED');
     const desired = { ...fields, executiveSummary: { ...fields.executiveSummary, [locale]: summary } };
-    const digest = site.sha256(site.canonical(desired));
-    if (site.canonical(fields) === site.canonical(desired))
+    const payload = { fields: desired, ...(current.metadata ? { metadata: current.metadata } : {}) };
+    const digestEntry = entry => site.sha256(site.canonical({ fields: entry.fields, metadata: entry.metadata || {} }));
+    const digest = digestEntry(payload);
+    if (digestEntry(current) === digest)
         return { entryId: listedId, digest, outcome: 'UNCHANGED' };
     await options.beforeUpdate?.();
-    const updated = await remote.call('PUT', route, { fields: desired },
+    const updated = await remote.call('PUT', route, payload,
         { 'x-contentful-version': String(current.sys.version) });
     if (updated?.sys?.id !== listedId || updated?.sys?.version !== current.sys.version + 1 ||
-        site.sha256(site.canonical(updated.fields)) !== digest)
+        digestEntry(updated) !== digest)
         throw new Error('SECONDARY_UPDATE_MISMATCH');
     await remote.call('PUT', route + '/published', null, { 'x-contentful-version': String(updated.sys.version) });
     const readback = await remote.call('GET', route);
     if (!isClean(readback) || readback.sys.id !== listedId || readback.sys.publishedVersion !== updated.sys.version ||
-        site.sha256(site.canonical(readback.fields)) !== digest)
+        digestEntry(readback) !== digest)
         throw new Error('SECONDARY_READBACK_MISMATCH');
     return { entryId: listedId, digest, outcome: 'UPDATED' };
 }
