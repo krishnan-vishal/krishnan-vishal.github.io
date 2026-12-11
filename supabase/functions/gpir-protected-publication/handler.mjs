@@ -323,9 +323,7 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
           limit: '2'
         });
 
-        const headers = new Headers({
-          apikey: config.GPIR_SUPABASE_SECRET_KEY
-        });
+        const headers = new Headers([['apikey', config.GPIR_SUPABASE_SECRET_KEY]]);
 
         if (!config.GPIR_SUPABASE_SECRET_KEY.startsWith('sb_secret_'))
           headers.set('authorization', `Bearer ${config.GPIR_SUPABASE_SECRET_KEY}`);
