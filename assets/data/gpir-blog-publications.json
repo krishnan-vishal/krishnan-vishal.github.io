@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-11T02:53:07.003Z",
+  "verifiedAt": "2026-12-11T11:13:34.775Z",
   "publications": [
     {
       "publicationId": "GPIR-BLOG-WELCOME-20261210",
@@ -8,6 +8,14 @@
       "date": "2026-12-10",
       "category": "INTELLIGENCE BRIEF",
       "summary": "Intelligence Beyond Borders. Understanding the past. Interpreting the present. Anticipating the future. GPIR Insights is the official editorial and research publication platform of FINTECHOISIS — Global Payments Intelligence Repository (GPIR). Our objective is to provide independent, evidence-based and globally oriented intelligence for industry professionals, financial institutions, fintech innovators, researchers and policymakers."
+    },
+    {
+      "publicationId": "GPIR-BLOG-XBORDER-20261211",
+      "title": "Cross-Border Payments in 2026: Moving from Global Policy to Corridor-Level Execution",
+      "url": "https://gpirinsights.blogspot.com/2026/12/cross-border-payments-in-2026-moving.html",
+      "date": "2026-12-10",
+      "category": "INTELLIGENCE BRIEF",
+      "summary": "The November 2026 Financial Stability Board assessment points to gradual, uneven progress towards the G20 cross-border payments objectives. For banks, remittance operators and payment service providers, GPIR's assessment is that the decisive opportunity is to translate interoperability and regulatory coordination into measurable improvements at individual payment corridors."
     }
   ]
 }
