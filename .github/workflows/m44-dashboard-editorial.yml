@@ -42,6 +42,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 35
+    outputs:
+      recovery_integration: ${{ steps.worker_changes.outputs.recovery_integration }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,6 +54,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if git diff --name-only HEAD^ HEAD -- scripts/m44/recover-contentful-run-48703615396.mjs | grep -q .; then
+            echo 'recovery_integration=true' >> "$GITHUB_OUTPUT"
+          fi
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
@@ -115,6 +120,7 @@ jobs:
     if: >-
       always() &&
       !inputs.recover_48703615396 &&
+      needs.deploy-existing-payload-worker.outputs.recovery_integration != 'true' &&
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       (github.event_name != 'push' || needs.deploy-existing-payload-worker.result == 'success')
     runs-on: ubuntu-latest

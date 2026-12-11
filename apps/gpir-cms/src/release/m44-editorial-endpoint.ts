@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
 import { replicateM44Publication } from './m44-contentful-bcp'
+import recoveryEditions from '../../../../scripts/m44/contentful-recovery-run-48703615396.json'
 import { releaseDecision } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
@@ -113,7 +114,8 @@ export const m44EditorialEndpoint: Endpoint = {
       return reply({ error: 'INVALID_ACTION' }, 400)
     if (input.action === 'recover-bcp') {
       if (!/^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(input.publicationId || '') ||
-          !/^[a-f0-9]{64}$/.test(input.fingerprint || ''))
+          !/^[a-f0-9]{64}$/.test(input.fingerprint || '') ||
+          recoveryEditions[input.publicationId as keyof typeof recoveryEditions] !== input.fingerprint)
         return reply({ error: 'INVALID_BCP_RECOVERY_SCOPE' }, 400)
       const { docs } = await req.payload.find({
         collection: 'research-publications', req, draft: false, overrideAccess: true,
