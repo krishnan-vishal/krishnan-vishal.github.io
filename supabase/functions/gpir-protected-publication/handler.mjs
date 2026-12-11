@@ -1,3 +1,4 @@
+import { canFailover, readSecondary } from './secondary-reader.mjs';
 const PRODUCTION_ORIGIN = 'https://fintechoisis.com';
 const PUBLICATION_ID = /^VK-GPIR?-[A-Z0-9]+(?:-[A-Z0-9]+)+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -294,6 +295,8 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
     const contentfulUrl = `https://${config.CONTENTFUL_HOST}/spaces/${encodeURIComponent(config.CONTENTFUL_SPACE_ID)}` +
       `/environments/${encodeURIComponent(config.CONTENTFUL_ENVIRONMENT)}/entries?${query}`;
     let contentfulResponse;
+    let secondaryUsed = false;
+    let primaryUnavailable = false;
     try {
       contentfulResponse = config.GPIR_EDITORIAL_SOURCE === 'payload'
         ? await fetchImpl(`${config.PAYLOAD_PUBLIC_SERVER_URL}/api/release/editorial-entries`, {
@@ -302,8 +305,68 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
           body: JSON.stringify({ action: 'publication', publicationId: input.publicationId, supabaseRecordId: input.supabaseRecordId })
         })
         : await fetchImpl(contentfulUrl, { headers: { authorization: `Bearer ${config.CONTENTFUL_DELIVERY_TOKEN}` } });
-    } catch { return providerError('CONTENT_PROVIDER_ERROR', origin); }
-    if (!contentfulResponse.ok) return providerError('CONTENT_PROVIDER_ERROR', origin);
+    } catch {
+      primaryUnavailable = true;
+    }
+
+    if (config.GPIR_EDITORIAL_SOURCE === 'payload' &&
+        input.action !== 'media' &&
+        (primaryUnavailable || canFailover(contentfulResponse?.status))) {
+
+      const replica = await readSecondary(env, input, fetchImpl);
+
+      if (replica) {
+        const policyQuery = new URLSearchParams({
+          select: 'publication_id,supabase_record_id,access_class,status,review_state',
+          publication_id: `eq.${input.publicationId}`,
+          supabase_record_id: `eq.${input.supabaseRecordId}`,
+          limit: '2'
+        });
+
+        const headers = new Headers({
+          apikey: config.GPIR_SUPABASE_SECRET_KEY
+        });
+
+        if (!config.GPIR_SUPABASE_SECRET_KEY.startsWith('sb_secret_'))
+          headers.set('authorization', `Bearer ${config.GPIR_SUPABASE_SECRET_KEY}`);
+
+        let policies;
+        try {
+          const checked = await fetchImpl(
+            `${config.SUPABASE_URL}/rest/v1/gpir_publication_access_policies?${policyQuery}`,
+            { headers }
+          );
+
+          if (!checked.ok)
+            return providerError('BCP_POLICY_UNAVAILABLE', origin);
+
+          policies = await checked.json();
+        } catch {
+          return providerError('BCP_POLICY_UNAVAILABLE', origin);
+        }
+
+        const policy = Array.isArray(policies) && policies.length === 1
+          ? policies[0] : null;
+
+        if (!policy ||
+            policy.publication_id !== input.publicationId ||
+            policy.supabase_record_id !== input.supabaseRecordId ||
+            policy.status !== 'ACTIVE' ||
+            policy.review_state !== 'EVIDENCED' ||
+            policy.access_class !== replica.record.presentation?.accessClass)
+          return denied(403, 'BCP_POLICY_REFUSED', origin);
+
+        contentfulResponse = new Response(
+          JSON.stringify({ items: [replica.record] }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+
+        secondaryUsed = true;
+      }
+    }
+
+    if (!contentfulResponse?.ok)
+      return providerError('CONTENT_PROVIDER_ERROR', origin);
     let collection;
     try { collection = await contentfulResponse.json(); }
     catch { return providerError('CONTENT_PROVIDER_ERROR', origin); }
@@ -315,7 +378,7 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
     // Never load an image directly from Google Drive or accept an editor URL.
     const entry = collection.items[0];
     let resolvedEntry = entry;
-    if (config.GPIR_EDITORIAL_SOURCE === 'payload') {
+    if (config.GPIR_EDITORIAL_SOURCE === 'payload' && !secondaryUsed) {
       const mediaId = entry.fields?.dashboardAsset?.sys?.id;
       const nativeId = typeof mediaId === 'string' && UUID.test(mediaId);
       const legacyId = typeof mediaId === 'string' &&
@@ -413,7 +476,9 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
       return new Response(bytes, { status: 200, headers });
     }
     const delivered = response(200, { status: 'ALLOW', publication }, origin);
-    delivered.headers.set('x-gpir-editorial-source', config.GPIR_EDITORIAL_SOURCE === 'payload' ? 'payload' : 'contentful');
+    delivered.headers.set('x-gpir-editorial-source',
+      secondaryUsed ? 'payload-secondary' :
+        config.GPIR_EDITORIAL_SOURCE === 'payload' ? 'payload' : 'contentful');
     return delivered;
   };
 }
