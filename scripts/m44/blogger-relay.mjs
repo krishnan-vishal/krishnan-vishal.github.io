@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const BLOG='4732516801175004211', BLOG_URL='https://gpirinsights.blogspot.com/';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,7 +42,14 @@ export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
  if(String(blog.id)!==BLOG||String(blog.url).replace(/\/$/,'')!==BLOG_URL.replace(/\/$/,''))throw Error('BLOG_IDENTITY_MISMATCH');
  const manifest=fixtureManifest ?? JSON.parse(await readFile(new globalThis.URL('./blogger-approved-publications.json',import.meta.url),'utf8'));
  if(!Array.isArray(manifest)||manifest.length>20)throw Error('BLOG_MANIFEST_INVALID');
- const receipts=[];
+ const receipts=[],publications=[];
+ async function collect(p,id){
+  if(!env.GPIR_BLOG_INDEX_OUTPUT)return;
+  const post=await checked(base+'/posts/'+encodeURIComponent(id)+'?view=READER',{headers});
+  const u=new URL(post.url);
+  if(String(post.id)!==String(id)||post.title!==p.title||u.origin!==BLOG_URL.slice(0,-1)||u.username||u.password||!/^\/\d{4}\/\d{2}\/[^/]+\.html$/.test(u.pathname)||!/^\d{4}-\d{2}-\d{2}T/.test(post.published||''))throw Error('BLOG_INDEX_READBACK_INVALID');
+  publications.push({publicationId:p.publicationId,title:p.title,url:u.origin+u.pathname,date:post.published.slice(0,10),category:styles[selectTemplate(p)].label,summary:p.summary});
+ }
  for(const p of manifest){
   const content=renderPost(p);
   const label='GPIR-ID-'+createHash('sha256').update(String(p.publicationId)).digest('hex').slice(0,24);
@@ -63,18 +70,26 @@ export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
      await checked(endpoint,{method:'PATCH',headers,body:JSON.stringify({content:updated})});
      const verified=await checked(endpoint,{headers});
      if(String(verified.id)!==String(old.id)||verified.title!==current.title||verified.url!==current.url||!verified.content?.includes('fo-logo-horizontal.svg'))throw Error('BLOG_REBRAND_READBACK_MISMATCH');
-     receipts.push({publicationId:p.publicationId,status:'BRANDING_UPDATED_READBACK_VERIFIED',postId:old.id});continue;
+     await collect(p,old.id);receipts.push({publicationId:p.publicationId,status:'BRANDING_UPDATED_READBACK_VERIFIED',postId:old.id});continue;
     }
    }
-   receipts.push({publicationId:p.publicationId,status:'ALREADY_PUBLISHED',postId:old.id});continue;
+   await collect(p,old.id);receipts.push({publicationId:p.publicationId,status:'ALREADY_PUBLISHED',postId:old.id});continue;
   }
   const post=await checked(base+'/posts?isDraft=false',{method:'POST',headers,body:JSON.stringify({title:p.title,content,labels:[label,'GPIR Original Research',styles[selectTemplate(p)].label]})});
   if(!post.id)throw Error('BLOG_POST_ID_MISSING');
   const verified=await checked(base+'/posts/'+encodeURIComponent(post.id),{headers});
   if(String(verified.id)!==String(post.id)||verified.title!==p.title)throw Error('BLOG_READBACK_MISMATCH');
+  await collect(p,post.id);
   receipts.push({publicationId:p.publicationId,status:'PUBLISHED_READBACK_VERIFIED',postId:post.id});
  }
  const posts=await checked(base+'/posts?fetchBodies=false&maxResults=50',{headers});
+ if(env.GPIR_BLOG_INDEX_OUTPUT){
+  const previous=JSON.parse(await readFile(env.GPIR_BLOG_INDEX_OUTPUT,'utf8'));
+  const merged=new Map(previous.publications.map(p=>[p.publicationId,p]));
+  for(const p of publications)merged.set(p.publicationId,p);
+  const next=[...merged.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.publicationId.localeCompare(b.publicationId));
+  if(JSON.stringify(next)!==JSON.stringify(previous.publications))await writeFile(env.GPIR_BLOG_INDEX_OUTPUT,JSON.stringify({verifiedAt:new Date().toISOString(),publications:next},null,2)+'\n');
+ }
  return {status:'BLOGGER_CONNECTIVITY_VERIFIED',blogId:BLOG,publicPostsObserved:posts.items?.length||0,additionalPages:!!posts.nextPageToken,receipts};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(/^BLOG_[A-Z0-9_]+$/.test(e.message)?e.message:'BLOG_RELAY_FAILED');process.exitCode=1;});
