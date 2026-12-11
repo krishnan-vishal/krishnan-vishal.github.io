@@ -70,7 +70,7 @@ jobs:
       - run: npm run test
       - name: Verify 10:90 discovery and subscriber/admin entitlement
         working-directory: .
-        run: node --test tests/m35/edge-protected-publication.test.mjs tests/m39/reader-summary-reliability.test.mjs
+        run: node --test tests/m35/edge-protected-publication.test.mjs tests/m35/secondary-reader.test.mjs tests/m35/secondary-gateway.test.mjs tests/m39/reader-summary-reliability.test.mjs
       - name: Verify existing-session release access
         run: node --test ../../tests/m41/release-access.test.mjs ../../tests/m41/management-session.test.mjs ../../tests/m41/import-checkpoint.test.mjs ../../tests/m41/payload-reader.test.cjs ../../tests/m41/website-resume.test.mjs ../../tests/m41/pages-staging.test.cjs
       - run: npx tsc --noEmit
@@ -126,6 +126,34 @@ jobs:
           path: ${{ runner.temp }}/gpir-worker-build-evidence.json
           if-no-files-found: warn
           retention-days: 30
+
+  secondary-worker-build:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode == 'VALIDATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/gpir-cms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: npm
+          cache-dependency-path: apps/gpir-cms/package-lock.json
+      - run: npm ci
+      - name: Compile secondary configuration
+        run: npx tsc --noEmit -p tsconfig.bcp.json
+      - name: Build secondary Worker with local D1 only
+        env:
+          GPIR_CMS_ROLE: secondary
+          GPIR_BCP_LOCAL_MIGRATION: 'true'
+          GPIR_BCP_PAYLOAD_SECRET: build-only-secondary-placeholder-not-production
+        run: npm run bcp:build:worker
+      - name: Verify secondary build artifacts
+        run: |
+          test -f .open-next/worker.js
+          test -d .open-next/assets
 
   repair-management:
     if: >-
