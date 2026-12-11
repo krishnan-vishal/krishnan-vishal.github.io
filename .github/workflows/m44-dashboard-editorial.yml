@@ -186,8 +186,21 @@ jobs:
           NODE
           trap 'rm -f wrangler.bcp.remote.jsonc' EXIT
           GPIR_BCP_REMOTE_MIGRATION=true NODE_ENV=production PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts npx --no-install payload migrate
-          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name,batch FROM payload_migrations ORDER BY batch" --json
-          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('editorial_metadata','research_publications','media','payload_migrations') ORDER BY name" --json
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name,batch FROM payload_migrations ORDER BY batch" --json > "$RUNNER_TEMP/bcp-migration-ledger.json"
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('editorial_metadata','research_publications','media','payload_migrations') ORDER BY name" --json > "$RUNNER_TEMP/bcp-schema-readback.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const read=(name)=>{
+            const data=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/'+name,'utf8'));
+            if(!Array.isArray(data)||data.length!==1||data[0].success!==true||!Array.isArray(data[0].results)) throw Error('D1_READBACK_INVALID');
+            return data[0].results;
+          };
+          const ledger=read('bcp-migration-ledger.json');
+          if(!ledger.some(r=>r.name==='20261211_072629_secondary_initial'&&Number(r.batch)>0)) throw Error('D1_MIGRATION_NOT_RECORDED');
+          const tables=new Set(read('bcp-schema-readback.json').map(r=>r.name));
+          if(!['editorial_metadata','research_publications','media','payload_migrations'].every(n=>tables.has(n))) throw Error('D1_SCHEMA_INCOMPLETE');
+          console.log('REMOTE_D1_SCHEMA_VERIFIED');
+          NODE
       - name: Deploy isolated secondary Worker without public ingress
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -196,6 +209,17 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -f .open-next/worker.js
           npx --no-install wrangler deploy --config wrangler.bcp.jsonc --keep-vars
+      - name: Configure isolated Payload runtime secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_PAYLOAD_SECRET: ${{ secrets.GPIR_BCP_PAYLOAD_SECRET }}
+        run: |
+          set -euo pipefail
+          test "${#GPIR_BCP_PAYLOAD_SECRET}" -ge 32
+          printf '%s' "$GPIR_BCP_PAYLOAD_SECRET" | npx --no-install wrangler secret put GPIR_BCP_PAYLOAD_SECRET --config wrangler.bcp.jsonc
+          echo "SECONDARY_PAYLOAD_SECRET_CONFIGURED"
+
 
   editorial:
     needs: [deploy-existing-payload-worker]
