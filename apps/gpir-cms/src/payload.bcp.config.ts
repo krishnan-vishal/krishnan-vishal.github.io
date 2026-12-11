@@ -17,9 +17,11 @@ import { secondaryRelayEndpoint, secondaryReadEndpoint } from './release/seconda
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const localMigration = process.env.GPIR_BCP_LOCAL_MIGRATION === 'true'
-const context = localMigration
+const remoteMigration = process.env.GPIR_BCP_REMOTE_MIGRATION === 'true'
+if (localMigration && remoteMigration) throw new Error('Conflicting migration modes.')
+const context = localMigration || remoteMigration
   ? await import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(({ getPlatformProxy }) =>
-      getPlatformProxy({ configPath: path.resolve(dirname, '../wrangler.bcp.jsonc'), remoteBindings: false }))
+      getPlatformProxy({ configPath: path.resolve(dirname, remoteMigration ? '../wrangler.bcp.remote.jsonc' : '../wrangler.bcp.jsonc'), remoteBindings: remoteMigration }))
   : await getCloudflareContext({ async: true })
 const binding = context.env.GPIR_PAYLOAD_BCP
 if (!binding) throw new Error('Secondary D1 binding required; no primary database fallback.')
