@@ -28,6 +28,10 @@ on:
     - cron: '13 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
+      connect_secondary_payload:
+        description: Connect deployed secondary CMS and verify authenticated ingress; keep readers disabled
+        type: boolean
+        default: false
       deploy_secondary_payload:
         description: Deploy isolated secondary Worker without public ingress or relay activation
         type: boolean
@@ -128,7 +132,8 @@ jobs:
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' &&
-      inputs.deploy_secondary_payload
+      inputs.deploy_secondary_payload &&
+      !inputs.connect_secondary_payload
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 25
@@ -221,11 +226,106 @@ jobs:
           echo "SECONDARY_PAYLOAD_SECRET_CONFIGURED"
 
 
+  connect-secondary-payload-worker:
+    if: >-
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.connect_secondary_payload &&
+      !inputs.deploy_secondary_payload && !inputs.recover_48703615396
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/gpir-cms
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: npm
+          cache-dependency-path: apps/gpir-cms/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx --no-install tsc --noEmit -p tsconfig.bcp.json
+      - name: Build existing secondary Worker
+        env:
+          GPIR_CMS_ROLE: secondary
+          GPIR_BCP_LOCAL_MIGRATION: 'true'
+          GPIR_BCP_PAYLOAD_SECRET: build-only-secondary-placeholder-not-production
+        run: npm run bcp:build:worker
+      - name: Configure credentials and verify guarded HTTPS ingress
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_PAYLOAD_SECRET: ${{ secrets.GPIR_BCP_PAYLOAD_SECRET }}
+          GPIR_BCP_RELAY_SECRET: ${{ secrets.GPIR_BCP_RELAY_SECRET }}
+          GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+        run: |
+          set -euo pipefail
+          test "${#GPIR_BCP_PAYLOAD_SECRET}" -ge 32
+          test "${#GPIR_BCP_RELAY_SECRET}" -ge 32
+          test "${#GPIR_BCP_READ_SECRET}" -ge 32
+          test "$GPIR_BCP_RELAY_SECRET" != "$GPIR_BCP_READ_SECRET"
+          test "$GPIR_BCP_PAYLOAD_SECRET" != "$GPIR_BCP_RELAY_SECRET"
+          test "$GPIR_BCP_PAYLOAD_SECRET" != "$GPIR_BCP_READ_SECRET"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const c=JSON.parse(fs.readFileSync('wrangler.bcp.jsonc','utf8'));
+          if(c.name!=='gpir-payload-bcp'||c.hyperdrive?.length||c.d1_databases?.length!==1||
+             c.d1_databases[0].database_id!=='bd1dee2b-da16-4887-ae97-cf4aea1de554'||
+             c.d1_databases[0].binding!=='GPIR_PAYLOAD_BCP'||c.vars?.GPIR_CMS_ROLE!=='secondary'||
+             c.workers_dev!==false||c.preview_urls!==false) throw Error('SECONDARY_TARGET_MISMATCH');
+          c.main='bcp-ingress.mjs'; c.workers_dev=true; c.assets.run_worker_first=true;
+          fs.writeFileSync('wrangler.bcp.https.jsonc',JSON.stringify(c),{flag:'wx'});
+          NODE
+          trap 'rm -f wrangler.bcp.https.jsonc' EXIT
+          printf '%s' "$GPIR_BCP_RELAY_SECRET" | npx --no-install wrangler secret put GPIR_BCP_RELAY_SECRET --config wrangler.bcp.jsonc
+          printf '%s' "$GPIR_BCP_READ_SECRET" | npx --no-install wrangler secret put GPIR_BCP_READ_SECRET --config wrangler.bcp.jsonc
+          npx --no-install wrangler deploy --config wrangler.bcp.https.jsonc --keep-vars
+          node --input-type=module <<'NODE'
+          const p=new URL(process.env.PAYLOAD_PUBLIC_SERVER_URL);
+          if(p.protocol!=='https:'||!/^gpir-payload-cms\.[a-z0-9-]+\.workers\.dev$/.test(p.hostname)) throw Error('PRIMARY_ORIGIN_INVALID');
+          const origin='https://'+p.hostname.replace(/^gpir-payload-cms\./,'gpir-payload-bcp.');
+          async function check(path,method,secret,expected){
+            const r=await fetch(origin+path,{method,redirect:'manual',signal:AbortSignal.timeout(15000),
+              ...(method==='POST'?{headers:{'content-type':'application/json',...(secret?{authorization:'Bearer '+secret}:{})},body:'{}'}:{})});
+            if(r.status!==expected) throw Error('BCP_INGRESS_'+expected+'_GOT_'+r.status);
+          }
+          for(const p of ['/','/admin','/api/research-publications','/api/graphql']) await check(p,'GET',null,404);
+          await check('/api/bcp/relay','POST',null,401);
+          await check('/api/bcp/read','POST',null,401);
+          await check('/api/bcp/relay','POST',process.env.GPIR_BCP_READ_SECRET,401);
+          await check('/api/bcp/read','POST',process.env.GPIR_BCP_RELAY_SECRET,401);
+          await check('/api/bcp/relay','POST',process.env.GPIR_BCP_RELAY_SECRET,400);
+          await check('/api/bcp/read','POST',process.env.GPIR_BCP_READ_SECRET,400);
+          console.log('SECONDARY_AUTHENTICATED_HTTPS_VERIFIED');
+          NODE
+      - name: Configure primary relay credentials without activating it
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_RELAY_SECRET: ${{ secrets.GPIR_BCP_RELAY_SECRET }}
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+        run: |
+          set -euo pipefail
+          node -e "if(JSON.parse(require('fs').readFileSync('wrangler.jsonc','utf8')).name!=='gpir-payload-cms')throw Error('PRIMARY_TARGET_MISMATCH')"
+          printf '%s' false | npx --no-install wrangler secret put GPIR_BCP_RELAY_ENABLED --config wrangler.jsonc
+          printf '%s' "$GPIR_BCP_RELAY_SECRET" | npx --no-install wrangler secret put GPIR_BCP_RELAY_SECRET --config wrangler.jsonc
+          url=$(node -e "const u=new URL(process.env.PAYLOAD_PUBLIC_SERVER_URL);if(u.protocol!=='https:'||!/^gpir-payload-cms\\.[a-z0-9-]+\\.workers\\.dev$/.test(u.hostname))throw Error('PRIMARY_ORIGIN_INVALID');console.log('https://'+u.hostname.replace(/^gpir-payload-cms\\./,'gpir-payload-bcp.')+'/api/bcp/relay')")
+          printf '%s' "$url" | npx --no-install wrangler secret put GPIR_BCP_RELAY_URL --config wrangler.jsonc
+          echo "PRIMARY_RELAY_CONFIGURED_DISABLED"
+
   editorial:
     needs: [deploy-existing-payload-worker]
     if: >-
       always() &&
       !inputs.deploy_secondary_payload &&
+      !inputs.connect_secondary_payload &&
       !inputs.recover_48703615396 &&
       needs.deploy-existing-payload-worker.outputs.recovery_integration != 'true' &&
       !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
@@ -322,6 +422,7 @@ jobs:
     if: >-
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
+      !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload &&
       ((github.event_name == 'workflow_dispatch' && inputs.recover_48703615396) ||
        (github.event_name == 'push' && contains(github.event.head_commit.message, '[recover-bcp-48703615396]')))
     environment: payload-production-cutover
@@ -382,6 +483,7 @@ jobs:
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
       !inputs.deploy_secondary_payload &&
+      !inputs.connect_secondary_payload &&
       vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -418,6 +520,7 @@ jobs:
       always() &&
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
+      !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload &&
       ((github.event_name == 'workflow_dispatch' && inputs.recover_48703615396) ||
        (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
         contains(github.event.head_commit.message, '[recover-bcp-48703615396]')))
@@ -439,7 +542,7 @@ jobs:
 
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
-    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
