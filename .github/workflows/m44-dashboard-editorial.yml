@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - apps/gpir-cms/src/release/m44-editorial-endpoint.ts
+      - apps/gpir-cms/src/release/m44-contentful-bcp.ts
+      - apps/gpir-cms/src/release/bcp/**
       - apps/gpir-cms/src/release/drive-intake.ts
       - scripts/m44/release-approved-g2g.mjs
       - apps/gpir-cms/src/release/editorial-endpoint.ts
@@ -60,7 +62,7 @@ jobs:
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
-          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-contentful-bcp.ts apps/gpir-cms/src/release/bcp apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
