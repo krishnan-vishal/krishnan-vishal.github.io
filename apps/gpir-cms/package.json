@@ -26,7 +26,9 @@
     "build:worker": "npm run generate:importmap && opennextjs-cloudflare build",
     "postinstall": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
     "prebuild:worker": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
-    "prebuild": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs"
+    "prebuild": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
+    "bcp:migrate:create": "cross-env GPIR_BCP_LOCAL_MIGRATION=true PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts payload migrate:create",
+    "bcp:migrate:status": "cross-env GPIR_BCP_LOCAL_MIGRATION=true PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts payload migrate:status"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.93.0",
@@ -39,7 +41,8 @@
     "payload": "3.93.0",
     "react": "19.2.1",
     "react-dom": "19.2.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "@payloadcms/db-d1-sqlite": "3.93.0"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.17",
