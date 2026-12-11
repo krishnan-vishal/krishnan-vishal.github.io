@@ -242,6 +242,7 @@ jobs:
     needs: [editorial]
     if: >-
       needs.editorial.result == 'success' &&
+      needs.editorial.outputs.affected_publication_ids != '' &&
       ((needs.editorial.outputs.published_count != '' && needs.editorial.outputs.published_count != '0') ||
        (needs.editorial.outputs.repaired_count != '' && needs.editorial.outputs.repaired_count != '0') ||
        (needs.editorial.outputs.title_repaired_count != '' && needs.editorial.outputs.title_repaired_count != '0'))

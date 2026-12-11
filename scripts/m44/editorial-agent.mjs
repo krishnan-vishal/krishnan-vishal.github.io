@@ -772,7 +772,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n' +
         'title_repaired_count=' + result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED').length + '\n' +
         'affected_publication_ids=' + [...new Set([
-          ...result.receipts.filter(item=>item.status==='PUBLISHED_EVIDENCED'),
+          ...result.receipts.filter(item=>item.status==='PUBLISHED_EVIDENCED' && item.bcpStatus!=='BCP_SECONDARY_VERIFIED'),
           ...result.citationRepairReceipts.filter(item=>item.status==='CITATIONS_REPAIRED'),
           ...result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED')
         ].map(item=>item.publicationId))].join(',') + '\n')

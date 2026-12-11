@@ -176,8 +176,58 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
             throw new Error('Ambiguous BCP capacity inventory.');
         return items;
     }
-    return { ensureModel, store, read, maybeRead, inventory, recordCounts, recoveryEntries };
+    return { ensureModel, store, read, maybeRead, inventory, recordCounts, recoveryEntries, call };
 }
+// Current editions reuse only an already published and identity-bound record.
+async function syncSecondarySummary(approved, env, fetchImpl = fetch, options = {}) {
+    if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Secondary writes are not authorized.');
+    const { publicationId, entryId, canonicalUrl, supabaseRecordId, summary } = approved;
+    if (!/^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(publicationId) ||
+        typeof canonicalUrl !== 'string' || !canonicalUrl || typeof supabaseRecordId !== 'string' ||
+        !supabaseRecordId || typeof summary !== 'string' || !summary.trim())
+        throw new Error('SECONDARY_SOURCE_IDENTITY_INVALID');
+    const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
+    const query = new URLSearchParams({ content_type: 'gpirPublication', 'fields.gpirPublicationId': publicationId, limit: '2' });
+    const matches = await remote.call('GET', '/entries?' + query);
+    if (matches?.total === 0) throw new Error('SECONDARY_ENTRY_MISSING');
+    if (matches?.total !== 1 || matches?.items?.length !== 1) throw new Error('SECONDARY_IDENTITY_CONFLICT');
+    const listedId = matches.items[0]?.sys?.id;
+    if (typeof listedId !== 'string' || !listedId || (entryId && listedId !== entryId))
+        throw new Error('SECONDARY_IDENTITY_CONFLICT');
+    const route = '/entries/' + encodeURIComponent(listedId);
+    const current = await remote.call('GET', route);
+    const fields = current?.fields;
+    const keys = Object.keys(fields?.gpirPublicationId || {});
+    const locale = keys[0];
+    if (!fields || current.sys?.id !== listedId || current.sys.contentType?.sys?.id !== 'gpirPublication' ||
+        keys.length !== 1 || fields.gpirPublicationId[locale] !== publicationId ||
+        fields.canonicalUrlCandidate?.[locale] !== canonicalUrl ||
+        fields.supabaseRecordId?.[locale] !== supabaseRecordId ||
+        fields.publicationStatus?.[locale] !== 'CURRENT' ||
+        fields.validationStatus?.[locale] !== 'PASS' ||
+        typeof fields.executiveSummary?.[locale] !== 'string')
+        throw new Error('SECONDARY_IDENTITY_CONFLICT');
+    const isClean = entry => Number.isSafeInteger(entry?.sys?.publishedVersion) &&
+        entry.sys.publishedVersion > 0 && entry.sys.version === entry.sys.publishedVersion + 1 &&
+        !entry.sys.archivedVersion && !entry.sys.archivedAt;
+    if (!isClean(current)) throw new Error('SECONDARY_DRAFT_OR_UNPUBLISHED');
+    const desired = { ...fields, executiveSummary: { ...fields.executiveSummary, [locale]: summary } };
+    const digest = site.sha256(site.canonical(desired));
+    if (site.canonical(fields) === site.canonical(desired))
+        return { entryId: listedId, digest, outcome: 'UNCHANGED' };
+    const updated = await remote.call('PUT', route, { fields: desired },
+        { 'x-contentful-version': String(current.sys.version) });
+    if (updated?.sys?.id !== listedId || updated?.sys?.version !== current.sys.version + 1 ||
+        site.sha256(site.canonical(updated.fields)) !== digest)
+        throw new Error('SECONDARY_UPDATE_MISMATCH');
+    await remote.call('PUT', route + '/published', null, { 'x-contentful-version': String(updated.sys.version) });
+    const readback = await remote.call('GET', route);
+    if (!isClean(readback) || readback.sys.id !== listedId || readback.sys.publishedVersion !== updated.sys.version ||
+        site.sha256(site.canonical(readback.fields)) !== digest)
+        throw new Error('SECONDARY_READBACK_MISMATCH');
+    return { entryId: listedId, digest, outcome: 'UPDATED' };
+}
+
 async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
     if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Contentful is read-only. BCP synchronization needs separate explicit authorization and is not a primary-cutover gate.');
     const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
@@ -550,4 +600,4 @@ async function auditRecoveryCapacity(env, fetchImpl = fetch) {
     return { status: 'BCP_CAPACITY_INVENTORY_READ_ONLY', ...after, limit: 10000, ...evidence };
 }
 
-module.exports = { pack, unpack, management, sync, recover, boundedMap, incrementalSync, recoverIncremental, rowsFor, auditRecoveryCapacity, analyzeRecoveryEntries };
+module.exports = { pack, unpack, management, sync, recover, boundedMap, incrementalSync, recoverIncremental, rowsFor, auditRecoveryCapacity, analyzeRecoveryEntries, syncSecondarySummary };

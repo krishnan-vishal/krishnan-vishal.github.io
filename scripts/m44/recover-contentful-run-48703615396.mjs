@@ -28,9 +28,11 @@ for (const [publicationId, fingerprint] of Object.entries(editions)) {
     // Continue independent recoveries within the fixed five-record scope.
   }
   const status = receipt.status || receipt.error
-  const verified = status === 'BCP_READBACK_VERIFIED' &&
+  const verified = status === 'BCP_SECONDARY_VERIFIED' &&
     publicationId === receipt.publicationId && fingerprint === receipt.fingerprint &&
-    /^[a-f0-9]{64}$/.test(receipt.recoverySnapshot || '')
+    /^[a-f0-9]{64}$/.test(receipt.secondary?.digest || '') &&
+    /^[A-Za-z0-9_-]{1,64}$/.test(receipt.secondary?.entryId || '') &&
+    ['UNCHANGED', 'UPDATED'].includes(receipt.secondary?.outcome)
   const allowed = (value, values) => values.includes(value) ? value : null
   const { stage, operation, httpStatus, errorClass, elapsedMs, capacity } = receipt
   const capacityCounts = capacity && ['used','required','limit','entries','assets'].every(key =>
@@ -38,9 +40,9 @@ for (const [publicationId, fingerprint] of Object.entries(editions)) {
     ? { used: capacity.used, required: capacity.required, limit: capacity.limit, entries: capacity.entries, assets: capacity.assets } : null
   console.log(JSON.stringify({
     publicationId, fingerprint,
-    status: verified ? status : /^[A-Z_]{1,64}$/.test(status || '') && status !== 'BCP_READBACK_VERIFIED'
+    status: verified ? status : /^[A-Z_]{1,64}$/.test(status || '') && status !== 'BCP_SECONDARY_VERIFIED'
       ? status : 'BCP_RECEIPT_UNVERIFIED',
-    recoverySnapshot: verified ? receipt.recoverySnapshot : null,
+    secondary: verified ? { entryId: receipt.secondary.entryId, digest: receipt.secondary.digest, outcome: receipt.secondary.outcome } : null,
     elapsedMs: Date.now() - started,
     workerElapsedMs: Number.isSafeInteger(elapsedMs) && elapsedMs >= 0 ? elapsedMs : null,
     workerHttpStatus, capacity: capacityCounts,

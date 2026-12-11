@@ -160,3 +160,57 @@ test('direct Worker transport refuses redirects without following them or forwar
         /HTTP 302; GET content_types; code=REDIRECT_REFUSED/);
     assert.deepEqual(calls, [{ origin: 'https://api.contentful.com', redirect: 'manual' }]);
 });
+
+test('current secondary relay updates only an existing approved identity and reuses it on retry', async () => {
+    const { syncSecondarySummary } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const approved = {
+        publicationId: 'VK-GPIR-P-000000000094-3', entryId: 'existing',
+        canonicalUrl: 'https://fintechoisis.com/research/fixture/',
+        supabaseRecordId: 'fixture-binding', summary: 'Approved public summary',
+    };
+    const fields = {
+        gpirPublicationId: { 'en-US': approved.publicationId },
+        canonicalUrlCandidate: { 'en-US': approved.canonicalUrl },
+        supabaseRecordId: { 'en-US': approved.supabaseRecordId },
+        publicationStatus: { 'en-US': 'CURRENT' }, validationStatus: { 'en-US': 'PASS' },
+        executiveSummary: { 'en-US': 'Earlier public summary' }, editorialBody: { 'en-US': 'Preserved body' },
+    };
+    let item = {
+        sys: { id: 'existing', version: 8, publishedVersion: 7, contentType: { sys: { id: 'gpirPublication' } } },
+        fields,
+    };
+    let writes = 0;
+    const transport = async (url, options) => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname.endsWith('/entries')) {
+            assert.equal(searchParams.get('fields.gpirPublicationId'), approved.publicationId);
+            return Response.json({ total: 1, items: [item] });
+        }
+        if (options.method === 'GET') return Response.json(item);
+        assert.equal(options.method, 'PUT');
+        assert.equal(options.headers['x-contentful-version'], String(item.sys.version));
+        writes++;
+        if (pathname.endsWith('/published')) {
+            item = { ...item, sys: { ...item.sys, publishedVersion: item.sys.version, version: item.sys.version + 1 } };
+        } else {
+            assert.ok(pathname.endsWith('/entries/existing'));
+            item = { sys: { ...item.sys, version: item.sys.version + 1 }, ...JSON.parse(options.body) };
+        }
+        return Response.json(item);
+    };
+    const options = { redirect: 'manual', sleep: async () => {} };
+    const result = await syncSecondarySummary(approved, env, transport, options);
+    assert.equal(result.outcome, 'UPDATED');
+    assert.equal(writes, 2);
+    assert.deepEqual(item.fields, { ...fields, executiveSummary: { 'en-US': approved.summary } });
+    assert.deepEqual(await syncSecondarySummary(approved, env, transport, options), { ...result, outcome: 'UNCHANGED' });
+    assert.equal(writes, 2);
+    item.sys.version++;
+    await assert.rejects(syncSecondarySummary(approved, env, transport, options), /SECONDARY_DRAFT_OR_UNPUBLISHED/);
+    await assert.rejects(syncSecondarySummary({ ...approved, entryId: 'different' }, env, transport, options), /SECONDARY_IDENTITY_CONFLICT/);
+    assert.equal(writes, 2);
+});
