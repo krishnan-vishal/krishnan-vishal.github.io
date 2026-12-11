@@ -28,3 +28,97 @@ test('scoped BCP excludes all unrelated editorial and archived site objects', ()
     ['m41:native:1','m41:editorial:1','m41:adopted:1']);
   assert.throws(()=>selectScopedEditorialRecords(records,new Set(['VK-GPIR-P-000000000999-9'])), /missing/);
 });
+
+
+test('direct replication requires the existing published recovery model and stops on 403', async () => {
+    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture',
+        CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture',
+        GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const options = { existingModelOnly: true, sleep: async () => {} };
+    const records = [{ sourceRecordKey: 'fixture', sourcePayload: { kind: 'native-research' } }];
+    const optionsSeen = [];
+    const optionsFetch = async (url, request) => {
+        const pathname = new URL(url).pathname;
+        optionsSeen.push(request.method);
+        if (pathname.includes('/content_types/')) return new Response(null, { status: 404 });
+        throw new Error('Unexpected Contentful request');
+    };
+    await assert.rejects(sync(records, 'a'.repeat(64), env, optionsFetch, options),
+        /Published BCP model required/);
+    assert.deepEqual(optionsSeen, ['GET']);
+
+    let writes = 0;
+    const denied = async (url, request) => {
+        const pathname = new URL(url).pathname;
+        if (pathname.includes('/content_types/')) return Response.json({
+            sys: { publishedVersion: 1 },
+            fields: [{ id: 'digest', type: 'Symbol' }, { id: 'body', type: 'Text' }],
+        });
+        if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
+        if (request.method === 'GET') return Response.json({ total: 0, items: [] });
+        writes++;
+        return Response.json({ sys: { id: 'AccessDenied' } }, { status: 403 });
+    };
+    await assert.rejects(sync(records, 'a'.repeat(64), env, denied, options),
+        /HTTP 403; PUT entries; code=AccessDenied/);
+    assert.equal(writes, 1);
+});
+
+test('scoped Contentful sync applies the Worker decompression limit to verified readback', async () => {
+    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const entries = new Map();
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const records = [{ sourceRecordKey: 'fixture', sourcePayload: { kind: 'native-research' } }];
+    const transport = async (url, request) => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname.includes('/content_types/')) return Response.json({
+            sys: { publishedVersion: 1 },
+            fields: [{ id: 'digest', type: 'Symbol' }, { id: 'body', type: 'Text' }],
+        });
+        if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
+        if (pathname.endsWith('/entries')) {
+            const items = searchParams.get('sys.id[in]').split(',').map(id => entries.get(id)).filter(Boolean);
+            return Response.json({ total: items.length, items });
+        }
+        const id = pathname.split('/').at(-1);
+        if (request.method === 'GET') return entries.has(id)
+            ? Response.json(entries.get(id)) : new Response(null, { status: 404 });
+        assert.ok(!entries.has(id), 'readback and retry preserve immutable entries');
+        const entry = {
+            sys: { id, contentType: { sys: { id: 'gpirPayloadRecoveryV1' } } },
+            ...JSON.parse(request.body),
+        };
+        entries.set(id, entry);
+        return Response.json(entry);
+    };
+    const options = { existingModelOnly: true, sleep: async () => {} };
+    const snapshot = 'a'.repeat(64);
+    await assert.rejects(sync(records, snapshot, env, transport, { ...options, maxOutputLength: 1 }),
+        { code: 'ERR_BUFFER_TOO_LARGE' });
+    assert.deepEqual(await sync(records, snapshot, env, transport, {
+        ...options, maxOutputLength: 128 * 1024 * 1024,
+    }), records);
+});
+
+test('direct Worker transport refuses redirects without following them or forwarding authorization', async () => {
+    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const calls = [];
+    const fetchImpl = async (url, request) => {
+        calls.push({ origin: new URL(url).origin, redirect: request.redirect });
+        return Response.redirect('https://outside.invalid/', 302);
+    };
+    await assert.rejects(sync([], 'a'.repeat(64), env, fetchImpl, { redirect: 'manual' }),
+        /HTTP 302; GET content_types; code=REDIRECT_REFUSED/);
+    assert.deepEqual(calls, [{ origin: 'https://api.contentful.com', redirect: 'manual' }]);
+});

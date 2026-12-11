@@ -1,14 +1,10 @@
 'use strict';
 // Static delivery remains independent of the CMS at request time. Payload owns
 // versioned editorial bytes; JavaScript/CSS and generated engine data stay in Git.
-const crypto = require('node:crypto');
+const { sha256, canonical } = require('../../apps/gpir-cms/src/release/bcp/canonical.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 const SCHEMA = 'gpir-managed-site/v1';
-const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
-const stable = value => Array.isArray(value) ? value.map(stable) :
-    value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
-const canonical = value => JSON.stringify(stable(value));
 const ENGINE_DATA = new Set(['announcements.json', 'content-registry.json', 'search-index.json', 'source-health.json', 'trusted-sources.json']);
 function managed(file) {
     if (/\.(?:html|pdf|png|jpe?g|webp|gif|ico|svg|woff2?|ttf|otf)$/i.test(file)) return true;

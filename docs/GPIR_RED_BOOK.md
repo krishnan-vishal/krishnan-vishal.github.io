@@ -191,3 +191,14 @@ and historical-cursor p95 were 2,473.36, 1,731.25 and 2,016.82 ms, with zero
 errors. Preserve exact counts, rolling windows, OR filters, date precision,
 pagination and service-role execution. Status is CI_PASS / UNDEPLOYED.
 See the master log for scope and rollback.
+
+
+## 2026-12-10 — Owner-approved GPIR Insights editorial controls
+
+GPIR Insights is the official editorial publication surface, not a duplicate repository. Preserve the functioning native Blogger Notable rendering engine. No replacement XML, new scheduler, paid service or architecture. Permanent compact masthead, exact owner-approved miniature logo (asset identity still requires verification), navy #0B1D3A, gold #D4AF37 and ivory #F8F6EF, editorial serif headings, accessible responsive reading, concise About and footer. Preserve A/B/C deterministic category routing. Article-specific approved imagery must precede miniature branding in article HTML when available; never use the emblem as a featured cover. Keep internal identifiers out of visual presentation without breaking idempotency. Public-only governed content; no entitled CMS export. Existing six-hour editorial workflow and credentials retained. Archive, ASK GPIR, Smart Cards, SEO/SCO and public readback remain required acceptance gates. No routine manual article or theme operations. Blogger v3 does not expose site-wide theme changes.
+
+Evidence: PR #967 inaugural post 2351216533312453994, run 48506920388, API readback and owner public screenshot confirmed. PR #968 merged at 64968f9313a0d745b225bac0fbfe48152c21182c; postmerge CI 48518430445 passed; live dynamic relay unverified. Branding and full STP remain partial, not achieved.
+
+
+## 2026-12-11 — GPIR Live brand parity
+Owner directs all internal and external GPIR reader surfaces to mirror the live FINTECHOISIS identity (canonical emblem plus FINTECHOISIS title, GPIR badge and repository name), palette, typography and compact responsive spacing. Existing native Blogger engine protected. No changes to protected homepage or entitlements. Public blog index uses same-origin verified publication metadata, not an unverified cross-origin browser feed. Static seed is the verified inaugural publication; automated refresh and site-wide Blogger CSS installation require independent acceptance.

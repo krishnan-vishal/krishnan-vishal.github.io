@@ -1,0 +1,25 @@
+/* GPIR Live brand parity: append to native Blogger Add CSS; no widget replacement. */
+body{background:#fcfaf5!important;color:#0b2345!important}
+.widget.Header h1,.widget.Header .title{font:700 25px/1.2 Georgia,serif!important;color:#0b2345!important}
+.widget.Header h1::before{width:185px!important;height:45px!important;background:url("https://fintechoisis.com/assets/branding/logos/fo-logo-horizontal.svg") center/contain no-repeat!important;margin-right:12px!important}
+a:not(.post-title a){color:#8a6a1f}
+body .post-body a{color:inherit}
+body .post-body article{max-width:1000px!important;margin:0!important;font-size:17px!important;line-height:1.55!important}
+body .post-body article header{padding:14px 20px!important;border-top-width:3px!important}
+body .post-body article header p{margin:0 0 5px!important;letter-spacing:1px!important}
+body .post-body article header span[role="img"]{display:inline-block!important;width:165px!important;height:40px!important;margin:0 10px 0 0!important;vertical-align:middle}
+body .post-body article h2{font-size:clamp(23px,3vw,30px)!important;margin:6px 0!important}
+body .post-body article section{margin:14px 0!important}
+body .post-body article section h3{margin:0 0 6px!important;padding-bottom:5px!important}
+body .post-body article section p{margin:6px 0!important}
+body .post-body article>div{padding:12px!important}
+body .post-body article>div>p:first-child{padding:12px!important;margin:8px 0 16px!important}
+body.item-view .Blog .post-title-container{display:none!important}
+body .FeaturedPost .post-title-container,body .FeaturedPost .post-title-container a{background:#0f1f3a!important;color:#fff!important}
+body .FeaturedPost .post-title-container{padding:22px!important;min-height:0!important}
+body .FeaturedPost .post-snippet,body .FeaturedPost .post-snippet-container{background:#fcfaf5!important;color:#0b2345!important;font-size:16px!important;line-height:1.55!important}
+body .FeaturedPost .post-snippet::first-letter{font-size:inherit!important;float:none!important;color:inherit!important}
+body .FeaturedPost .post-snippet{display:-webkit-box!important;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+body .FeaturedPost .post-footer a,body .search-toggle,body .sharing-button{color:#8a6a1f!important}
+a[href*="GPIR-ID-"]{display:none!important}
+@media(max-width:600px){.widget.Header h1::before{display:block!important;margin:0 0 6px!important}.widget.Header h1{font-size:20px!important}body .post-body article{font-size:16px!important}}

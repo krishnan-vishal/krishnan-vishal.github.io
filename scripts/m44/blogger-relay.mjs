@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const BLOG='4732516801175004211', BLOG_URL='https://gpirinsights.blogspot.com/';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const styles={brief:{label:'INTELLIGENCE BRIEF',accent:'#B58A3E'},research:{label:'RESEARCH & ANALYSIS',accent:'#276A78'},perspective:{label:'EDITORIAL PERSPECTIVE',accent:'#9B6742'}};
+const styles={brief:{label:'INTELLIGENCE BRIEF',accent:'#B58A3E'},research:{label:'RESEARCH & ANALYSIS',accent:'#B58A3E'},perspective:{label:'EDITORIAL PERSPECTIVE',accent:'#B58A3E'}};
 const categories=Object.freeze({
  regulatory:'brief',market_update:'brief',executive_intelligence:'brief',
  country_research:'research',corridor_research:'research',white_paper:'research',market_analysis:'research',research_report:'research',
@@ -21,13 +21,13 @@ export function renderPost(p){
  const hero=p.heroUrl?new URL(p.heroUrl):null;
  if(hero&&(hero.origin!=='https://fintechoisis.com'||!hero.pathname.startsWith('/assets/')||hero.username||hero.password))throw Error('BLOG_HERO_INVALID');
  const image=hero?'<img src="'+esc(hero.href)+'" alt="'+esc(p.heroAlt||p.title)+'" style="display:block;width:100%;height:auto" loading="lazy">':'';
- const mast='<p style="font:700 12px Arial;letter-spacing:2px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'"><img src="https://fintechoisis.com/assets/branding/logos/fo-mark.svg" alt="GPIR" width="32" height="32" style="vertical-align:middle;background:#fff;border-radius:5px;margin-right:10px">GPIR INSIGHTS | '+t.label+'</p>';
+ const mast='<p style="margin:0 0 5px;font:700 12px Arial;letter-spacing:1px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'"><span role="img" aria-label="FINTECHOISIS — Global Payments Intelligence Repository" style="display:inline-block;vertical-align:middle;width:165px;max-width:100%;height:40px;background: #fff url(https://fintechoisis.com/assets/branding/logos/fo-logo-horizontal.svg) center/contain no-repeat;border-radius:4px;margin-right:10px"></span>GPIR INSIGHTS | '+t.label+'</p>';
  const title='<h2 style="font-size:clamp(24px,4vw,34px);line-height:1.2;margin:12px 0">'+esc(p.title)+'</h2>';
- const summary='<p style="background:#F8F3E8;color:#142943;padding:20px;border-left:4px solid '+t.accent+'">'+esc(p.summary)+'</p>';
- const sections=p.sections.map((v,i)=>'<section style="margin:24px 0"><h3 style="color:#0B1D3A;border-bottom:1px solid #D4AF37;padding-bottom:8px">'+(kind==='perspective'?'<span style="color:#94702D">0'+(i+1)+' · </span>':'')+esc(v.heading)+'</h3><p>'+esc(v.text)+'</p></section>').join('');
- const header=kind==='research'?'<header style="background:#FCF9F1;color:#102442;padding:26px;border-top:5px solid #B58A3E">'+mast+title+'</header>'+image:kind==='perspective'?'<header style="background:#0B1D3A;padding:18px">'+mast+'</header>'+image+'<div style="background:#102442;color:white;padding:24px">'+title+'</div>':'<header style="background:#0B1D3A;color:white;padding:26px;border-top:5px solid '+t.accent+'">'+mast+title+'</header>'+image;
+ const summary='<p style="background:#F8F3E8;color:#142943;padding:12px;border-left:4px solid '+t.accent+'">'+esc(p.summary)+'</p>';
+ const sections=p.sections.map((v,i)=>'<section style="margin:14px 0"><h3 style="color:#0B1D3A;border-bottom:1px solid #D4AF37;padding-bottom:8px">'+(kind==='perspective'?'<span style="color:#94702D">0'+(i+1)+' · </span>':'')+esc(v.heading)+'</h3><p>'+esc(v.text)+'</p></section>').join('');
+ const header=kind==='research'?'<header style="background:#FCF9F1;color:#102442;padding:14px 20px;border-top:5px solid #B58A3E">'+mast+title+'</header>':kind==='perspective'?'<header style="background:#0B1D3A;padding:18px">'+mast+'</header>'+'<div style="background:#102442;color:white;padding:14px 20px">'+title+'</div>':'<header style="background:#0B1D3A;color:white;padding:14px 20px;border-top:5px solid '+t.accent+'">'+mast+title+'</header>';
  const sources=Array.isArray(p.sources)?p.sources.map(v=>{const link=new URL(v.url);if(link.protocol!=='https:'||link.username||link.password)throw Error('BLOG_SOURCE_URL_INVALID');return '<li><a href="'+esc(link.href)+'">'+esc(v.title)+'</a></li>';}).join(''):'';
- return '<article style="font:16px/1.7 Georgia,serif;color:#142943;max-width:760px;margin:auto">'+header+'<div style="padding:16px">'+summary+sections+(sources?'<h3>Source references</h3><ul>'+sources+'</ul>':'')+'<p><a href="'+esc(u.href)+'" style="background:#0B1D3A;color:#fff;padding:10px 16px;display:inline-block">Explore original GPIR research →</a></p><footer style="border-top:1px solid #D4AF37;font:12px/1.5 Arial;color:#43536A;padding-top:12px">FINTECHOISIS · Global Payments Intelligence Repository</footer></div></article>';
+ return '<article style="font:17px/1.55 Georgia,serif;color:#142943;max-width:1000px;margin:0">'+image+header+'<div style="padding:16px">'+summary+sections+(sources?'<h3>Source references</h3><ul>'+sources+'</ul>':'')+'<p><a href="'+esc(u.href)+'" style="background:#0B1D3A;color:#fff;padding:10px 16px;display:inline-block">Explore original GPIR research →</a></p><footer style="border-top:1px solid #D4AF37;font:12px/1.5 Arial;color:#43536A;padding-top:12px">FINTECHOISIS · Global Payments Intelligence Repository</footer></div></article>';
 }
 export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
  if(env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_ACTIONS!=='true')throw Error('BLOG_MAIN_RUNNER_REQUIRED');
@@ -50,7 +50,24 @@ export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
   const list=await checked(base+'/posts?'+q,{headers});
   if(list.nextPageToken||(list.items||[]).length>1)throw Error('BLOG_DUPLICATE_CONFLICT');
   const old=list.items?.[0];
-  if(old){receipts.push({publicationId:p.publicationId,status:'ALREADY_PUBLISHED',postId:old.id});continue;}
+  if(old){
+   if(p.publicationId==='GPIR-BLOG-WELCOME-20261210'&&p.brandingRevision==='GPIR-WORDMARK-1'){
+    if(String(old.id)!=='2351216533312453994')throw Error('BLOG_REBRAND_ID_MISMATCH');
+    const endpoint=base+'/posts/'+encodeURIComponent(old.id);
+    const current=await checked(endpoint,{headers});
+    if(current.title!==p.title||String(current.id)!==String(old.id))throw Error('BLOG_REBRAND_ID_MISMATCH');
+    if(!current.content?.includes('fo-logo-horizontal.svg')){
+     if(!current.content?.includes('fo-mark.svg'))throw Error('BLOG_REBRAND_UNEXPECTED_CONTENT');
+     const updated=current.content.replace(/<img\b[^>]*src=["']https:\/\/fintechoisis\.com\/assets\/branding\/logos\/fo-mark\.svg["'][^>]*>/i,"<span role=\"img\" aria-label=\"FINTECHOISIS — Global Payments Intelligence Repository\" style=\"display:inline-block;vertical-align:middle;width:165px;max-width:100%;height:40px;background: #fff url(https://fintechoisis.com/assets/branding/logos/fo-logo-horizontal.svg) center/contain no-repeat;border-radius:4px;margin-right:10px\"></span>");
+     if(updated===current.content)throw Error('BLOG_REBRAND_UNEXPECTED_CONTENT');
+     await checked(endpoint,{method:'PATCH',headers,body:JSON.stringify({content:updated})});
+     const verified=await checked(endpoint,{headers});
+     if(String(verified.id)!==String(old.id)||verified.title!==current.title||verified.url!==current.url||!verified.content?.includes('fo-logo-horizontal.svg'))throw Error('BLOG_REBRAND_READBACK_MISMATCH');
+     receipts.push({publicationId:p.publicationId,status:'BRANDING_UPDATED_READBACK_VERIFIED',postId:old.id});continue;
+    }
+   }
+   receipts.push({publicationId:p.publicationId,status:'ALREADY_PUBLISHED',postId:old.id});continue;
+  }
   const post=await checked(base+'/posts?isDraft=false',{method:'POST',headers,body:JSON.stringify({title:p.title,content,labels:[label,'GPIR Original Research',styles[selectTemplate(p)].label]})});
   if(!post.id)throw Error('BLOG_POST_ID_MISSING');
   const verified=await checked(base+'/posts/'+encodeURIComponent(post.id),{headers});
