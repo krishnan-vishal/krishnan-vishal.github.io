@@ -106,3 +106,19 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
         ...options, maxOutputLength: 128 * 1024 * 1024,
     }), records);
 });
+
+test('direct Worker transport refuses redirects without following them or forwarding authorization', async () => {
+    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const calls = [];
+    const fetchImpl = async (url, request) => {
+        calls.push({ origin: new URL(url).origin, redirect: request.redirect });
+        return Response.redirect('https://outside.invalid/', 302);
+    };
+    await assert.rejects(sync([], 'a'.repeat(64), env, fetchImpl, { redirect: 'manual' }),
+        /HTTP 302; GET content_types; code=REDIRECT_REFUSED/);
+    assert.deepEqual(calls, [{ origin: 'https://api.contentful.com', redirect: 'manual' }]);
+});
