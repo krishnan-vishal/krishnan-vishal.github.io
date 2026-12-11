@@ -29,7 +29,20 @@ test('Blogger native homepage and article load central stylesheet and preserve p
  const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputDir;
  await mkdir(dir,{recursive:true});
  for(const [name,url] of [['home',blog+'/'],['article',article]]){
-  await page.goto(url,{waitUntil:'domcontentloaded'});
+  const response=await page.goto(url,{waitUntil:'domcontentloaded'});
+  const current=new URL(page.url());
+  const status=response?.status();
+  const challengeHost=(current.hostname==='google.com'||current.hostname.endsWith('.google.com'))&&current.pathname.startsWith('/sorry/');
+  const challengeText=await page.getByText('Our systems have detected unusual traffic from your computer network',{exact:false}).count();
+  if((status===429||status===403||challengeHost)&&challengeText){
+   const reason='EXTERNAL_BLOGGER_ACCESS_BLOCKED: '+name+' '+info.project.name+' HTTP '+status;
+   await info.attach('external-access-blocked',{body:JSON.stringify({status:'UNVERIFIED_EXTERNAL_RESTRICTION',surface:name,device:info.project.name,httpStatus:status,requestedUrl:url,finalOrigin:current.origin},null,2),contentType:'application/json'});
+   await page.screenshot({path:join(dir,'blogger-'+name+'-'+info.project.name+'-external-block.png'),fullPage:true});
+   console.warn(reason);
+   test.skip(true,reason);
+  }
+  expect(response?.ok(),'Blogger must return a successful reader response').toBeTruthy();
+  expect(current.origin,'Blogger must serve the official reader origin').toBe(blog);
   await expect(page.locator('link[rel="stylesheet"][href*="gpir-blogger-brand-parity.css"]')).toHaveCount(1);
   // Native title is deliberately hidden on the article; the editorial h2 must be visible.
   const title=name==='article'?page.locator('.post-body article').getByRole('heading',{name:'Welcome to GPIR Insights',exact:true,level:2}):page.locator('.FeaturedPost .big-post-title').getByRole('heading',{name:'Welcome to GPIR Insights',exact:true});
