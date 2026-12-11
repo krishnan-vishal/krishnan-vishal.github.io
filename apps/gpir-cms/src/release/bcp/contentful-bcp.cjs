@@ -144,11 +144,18 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
         }
         return found;
     }
-    async function entryCount() {
-        const page = await call('GET', '/entries?limit=1&select=sys.id');
-        if (!Number.isSafeInteger(page?.total) || page.total < 0)
-            throw new Error('BCP entry capacity unavailable.');
-        return page.total;
+    async function recordCounts() {
+        async function count(resource) {
+            const page = await call('GET', '/' + resource + '?limit=1&select=sys.id');
+            if (!Number.isSafeInteger(page?.total) || page.total < 0)
+                throw new Error('BCP combined record capacity unavailable.');
+            return page.total;
+        }
+        const entries = await count('entries');
+        const assets = await count('assets');
+        const used = entries + assets;
+        if (!Number.isSafeInteger(used)) throw new Error('BCP combined record capacity unavailable.');
+        return { entries, assets, used };
     }
     async function recoveryEntries() {
         const items = [];
@@ -169,14 +176,14 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
             throw new Error('Ambiguous BCP capacity inventory.');
         return items;
     }
-    return { ensureModel, store, read, maybeRead, inventory, entryCount, recoveryEntries };
+    return { ensureModel, store, read, maybeRead, inventory, recordCounts, recoveryEntries };
 }
 async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
     if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Contentful is read-only. BCP synchronization needs separate explicit authorization and is not a primary-cutover gate.');
     const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
     const locale = await remote.ensureModel(options.existingModelOnly);
     const archive = pack(records);
-    if (options.entryLimit !== undefined) {
+    if (options.recordLimit !== undefined) {
         const rootId = recoveryId('root', snapshot);
         if (await remote.maybeRead(rootId) !== null) {
             const restored = await recover(snapshot, env, fetchImpl, options);
@@ -194,9 +201,9 @@ async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
         const classicRequired = 1 + classicIds.length - existing.size;
         const useInline = archive.chunks.length === 1 && classicRequired > 1;
         const required = useInline ? 1 : classicRequired;
-        const used = await remote.entryCount();
-        if (used + required > options.entryLimit)
-            throw new Error('BCP_CAPACITY_EXHAUSTED used=' + used + ' required=' + required + ' limit=' + options.entryLimit);
+        const { entries, assets, used } = await remote.recordCounts();
+        if (used + required > options.recordLimit)
+            throw new Error(`BCP_CAPACITY_EXHAUSTED used=${used} required=${required} limit=${options.recordLimit} entries=${entries} assets=${assets}`);
         if (useInline) {
             const body = site.canonical({ schema: 'gpir-contentful-bcp/v1', snapshot, digest: archive.digest,
                 inline: archive.chunks[0].body });
@@ -535,10 +542,12 @@ function analyzeRecoveryEntries(entries) {
 
 async function auditRecoveryCapacity(env, fetchImpl = fetch) {
     const remote = management(env, fetchImpl);
-    const used = await remote.entryCount();
+    const before = await remote.recordCounts();
     const evidence = analyzeRecoveryEntries(await remote.recoveryEntries());
-    if (used !== await remote.entryCount()) throw new Error('BCP capacity changed during inventory.');
-    return { status: 'BCP_CAPACITY_INVENTORY_READ_ONLY', used, limit: 10000, ...evidence };
+    const after = await remote.recordCounts();
+    if (before.entries !== after.entries || before.assets !== after.assets)
+        throw new Error('BCP capacity changed during inventory.');
+    return { status: 'BCP_CAPACITY_INVENTORY_READ_ONLY', ...after, limit: 10000, ...evidence };
 }
 
 module.exports = { pack, unpack, management, sync, recover, boundedMap, incrementalSync, recoverIncremental, rowsFor, auditRecoveryCapacity, analyzeRecoveryEntries };

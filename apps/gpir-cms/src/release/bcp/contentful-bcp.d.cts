@@ -3,5 +3,5 @@ export function sync(
     snapshot: string,
     env: NodeJS.ProcessEnv,
     fetchImpl?: typeof fetch,
-    options?: { existingModelOnly?: boolean; maxOutputLength?: number; redirect?: 'manual'; entryLimit?: number; sleep?: (ms: number) => Promise<void> },
+    options?: { existingModelOnly?: boolean; maxOutputLength?: number; redirect?: 'manual'; recordLimit?: number; sleep?: (ms: number) => Promise<void> },
 ): Promise<unknown[]>

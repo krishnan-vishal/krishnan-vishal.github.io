@@ -69,9 +69,10 @@ test('direct replication requires the existing published recovery model and stop
 });
 
 test('scoped Contentful sync applies the Worker decompression limit to verified readback', async () => {
-    const { sync, analyzeRecoveryEntries } = require('../../scripts/m41/contentful-bcp.cjs');
+    const { sync, analyzeRecoveryEntries, auditRecoveryCapacity } = require('../../scripts/m41/contentful-bcp.cjs');
     const entries = new Map();
-    let used = 10000;
+    let entryCount = 9995;
+    let assetCount = 5;
     const env = {
         CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
         CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
@@ -84,8 +85,13 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
             fields: [{ id: 'digest', type: 'Symbol' }, { id: 'body', type: 'Text' }],
         });
         if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
+        if (pathname.endsWith('/assets')) {
+            assert.equal(request.method, 'GET');
+            return Response.json({ total: assetCount, items: [] });
+        }
         if (pathname.endsWith('/entries')) {
-            if (!searchParams.has('sys.id[in]')) return Response.json({ total: used, items: [] });
+            if (searchParams.has('content_type')) return Response.json({ total: entries.size, items: [...entries.values()] });
+            if (!searchParams.has('sys.id[in]')) return Response.json({ total: entryCount, items: [] });
             const items = searchParams.get('sys.id[in]').split(',').map(id => entries.get(id)).filter(Boolean);
             return Response.json({ total: items.length, items });
         }
@@ -109,22 +115,29 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
     }), records);
 
     const oldCount = entries.size;
-    const scoped = { ...options, entryLimit: 10000 };
+    const scoped = { ...options, recordLimit: 10000 };
     const next = 'b'.repeat(64);
     await assert.rejects(sync(records, next, env, transport, scoped),
-        /BCP_CAPACITY_EXHAUSTED used=10000 required=1 limit=10000/);
+        /BCP_CAPACITY_EXHAUSTED used=10000 required=1 limit=10000 entries=9995 assets=5/);
     assert.equal(entries.size, oldCount);
-    used = 9999;
+    assetCount = undefined;
+    await assert.rejects(sync(records, next, env, transport, scoped),
+        /BCP combined record capacity unavailable/);
+    assert.equal(entries.size, oldCount);
+    assetCount = 5;
+    entryCount = 9994;
     const revised = [{ sourceRecordKey: 'new-edition' }];
     // Match the planned digest and verify the full recovery format independently.
     assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
     assert.equal(entries.size, oldCount + 1);
-    used = 10000;
+    entryCount = 9995;
     assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
     const audit = analyzeRecoveryEntries([...entries.values()]);
     assert.equal(audit.preservedRoots, 2);
     assert.equal(audit.unresolvedReferences, 0);
     assert.equal(audit.unreferencedObjects, 0);
+    const capacity = await auditRecoveryCapacity(env, transport);
+    assert.deepEqual([capacity.entries, capacity.assets, capacity.used], [9995, 5, 10000]);
     const legacyChunk = [...entries.values()].find(entry =>
         Object.values(entry.fields.body)[0].startsWith('H4sI'));
     const incomplete = analyzeRecoveryEntries([...entries.values()].filter(entry => entry !== legacyChunk));
