@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gpir-payload-bcp",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "GPIR_PAYLOAD_BCP",
+      "database_name": "gpir-payload-bcp",
+      "database_id": "bd1dee2b-da16-4887-ae97-cf4aea1de554"
+    }
+  ],
+  "vars": {
+    "GPIR_CMS_ROLE": "secondary"
+  },
+  "keep_vars": true,
+  "preview_urls": false
+}
