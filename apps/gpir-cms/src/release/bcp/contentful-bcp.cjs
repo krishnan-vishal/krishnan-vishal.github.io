@@ -144,13 +144,66 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
         }
         return found;
     }
-    return { ensureModel, store, read, maybeRead, inventory };
+    async function entryCount() {
+        const page = await call('GET', '/entries?limit=1&select=sys.id');
+        if (!Number.isSafeInteger(page?.total) || page.total < 0)
+            throw new Error('BCP entry capacity unavailable.');
+        return page.total;
+    }
+    async function recoveryEntries() {
+        const items = [];
+        let total;
+        do {
+            const query = new URLSearchParams({
+                content_type: TYPE, order: 'sys.id', limit: '100', skip: String(items.length),
+            });
+            const page = await call('GET', '/entries?' + query);
+            if (!Number.isSafeInteger(page?.total) || page.total < 0 || page.total > 10000 ||
+                !Array.isArray(page.items) || (total !== undefined && page.total !== total) ||
+                (!page.items.length && items.length < page.total))
+                throw new Error('Incomplete BCP capacity inventory.');
+            total = page.total;
+            items.push(...page.items);
+        } while (items.length < total);
+        if (items.length !== total || new Set(items.map(item => item.sys?.id)).size !== total)
+            throw new Error('Ambiguous BCP capacity inventory.');
+        return items;
+    }
+    return { ensureModel, store, read, maybeRead, inventory, entryCount, recoveryEntries };
 }
 async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
     if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Contentful is read-only. BCP synchronization needs separate explicit authorization and is not a primary-cutover gate.');
     const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
     const locale = await remote.ensureModel(options.existingModelOnly);
     const archive = pack(records);
+    if (options.entryLimit !== undefined) {
+        const rootId = recoveryId('root', snapshot);
+        if (await remote.maybeRead(rootId) !== null) {
+            const restored = await recover(snapshot, env, fetchImpl, options);
+            if (site.canonical(restored) !== site.canonical(records))
+                throw new Error('Existing BCP recovery snapshot differs from Payload.');
+            return restored;
+        }
+        const groupedIds = [];
+        for (let offset = 0; offset < archive.chunks.length; offset += 256) {
+            const body = site.canonical(archive.chunks.slice(offset, offset + 256).map(chunk => chunk.id));
+            groupedIds.push(recoveryId('index', body));
+        }
+        const classicIds = [...new Set([...archive.chunks.map(chunk => chunk.id), ...groupedIds])];
+        const existing = await remote.inventory(classicIds);
+        const classicRequired = 1 + classicIds.length - existing.size;
+        const useInline = archive.chunks.length === 1 && classicRequired > 1;
+        const required = useInline ? 1 : classicRequired;
+        const used = await remote.entryCount();
+        if (used + required > options.entryLimit)
+            throw new Error('BCP_CAPACITY_EXHAUSTED used=' + used + ' required=' + required + ' limit=' + options.entryLimit);
+        if (useInline) {
+            const body = site.canonical({ schema: 'gpir-contentful-bcp/v1', snapshot, digest: archive.digest,
+                inline: archive.chunks[0].body });
+            await remote.store(rootId, body, locale);
+            return recover(snapshot, env, fetchImpl, options);
+        }
+    }
     const unique = [...new Map(archive.chunks.map(chunk => [chunk.id, chunk])).values()];
     console.log('BCP: recovery chunks=' + unique.length);
     for (let offset = 0; offset < unique.length; offset += 40) {
@@ -178,6 +231,12 @@ async function recover(snapshot, env, fetchImpl = fetch, options = {}) {
     const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
     const index = JSON.parse(await remote.read(recoveryId('root', snapshot)));
     if (index.schema !== 'gpir-contentful-bcp/v1' || index.snapshot !== snapshot) throw new Error('Contentful BCP snapshot mismatch.');
+    if (Object.hasOwn(index, 'inline')) {
+        if (index.groups !== undefined || typeof index.inline !== 'string' || !index.inline.length ||
+            Buffer.byteLength(index.inline, 'utf8') > 32000) throw new Error('Invalid inline BCP archive.');
+        const id = recoveryId('chunk', index.inline);
+        return unpack({ digest: index.digest, chunks: [id] }, new Map([[id, index.inline]]), options.maxOutputLength);
+    }
     if (!Array.isArray(index.groups) || !index.groups.length || index.groups.length > 10000) throw new Error('Invalid BCP index pages.');
     index.chunks = [];
     for (const id of index.groups) {
@@ -404,4 +463,82 @@ async function recoverIncremental(snapshot, env, fetchImpl = fetch) {
     return records;
 }
 
-module.exports = { pack, unpack, management, sync, recover, boundedMap, incrementalSync, recoverIncremental, rowsFor };
+// Every recognized recovery root is retained, including historical editions.
+function analyzeRecoveryEntries(entries) {
+    const identifier = value => typeof value === 'string' && /^(?:m41-bcp-)?[a-f0-9]{64}$/.test(value);
+    const objects = new Map();
+    const digests = new Set();
+    let duplicateBodies = 0;
+    let unverifiableObjects = 0;
+    for (const entry of entries) {
+        const id = entry.sys?.id;
+        const values = Object.values(entry.fields?.body || {});
+        const hashes = Object.values(entry.fields?.digest || {});
+        if (!identifier(id) || entry.sys?.contentType?.sys?.id !== TYPE ||
+            values.length !== 1 || hashes.length !== 1 || typeof values[0] !== 'string' ||
+            site.sha256(values[0]) !== hashes[0] || objects.has(id)) {
+            unverifiableObjects++;
+            continue;
+        }
+        const body = values[0];
+        let value;
+        try { value = JSON.parse(body); } catch { /* gzip chunks are base64 */ }
+        const typed = (kind, match) => id === recoveryId(kind, match);
+        let root = false;
+        let refs = null;
+        if (value?.schema === 'gpir-contentful-bcp/v1' && identifier(value.snapshot) && typed('root', value.snapshot)) {
+            root = true;
+            refs = Object.hasOwn(value, 'inline') && typeof value.inline === 'string' && value.groups === undefined
+                ? [] : value.groups;
+        } else if (value?.schema === INDEX_SCHEMA && identifier(value.snapshot) && typed('baseline-index-root', value.snapshot)) {
+            root = true;
+            refs = [...(Array.isArray(value.pages) ? value.pages : [null]), recoveryId('root', value.snapshot)];
+        } else if (value?.schema === OVERLAY_SCHEMA && identifier(value.snapshot) && identifier(value.baseline) && typed('overlay-root', value.snapshot)) {
+            root = true;
+            refs = [...(Array.isArray(value.pages) ? value.pages : [null]), recoveryId('root', value.baseline)];
+        } else if (value?.schema === RECORD_SCHEMA && typeof value.key === 'string' && identifier(value.hash) &&
+                   typed('delta-record', value.key + ':' + value.hash)) {
+            refs = value.groups;
+        } else if (Array.isArray(value) && (typed('index', body) || typed('delta-chunk-group', body))) {
+            refs = value;
+        } else if (Array.isArray(value) && typed('overlay-page', body)) {
+            refs = value.map(row => Array.isArray(row) && row.length === 3 ? row[2] : undefined)
+                .filter(id => id !== null);
+        } else if (Array.isArray(value) && typed('baseline-index-page', body) ||
+                   typed('chunk', body) || id === 'm41-bcp-' + hashes[0]) {
+            refs = [];
+        }
+        if (!Array.isArray(refs) || refs.some(ref => !identifier(ref))) {
+            unverifiableObjects++;
+            continue;
+        }
+        if (digests.has(hashes[0])) duplicateBodies++;
+        digests.add(hashes[0]);
+        objects.set(id, { root, refs, digest: hashes[0] });
+    }
+    const referenced = new Set();
+    for (const item of objects.values())
+        for (const ref of item.refs) referenced.add(ref);
+    const unresolvedReferences = [...referenced].filter(id => !objects.has(id)).length;
+    const unreferenced = [...objects].filter(([id, item]) => !item.root && !referenced.has(id));
+    const complete = objects.size > 0 && unverifiableObjects === 0 && unresolvedReferences === 0;
+    return {
+        recoveryObjects: entries.length,
+        preservedRoots: [...objects.values()].filter(item => item.root).length,
+        duplicateBodies, unresolvedReferences, unverifiableObjects,
+        dependencyInventorySha256: site.sha256(site.canonical([...objects].sort(([a], [b]) => a.localeCompare(b)))),
+        unreferencedObjects: complete ? unreferenced.length : null,
+        unreferencedSample: complete ? unreferenced.slice(0, 30).map(([id]) => id) : [],
+        deleted: 0,
+    };
+}
+
+async function auditRecoveryCapacity(env, fetchImpl = fetch) {
+    const remote = management(env, fetchImpl);
+    const used = await remote.entryCount();
+    const evidence = analyzeRecoveryEntries(await remote.recoveryEntries());
+    if (used !== await remote.entryCount()) throw new Error('BCP capacity changed during inventory.');
+    return { status: 'BCP_CAPACITY_INVENTORY_READ_ONLY', used, limit: 10000, ...evidence };
+}
+
+module.exports = { pack, unpack, management, sync, recover, boundedMap, incrementalSync, recoverIncremental, rowsFor, auditRecoveryCapacity, analyzeRecoveryEntries };
