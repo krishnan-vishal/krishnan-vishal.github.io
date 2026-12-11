@@ -1,6 +1,7 @@
 import type { Endpoint } from 'payload'
 import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
+import { replicateM44Publication } from './m44-contentful-bcp'
 import { releaseDecision } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
@@ -108,8 +109,28 @@ export const m44EditorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() }
     catch { return reply({ error: 'INVALID_JSON' }, 400) }
-    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations', 'repair-title'].includes(input.action))
+    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations', 'repair-title', 'recover-bcp'].includes(input.action))
       return reply({ error: 'INVALID_ACTION' }, 400)
+    if (input.action === 'recover-bcp') {
+      if (!/^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(input.publicationId || '') ||
+          !/^[a-f0-9]{64}$/.test(input.fingerprint || ''))
+        return reply({ error: 'INVALID_BCP_RECOVERY_SCOPE' }, 400)
+      const { docs } = await req.payload.find({
+        collection: 'research-publications', req, draft: false, overrideAccess: true,
+        depth: 0, limit: 2, where: { gpirPublicationId: { equals: input.publicationId } },
+      })
+      const doc: any = docs[0]
+      if (docs.length !== 1 || !verifiedSource(doc) || doc._status !== 'published' ||
+          doc.validationStatus !== 'PASS' || doc.migrationStatus === 'MIGRATION_BLOCKED' ||
+          doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED' ||
+          doc.sourceLineage?.m44Editorial?.sourceFingerprint !== input.fingerprint)
+        return reply({ error: 'COMMITTED_BCP_EDITION_MISMATCH' }, 409)
+      const decision = await releaseDecision(doc, process.env).catch(() => null)
+      if (!decision) return reply({ error: 'RELEASE_AUTHORITY_UNAVAILABLE' }, 503)
+      if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
+          decision.policyStatus !== 'ACTIVE' || decision.accessClass !== 'ENTITLED') return reply({ error: 'RELEASE_AUTHORITY_REFUSED' }, 409)
+      return reply(await replicateM44Publication(req, doc, input.fingerprint))
+    }
     if (input.action === 'candidates') {
       // The approved-country and domain publication universe exceeds the
       // initial 43-record pilot. Use a deterministic, bounded six-page crawl
@@ -337,7 +358,8 @@ export const m44EditorialEndpoint: Endpoint = {
         saved.executiveSummary !== patch.executiveSummary ||
         saved.sourceLineage?.m44Editorial?.sourceFingerprint !== outcome.fingerprint)
       return reply({ error: 'PAYLOAD_READBACK_MISMATCH' }, 503)
-    return reply({ status: 'PUBLISHED_EVIDENCED', publicationId: doc.gpirPublicationId,
+    const bcp = await replicateM44Publication(req, saved, outcome.fingerprint)
+    return reply({ status: 'PUBLISHED_EVIDENCED', publicationId: doc.gpirPublicationId, bcp,
       fingerprint: outcome.fingerprint, wordCount: outcome.words, updatedAt: saved.updatedAt })
   },
 }

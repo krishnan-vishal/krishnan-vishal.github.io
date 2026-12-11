@@ -28,3 +28,42 @@ test('scoped BCP excludes all unrelated editorial and archived site objects', ()
     ['m41:native:1','m41:editorial:1','m41:adopted:1']);
   assert.throws(()=>selectScopedEditorialRecords(records,new Set(['VK-GPIR-P-000000000999-9'])), /missing/);
 });
+
+
+test('direct replication requires the existing published recovery model and stops on 403', async () => {
+    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture',
+        CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture',
+        GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const options = { existingModelOnly: true, sleep: async () => {} };
+    const records = [{ sourceRecordKey: 'fixture', sourcePayload: { kind: 'native-research' } }];
+    const optionsSeen = [];
+    const optionsFetch = async (url, request) => {
+        const pathname = new URL(url).pathname;
+        optionsSeen.push(request.method);
+        if (pathname.includes('/content_types/')) return new Response(null, { status: 404 });
+        throw new Error('Unexpected Contentful request');
+    };
+    await assert.rejects(sync(records, 'a'.repeat(64), env, optionsFetch, options),
+        /Published BCP model required/);
+    assert.deepEqual(optionsSeen, ['GET']);
+
+    let writes = 0;
+    const denied = async (url, request) => {
+        const pathname = new URL(url).pathname;
+        if (pathname.includes('/content_types/')) return Response.json({
+            sys: { publishedVersion: 1 },
+            fields: [{ id: 'digest', type: 'Symbol' }, { id: 'body', type: 'Text' }],
+        });
+        if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
+        if (request.method === 'GET') return Response.json({ total: 0, items: [] });
+        writes++;
+        return Response.json({ sys: { id: 'AccessDenied' } }, { status: 403 });
+    };
+    await assert.rejects(sync(records, 'a'.repeat(64), env, denied, options),
+        /HTTP 403; PUT entries; code=AccessDenied/);
+    assert.equal(writes, 1);
+});

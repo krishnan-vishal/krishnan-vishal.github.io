@@ -47,7 +47,7 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
             const now = Date.now();
             const slot = Math.max(now, nextRequest);
             nextRequest = slot + 250;
-            if (slot > now) await new Promise(resolve => setTimeout(resolve, slot - now));
+            if (slot > now) await sleep(slot - now);
             const response = await fetchImpl(base + route, { method, redirect: 'error', signal: AbortSignal.timeout(60000),
                 headers: { authorization: `Bearer ${token}`, 'content-type': 'application/vnd.contentful.management.v1+json', ...extra },
                 body: body ? JSON.stringify(body) : undefined });
@@ -57,7 +57,7 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
                  [408, 500, 502, 503, 504].includes(response.status)))
                 && attempt < 4) {
                 const seconds = Math.max(1, Math.min(30, Number(response.headers.get('x-contentful-ratelimit-reset')) || Math.pow(2, attempt + 1)));
-                await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+                await sleep(seconds * 1000);
                 continue;
             }
             if (!response.ok) {
@@ -70,9 +70,10 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
         }
         throw new Error('Contentful BCP retry budget exhausted.');
     }
-    async function ensureModel() {
+    async function ensureModel(existingOnly = false) {
         const route = `/content_types/${TYPE}`;
         let model = await call('GET', route);
+        if (existingOnly && !model?.sys?.publishedVersion) throw new Error('Published BCP model required.');
         if (!model) model = await call('PUT', route, { name: 'GPIR Payload recovery objects', displayField: 'digest', fields: [
             { id: 'digest', name: 'Digest', type: 'Symbol', required: true, localized: false },
             { id: 'body', name: 'Recovery bytes', type: 'Text', required: true, localized: false },
@@ -140,10 +141,10 @@ function management(env, fetchImpl = fetch, sleep = ms => new Promise(resolve =>
     }
     return { ensureModel, store, read, maybeRead, inventory };
 }
-async function sync(records, snapshot, env, fetchImpl = fetch) {
+async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
     if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Contentful is read-only. BCP synchronization needs separate explicit authorization and is not a primary-cutover gate.');
-    const remote = management(env, fetchImpl);
-    const locale = await remote.ensureModel();
+    const remote = management(env, fetchImpl, options.sleep);
+    const locale = await remote.ensureModel(options.existingModelOnly);
     const archive = pack(records);
     const unique = [...new Map(archive.chunks.map(chunk => [chunk.id, chunk])).values()];
     console.log('BCP: recovery chunks=' + unique.length);
@@ -165,11 +166,11 @@ async function sync(records, snapshot, env, fetchImpl = fetch) {
     }
     const index = { schema: 'gpir-contentful-bcp/v1', snapshot, digest: archive.digest, groups };
     await remote.store(recoveryId('root', snapshot), site.canonical(index), locale);
-    return recover(snapshot, env, fetchImpl);
+    return recover(snapshot, env, fetchImpl, options);
 }
-async function recover(snapshot, env, fetchImpl = fetch) {
+async function recover(snapshot, env, fetchImpl = fetch, options = {}) {
     if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new Error('Invalid BCP snapshot.');
-    const remote = management(env, fetchImpl);
+    const remote = management(env, fetchImpl, options.sleep);
     const index = JSON.parse(await remote.read(recoveryId('root', snapshot)));
     if (index.schema !== 'gpir-contentful-bcp/v1' || index.snapshot !== snapshot) throw new Error('Contentful BCP snapshot mismatch.');
     if (!Array.isArray(index.groups) || !index.groups.length || index.groups.length > 10000) throw new Error('Invalid BCP index pages.');
