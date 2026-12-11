@@ -26,7 +26,8 @@ function classify(error: unknown) {
 export async function replicateM44Publication(req: PayloadRequest, doc: any, fingerprint: string) {
   const started = Date.now()
   const publicationId = doc.gpirPublicationId
-  const key = sha('m44-contentful-secondary:' + publicationId + ':' + fingerprint)
+  const target = process.env.GPIR_BCP_RELAY_ENABLED === 'true' ? 'payload' : 'contentful'
+  const key = sha('m44-' + target + '-secondary:' + publicationId + ':' + fingerprint)
   let stage = 'AUDIT_LOOKUP'
   let operation: string | null = null
   let httpStatus: number | null = null
@@ -145,7 +146,7 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
       data: {
         artifactId, mode: 'ARCHIVE', recordCount: 1,
         artifactSha256: sha(stableJson({ artifactId, ...result })),
-        signingKeyId: 'm44-contentful-bcp', actorId: String(req.user?.id || ''),
+        signingKeyId: 'm44-' + target + '-bcp', actorId: String(req.user?.id || ''),
         summary: result,
       },
     })
