@@ -271,6 +271,41 @@ jobs:
           GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs
 
+  payload-bcp-reconciliation:
+    # Reuse the existing cadence even when editorial reports no new editions.
+    if: >-
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 20
+    concurrency:
+      group: gpir-payload-secondary-reconciliation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Reconcile current approved editions and verify secondary receipts
+        env:
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+        run: |
+          set -o pipefail
+          node scripts/m44/reconcile-payload-bcp.mjs | tee "$RUNNER_TEMP/gpir-payload-bcp-receipts.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpir-payload-bcp-receipts
+          path: ${{ runner.temp }}/gpir-payload-bcp-receipts.json
+          retention-days: 30
+          if-no-files-found: warn
+
   recover-existing-editions:
     needs: [deploy-existing-payload-worker]
     if: >-
