@@ -14,6 +14,7 @@ function classify(error: unknown) {
   const message = error instanceof Error ? error.message : ''
   if (/^BCP_CAPACITY_EXHAUSTED |code=(?:LimitExceeded|SpaceLimitExceeded|EnvironmentLimitExceeded)\b/.test(message))
     return 'BCP_CAPACITY_EXHAUSTED'
+  if (/^BCP combined record capacity unavailable/.test(message)) return 'BCP_CAPACITY_UNAVAILABLE'
   if (/code=REDIRECT_REFUSED/.test(message)) return 'BCP_REDIRECT_REFUSED'
   if (/maxOutputLength|ERR_BUFFER_TOO_LARGE/.test(message)) return 'BCP_DECOMPRESSION_LIMIT'
   if (/Published BCP model required/.test(message)) return 'BCP_MODEL_UNAVAILABLE'
@@ -30,7 +31,7 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
   let stage = 'AUDIT_LOOKUP'
   let operation: string | null = null
   let httpStatus: number | null = null
-  let capacity: { used: number; required: number; limit: number } | null = null
+  let capacity: { used: number; required: number; limit: number; entries: number; assets: number } | null = null
   const receipt = (status: string, recoverySnapshot: string | null = null, errorClass: string | null = null) => ({
     status, publicationId, fingerprint, recoverySnapshot, elapsedMs: Date.now() - started,
     stage, operation, httpStatus, errorClass, capacity,
@@ -67,7 +68,7 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
         const deadline = AbortSignal.timeout(20000)
         const boundedFetch: typeof fetch = async (url, options) => {
           // Emit only a fixed method/resource label. URLs contain provider identifiers.
-          const resource = /\/(content_types|locales|entries)(?:\/|$)/.exec(new URL(String(url)).pathname)?.[1]
+          const resource = /\/(content_types|locales|entries|assets)(?:\/|$)/.exec(new URL(String(url)).pathname)?.[1]
           const method = options?.method
           operation = resource && (method === 'GET' || method === 'PUT')
             ? method + '_' + resource.toUpperCase() : null
@@ -81,7 +82,7 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
         stage = 'CONTENTFUL_SYNC'
         const recovered = await sync(records, snapshot, process.env, boundedFetch, {
           existingModelOnly: true,
-          entryLimit: 10000,
+          recordLimit: 10000,
           // workerd rejects redirect: 'error'. The shared client refuses 3xx without following.
           redirect: 'manual',
           maxOutputLength: WORKER_MAX_BACKUP_BYTES,
@@ -93,12 +94,13 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
       } catch (error) {
         const status = classify(error)
         const limit = error instanceof Error
-          ? /^BCP_CAPACITY_EXHAUSTED used=(\d+) required=(\d+) limit=(\d+)$/.exec(error.message)
+          ? /^BCP_CAPACITY_EXHAUSTED used=(\d+) required=(\d+) limit=(\d+) entries=(\d+) assets=(\d+)$/.exec(error.message)
           : null
-        if (limit) capacity = { used: Number(limit[1]), required: Number(limit[2]), limit: Number(limit[3]) }
+        if (limit) capacity = { used: Number(limit[1]), required: Number(limit[2]), limit: Number(limit[3]),
+          entries: Number(limit[4]), assets: Number(limit[5]) }
         if (status === 'BCP_DECOMPRESSION_LIMIT') stage = 'READBACK_DECOMPRESSION'
         const failure = error instanceof Error
-          ? /^Contentful BCP request failed: HTTP ([1-5]\d{2}); (GET|PUT) (content_types|locales|entries);/.exec(error.message)
+          ? /^Contentful BCP request failed: HTTP ([1-5]\d{2}); (GET|PUT) (content_types|locales|entries|assets);/.exec(error.message)
           : null
         if (failure) {
           httpStatus = Number(failure[1])

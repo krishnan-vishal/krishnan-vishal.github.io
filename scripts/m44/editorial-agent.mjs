@@ -639,7 +639,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }, p=>retrieveGPIRResearch(p,env,fetchImpl))
   const {eligible,researched}=preflight
   const receipts = []
-  const sharedBcpFailures = new Set(['BCP_AUTHORIZATION_DENIED', 'BCP_CAPACITY_EXHAUSTED',
+  const sharedBcpFailures = new Set(['BCP_AUTHORIZATION_DENIED', 'BCP_CAPACITY_EXHAUSTED', 'BCP_CAPACITY_UNAVAILABLE',
     'BCP_CONFIGURATION_PENDING', 'BCP_MODEL_UNAVAILABLE', 'BCP_REDIRECT_REFUSED'])
   let deferDirectBcp = false
   const referenceReconciliation={attempted:0,eligible:0,withheld:0}
