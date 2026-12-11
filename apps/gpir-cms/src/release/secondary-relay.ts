@@ -14,7 +14,7 @@ const reply = (value: unknown, status = 200) => Response.json(value, { status, h
 export function validSecondaryPackage(p: any) {
   return p && ID.test(p.publicationId || '') && SHA.test(p.fingerprint || '') &&
     UUID.test(p.supabaseRecordId || '') && typeof p.updatedAt === 'string' &&
-    Number.isFinite(Date.parse(p.updatedAt)) && p.record?.fields?.gpirPublicationId === p.publicationId &&
+    Number.isFinite(Date.parse(p.updatedAt)) && Date.parse(p.updatedAt) <= Date.now() + 60000 && p.record?.fields?.gpirPublicationId === p.publicationId &&
     p.record.fields.supabaseRecordId === p.supabaseRecordId &&
     p.record.fields.validationStatus === 'PASS' && p.record.fields.publicationStatus === 'CURRENT' &&
     ['PUBLIC', 'AUTHENTICATED', 'ENTITLED'].includes(p.record.presentation?.accessClass) &&
@@ -49,8 +49,8 @@ export const secondaryRelayEndpoint: Endpoint = {
           prior?.record?.fields?.canonicalUrlCandidate !== p.record.fields.canonicalUrlCandidate ||
           prior?.record?.presentation?.accessClass !== p.record.presentation.accessClass))
         return reply({ error: 'BCP_IDENTITY_CONFLICT' }, 409)
-      if (existing && prior?.updatedAt > p.updatedAt) return reply({ error: 'BCP_STALE_SOURCE' }, 409)
-      if (existing && prior?.updatedAt === p.updatedAt && existing.sourceHash !== integrity.sha256)
+      if (existing && Date.parse(prior?.updatedAt) > Date.parse(p.updatedAt)) return reply({ error: 'BCP_STALE_SOURCE' }, 409)
+      if (existing && Date.parse(prior?.updatedAt) === Date.parse(p.updatedAt) && existing.sourceHash !== integrity.sha256)
         return reply({ error: 'BCP_VERSION_CONFLICT' }, 409)
       const data = { sourceRecordKey: key, sourcePayload: p, sourceHash: integrity.sha256,
         sourceValidationSummary: 'Signed current primary publication package.', migrationStatus: 'RECONCILED' }
