@@ -38,7 +38,7 @@ async function boundedMap(items, width, fn) {
     return results;
 }
 const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep = defaultSleep) {
+function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep = defaultSleep, redirect = 'error') {
     const { CONTENTFUL_SPACE_ID: space, CONTENTFUL_ENVIRONMENT: environment, CONTENTFUL_MANAGEMENT_TOKEN: token } = env;
     if (!space || !environment || !token) throw new Error('Private Contentful BCP management settings are required.');
     const base = `https://api.contentful.com/spaces/${encodeURIComponent(space)}/environments/${encodeURIComponent(environment)}`;
@@ -49,9 +49,13 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
             const slot = Math.max(now, nextRequest);
             nextRequest = slot + 250;
             if (slot > now) await transportSleep(slot - now);
-            const response = await fetchImpl(base + route, { method, redirect: 'error', signal: AbortSignal.timeout(60000),
+            const response = await fetchImpl(base + route, { method, redirect, signal: AbortSignal.timeout(60000),
                 headers: { authorization: `Bearer ${token}`, 'content-type': 'application/vnd.contentful.management.v1+json', ...extra },
                 body: body ? JSON.stringify(body) : undefined });
+            if (response.status >= 300 && response.status < 400 || response.type === 'opaqueredirect') {
+                const resource = route.split('/')[1];
+                throw new Error(`Contentful BCP request failed: HTTP ${response.status}; ${method} ${resource}; code=REDIRECT_REFUSED`);
+            }
             if (response.status === 404 && method === 'GET') return null;
             if ((response.status === 429 ||
                 (method === 'GET' &&
@@ -144,7 +148,7 @@ function management(env, fetchImpl = fetch, sleep = defaultSleep, transportSleep
 }
 async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
     if (env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED !== 'true') throw new Error('Contentful is read-only. BCP synchronization needs separate explicit authorization and is not a primary-cutover gate.');
-    const remote = management(env, fetchImpl, options.sleep, options.sleep);
+    const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
     const locale = await remote.ensureModel(options.existingModelOnly);
     const archive = pack(records);
     const unique = [...new Map(archive.chunks.map(chunk => [chunk.id, chunk])).values()];
@@ -171,7 +175,7 @@ async function sync(records, snapshot, env, fetchImpl = fetch, options = {}) {
 }
 async function recover(snapshot, env, fetchImpl = fetch, options = {}) {
     if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new Error('Invalid BCP snapshot.');
-    const remote = management(env, fetchImpl, options.sleep, options.sleep);
+    const remote = management(env, fetchImpl, options.sleep, options.sleep, options.redirect);
     const index = JSON.parse(await remote.read(recoveryId('root', snapshot)));
     if (index.schema !== 'gpir-contentful-bcp/v1' || index.snapshot !== snapshot) throw new Error('Contentful BCP snapshot mismatch.');
     if (!Array.isArray(index.groups) || !index.groups.length || index.groups.length > 10000) throw new Error('Invalid BCP index pages.');

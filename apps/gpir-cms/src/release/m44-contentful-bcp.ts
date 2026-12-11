@@ -12,6 +12,7 @@ const sha = (value: string) => createHash('sha256').update(value).digest('hex')
 
 function classify(error: unknown) {
   const message = error instanceof Error ? error.message : ''
+  if (/code=REDIRECT_REFUSED/.test(message)) return 'BCP_REDIRECT_REFUSED'
   if (/maxOutputLength|ERR_BUFFER_TOO_LARGE/.test(message)) return 'BCP_DECOMPRESSION_LIMIT'
   if (/Published BCP model required/.test(message)) return 'BCP_MODEL_UNAVAILABLE'
   if (/HTTP (401|403);/.test(message)) return 'BCP_AUTHORIZATION_DENIED'
@@ -77,6 +78,8 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
         stage = 'CONTENTFUL_SYNC'
         const recovered = await sync(records, snapshot, process.env, boundedFetch, {
           existingModelOnly: true,
+          // workerd rejects redirect: 'error'. The shared client refuses 3xx without following.
+          redirect: 'manual',
           maxOutputLength: WORKER_MAX_BACKUP_BYTES,
           sleep: async ms => { await setTimeout(ms, undefined, { signal: deadline }) },
         })
