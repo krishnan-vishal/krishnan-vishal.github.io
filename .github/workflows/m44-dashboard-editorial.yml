@@ -213,6 +213,29 @@ jobs:
           retention-days: 60
           if-no-files-found: warn
 
+  audit-contentful-capacity:
+    if: >-
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.recover_48703615396) ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[recover-bcp-48703615396]')))
+    environment: payload-production-cutover
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Audit Contentful capacity and recovery dependencies
+        env:
+          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID || secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
+          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+        run: node scripts/m41/audit-contentful-bcp-capacity.cjs
+
   editorial-bcp:
     # Keep editorial publication receipts independent from passive BCP write permission.
     # Failure stays visible in this job; no successful Contentful receipt is fabricated.

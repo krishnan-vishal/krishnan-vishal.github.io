@@ -360,7 +360,9 @@ export const m44EditorialEndpoint: Endpoint = {
         saved.executiveSummary !== patch.executiveSummary ||
         saved.sourceLineage?.m44Editorial?.sourceFingerprint !== outcome.fingerprint)
       return reply({ error: 'PAYLOAD_READBACK_MISMATCH' }, 503)
-    const bcp = await replicateM44Publication(req, saved, outcome.fingerprint)
+    const bcp = input.deferDirectBcp === true
+      ? { status: 'BCP_SHARED_FAILURE_DEFERRED' }
+      : await replicateM44Publication(req, saved, outcome.fingerprint)
     return reply({ status: 'PUBLISHED_EVIDENCED', publicationId: doc.gpirPublicationId, bcp,
       fingerprint: outcome.fingerprint, wordCount: outcome.words, updatedAt: saved.updatedAt })
   },

@@ -69,8 +69,9 @@ test('direct replication requires the existing published recovery model and stop
 });
 
 test('scoped Contentful sync applies the Worker decompression limit to verified readback', async () => {
-    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const { sync, analyzeRecoveryEntries } = require('../../scripts/m41/contentful-bcp.cjs');
     const entries = new Map();
+    let used = 10000;
     const env = {
         CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
         CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
@@ -84,6 +85,7 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
         });
         if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
         if (pathname.endsWith('/entries')) {
+            if (!searchParams.has('sys.id[in]')) return Response.json({ total: used, items: [] });
             const items = searchParams.get('sys.id[in]').split(',').map(id => entries.get(id)).filter(Boolean);
             return Response.json({ total: items.length, items });
         }
@@ -105,6 +107,29 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
     assert.deepEqual(await sync(records, snapshot, env, transport, {
         ...options, maxOutputLength: 128 * 1024 * 1024,
     }), records);
+
+    const oldCount = entries.size;
+    const scoped = { ...options, entryLimit: 10000 };
+    const next = 'b'.repeat(64);
+    await assert.rejects(sync(records, next, env, transport, scoped),
+        /BCP_CAPACITY_EXHAUSTED used=10000 required=1 limit=10000/);
+    assert.equal(entries.size, oldCount);
+    used = 9999;
+    const revised = [{ sourceRecordKey: 'new-edition' }];
+    // Match the planned digest and verify the full recovery format independently.
+    assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
+    assert.equal(entries.size, oldCount + 1);
+    used = 10000;
+    assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
+    const audit = analyzeRecoveryEntries([...entries.values()]);
+    assert.equal(audit.preservedRoots, 2);
+    assert.equal(audit.unresolvedReferences, 0);
+    assert.equal(audit.unreferencedObjects, 0);
+    const legacyChunk = [...entries.values()].find(entry =>
+        Object.values(entry.fields.body)[0].startsWith('H4sI'));
+    const incomplete = analyzeRecoveryEntries([...entries.values()].filter(entry => entry !== legacyChunk));
+    assert.equal(incomplete.unresolvedReferences, 1);
+    assert.equal(incomplete.unreferencedObjects, null);
 });
 
 test('direct Worker transport refuses redirects without following them or forwarding authorization', async () => {
