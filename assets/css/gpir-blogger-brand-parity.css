@@ -39,3 +39,17 @@ body.item-view .post-body article header{padding:14px 20px!important}
 body.item-view .post-body article section{margin:12px 0!important}
 body .search-toggle,body .sharing-button,body .post-footer a,body .post-labels a{color:#8a6a1f!important}
 @media(max-width:600px){body.item-view .main-page-body-content{width:calc(100% - 24px)!important}}
+
+/* Rockpool native layout: selectors verified in run 48715589816 attempt 2. */
+body.feed-view .FeaturedPost .big-post-title,body.feed-view .FeaturedPost .big-post-title-inner{background:#0f1f3a!important;color:#fff!important}
+body.feed-view .FeaturedPost .big-post-title a,body.feed-view .FeaturedPost .big-post-title h3,body.feed-view .FeaturedPost .big-post-title time{color:#fff!important}
+body.feed-view .FeaturedPost .big-post-title-inner{padding:24px!important}
+body.feed-view .FeaturedPost .post-body,body.feed-view .FeaturedPost .hero-post-noimage-snippet{background:#fcfaf5!important;color:#0b2345!important;font:16px/1.55 Arial,sans-serif!important}
+body.feed-view .FeaturedPost .snippet-item{font:16px/1.55 Arial,sans-serif!important;color:#0b2345!important}
+body.feed-view .FeaturedPost .snippet-item::first-letter{float:none!important;font:inherit!important;color:inherit!important}
+body .centered-top-container .header-widget h1,body .centered-top-container .header-widget h1 a{color:#0b2345!important;font:700 25px/1.2 Georgia,serif!important}
+body .centered-top-container button,body .centered-top-container button svg{color:#8a6a1f!important;fill:currentColor!important}
+body.item-view .post-body article header>p{color:#D4AF37!important}
+body.item-view .post-body article header h2{color:inherit!important}
+body.item-view .post-body-container{min-width:0!important}
+@media(max-width:600px){body .centered-top-container .header-widget h1,body .centered-top-container .header-widget h1 a{font-size:20px!important}}
