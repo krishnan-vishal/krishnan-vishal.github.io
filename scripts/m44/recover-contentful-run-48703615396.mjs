@@ -1,4 +1,4 @@
-import editions from './contentful-recovery-run-48703615396.json' with { type: 'json' }
+import editions from '../../apps/gpir-cms/src/release/bcp/contentful-recovery-run-48703615396.json' with { type: 'json' }
 
 const origin = new URL(process.env.PAYLOAD_PUBLIC_SERVER_URL)
 const key = process.env.PAYLOAD_RELEASE_API_KEY

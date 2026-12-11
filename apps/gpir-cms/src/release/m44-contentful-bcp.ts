@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
 import type { PayloadRequest } from 'payload'
-import { sync } from '../../../../scripts/m41/contentful-bcp.cjs'
+import { sync } from './bcp/contentful-bcp.cjs'
 import { nativeBackupRecords, nativeReady } from './editorial-source'
 import { stableJson } from './release'
 
