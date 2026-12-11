@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@payload-config": [
+        "./src/payload.bcp.config.ts"
+      ],
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  }
+}

@@ -110,8 +110,29 @@ export const m44EditorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() }
     catch { return reply({ error: 'INVALID_JSON' }, 400) }
-    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations', 'repair-title', 'recover-bcp'].includes(input.action))
+    if (!input || typeof input !== 'object' || !['candidates', 'publish', 'repair-citations', 'repair-title', 'recover-bcp', 'reconcile-payload-bcp'].includes(input.action))
       return reply({ error: 'INVALID_ACTION' }, 400)
+    if (input.action === 'reconcile-payload-bcp') {
+      if (process.env.GPIR_BCP_RELAY_ENABLED !== 'true')
+        return reply({ error: 'BCP_NOT_ENABLED' }, 503)
+      if (!ID.test(input.publicationId || ''))
+        return reply({ error: 'INVALID_BCP_RECOVERY_SCOPE' }, 400)
+      const { docs } = await req.payload.find({
+        collection: 'research-publications', req, draft: false, overrideAccess: true,
+        depth: 0, limit: 2, where: { gpirPublicationId: { equals: input.publicationId } },
+      })
+      const doc: any = docs[0]
+      const fingerprint = doc?.sourceLineage?.m44Editorial?.sourceFingerprint
+      if (docs.length !== 1 || !verifiedSource(doc) || doc.migrationStatus === 'MIGRATION_BLOCKED' ||
+          doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED' || !SHA.test(fingerprint || ''))
+        return reply({ error: 'COMMITTED_BCP_EDITION_MISMATCH' }, 409)
+      const decision = await releaseDecision(doc, process.env).catch(() => null)
+      if (!decision) return reply({ error: 'RELEASE_AUTHORITY_UNAVAILABLE' }, 503)
+      if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
+          decision.policyStatus !== 'ACTIVE' || decision.accessClass !== doc.accessClass)
+        return reply({ error: 'RELEASE_AUTHORITY_REFUSED' }, 409)
+      return reply(await replicateM44Publication(req, doc, fingerprint))
+    }
     if (input.action === 'recover-bcp') {
       if (!/^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(input.publicationId || '') ||
           !/^[a-f0-9]{64}$/.test(input.fingerprint || '') ||

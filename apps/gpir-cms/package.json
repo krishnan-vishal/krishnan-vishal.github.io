@@ -26,7 +26,12 @@
     "build:worker": "npm run generate:importmap && opennextjs-cloudflare build",
     "postinstall": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
     "prebuild:worker": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
-    "prebuild": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs"
+    "prebuild": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
+    "bcp:migrate:create": "cross-env GPIR_BCP_LOCAL_MIGRATION=true PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts payload migrate:create",
+    "bcp:migrate:status": "cross-env GPIR_BCP_LOCAL_MIGRATION=true PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts payload migrate:status",
+    "prebcp:build:worker": "node scripts/prepare-research-renderer.mjs && node scripts/mitigate-picomatch.mjs && node --test scripts/mitigate-picomatch.test.mjs",
+    "bcp:generate:importmap": "cross-env GPIR_BCP_LOCAL_MIGRATION=true PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts payload generate:importmap",
+    "bcp:build:worker": "npm run bcp:generate:importmap && cross-env GPIR_CMS_ROLE=secondary PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts opennextjs-cloudflare build --config wrangler.bcp.jsonc"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.93.0",
@@ -39,7 +44,8 @@
     "payload": "3.93.0",
     "react": "19.2.1",
     "react-dom": "19.2.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "@payloadcms/db-d1-sqlite": "3.93.0"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.17",

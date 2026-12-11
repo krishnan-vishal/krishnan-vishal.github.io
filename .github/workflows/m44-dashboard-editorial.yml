@@ -28,6 +28,10 @@ on:
     - cron: '13 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
+      deploy_secondary_payload:
+        description: Deploy isolated secondary Worker without public ingress or relay activation
+        type: boolean
+        default: false
       recover_48703615396:
         description: Recover only the five committed Payload editions from run 48703615396
         type: boolean
@@ -117,10 +121,111 @@ jobs:
         run: |
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${PAYLOAD_PUBLIC_SERVER_URL%/}/api/release/m44-editorial" -H 'content-type: application/json' -d '{}')
           test "$status" = 403 || { echo "M44_AUTH_GATE_NOT_DEPLOYED"; exit 1; }
+  deploy-secondary-payload-worker:
+    # Separate deployment target, existing workflow and credential environment.
+    # No deployment from PRs, and no production activation by this job.
+    if: >-
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.deploy_secondary_payload
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/gpir-cms
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: npm
+          cache-dependency-path: apps/gpir-cms/package-lock.json
+      - name: Verify independent deployment boundary
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const c=JSON.parse(fs.readFileSync('wrangler.bcp.jsonc','utf8'));
+          if(c.name!=='gpir-payload-bcp'||c.hyperdrive?.length||
+             c.d1_databases?.length!==1||
+             c.d1_databases[0].binding!=='GPIR_PAYLOAD_BCP'||
+             c.d1_databases[0].database_id!=='bd1dee2b-da16-4887-ae97-cf4aea1de554'||
+             c.vars?.GPIR_CMS_ROLE!=='secondary'||c.workers_dev!==false||c.preview_urls!==false)
+            throw Error('SECONDARY_DEPLOYMENT_BOUNDARY_INVALID');
+          NODE
+      - run: npm ci
+      - run: npm test
+      - run: npx --no-install tsc --noEmit -p tsconfig.bcp.json
+      - name: Package isolated secondary Worker
+        env:
+          GPIR_CMS_ROLE: secondary
+          GPIR_BCP_LOCAL_MIGRATION: 'true'
+          GPIR_BCP_PAYLOAD_SECRET: build-only-secondary-placeholder-not-production
+        run: npm run bcp:build:worker
+      - name: Initialize remote D1 through existing Payload migration ledger
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_PAYLOAD_SECRET: ${{ secrets.GPIR_BCP_PAYLOAD_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test "${#GPIR_BCP_PAYLOAD_SECRET}" -ge 32
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json
+          # Use the reviewed Payload-generated migration, not a hand-authored schema.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path='wrangler.bcp.remote.jsonc';
+          const c=JSON.parse(fs.readFileSync('wrangler.bcp.jsonc','utf8'));
+          if(c.d1_databases.length!==1||c.d1_databases[0].database_id!=='bd1dee2b-da16-4887-ae97-cf4aea1de554') throw Error('D1_TARGET_MISMATCH');
+          c.d1_databases[0].remote=true;
+          fs.writeFileSync(path,JSON.stringify(c),{flag:'wx'});
+          NODE
+          trap 'rm -f wrangler.bcp.remote.jsonc' EXIT
+          GPIR_BCP_REMOTE_MIGRATION=true NODE_ENV=production PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts npx --no-install payload migrate
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name,batch FROM payload_migrations ORDER BY batch" --json > "$RUNNER_TEMP/bcp-migration-ledger.json"
+          npx --no-install wrangler d1 execute GPIR_PAYLOAD_BCP --config wrangler.bcp.jsonc --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('editorial_metadata','research_publications','media','payload_migrations') ORDER BY name" --json > "$RUNNER_TEMP/bcp-schema-readback.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const read=(name)=>{
+            const data=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/'+name,'utf8'));
+            if(!Array.isArray(data)||data.length!==1||data[0].success!==true||!Array.isArray(data[0].results)) throw Error('D1_READBACK_INVALID');
+            return data[0].results;
+          };
+          const ledger=read('bcp-migration-ledger.json');
+          if(!ledger.some(r=>r.name==='20261211_072629_secondary_initial'&&Number(r.batch)>0)) throw Error('D1_MIGRATION_NOT_RECORDED');
+          const tables=new Set(read('bcp-schema-readback.json').map(r=>r.name));
+          if(!['editorial_metadata','research_publications','media','payload_migrations'].every(n=>tables.has(n))) throw Error('D1_SCHEMA_INCOMPLETE');
+          console.log('REMOTE_D1_SCHEMA_VERIFIED');
+          NODE
+      - name: Deploy isolated secondary Worker without public ingress
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -f .open-next/worker.js
+          npx --no-install wrangler deploy --config wrangler.bcp.jsonc --keep-vars
+      - name: Configure isolated Payload runtime secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GPIR_BCP_PAYLOAD_SECRET: ${{ secrets.GPIR_BCP_PAYLOAD_SECRET }}
+        run: |
+          set -euo pipefail
+          test "${#GPIR_BCP_PAYLOAD_SECRET}" -ge 32
+          printf '%s' "$GPIR_BCP_PAYLOAD_SECRET" | npx --no-install wrangler secret put GPIR_BCP_PAYLOAD_SECRET --config wrangler.bcp.jsonc
+          echo "SECONDARY_PAYLOAD_SECRET_CONFIGURED"
+
+
   editorial:
     needs: [deploy-existing-payload-worker]
     if: >-
       always() &&
+      !inputs.deploy_secondary_payload &&
       !inputs.recover_48703615396 &&
       needs.deploy-existing-payload-worker.outputs.recovery_integration != 'true' &&
       !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
@@ -271,6 +376,42 @@ jobs:
           GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
         run: node scripts/m41/sync-site-bcp.cjs
 
+  payload-bcp-reconciliation:
+    # Reuse the existing cadence even when editorial reports no new editions.
+    if: >-
+      github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      !inputs.deploy_secondary_payload &&
+      vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: payload-production-cutover
+    timeout-minutes: 20
+    concurrency:
+      group: gpir-payload-secondary-reconciliation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Reconcile current approved editions and verify secondary receipts
+        env:
+          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
+          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+        run: |
+          set -o pipefail
+          node scripts/m44/reconcile-payload-bcp.mjs | tee "$RUNNER_TEMP/gpir-payload-bcp-receipts.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpir-payload-bcp-receipts
+          path: ${{ runner.temp }}/gpir-payload-bcp-receipts.json
+          retention-days: 30
+          if-no-files-found: warn
+
   recover-existing-editions:
     needs: [deploy-existing-payload-worker]
     if: >-
@@ -298,7 +439,7 @@ jobs:
 
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
-    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

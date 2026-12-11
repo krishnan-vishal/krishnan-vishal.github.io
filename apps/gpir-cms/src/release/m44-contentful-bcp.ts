@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
 import type { PayloadRequest } from 'payload'
 import { syncSecondarySummary } from './bcp/contentful-bcp.cjs'
+import { relayPayloadSecondary } from './payload-secondary-client'
 import { nativeReady } from './editorial-source'
 import { legacyRecord, stableJson } from './release'
 
@@ -25,7 +26,8 @@ function classify(error: unknown) {
 export async function replicateM44Publication(req: PayloadRequest, doc: any, fingerprint: string) {
   const started = Date.now()
   const publicationId = doc.gpirPublicationId
-  const key = sha('m44-contentful-secondary:' + publicationId + ':' + fingerprint)
+  const target = process.env.GPIR_BCP_RELAY_ENABLED === 'true' ? 'payload' : 'contentful'
+  const key = sha('m44-' + target + '-secondary:' + publicationId + ':' + fingerprint)
   let stage = 'AUDIT_LOOKUP'
   let operation: string | null = null
   let httpStatus: number | null = null
@@ -45,7 +47,26 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
 
     stage = 'CONFIGURATION'
     let result = receipt('BCP_CONFIGURATION_PENDING')
-    if (process.env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED === 'true' &&
+    if (process.env.GPIR_BCP_RELAY_ENABLED === 'true') {
+      try {
+        stage = 'COMMITTED_READ'
+        const committed = await req.payload.findByID({
+          collection: 'research-publications', id: doc.id, req, draft: false,
+          overrideAccess: true, depth: 1,
+        })
+        if (committed.gpirPublicationId !== publicationId || committed.accessClass !== doc.accessClass)
+          throw new Error('Committed publication identity mismatch')
+        stage = 'PAYLOAD_SECONDARY_SYNC'
+        secondary = await relayPayloadSecondary(committed, fingerprint, process.env)
+        stage = 'READBACK_VERIFY'
+        result = receipt('BCP_SECONDARY_VERIFIED')
+      } catch (error) {
+        const message = error instanceof Error ? error.message : ''
+        const status = /^BCP_(CONFIGURATION_PENDING|INVALID_ENDPOINT|SOURCE_NOT_APPROVED|RELEASE_AUTHORITY_REFUSED|AUTHORIZATION_DENIED|SECONDARY_RELAY_FAILED|READBACK_MISMATCH)$/.test(message)
+          ? message : classify(error)
+        result = receipt(status, null, 'Error')
+      }
+    } else if (process.env.GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED === 'true' &&
         process.env.CONTENTFUL_MANAGEMENT_TOKEN && process.env.CONTENTFUL_SPACE_ID &&
         process.env.CONTENTFUL_ENVIRONMENT) {
       try {
@@ -125,7 +146,7 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
       data: {
         artifactId, mode: 'ARCHIVE', recordCount: 1,
         artifactSha256: sha(stableJson({ artifactId, ...result })),
-        signingKeyId: 'm44-contentful-bcp', actorId: String(req.user?.id || ''),
+        signingKeyId: 'm44-' + target + '-bcp', actorId: String(req.user?.id || ''),
         summary: result,
       },
     })
