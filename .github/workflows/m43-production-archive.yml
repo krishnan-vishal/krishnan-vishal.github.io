@@ -1,6 +1,11 @@
 name: M43 Production Encrypted Archive
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/m43/**
+      - .github/workflows/m43-production-archive.yml
   schedule:
     - cron: '17 2 * * *'
 permissions:
@@ -12,7 +17,9 @@ concurrency:
 jobs:
   archive:
     # Production source credentials and source data are never made available to PRs.
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'push' || contains(github.event.head_commit.message, '[verify-m43-archive]'))
     environment: contentful-production
     runs-on: ubuntu-latest
     timeout-minutes: 120

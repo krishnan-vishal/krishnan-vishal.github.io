@@ -34,5 +34,46 @@
       }
     ],
     "brandingRevision": "GPIR-WORDMARK-1"
+  },
+  {
+    "publicationId": "GPIR-BLOG-XBORDER-20261211",
+    "status": "APPROVED_PUBLIC_BLOG",
+    "accessClass": "PUBLIC",
+    "category": "market_update",
+    "canonicalUrl": "https://fintechoisis.com/",
+    "title": "Cross-Border Payments in 2026: Moving from Global Policy to Corridor-Level Execution",
+    "summary": "The November 2026 Financial Stability Board assessment points to gradual, uneven progress towards the G20 cross-border payments objectives. For banks, remittance operators and payment service providers, GPIR's assessment is that the decisive opportunity is to translate interoperability and regulatory coordination into measurable improvements at individual payment corridors.",
+    "sections": [
+      {
+        "heading": "The policy-to-execution transition",
+        "text": "The G20 roadmap launched in 2020 addresses cost, speed, accessibility and transparency across wholesale payments, retail payments and remittances. The FSB's November 2026 progress report describes uneven progress across jurisdictions and payment segments. Most of the global quantitative targets established in 2021 have an end-2027 target date. The existence of policy recommendations should not be interpreted as proof that every corridor has achieved the targets."
+      },
+      {
+        "heading": "Interoperability is an enabler, not an outcome",
+        "text": "The BIS Committee on Payments and Market Infrastructures' 2025 monitoring survey highlights the potential of domestic fast payment systems and cross-border interlinking to improve retail payments. The practical benefits depend on actual participation and operating arrangements. An instant domestic payment capability does not by itself establish an instant international transfer, because foreign exchange, settlement, compliance and recipient access can introduce additional constraints."
+      },
+      {
+        "heading": "GPIR analytical perspective: measure the corridor",
+        "text": "For remittance operators, banks and payment aggregators, GPIR proposes assessing total customer cost, time to beneficiary credit, quote transparency, successful delivery rates and exception-resolution times. Segment results by sending market, destination, payout method and transaction size. Assess treasury availability, local payout hours and compliance processing independently of network message speed. This approach is a suggested commercial assessment framework, not an official G20 indicator."
+      },
+      {
+        "heading": "Strategic implications for providers",
+        "text": "Prioritise corridors where verified reach, operational readiness and liquidity support a credible improvement in customer outcomes. Evaluate partner service levels and reconciliation arrangements before expanding distribution. Distinguish announced infrastructure connections from demonstrably available commercial services. Use evidence from actual transactions rather than assuming that an infrastructure upgrade automatically lowers consumer prices."
+      },
+      {
+        "heading": "What to monitor next",
+        "text": "GPIR will treat the end-2027 target horizon as an assessment point rather than a guarantee. Relevant developments include operational interlinking, regulatory implementation, data standards, effective pricing transparency and evidence of improvements experienced by end users. The analytical conclusions above are GPIR interpretation of public institutional research, not a claim of measured performance for any individual corridor."
+      }
+    ],
+    "sources": [
+      {
+        "title": "FSB — G20 Roadmap for Enhancing Cross-border Payments: Consolidated progress report for 2026",
+        "url": "https://www.fsb.org/2026/11/g20-roadmap-for-enhancing-cross-border-payments-consolidated-progress-report-for-2026/"
+      },
+      {
+        "title": "BIS/CPMI — Enhancing cross-border payments step by step: insights from the 2025 monitoring survey",
+        "url": "https://www.bis.org/publications/cpmi-brief-13-enhancing-cross-border-payments-step-step-insights-2025-monitoring-survey"
+      }
+    ]
   }
 ]

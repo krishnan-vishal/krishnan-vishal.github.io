@@ -115,6 +115,8 @@ test('M43 encrypted archive uses resumable Google Drive upload above 5 MB and ve
  assert.match(calls[0].url,/uploadType=resumable/);
  assert.deepEqual(JSON.parse(calls[0].options.body),metadata);
  assert.equal(calls[0].options.headers['x-upload-content-length'],String(sealed.length));
+ assert.equal(calls[1].options.headers['content-length'],String(sealed.length));
+ assert.equal(calls[1].options.headers['content-range'],'bytes 0-'+(sealed.length-1)+'/'+sealed.length);
  assert.equal(calls[1].options.method,'PUT');
  assert.deepEqual(calls[1].options.body,sealed);
  assert.ok(!calls.some(x=>x.url.includes('multipart')));
@@ -143,4 +145,18 @@ test('M43 never transmits encrypted blobs to an untrusted resumable session orig
       location:'https://untrusted.example/upload/drive/v3/files?uploadType=resumable'}});
    }),/Drive resumable session origin invalid/);
  assert.equal(count,1);
+});
+
+
+test('M43 emits only a fixed Drive operation and allowlisted provider failure reason',async()=>{
+ const {uploadEncrypted}=require('./m43-drive-archive.cjs');
+ await assert.rejects(uploadEncrypted(Buffer.alloc(5*1000*1000+1), {name:'fixture'},
+  {authorization:'Bearer TOKEN_FIXTURE'},async(url,options)=>{
+   if(options.method==='POST')return new Response(null,{status:200,headers:{
+    location:'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=PRIVATE_SESSION'}});
+   return Response.json({error:{message:'PRIVATE_RESPONSE',errors:[{reason:'badRequest'}]}},{status:400});
+  }),error=>{
+   assert.equal(error.message,'Remote request failed: HTTP 400 operation=DRIVE_RESUMABLE_PUT reason=badRequest');
+   return true;
+  });
 });

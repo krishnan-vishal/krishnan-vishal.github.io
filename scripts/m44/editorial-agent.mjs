@@ -639,6 +639,9 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }, p=>retrieveGPIRResearch(p,env,fetchImpl))
   const {eligible,researched}=preflight
   const receipts = []
+  const sharedBcpFailures = new Set(['BCP_AUTHORIZATION_DENIED', 'BCP_CAPACITY_EXHAUSTED', 'BCP_CAPACITY_UNAVAILABLE',
+    'BCP_CONFIGURATION_PENDING', 'BCP_MODEL_UNAVAILABLE', 'BCP_REDIRECT_REFUSED'])
+  let deferDirectBcp = false
   const referenceReconciliation={attempted:0,eligible:0,withheld:0}
   // Reconcile acquisition hints against the approved archive before calling a
   // model. The next bounded pass checks again as independent approvals change.
@@ -699,10 +702,14 @@ export async function run(env = process.env, fetchImpl = fetch) {
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
       if (globalScopeMismatch(p, draft)) throw Error('GLOBAL_DASHBOARD_SCOPE_MISMATCH')
       const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
-      const receipt = await postPayload(origin, key, submission, fetchImpl)
+      const receipt = await postPayload(origin, key,
+        deferDirectBcp ? {...submission, deferDirectBcp: true} : submission, fetchImpl)
+      const bcpStatus = receipt.bcp?.status
+      if (sharedBcpFailures.has(bcpStatus)) deferDirectBcp = true
       receipts.push({ publicationId: p.publicationId, status: receipt.status,
         canonicalUrl: p.canonicalUrl, fingerprint: receipt.fingerprint || null,
-        wordCount: receipt.wordCount || null, updatedAt: receipt.updatedAt || null })
+        wordCount: receipt.wordCount || null, updatedAt: receipt.updatedAt || null,
+        ...(typeof bcpStatus === 'string' && /^BCP_[A-Z_]+$/.test(bcpStatus) ? { bcpStatus } : {}) })
     } catch (error) {
       // Do not retry unauthorized or quota-limited provider responses in loops.
       const code = String(error?.message || 'UNKNOWN').slice(0, 110)
@@ -765,7 +772,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         'published_count=' + published + '\n' + 'repaired_count=' + repaired + '\n' +
         'title_repaired_count=' + result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED').length + '\n' +
         'affected_publication_ids=' + [...new Set([
-          ...result.receipts.filter(item=>item.status==='PUBLISHED_EVIDENCED'),
+          ...result.receipts.filter(item=>item.status==='PUBLISHED_EVIDENCED' && item.bcpStatus!=='BCP_SECONDARY_VERIFIED'),
           ...result.citationRepairReceipts.filter(item=>item.status==='CITATIONS_REPAIRED'),
           ...result.titleRepairReceipts.filter(item=>item.status==='TITLE_REPAIRED')
         ].map(item=>item.publicationId))].join(',') + '\n')
@@ -776,4 +783,3 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = 1
   })
 }
-

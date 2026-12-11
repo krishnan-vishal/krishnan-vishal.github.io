@@ -69,8 +69,10 @@ test('direct replication requires the existing published recovery model and stop
 });
 
 test('scoped Contentful sync applies the Worker decompression limit to verified readback', async () => {
-    const { sync } = require('../../scripts/m41/contentful-bcp.cjs');
+    const { sync, analyzeRecoveryEntries, auditRecoveryCapacity } = require('../../scripts/m41/contentful-bcp.cjs');
     const entries = new Map();
+    let entryCount = 9995;
+    let assetCount = 5;
     const env = {
         CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
         CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
@@ -83,7 +85,13 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
             fields: [{ id: 'digest', type: 'Symbol' }, { id: 'body', type: 'Text' }],
         });
         if (pathname.endsWith('/locales')) return Response.json({ items: [{ code: 'en-US', default: true }] });
+        if (pathname.endsWith('/assets')) {
+            assert.equal(request.method, 'GET');
+            return Response.json({ total: assetCount, items: [] });
+        }
         if (pathname.endsWith('/entries')) {
+            if (searchParams.has('content_type')) return Response.json({ total: entries.size, items: [...entries.values()] });
+            if (!searchParams.has('sys.id[in]')) return Response.json({ total: entryCount, items: [] });
             const items = searchParams.get('sys.id[in]').split(',').map(id => entries.get(id)).filter(Boolean);
             return Response.json({ total: items.length, items });
         }
@@ -105,6 +113,36 @@ test('scoped Contentful sync applies the Worker decompression limit to verified 
     assert.deepEqual(await sync(records, snapshot, env, transport, {
         ...options, maxOutputLength: 128 * 1024 * 1024,
     }), records);
+
+    const oldCount = entries.size;
+    const scoped = { ...options, recordLimit: 10000 };
+    const next = 'b'.repeat(64);
+    await assert.rejects(sync(records, next, env, transport, scoped),
+        /BCP_CAPACITY_EXHAUSTED used=10000 required=1 limit=10000 entries=9995 assets=5/);
+    assert.equal(entries.size, oldCount);
+    assetCount = undefined;
+    await assert.rejects(sync(records, next, env, transport, scoped),
+        /BCP combined record capacity unavailable/);
+    assert.equal(entries.size, oldCount);
+    assetCount = 5;
+    entryCount = 9994;
+    const revised = [{ sourceRecordKey: 'new-edition' }];
+    // Match the planned digest and verify the full recovery format independently.
+    assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
+    assert.equal(entries.size, oldCount + 1);
+    entryCount = 9995;
+    assert.deepEqual(await sync(revised, next, env, transport, scoped), revised);
+    const audit = analyzeRecoveryEntries([...entries.values()]);
+    assert.equal(audit.preservedRoots, 2);
+    assert.equal(audit.unresolvedReferences, 0);
+    assert.equal(audit.unreferencedObjects, 0);
+    const capacity = await auditRecoveryCapacity(env, transport);
+    assert.deepEqual([capacity.entries, capacity.assets, capacity.used], [9995, 5, 10000]);
+    const legacyChunk = [...entries.values()].find(entry =>
+        Object.values(entry.fields.body)[0].startsWith('H4sI'));
+    const incomplete = analyzeRecoveryEntries([...entries.values()].filter(entry => entry !== legacyChunk));
+    assert.equal(incomplete.unresolvedReferences, 1);
+    assert.equal(incomplete.unreferencedObjects, null);
 });
 
 test('direct Worker transport refuses redirects without following them or forwarding authorization', async () => {
@@ -121,4 +159,108 @@ test('direct Worker transport refuses redirects without following them or forwar
     await assert.rejects(sync([], 'a'.repeat(64), env, fetchImpl, { redirect: 'manual' }),
         /HTTP 302; GET content_types; code=REDIRECT_REFUSED/);
     assert.deepEqual(calls, [{ origin: 'https://api.contentful.com', redirect: 'manual' }]);
+});
+
+test('current secondary relay updates only an existing approved identity and reuses it on retry', async () => {
+    const { syncSecondarySummary } = require('../../scripts/m41/contentful-bcp.cjs');
+    const env = {
+        CONTENTFUL_SPACE_ID: 'fixture', CONTENTFUL_ENVIRONMENT: 'fixture',
+        CONTENTFUL_MANAGEMENT_TOKEN: 'fixture', GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true',
+    };
+    const approved = {
+        publicationId: 'VK-GPIR-P-000000000094-3', entryId: 'existing',
+        canonicalUrl: 'https://fintechoisis.com/research/fixture/',
+        supabaseRecordId: 'fixture-binding', summary: 'Approved public summary',
+    };
+    const fields = {
+        gpirPublicationId: { 'en-US': approved.publicationId },
+        canonicalUrlCandidate: { 'en-US': approved.canonicalUrl },
+        supabaseRecordId: { 'en-US': approved.supabaseRecordId },
+        publicationStatus: { 'en-US': 'CURRENT' }, validationStatus: { 'en-US': 'PASS' },
+        executiveSummary: { 'en-US': 'Earlier public summary' }, editorialBody: { 'en-US': 'Preserved body' },
+    };
+    const metadata = { tags: [{ sys: { type: 'Link', linkType: 'Tag', id: 'fixture' } }] };
+    let item = {
+        sys: { id: 'existing', version: 8, publishedVersion: 7, contentType: { sys: { id: 'gpirPublication' } } },
+        fields, metadata,
+    };
+    let writes = 0;
+    const transport = async (url, options) => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname.endsWith('/entries')) {
+            assert.equal(searchParams.get('fields.gpirPublicationId'), approved.publicationId);
+            return Response.json({ total: 1, items: [item] });
+        }
+        if (options.method === 'GET') return Response.json(item);
+        assert.equal(options.method, 'PUT');
+        assert.equal(options.headers['x-contentful-version'], String(item.sys.version));
+        writes++;
+        if (pathname.endsWith('/published')) {
+            item = { ...item, sys: { ...item.sys, publishedVersion: item.sys.version, version: item.sys.version + 1 } };
+        } else {
+            assert.ok(pathname.endsWith('/entries/existing'));
+            item = { sys: { ...item.sys, version: item.sys.version + 1 }, ...JSON.parse(options.body) };
+        }
+        return Response.json(item);
+    };
+    const options = { redirect: 'manual', sleep: async () => {} };
+    await assert.rejects(syncSecondarySummary(approved, env, transport, {
+        ...options, beforeUpdate: async () => { throw new Error('SECONDARY_SOURCE_CHANGED'); },
+    }), /SECONDARY_SOURCE_CHANGED/);
+    assert.equal(writes, 0);
+    const result = await syncSecondarySummary(approved, env, transport, options);
+    assert.equal(result.outcome, 'UPDATED');
+    assert.equal(writes, 2);
+    assert.deepEqual(item.metadata, metadata);
+    assert.deepEqual(item.fields, { ...fields, executiveSummary: { 'en-US': approved.summary } });
+    assert.deepEqual(await syncSecondarySummary(approved, env, transport, options), { ...result, outcome: 'UNCHANGED' });
+    assert.equal(writes, 2);
+    item.sys.version++;
+    await assert.rejects(syncSecondarySummary(approved, env, transport, options), /SECONDARY_DRAFT_OR_UNPUBLISHED/);
+    await assert.rejects(syncSecondarySummary({ ...approved, entryId: 'different' }, env, transport, options), /SECONDARY_IDENTITY_CONFLICT/);
+    assert.equal(writes, 2);
+});
+
+test('routine GitHub fallback uses a fresh signed, approved current projection and rejects tampering', async () => {
+    const { createHmac } = require('node:crypto');
+    const { canonical, sha256 } = require('../../scripts/m41/site-content.cjs');
+    const { relayCurrentSecondary } = require('../../scripts/m41/sync-site-bcp.cjs');
+    const publicationId = 'VK-GPIR-P-000000000094-3';
+    const secret = 'fixture-secret-0123456789abcdefghijklmnop';
+    const env = { GPIR_RELEASE_SIGNING_SECRET: secret };
+    const route = 'https://fintechoisis.com/research/fixture/';
+    const decision = { identity: publicationId, route, supabaseRecordId: 'fixture', accessClass: 'ENTITLED',
+        policyStatus: 'ACTIVE', reviewState: 'EVIDENCED', releaseEligible: true };
+    const record = {
+        fields: { gpirPublicationId: publicationId, canonicalUrlCandidate: route, supabaseRecordId: 'fixture',
+            publicationStatus: 'CURRENT', validationStatus: 'PASS', editorialBody: 'protected fixture' },
+        presentation: { accessClass: 'ENTITLED', publicDescription: 'public fixture' },
+    };
+    const artifact = { records: [record] };
+    const decisions = { decisions: [decision] };
+    const body = canonical({ artifact, decisions });
+    const signed = { artifact, decisions, integrity: { sha256: sha256(body),
+        signature: createHmac('sha256', secret).update(body).digest('hex') } };
+    let requests = 0;
+    let writes = 0;
+    const source = { request: async (endpoint, request) => {
+        assert.equal(endpoint, '/api/release/research-publications');
+        assert.deepEqual(JSON.parse(request.body), { mode: 'RELEASE', publicationIds: [publicationId] });
+        requests++;
+        return signed;
+    } };
+    const sync = async (payload, _env, _fetch, options) => {
+        assert.deepEqual(payload, { publicationId, entryId: null, canonicalUrl: route,
+            supabaseRecordId: 'fixture', summary: 'public fixture' });
+        await options.beforeUpdate();
+        writes++;
+        return { entryId: 'fixture', digest: 'a'.repeat(64), outcome: 'UPDATED' };
+    };
+    const result = await relayCurrentSecondary(source, new Set([publicationId]), env, sync);
+    assert.equal(result[0].status, 'BCP_SECONDARY_VERIFIED');
+    assert.equal(requests, 2);
+    assert.equal(writes, 1);
+    record.presentation.publicDescription = 'tampered';
+    await assert.rejects(relayCurrentSecondary(source, new Set([publicationId]), env, sync), /Invalid signed/);
+    assert.equal(writes, 1);
 });
