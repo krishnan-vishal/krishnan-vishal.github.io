@@ -45,6 +45,19 @@ export async function renderPublishedIntelligence(record, fonts) {
   const title=clip(record.title||record.headline,130),summary=clip(record.summary,220),source=clip(record.source?.name,64),region=clip(record.country||record.region,38),category=clip(record.category,38);
   if(!title||!summary||!source||!category)throw Error('PUBLIC_INTELLIGENCE_CONTEXT_REQUIRED');
   const [background,accent]=themes[visualTheme(record)];
+  const dated=(record.contentStatus==='CONTENT_VERIFIED'&&Array.isArray(record.developments)?record.developments:[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')&&typeof d.summary==='string'&&d.summary.trim().length>=120).slice(-3);
+  if(dated.length>=2){
+    const events=dated.map(d=>node('div',{display:'flex',flexDirection:'column',flex:1,minWidth:0,gap:9,borderTop:'3px solid '+accent,paddingTop:12},[
+      node('div',{display:'flex',fontSize:19,color:accent},d.date),
+      node('div',{display:'flex',fontSize:20,lineHeight:1.25,color:'#ffffff'},clip(d.summary,135))
+    ]));
+    return satori(node('div',{display:'flex',flexDirection:'column',width:1000,height:570,background,color:'#ffffff',padding:34,justifyContent:'space-between'},[
+      node('div',{display:'flex',fontSize:20,color:accent,letterSpacing:2},'GPIR / VERIFIED DEVELOPMENTS'),
+      node('div',{display:'flex',fontSize:34,lineHeight:1.12},title),
+      node('div',{display:'flex',gap:20,alignItems:'flex-start'},events),
+      node('div',{display:'flex',borderTop:'1px solid '+accent,paddingTop:14,fontSize:19,color:accent},'SOURCE: '+source+(region?' / '+region:''))
+    ]),{width:1000,height:570,fonts});
+  }
   const stripe=node('div',{display:'flex',width:9,height:270,background:accent,borderRadius:4,flexShrink:0},'');
   const copy=node('div',{display:'flex',flexDirection:'column',flex:1,minWidth:0,gap:14},[
     node('div',{display:'flex',fontSize:26,color:accent},category.toUpperCase()),
