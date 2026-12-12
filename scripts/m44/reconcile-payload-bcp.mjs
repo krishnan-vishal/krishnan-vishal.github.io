@@ -1,6 +1,10 @@
 // Reuse the existing authenticated editorial catalogue and release service.
 // No editorial generation, historical imports, or new scheduler.
 import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
+import { readSecondary } from '../../supabase/functions/gpir-protected-publication/secondary-reader.mjs'
+const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, stable(value[k])])) : value
+const digest = value => createHash('sha256').update(JSON.stringify(stable(value))).digest('hex')
 const safeCode = value => typeof value === 'string' && /^(?:BCP_|RELEASE_AUTHORITY_|COMMITTED_BCP_|INVALID_|SECONDARY_|RELEASE_SERVICE_)[A-Z0-9_]{1,80}$/.test(value) ? value : null
 export async function reconcile(env, fetchImpl = fetch) {
   const origin = new URL(env.PAYLOAD_PUBLIC_SERVER_URL || 'https://invalid.invalid')
@@ -8,6 +12,13 @@ export async function reconcile(env, fetchImpl = fetch) {
   if (origin.protocol !== 'https:' || origin.username || origin.password ||
       origin.pathname !== '/' || origin.search || origin.hash || !key)
     throw Error('BCP_CONFIGURATION_PENDING')
+  if (!/^gpir-payload-cms\.[a-z0-9-]+\.workers\.dev$/.test(origin.hostname) ||
+      (env.GPIR_BCP_READ_SECRET || '').length < 32) throw Error('BCP_READBACK_CONFIGURATION_PENDING')
+  const readerEnv = {
+    GPIR_BCP_READER_ENABLED: 'true',
+    GPIR_BCP_READ_SECRET: env.GPIR_BCP_READ_SECRET,
+    GPIR_BCP_READ_URL: 'https://' + origin.hostname.replace(/^gpir-payload-cms\./, 'gpir-payload-bcp.') + '/api/bcp/read',
+  }
   async function call(body) {
     const r = await fetchImpl(origin.origin + '/api/release/m44-editorial', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
@@ -34,28 +45,53 @@ export async function reconcile(env, fetchImpl = fetch) {
   if (new Set(eligible.map(p => p.publicationId)).size !== eligible.length)
     throw Error('BCP_DUPLICATE_IDENTITY')
   const receipts = []
-  // Bound each cycle; parallel requests concern distinct publication identities.
-  for (let i = 0; i < eligible.length; i += 4) {
-    const batch = await Promise.all(eligible.slice(i, i + 4).map(async p => {
-      try {
-        const r = await call({ action: 'reconcile-payload-bcp', publicationId: p.publicationId })
-        const verified = r.status === 'BCP_SECONDARY_VERIFIED' &&
-          r.publicationId === p.publicationId && r.fingerprint === p.sourceFingerprint &&
-          r.secondary?.outcome === 'PAYLOAD_SECONDARY_VERIFIED' &&
-          /^[a-f0-9]{64}$/.test(r.secondary?.digest || '')
-        return verified
-          ? { publicationId: p.publicationId, status: 'VERIFIED', fingerprint: p.sourceFingerprint, digest: r.secondary.digest }
-          : { publicationId: p.publicationId, status: 'UNVERIFIED', reason: safeCode(r.status) || 'BCP_RECEIPT_MISMATCH',
-              stage: ['AUDIT_LOOKUP','CONFIGURATION','COMMITTED_READ','PAYLOAD_SECONDARY_SYNC','READBACK_VERIFY','AUDIT_WRITE'].includes(r.stage) ? r.stage : null }
-      } catch (error) {
-        return { publicationId: p.publicationId, status: 'RETRY_NEXT_CYCLE',
-          reason: safeCode(error?.reason) || safeCode(error?.message) || (error?.name === 'TimeoutError' ? 'BCP_TIMEOUT' : 'BCP_TRANSPORT_FAILURE'),
-          httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null }
+  const attempt = async p => {
+    try {
+      const r = await call({ action: 'reconcile-payload-bcp', publicationId: p.publicationId })
+      const verified = r.status === 'BCP_SECONDARY_VERIFIED' &&
+        r.publicationId === p.publicationId && r.fingerprint === p.sourceFingerprint &&
+        r.secondary?.outcome === 'PAYLOAD_SECONDARY_VERIFIED' &&
+        /^[a-f0-9]{64}$/.test(r.secondary?.digest || '')
+      if (!verified) return {
+        publicationId: p.publicationId, status: 'UNVERIFIED',
+        reason: safeCode(r.status) || 'BCP_RECEIPT_MISMATCH',
+        stage: ['AUDIT_LOOKUP','CONFIGURATION','COMMITTED_READ','PAYLOAD_SECONDARY_SYNC','READBACK_VERIFY','AUDIT_WRITE'].includes(r.stage) ? r.stage : null,
+        httpStatus: Number.isInteger(r.httpStatus) ? r.httpStatus : null,
       }
-    }))
-    receipts.push(...batch)
+      // The separate read credential must independently retrieve the exact
+      // signed edition and match the primary relay receipt before acceptance.
+      const replica = await readSecondary(readerEnv, p, fetchImpl)
+      if (!replica || replica.fingerprint !== p.sourceFingerprint || digest(replica) !== r.secondary.digest)
+        return { publicationId: p.publicationId, status: 'UNVERIFIED', reason: 'BCP_INDEPENDENT_READBACK_MISMATCH' }
+      return { publicationId: p.publicationId, status: 'VERIFIED',
+        fingerprint: p.sourceFingerprint, digest: r.secondary.digest, independentReadback: true }
+    } catch (error) {
+      return { publicationId: p.publicationId, status: 'RETRY_NEXT_CYCLE',
+        reason: safeCode(error?.reason) || safeCode(error?.message) || (error?.name === 'TimeoutError' ? 'BCP_TIMEOUT' : 'BCP_TRANSPORT_FAILURE'),
+        httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null }
+    }
   }
-  return { eligible: eligible.length, verified: receipts.filter(r => r.status === 'VERIFIED').length, receipts }
+  // Prove a real current, approved publication end-to-end before attempting
+  // the batch. Do not treat malformed-request probes as persistence evidence.
+  if (eligible.length) {
+    const canary = eligible.find(p => p.publicationId === 'VK-GPIR-P-000000000094-3') || eligible[0]
+    let first = await attempt(canary)
+    if (first.status !== 'VERIFIED' && first.reason === 'RELEASE_AUTHORITY_UNAVAILABLE') first = await attempt(canary)
+    receipts.push(first)
+    if (first.status !== 'VERIFIED')
+      return { eligible: eligible.length, verified: 0, attempted: 1, deferred: eligible.length - 1, canary: 'FAILED', receipts }
+    const remaining = eligible.filter(p => p.publicationId !== canary.publicationId)
+    for (let i = 0; i < remaining.length; i += 4) {
+      receipts.push(...await Promise.all(remaining.slice(i, i + 4).map(attempt)))
+    }
+    // Retry transient authority outages once after the remaining approved
+    // publications have been processed. Do not retry integrity failures.
+    for (let i = 1; i < receipts.length; i++) {
+      if (receipts[i].reason === 'RELEASE_AUTHORITY_UNAVAILABLE')
+        receipts[i] = await attempt(remaining.find(p => p.publicationId === receipts[i].publicationId))
+    }
+  }
+  return { eligible: eligible.length, verified: receipts.filter(r => r.status === 'VERIFIED').length, attempted: receipts.length, deferred: 0, canary: eligible.length ? 'VERIFIED' : 'NO_ELIGIBLE_PUBLICATIONS', receipts }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
