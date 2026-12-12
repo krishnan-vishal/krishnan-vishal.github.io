@@ -44,6 +44,18 @@ function visualDescription(record) {
   return {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)};
 }
 
+// Keep evidence in the existing reader session. Only explicit governed
+// records are accepted by the common visual contract.
+function bindGovernedVisuals(container, records) {
+  const contract = globalThis.GPIRVisualContract;
+  if (!container || !contract?.registerGovernedRecord) return;
+  const evidence = new Map(records.filter(record => record.visualEvidence)
+    .map(record => [contract.recordKey(record), record.visualEvidence]));
+  container.querySelectorAll('img[data-gpir-visual-key]').forEach(image => {
+    const record = evidence.get(image.dataset.gpirVisualKey);
+    if (record) contract.registerGovernedRecord(image, record);
+  });
+}
 function isoDay(timestamp) {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
@@ -145,6 +157,7 @@ export function normalizeSmartRecords(value) {
         ? item.statisticalValue : null,
       unitMeasure: clean(item.unitMeasure, 60),
       unitMultiplier: clean(item.unitMultiplier, 60),
+      visualEvidence: item,
       dimensions: normalizeDimensions(item.dimensions)
     };
     record.regionKey = inferRegion(record);
@@ -244,7 +257,8 @@ export function normalizeLiveAlerts(value, historical) {
       country: clean(item.country, 100), region: clean(item.region, 100), geography: clean(item.geography, 180),
       sourceName: clean(item?.source?.name || item?.sourceName, 140) || 'Authoritative source',
       sourceTrustTier: clean(item?.source?.trustTier || item?.sourceTrustTier, 20),
-      lifecycle: 'LIVE', outcomeStatus: clean(item.outcomeStatus, 40)
+      lifecycle: 'LIVE', outcomeStatus: clean(item.outcomeStatus, 40),
+      visualEvidence: relay ? item : null
     };
     record.regionKey = inferRegion(record);
     record.topicIds = classifyRecordTopics(record);
@@ -1020,6 +1034,7 @@ export async function initializeSmartIntelligence({ global = window,
     const liveCount = renderLive(root, liveRecords, state, requestNow);
     document.querySelectorAll('[data-smart-alerts-dot]').forEach(dot => { dot.hidden = !liveCount; });
     renderAlertFocus(root, liveRecords, records, state, requestNow, topicIntel.get(state.alertId));
+    bindGovernedVisuals(root.querySelector('[data-smart-alert]'), [...liveRecords, ...records]);
     loadTopicIntelligence(state.alertId);
     renderTopSignal(root,records);
     renderExecutive(root,models,state);
@@ -1033,6 +1048,7 @@ export async function initializeSmartIntelligence({ global = window,
     renderCompareWindow(root, bounds);
     renderServerHeatmap(root,trendAggregate,requestNow);
     renderTimeline(root,records,state);
+    bindGovernedVisuals(root.querySelector('[data-smart-results]'), records);
     const subject = clean(params.get('subject'), 20).toUpperCase();
     const related = /^[A-Z]{3}\/[A-Z]{3}$/.test(subject) ? editorial.filter(item => item.pair === subject) : [];
     const queryTerms = [...state.topics].map(id => SMART_TOPICS.find(topic => topic.id === id)?.label || '').filter(Boolean);
@@ -1248,6 +1264,7 @@ export async function initializeSmartIntelligence({ global = window,
           const graphic=visualDescription(record);
           const image=document.createElement('img');image.src=graphic.asset;image.dataset.gpirVisualKey=graphic.recordKey||'';image.alt='';image.loading='lazy';image.decoding='async';
           image.dataset.gpirVisualTemplate=graphic.template;image.style.cssText='display:block;width:min(240px,100%);height:auto;margin:0 0 8px';
+          globalThis.GPIRVisualContract?.registerGovernedRecord?.(image, record);
           const link=document.createElement('a');
           const url=record.canonicalUrl||record.canonical_url||record.url;
           if(typeof url==='string'&&/^https:\/\//i.test(url)){link.href=url;link.target='_blank';link.rel='noopener noreferrer';}
