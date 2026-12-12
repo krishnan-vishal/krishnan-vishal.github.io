@@ -341,7 +341,7 @@ function createAnnouncementCard(record) {
     if (record.region !== "Unspecified") metadata.append(region);
     if (record.country !== "Unspecified") metadata.append(country);
     if (record.subcategory !== "Unspecified") metadata.append(subcategory);
-    const graphicDescription = globalThis.GPIRVisualContract?.describe(record) || {
+    const graphicDescription = globalThis.GPIRVisualContract ? {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)} : {
         template: "network",
         asset: "/assets/images/intelligence/templates/network.svg",
         version: "M44-VISUAL-2"
