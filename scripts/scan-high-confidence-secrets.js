@@ -24,6 +24,7 @@ const RULES = Object.freeze([
 // Exact reviewed source lines only. A path, line, rule, or content change makes
 // the finding unapproved and fails the scan. Fingerprints contain no values.
 const FALSE_POSITIVE_ALLOWLIST = Object.freeze([
+  ['assets/js/gpir-openui-reader.bundle.mjs', 46, 'GENERIC_PASSWORD_ASSIGNMENT', 'a2ece548b51f91ff56170109fc33e6727249e699eae1c87fa5afa57bc9b6727f', 'React DOM input type table contains a boolean flag for the password input type.'],
   ['apps/gpir-cms/test/auth-runtime.test.ts', 8, 'GENERIC_PASSWORD_ASSIGNMENT', 'd8c692313a2670ec96647ea8112d2cdb51e3453399dd1a07752dbf653747b75f', 'Synthetic authentication fixture only; not used for any live account or external login.'],
   ['apps/gpir-cms/test/auth-runtime.test.ts', 29, 'GENERIC_PASSWORD_ASSIGNMENT', 'b763f29eebf9f551a6dd688914450154f7cdb2284a1966de9b3d467c51f1a559', 'Synthetic authentication fixture only; not used for any live account or external login.'],
   ['assets/js/gpir-password-recovery.js', 61, 'GENERIC_PASSWORD_ASSIGNMENT', 'b3e642eba6fb881dda19bf422282e1592316862baefecc5eecb404bdb2af7639', 'Passes reader-entered recovery input to Supabase updateUser at runtime; no embedded credential.'],

@@ -9,6 +9,7 @@ const result = await build({
   bundle: true,
   format: 'esm',
   minify: true,
+  lineLimit: 1000,
   legalComments: 'eof',
   define: { 'process.env.NODE_ENV': '"production"' }
 });
