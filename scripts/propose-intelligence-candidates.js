@@ -306,7 +306,7 @@ async function main() {
         const acceptedBefore = additions.length;
         inWindow.forEach(item => {
             const sourceUrl = canonicalUrl(item.url);
-            if (!sourceUrl || !hostAllowed(sourceUrl, source.officialDomains || [])) {
+            if (!String(item.title || "").trim() || !sourceUrl || !sourceUrl.startsWith("https://") || !hostAllowed(sourceUrl, source.officialDomains || [])) {
                 counters.invalidSourceUrl += 1;
                 stats.recordsRejected += 1;
                 return;
