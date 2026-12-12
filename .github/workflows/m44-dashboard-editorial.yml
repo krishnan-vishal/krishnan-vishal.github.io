@@ -6,6 +6,7 @@ on:
       - apps/gpir-cms/src/release/m44-editorial-endpoint.ts
       - apps/gpir-cms/src/release/m44-contentful-bcp.ts
       - apps/gpir-cms/src/release/payload-secondary-client.ts
+      - apps/gpir-cms/wrangler.jsonc
       - apps/gpir-cms/src/release/secondary-relay.ts
       - scripts/m44/reconcile-payload-bcp.mjs
       - apps/gpir-cms/src/release/bcp/**
@@ -73,7 +74,7 @@ jobs:
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
-          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-contentful-bcp.ts apps/gpir-cms/src/release/payload-secondary-client.ts apps/gpir-cms/src/release/secondary-relay.ts apps/gpir-cms/src/release/bcp apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/wrangler.jsonc apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-contentful-bcp.ts apps/gpir-cms/src/release/payload-secondary-client.ts apps/gpir-cms/src/release/secondary-relay.ts apps/gpir-cms/src/release/bcp apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
@@ -91,7 +92,9 @@ jobs:
           const fs=require('fs');
           const c=JSON.parse(fs.readFileSync('apps/gpir-cms/wrangler.jsonc','utf8'));
           if(c.name!=='gpir-payload-cms'||c.hyperdrive?.length!==1||
-             c.hyperdrive[0].binding!=='HYPERDRIVE'||c.hyperdrive[0].remote!==true)
+             c.hyperdrive[0].binding!=='HYPERDRIVE'||c.hyperdrive[0].remote!==true||
+             c.services?.length!==1||c.services[0].binding!=='GPIR_PAYLOAD_SECONDARY'||
+             c.services[0].service!=='gpir-payload-bcp')
             throw Error('Existing production Worker binding changed');
           const p=fs.readFileSync('apps/gpir-cms/src/payload.config.ts','utf8');
           if(!p.includes('m44EditorialEndpoint')) throw Error('Governed editorial endpoint unavailable');
