@@ -129,7 +129,7 @@ function isWithinLiveWindow(record, now = Date.now()) {
     return age >= 0 && age <= LIVE_WINDOW_MS;
 }
 
-function normalizeRecord(record) {
+function normalizeRecord(record, liveReadback = false) {
     const title = cleanText(record.title);
 
     if (!title || record.dataClass || record.status !== "GPIR_CLASSIFIED") return null;
@@ -162,7 +162,10 @@ function normalizeRecord(record) {
         ) || "ARCHIVED",
         publishedAt,
         period,
-        sourceUrl: approvedSourceUrl(record)
+        sourceUrl: approvedSourceUrl(record),
+        // Only the current governed API response can supply on-demand evidence.
+        // Saved archive snapshots never authorize fresh graphical synthesis.
+        visualEvidence: liveReadback === true ? record : null
     };
 }
 
@@ -360,6 +363,7 @@ function createAnnouncementCard(record) {
     graphic.style.height = "auto";
     graphic.style.maxHeight = "120px";
     graphic.style.objectFit = "contain";
+    if (record.visualEvidence) globalThis.GPIRVisualContract?.registerGovernedRecord(graphic, record.visualEvidence);
     visual.append(graphic);
     article.append(visual, topLine, title, narration, metadata);
 
@@ -457,7 +461,7 @@ async function fetchPublicIntelligence() {
             access = payload.access;
             records.push(...payload.records);
         } while (records.length < total);
-        return { records: records.map(normalizeRecord).filter(Boolean), access };
+        return { records: records.map(record => normalizeRecord(record, true)).filter(Boolean), access };
     } finally {
         clearTimeout(timeout);
     }
