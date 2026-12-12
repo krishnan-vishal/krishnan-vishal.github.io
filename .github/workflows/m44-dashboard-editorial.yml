@@ -649,7 +649,7 @@ jobs:
           const missing=manifest.some(p=>p.status==='APPROVED_PUBLIC_BLOG'&&p.accessClass==='PUBLIC'&&p.visualFramework&&!existsSync('assets/images/intelligence/editorial/'+createHash('sha256').update(JSON.stringify(p.visualFramework)).digest('hex').slice(0,24)+'.svg'));
           appendFileSync(process.env.GITHUB_OUTPUT,'missing='+missing+'\n');
           NODE
-      - name: Install existing locked Satori dependencies only when required
+      - name: Install existing locked ECharts dependencies only when required
         if: steps.editorial_art.outputs.missing == 'true'
         working-directory: apps/gpir-cms
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
@@ -657,8 +657,6 @@ jobs:
         if: steps.editorial_art.outputs.missing == 'true'
         run: |
           set -euo pipefail
-          export GPIR_RENDER_FONT="$(fc-match -f '%{file}' 'DejaVu Sans')"
-          test -s "$GPIR_RENDER_FONT"
           node apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
       - name: Reconcile authorized public posts and verify official blog identity
         env:

@@ -1,15 +1,5 @@
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { renderVisualTemplate } from './m44-visual-renderer.mjs';
-
-const fontPath = process.env.GPIR_RENDER_FONT;
-if (!fontPath) throw new Error('Local font required');
-
-const fonts = [{
-    name: 'Noto Sans',
-    data: await readFile(fontPath),
-    weight: 400,
-    style: 'normal'
-}];
 
 const target = new URL(
     '../../../assets/images/intelligence/templates/',
@@ -27,7 +17,7 @@ const categories = {
 };
 
 for (const [key, category] of Object.entries(categories)) {
-    const svg = await renderVisualTemplate(category, fonts);
+    const svg = await renderVisualTemplate(category);
 
     if (!svg.startsWith('<svg') || !svg.includes('</svg>')) {
         throw new Error('Invalid SVG: ' + key);
@@ -38,5 +28,5 @@ for (const [key, category] of Object.entries(categories)) {
     }
 
     await writeFile(new URL(key + '.svg', target), svg);
-    console.log('SATORI_RENDERED:', key);
+    console.log('ECHARTS_RENDERED:', key);
 }
