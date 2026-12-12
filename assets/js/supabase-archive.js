@@ -363,7 +363,7 @@ function createAnnouncementCard(record) {
     graphic.style.height = "auto";
     graphic.style.maxHeight = "120px";
     graphic.style.objectFit = "contain";
-    if (record.visualEvidence) globalThis.GPIRVisualContract?.registerGovernedRecord(graphic, record.visualEvidence);
+    if (record.visualEvidence) globalThis.GPIRVisualContract?.registerGovernedRecord?.(graphic, record.visualEvidence);
     visual.append(graphic);
     article.append(visual, topLine, title, narration, metadata);
 
