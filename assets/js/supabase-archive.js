@@ -145,6 +145,7 @@ function normalizeRecord(record) {
     );
 
     return {
+        id: cleanText(record.id),
         title,
         narration: cleanText(record.summary || record.summary_narration) ||
             "No narration has been supplied for this approved record.",
@@ -351,6 +352,7 @@ function createAnnouncementCard(record) {
     visual.setAttribute("aria-hidden", "true");
     const graphic = document.createElement("img");
     graphic.src = graphicDescription.asset;
+    graphic.dataset.gpirVisualKey = graphicDescription.recordKey || '';
     graphic.alt = "";
     graphic.loading = "lazy";
     graphic.decoding = "async";
