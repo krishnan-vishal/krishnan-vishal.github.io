@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+import {selectComposition} from './m44-visual-composition.mjs';
 import '../../../assets/js/gpir-visual-contract.js';
 const root=new URL('../../../',import.meta.url);
 const indexUrl=new URL('assets/data/gpir-contextual-visuals.json',root);
@@ -18,8 +19,10 @@ export function makePlan(records,previous,limit=12){
  const selected=new Map();
  for(const r of records){
   if(!eligibleRecord(r))continue;
+  const composition=selectComposition(r);
+  if(!composition)continue;
   const key=contract.recordKey(r);
-  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-1',key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
+  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-2',composition,key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
   if(existing.get(key)?.asset===asset||selected.has(key))continue;
   selected.set(key,{key,asset,record:r});
   if(selected.size>=limit)break;
@@ -51,7 +54,7 @@ async function render(file){
  const entries=new Map(index.entries.map(e=>[e.key,e]));
  await mkdir(assetRoot,{recursive:true});
  for(const item of records){
-  if(!eligibleRecord(item.record)||item.key!==contract.recordKey(item.record)||!/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/.test(item.asset))throw Error('INVALID_RENDER_PLAN');
+  if(!eligibleRecord(item.record)||!selectComposition(item.record)||item.key!==contract.recordKey(item.record)||!/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/.test(item.asset))throw Error('INVALID_RENDER_PLAN');
   const started=performance.now();
   const svg=await renderPublishedIntelligence(item.record,fonts);
   const renderMs=Math.round(performance.now()-started);

@@ -80,7 +80,7 @@ test("LangGraph, Satori and every graphical reader surface consume the shared co
 
 test("contextual visual planning is evidence-gated, bounded and idempotent", async () => {
     const {makePlan}=await import("../apps/gpir-cms/scripts/m44-contextual-visuals.mjs");
-    const record={id:"fixture-1",title:"Approved settlement update",status:"GPIR_CLASSIFIED",contentStatus:"SOURCE_VERIFIED",category:"Payments",summary:"A published and independently governed source summary for the fixture.",publicationDate:"2026-12-01",source:{name:"Fixture authority",url:"https://example.org/statement"}};
+    const record={id:"fixture-1",title:"Approved settlement update",status:"GPIR_CLASSIFIED",contentStatus:"SOURCE_VERIFIED",category:"Payments",summary:"Higher funding costs could lead to increased liquidity management expenses for payment providers.",publicationDate:"2026-12-01",source:{name:"Fixture authority",url:"https://example.org/statement"}};
     const first=makePlan([record],[]);
     assert.equal(first.length,1);
     assert.equal(first[0].key,contract.recordKey(record));
@@ -90,4 +90,16 @@ test("contextual visual planning is evidence-gated, bounded and idempotent", asy
     assert.equal(makePlan([{...record,contentStatus:"APPROVED_METADATA"},{...record,publicationStatus:"draft"},{...record,dataClass:"STATISTICAL_REFERENCE"}],[]).length,0);
     assert.equal(makePlan(Array.from({length:20},(_,i)=>({...record,id:"fixture-"+i})),[]).length,12);
     assert.equal(contract.recordKey({title:record.title}),"");
+});
+
+
+test("composition selection is evidence-driven and withholds clutter and generic prose",async()=>{
+ const {selectComposition}=await import("../apps/gpir-cms/scripts/m44-visual-composition.mjs");
+ const base={status:"GPIR_CLASSIFIED",contentStatus:"SOURCE_VERIFIED",source:{name:"Fixture authority"},title:"Liquidity costs",summary:"Higher funding costs could lead to increased liquidity management expenses for payment providers."};
+ assert.equal(selectComposition(base).kind,"implication");
+ assert.equal(selectComposition({...base,title:"Bank A and Bank B eye 24/7 payments",summary:"Bank A and Bank B are exploring round-the-clock payment services."}).kind,"relationship");
+ assert.equal(selectComposition({...base,summary:"Tokenized deposits are bank liabilities whereas stablecoins have a different issuer structure."}).kind,"comparison");
+ assert.equal(selectComposition({...base,summary:"Share LinkedIn Facebook Twitter Copy Link. "+base.summary}),null);
+ assert.equal(selectComposition({...base,summary:"A source published a general statement about the payments industry."}),null);
+ assert.equal(selectComposition({...base,contentStatus:"APPROVED_METADATA"}),null);
 });

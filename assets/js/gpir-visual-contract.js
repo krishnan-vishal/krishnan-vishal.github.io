@@ -151,7 +151,9 @@
                 });
                 const card = anchor.closest("article,li");
                 const panel = anchor.closest("[data-gpir-visual-template]");
-                if (card && !card.closest('[aria-hidden="true"]')) card.append(details);
+                const timelineBody = anchor.closest(".smp-dev-body");
+                if (timelineBody) timelineBody.append(details);
+                else if (card && !card.closest('[aria-hidden="true"]')) card.append(details);
                 else if (panel && panel !== anchor && !panel.closest('[aria-hidden="true"]')) panel.after(details);
                 else anchor.after(details);
             });
