@@ -22,6 +22,10 @@ function renderFramework(v,accent){
 }
 export function sharedEditorialVisual(p){
  if(p.status!=='APPROVED_PUBLIC_BLOG'||p.accessClass!=='PUBLIC'||!p.visualFramework||p.publicationId==='GPIR-BLOG-WELCOME-20261210')return null;
+ if(p.contextualVisualVerified===true){
+  const key=createHash('sha256').update(JSON.stringify(p.visualFramework)).digest('hex').slice(0,24);
+  return {url:'https://fintechoisis.com/assets/images/intelligence/editorial/'+key+'.svg',alt:p.visualFramework.title+' — conceptual editorial framework',version:'M44-VISUAL-2'};
+ }
  const v=globalThis.GPIRVisualContract.describe({category:p.category,title:p.title,summary:p.summary});
  return {url:'https://fintechoisis.com'+v.asset,alt:'GPIR conceptual '+v.template+' intelligence illustration',version:v.version};
 }
@@ -63,7 +67,25 @@ export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
   if(String(post.id)!==String(id)||post.title!==p.title||u.origin!==BLOG_URL.slice(0,-1)||u.username||u.password||!/^\/\d{4}\/\d{2}\/[^/]+\.html$/.test(u.pathname)||!/^\d{4}-\d{2}-\d{2}T/.test(post.published||''))throw Error('BLOG_INDEX_READBACK_INVALID');
   publications.push({publicationId:p.publicationId,title:p.title,url:u.origin+u.pathname,date:post.published.slice(0,10),category:styles[selectTemplate(p)].label,summary:p.summary,...(sharedEditorialVisual(p)&&post.content?.includes(sharedEditorialVisual(p).url)?{visual:sharedEditorialVisual(p)}:{})});
  }
- for(const p of manifest){
+ for(const original of manifest){
+  let p={...original,contextualVisualVerified:false};
+  if(p.status==='APPROVED_PUBLIC_BLOG'&&p.accessClass==='PUBLIC'&&p.visualFramework&&env.GPIR_BLOG_CONTEXTUAL_VISUALS==='true'){
+   const candidate=sharedEditorialVisual({...p,contextualVisualVerified:true});
+   if(candidate){
+    try{
+     const res=await fetchImpl(candidate.url,{redirect:'error',signal:AbortSignal.timeout(8000)});
+     if(res.ok&&res.headers?.get('content-type')?.includes('image/svg+xml')){
+      const svg=await res.text();
+      const local=await readFile(new URL('../../'+new URL(candidate.url).pathname.slice(1),import.meta.url),'utf8');
+      if(svg===local)p.contextualVisualVerified=true;
+     }
+    }catch{ /* Retain previously published visual until the new artifact is public. */ }
+    if(!p.contextualVisualVerified){
+     receipts.push({publicationId:p.publicationId,status:'WITHHELD',reason:'CONTEXTUAL_VISUAL_NOT_PUBLIC_VERIFIED'});
+     continue;
+    }
+   }
+  }
   const content=renderPost(p);
   const label='GPIR-ID-'+createHash('sha256').update(String(p.publicationId)).digest('hex').slice(0,24);
   const q=new URLSearchParams({labels:label,fetchBodies:'false',maxResults:'10',status:'live',view:'ADMIN'});
