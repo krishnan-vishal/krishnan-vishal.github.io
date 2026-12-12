@@ -22,7 +22,8 @@ export function makePlan(records,previous,limit=12){
   const composition=selectComposition(r);
   if(!composition)continue;
   const key=contract.recordKey(r);
-  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-3',composition,key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
+  const analysis={...composition,sourceUrl:new URL(r.source.url||r.canonicalUrl).href};
+  const asset='/assets/images/intelligence/contextual/'+hash(['M44-ECHARTS-1',analysis,key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
   if(existing.get(key)?.asset===asset||selected.has(key))continue;
   selected.set(key,{key,asset,record:r});
   if(selected.size>=limit)break;
@@ -47,30 +48,31 @@ async function plan(file){
  console.log(JSON.stringify({status:'CONTEXTUAL_VISUAL_PLAN',publicRecords:data.records.length,selected:next.length}));
 }
 async function render(file){
- const {renderPublishedIntelligence}=await import('./m44-visual-renderer.mjs');
+ const {renderAnalyticalSvg}=await import('./m44-analytical-renderer.mjs');
  const records=JSON.parse(await readFile(file,'utf8'));
  const index=JSON.parse(await readFile(indexUrl,'utf8'));
- const fonts=[{name:'DejaVu Sans',data:await readFile(process.env.GPIR_RENDER_FONT),weight:400,style:'normal'}];
  const entries=new Map(index.entries.map(e=>[e.key,e]));
  await mkdir(assetRoot,{recursive:true});
  for(const item of records){
   if(!eligibleRecord(item.record)||!selectComposition(item.record)||item.key!==contract.recordKey(item.record)||!/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/.test(item.asset))throw Error('INVALID_RENDER_PLAN');
   const started=performance.now();
-  const svg=await renderPublishedIntelligence(item.record,fonts);
+  const composition=selectComposition(item.record);
+  const analysis={...composition,sourceUrl:new URL(item.record.source.url||item.record.canonicalUrl).href};
+  if(makePlan([item.record],[])[0]?.asset!==item.asset)throw Error('INVALID_RENDER_FINGERPRINT');
+  const svg=renderAnalyticalSvg(analysis);
   const renderMs=Math.round(performance.now()-started);
   if(!svg.startsWith('<svg')||!svg.includes('</svg>')||/<script|<foreignObject|onload\s*=/i.test(svg))throw Error('UNSAFE_CONTEXTUAL_SVG');
   await writeFile(new URL(item.asset.slice(1),root),svg);
   const elapsedMs=Math.round(performance.now()-started);
   console.log(JSON.stringify({status:elapsedMs<=15000?'CONTEXTUAL_VISUAL_WITHIN_BUDGET':'CONTEXTUAL_VISUAL_BUDGET_EXCEEDED',recordId:item.record.id,renderMs,elapsedMs,budgetMs:15000}));
   if(elapsedMs>15000)throw Error('CONTEXTUAL_VISUAL_LATENCY_BUDGET_EXCEEDED');
-  const composition=selectComposition(item.record);
   const description=composition.kind==='relationship'
    ? composition.items.map(entry=>entry.label).join(' and ')+' '+composition.caption
    : composition.kind==='chronology'
     ? composition.items.map(entry=>entry.label+' '+entry.text).join(' ')
     : composition.items.map(entry=>entry.text).join(' '+composition.caption+' ');
-  entries.set(item.key,{key:item.key,asset:item.asset,description:description.slice(0,800)});
-  console.log('SATORI_CONTEXTUAL_RENDERED',item.record.id,item.asset);
+  entries.set(item.key,{key:item.key,asset:item.asset,description:description.slice(0,800),analysis});
+  console.log('ECHARTS_CONTEXTUAL_RENDERED',item.record.id,item.asset);
  }
  if(records.length)await writeFile(indexUrl,JSON.stringify({version:index.version,entries:[...entries.values()].sort((a,b)=>a.key.localeCompare(b.key))},null,2)+'\n');
  console.log(JSON.stringify({status:'CONTEXTUAL_VISUAL_GENERATION_COMPLETE',rendered:records.length,indexed:entries.size}));

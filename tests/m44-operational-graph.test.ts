@@ -158,3 +158,22 @@ Deno.test("adaptive discovery admits AMBER GDELT only and respects cooldown", as
   await acquisition(args);
   assert.deepEqual(called, ["GDELT-GLOBAL-001"]);
 });
+
+Deno.test("analytical selections use only committed evidence and expose the kind", () => {
+  const summary = "Verified merchant controls could lead to lower exposure to fraudulent payment requests.";
+  const candidates = [
+    { id: "approved", title: "Merchant fraud controls" },
+    { id: "uncommitted", title: "Merchant fraud controls" },
+    { id: "rejected", title: "Merchant fraud controls" }
+  ];
+  const outcomes = [
+    { candidateId: "approved", decision: "PUBLISHED", announcementId: "verified-id", summary },
+    { candidateId: "uncommitted", decision: "PUBLISHED", summary },
+    { candidateId: "rejected", decision: "REVIEW", summary }
+  ];
+  const selections = selectGraphicalIntelligence(candidates as never, outcomes as never);
+  assert.equal(selections.length, 2);
+  assert.equal(selections[0].analyticalKind, "implication");
+  assert.equal(selections[1].analyticalKind, undefined);
+  assert.equal(JSON.stringify(selections).includes(summary), false);
+});

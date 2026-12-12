@@ -1,0 +1,30 @@
+<svg width="720" height="224" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 720 224">
+<rect width="720" height="224" x="0" y="0" fill="#0d1b2d"></rect>
+<path d="M144 123.5L565.5 123.5" fill="none" pointer-events="visible" stroke="#6e9bb7" stroke-width="3" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr2-cls-7"></path>
+<path d="M0 0L6.7 10L0 7.5L-6.7 10L0 0Z" transform="matrix(0,1,-1,0,565.5,123.7)" fill="#6e9bb7" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr2-cls-8"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.01" transform="matrix(10.5,0,0,10.5,144,123.7)" fill="#62e1d1" stroke="#e3fbff" stroke-width="0.19047619047619047" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr2-cls-9"></path>
+<path d="M1 0A1 1 0 1 1 1 -0.01" transform="matrix(10.5,0,0,10.5,576,123.7)" fill="#62e1d1" stroke="#e3fbff" stroke-width="0.19047619047619047" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr2-cls-9"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" xml:space="preserve" y="6" transform="translate(144 147.2)" fill="#f0f6ff">Reported context</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" xml:space="preserve" y="6" transform="translate(576 147.2)" fill="#f0f6ff">Reported outcome</text>
+<path d="M-108 -5l216.1 0l0 25l-216.1 0Z" transform="translate(360 23)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#ccc" stroke-width="0" class="zr2-cls-10"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:15px;font-family:sans-serif;font-weight:bold;" xml:space="preserve" y="7.5" transform="translate(360 23)" fill="#f0f6ff">Reported context and outcome</text>
+<style ><![CDATA[
+.zr2-cls-7:hover {
+cursor:pointer;
+}
+.zr2-cls-8:hover {
+cursor:pointer;
+fill:rgba(121,170,201,1);
+}
+.zr2-cls-9:hover {
+cursor:pointer;
+fill:rgba(107,247,229,1);
+}
+.zr2-cls-10:hover {
+pointer-events:none;
+}
+
+]]>
+
+</style>
+</svg>

@@ -3828,3 +3828,19 @@ results, topic OR, offset and cursor IDs, date precision and service-role
 grants passed. The production release and live readback remain pending.
 Rollback uses the preceding M40 SQL and publisher revision, retaining the
 existing snapshot and verified date evidence.
+
+## 2026-12-12 — M44 analytical visual engine release candidate
+
+The owner-authorized ECharts and OpenUI branch projects approved public
+intelligence through the existing contextual reader supplement. LangGraph
+records the evidence-backed analytical kind after a successful publication.
+The existing reviewed Pages workflow renders charts from public Supabase
+readback, and OpenUI exposes each evidence item and source on demand.
+The existing approval thresholds, alert time window, and CMS release
+paths remain in force. Existing images remain available during transition.
+
+The initial public snapshot yielded 12 ECharts visual enrichments. Local
+desktop and mobile Chromium each passed the graphical fallback and evidence
+interaction tests. Production approval, deployment, and live readback
+remain pending. Rollback is a reviewed revert to the preceding Pages and
+publisher revisions recorded at PR #1007.

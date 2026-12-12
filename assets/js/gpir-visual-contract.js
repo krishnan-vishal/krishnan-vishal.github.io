@@ -134,9 +134,9 @@
                 const details = document.createElement("details");
                 details.className = "gpir-contextual-supplement";
                 details.style.cssText = "display:block;max-width:100%;min-width:0;margin:8px 0";
-                details.dataset.gpirVisualOrigin = "SATORI_CONTEXTUAL";
+                details.dataset.gpirVisualOrigin = entry.analysis ? "ECHARTS_CONTEXTUAL" : "SATORI_CONTEXTUAL";
                 const summary = document.createElement("summary");
-                summary.textContent = "View contextual intelligence graphic";
+                summary.textContent = entry.analysis ? "Explore the evidence" : "View contextual intelligence graphic";
                 summary.style.cssText = "cursor:pointer;font-size:0.875rem;overflow-wrap:anywhere";
                 details.append(summary);
                 details.addEventListener("toggle", () => {
@@ -148,6 +148,25 @@
                     graphic.addEventListener("error", () => details.remove(), { once: true });
                     graphic.src = entry.asset;
                     details.append(graphic);
+                    if (entry.analysis) {
+                        const explore = document.createElement("button");
+                        explore.type = "button";
+                        explore.textContent = "Open interactive analysis";
+                        explore.addEventListener("click", async () => {
+                            explore.disabled = true;
+                            try {
+                                const { mountReader } = await import("/assets/js/gpir-openui-reader.bundle.mjs");
+                                const host = document.createElement("div");
+                                details.append(host);
+                                if (!mountReader(host, entry.analysis)) throw Error("Invalid analytical evidence");
+                                explore.hidden = true;
+                            } catch {
+                                explore.disabled = false;
+                                explore.textContent = "Interactive analysis unavailable. Retry";
+                            }
+                        });
+                        details.append(explore);
+                    }
                     if (typeof entry.description === "string" && entry.description.length > 0 && entry.description.length <= 800) {
                         const transcript = document.createElement("p");
                         transcript.textContent = entry.description;
