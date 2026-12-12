@@ -19,7 +19,7 @@ export function makePlan(records,previous,limit=12){
  for(const r of records){
   if(!eligibleRecord(r))continue;
   const key=contract.recordKey(r);
-  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-1',key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,contract.selectTemplate(r)])+'.svg';
+  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-1',key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
   if(existing.get(key)?.asset===asset||selected.has(key))continue;
   selected.set(key,{key,asset,record:r});
   if(selected.size>=limit)break;
