@@ -24,6 +24,9 @@ on:
       - apps/gpir-cms/src/payload.config.ts
       - scripts/m44/editorial-agent.mjs
       - scripts/m44/blogger-relay.mjs
+      - apps/gpir-cms/scripts/m44-visual-renderer.mjs
+      - apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
+      - assets/images/intelligence/editorial/**
       - scripts/m44/blogger-approved-publications.json
       - tests/m44-blogger-relay.test.mjs
       - tests/m44-editorial-agent.test.mjs
@@ -565,7 +568,7 @@ jobs:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
     if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') && !contains(github.event.head_commit.message, '[bcp-persistence-repair]')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     permissions:
       contents: write
       pull-requests: write
@@ -578,9 +581,31 @@ jobs:
           node-version: '24.22.1'
       - name: Verify public-only Blogger template boundary
         run: node --test tests/m44-blogger-relay.test.mjs
+      - name: Check whether approved contextual artwork needs generation
+        id: editorial_art
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync,existsSync,appendFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const manifest=JSON.parse(readFileSync('scripts/m44/blogger-approved-publications.json','utf8'));
+          const missing=manifest.some(p=>p.status==='APPROVED_PUBLIC_BLOG'&&p.accessClass==='PUBLIC'&&p.visualFramework&&!existsSync('assets/images/intelligence/editorial/'+createHash('sha256').update(JSON.stringify(p.visualFramework)).digest('hex').slice(0,24)+'.svg'));
+          appendFileSync(process.env.GITHUB_OUTPUT,'missing='+missing+'\n');
+          NODE
+      - name: Install existing locked Satori dependencies only when required
+        if: steps.editorial_art.outputs.missing == 'true'
+        working-directory: apps/gpir-cms
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Render approved contextual artwork locally
+        if: steps.editorial_art.outputs.missing == 'true'
+        run: |
+          set -euo pipefail
+          export GPIR_RENDER_FONT="$(fc-match -f '%{file}' 'DejaVu Sans')"
+          test -s "$GPIR_RENDER_FONT"
+          node apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
       - name: Reconcile authorized public posts and verify official blog identity
         env:
           GPIR_BLOG_INDEX_OUTPUT: assets/data/gpir-blog-publications.json
+          GPIR_BLOG_CONTEXTUAL_VISUALS: 'true'
           GPIR_BLOGGER_CLIENT_ID: ${{ secrets.GPIR_BLOGGER_CLIENT_ID }}
           GPIR_BLOGGER_CLIENT_SECRET: ${{ secrets.GPIR_BLOGGER_CLIENT_SECRET }}
           GPIR_BLOGGER_REFRESH_TOKEN: ${{ secrets.GPIR_BLOGGER_REFRESH_TOKEN }}
@@ -594,13 +619,15 @@ jobs:
         run: |
           set -euo pipefail
           path=assets/data/gpir-blog-publications.json
-          if git diff --quiet -- "$path"; then exit 0; fi
+          visuals=assets/images/intelligence/editorial
+          if [ -z "$(git status --porcelain -- "$path" "$visuals")" ]; then exit 0; fi
           branch="automation/gpir-blog-index-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git add -- "$path"
+          if [ -d "$visuals" ] && [ -n "$(git status --porcelain -- "$visuals")" ]; then git add -- "$visuals"; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GPIR: refresh verified public blog index"
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title "GPIR: refresh verified public blog index" --body "Only API-readback-verified public publication metadata. Existing reviewed Pages delivery; no entitled content."
+          gh pr create --base main --head "$branch" --title "GPIR: refresh verified public blog index" --body "Only vetted public editorial artwork and API-readback-verified public metadata. Existing reviewed Pages delivery; no entitled content."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
