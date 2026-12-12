@@ -76,3 +76,18 @@ test("LangGraph, Satori and every graphical reader surface consume the shared co
     assert.match(smart, /visualDescription\(record\)/);
     assert.match(ask, /gpirVisualDescription\(record\)/);
 });
+
+
+test("contextual visual planning is evidence-gated, bounded and idempotent", async () => {
+    const {makePlan}=await import("../apps/gpir-cms/scripts/m44-contextual-visuals.mjs");
+    const record={id:"fixture-1",title:"Approved settlement update",status:"GPIR_CLASSIFIED",contentStatus:"SOURCE_VERIFIED",category:"Payments",summary:"A published and independently governed source summary for the fixture.",publicationDate:"2026-12-01",source:{name:"Fixture authority",url:"https://example.org/statement"}};
+    const first=makePlan([record],[]);
+    assert.equal(first.length,1);
+    assert.equal(first[0].key,contract.describe(record).recordKey);
+    assert.match(first[0].asset,/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/);
+    assert.deepEqual(makePlan([record],[{key:first[0].key,asset:first[0].asset}]),[]);
+    assert.notEqual(makePlan([{...record,summary:record.summary+" Revised evidence."}],first)[0].asset,first[0].asset);
+    assert.equal(makePlan([{...record,contentStatus:"APPROVED_METADATA"},{...record,publicationStatus:"draft"},{...record,dataClass:"STATISTICAL_REFERENCE"}],[]).length,0);
+    assert.equal(makePlan(Array.from({length:20},(_,i)=>({...record,id:"fixture-"+i})),[]).length,12);
+    assert.equal(contract.recordKey({title:record.title}),"");
+});
