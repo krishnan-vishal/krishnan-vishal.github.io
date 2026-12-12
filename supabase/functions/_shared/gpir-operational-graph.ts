@@ -1,6 +1,7 @@
 import { Annotation, END, START, StateGraph } from "npm:@langchain/langgraph@1.7.5";
 import type { createPublicationPipeline } from "../gpir-intelligence-publish/handler.mjs";
 import "../../../assets/js/gpir-visual-contract.js";
+import { selectComposition } from "../../../scripts/m44/visual-synthesis.mjs";
 
 type Pipeline = ReturnType<typeof createPublicationPipeline>;
 type Context = Exclude<Awaited<ReturnType<Pipeline["observe"]>>, Response>;
@@ -33,6 +34,7 @@ type GraphicalOutcome = {
   candidateId: string;
   decision: string;
   announcementId?: string | null;
+  summary?: string;
 };
 
 function visualContract(): VisualContract {
@@ -42,8 +44,8 @@ function visualContract(): VisualContract {
 }
 
 // Only successfully published, already-validated intelligence reaches the
-// graphical evidence receipt. Classification is deterministic metadata; Satori
-// rendering remains an asynchronous build concern outside this request path.
+// graphical evidence receipt. Interpret the persisted publication summary here.
+// Rendering stays asynchronous and uses approved public readback.
 export function selectGraphicalIntelligence(candidates: Candidates, outcomes: Outcomes) {
   const candidateList = candidates as unknown as GraphicalCandidate[];
   const outcomeList = outcomes as unknown as GraphicalOutcome[];
@@ -51,7 +53,12 @@ export function selectGraphicalIntelligence(candidates: Candidates, outcomes: Ou
     .map(item => [item.candidateId, item]));
   return candidateList.filter(candidate => published.has(candidate.id)).map(candidate => {
     const outcome = published.get(candidate.id)!;
+    const synthesis = outcome.announcementId && outcome.summary ? selectComposition({
+      status: "GPIR_CLASSIFIED", contentStatus: "SOURCE_VERIFIED",
+      title: candidate.title, source: { name: "Verified publication source" }, summary: outcome.summary
+    }) : null;
     return Object.freeze({
+      ...(synthesis ? { analyticalKind: synthesis.kind } : {}),
       candidateId: candidate.id,
       announcementId: outcome.announcementId || null,
       ...visualContract().describe(candidate)

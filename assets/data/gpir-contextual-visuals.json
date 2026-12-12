@@ -1,0 +1,550 @@
+{
+  "version": "M44-CONTEXTUAL-1",
+  "entries": [
+    {
+      "key": "[\"13ed0b98-232d-40cb-b984-7623b8f83cc0\",\"Stripe and Paradigm Launch Tempo, Built to Power Stablecoin Payments - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/344aaff32f888bdaf3dd9744.svg",
+      "description": "Stripe and Paradigm Launch Tempo, Built to Power Stablecoin Payments",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Stripe and Paradigm Launch Tempo, Built to Power Stablecoin Payments",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Stripe"
+          },
+          {
+            "label": "Paradigm"
+          }
+        ],
+        "caption": "Launch Tempo, Built to Power Stablecoin Payments",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/117658/blockchain/stripe-paradigm-tempo/"
+      }
+    },
+    {
+      "key": "[\"2e11f7b3-7c66-427d-83bf-ed5bbfd67be8\",\"Nepal and Sri Lanka Launch QR Payment Link for Travellers - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/fe6e7ccfbee6ccf270f74e8b.svg",
+      "description": "Nepal and Sri Lanka Launch QR Payment Link for Travellers",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Nepal and Sri Lanka Launch QR Payment Link for Travellers",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Nepal"
+          },
+          {
+            "label": "Sri Lanka"
+          }
+        ],
+        "caption": "Launch QR Payment Link for Travellers",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/131517/sri-lanka/nepal-sri-lanka-qr-payments/"
+      }
+    },
+    {
+      "key": "[\"4a539420-b772-4a99-85e9-e93359155979\",\"Vietnam and Cambodia Launch Cross-Border QR Payment Linkage - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/3054a91b204ce6d8aafd174b.svg",
+      "description": "Vietnam and Cambodia Launch Cross-Border QR Payment Linkage",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Vietnam and Cambodia Launch Cross-Border QR Payment Linkage",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Vietnam"
+          },
+          {
+            "label": "Cambodia"
+          }
+        ],
+        "caption": "Launch Cross-Border QR Payment Linkage",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/105189/cambodia/vietnam-cambodia-cross-border-qr/"
+      }
+    },
+    {
+      "key": "[\"4ab87493-9038-4be0-8383-c81bdff3da34\",\"Cambodia and Singapore Launch Phase One of Their QR Payment Linkage - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/9e3138cfd56ec323f938aa0b.svg",
+      "description": "Cambodia and Singapore Launch Phase One of Their QR Payment Linkage",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Cambodia and Singapore Launch Phase One of Their QR Payment Linkage",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Cambodia"
+          },
+          {
+            "label": "Singapore"
+          }
+        ],
+        "caption": "Launch Phase One of Their QR Payment Linkage",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/121971/singapore-fintech-festival-2025/cambodia-singapore-qr-payments/"
+      }
+    },
+    {
+      "key": "[\"4d8d3900-5c5b-43e2-b3db-20f40e064a8a\",\"PayNow Gen2 Wants One QR Code to Work Everywhere in Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/fdec21acc0bad5133693e6b0.svg",
+      "description": "Payments are becoming less tolerant of friction, while business users are asking for more context around each transaction rather than just faster settlement.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "PayNow Gen2 Wants One QR Code to Work Everywhere in Singapore",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "Payments are becoming less tolerant of friction, while business users are asking for more context around each transaction"
+          },
+          {
+            "label": "Source comparison",
+            "text": "just faster settlement."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/133698/payments/paynow-gen-2-singapore-qr-interoperability/"
+      }
+    },
+    {
+      "key": "[\"532217e2-6c63-4ff7-a824-1a4e68c53f92\",\"TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/d73070460545ecea7214e6b8.svg",
+      "description": "TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure",
+      "analysis": {
+        "kind": "relationship",
+        "title": "TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "TerraPay"
+          },
+          {
+            "label": "PalWallet"
+          }
+        ],
+        "caption": "Partner on Stablecoin Payment Infrastructure",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/132567/digitalassets/terrapay-palwallet/"
+      }
+    },
+    {
+      "key": "[\"5d8849c8-93c7-4506-b8bc-211d5b6ad68a\",\"Eastnets and iPiD Join Forces to Improve Global Payment Accuracy, Fraud Prevention - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/066a91527240ca11dacd9f95.svg",
+      "description": "Eastnets and iPiD Join Forces to Improve Global Payment Accuracy, Fraud Prevention",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Eastnets and iPiD Join Forces to Improve Global Payment Accuracy, Fraud Prevention",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Eastnets"
+          },
+          {
+            "label": "iPiD"
+          }
+        ],
+        "caption": "Join Forces to Improve Global Payment Accuracy, Fraud Prevention",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/97003/payments/eastnets-and-ipid-join-forces-to-improve-global-payment-accuracy-fraud-prevention/"
+      }
+    },
+    {
+      "key": "[\"5ee774af-d960-4dd1-92e9-6c04961f0baf\",\"Airwallex and Woo Partner to Simplify Cross-Border Payments for Global Merchants - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/64dd75edd9c13b1efc446c36.svg",
+      "description": "Airwallex and Woo Partner to Simplify Cross-Border Payments for Global Merchants",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Airwallex and Woo Partner to Simplify Cross-Border Payments for Global Merchants",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Airwallex"
+          },
+          {
+            "label": "Woo"
+          }
+        ],
+        "caption": "Partner to Simplify Cross-Border Payments for Global Merchants",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/82237/payments/airwallex-and-woo-partner-to-simplify-cross-border-payments-for-global-merchants/"
+      }
+    },
+    {
+      "key": "[\"5efd50f2-0a83-4e8e-bd31-023651481234\",\"Buyers and Suppliers Want B2B Automation to Pay Off for Both Sides | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/93f5d47c29a161a869c97a3d.svg",
+      "description": "For payments platforms, the opportunity is to capture a share of the savings generated by eliminating duplicated expenses across trading partners rather than simply helping one side of a transaction operate more efficiently.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Buyers and Suppliers Want B2B Automation to Pay Off for Both Sides",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "For payments platforms, the opportunity is to capture a share of the savings generated by eliminating duplicated expenses across trading partners"
+          },
+          {
+            "label": "Source comparison",
+            "text": "simply helping one side of a transaction operate more efficiently."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://www.pymnts.com/news/b2b-payments/2026/buyers-and-suppliers-want-b2b-automation-to-pay-off-for-both-sides/"
+      }
+    },
+    {
+      "key": "[\"6a7eaa31-deda-4de5-832f-d486aaf8c62b\",\"Ant International and BNP Paribas Partner to Enhance Cross-Border Payments in Europe - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/c5bb2b0a67727ef750da137b.svg",
+      "description": "Ant International and BNP Paribas Partner to Enhance Cross-Border Payments in Europe",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Ant International and BNP Paribas Partner to Enhance Cross-Border Payments in Europe",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Ant International"
+          },
+          {
+            "label": "BNP Paribas"
+          }
+        ],
+        "caption": "Partner to Enhance Cross-Border Payments in Europe",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/98276/payments/ant-international-and-bnp-paribas-partner-to-enhance-cross-border-payments-in-europe/"
+      }
+    },
+    {
+      "key": "[\"6b6ffb23-87ba-4dae-9e7a-618797b628eb\",\"AI Helps Merchants Stop Holiday Fraud Without Losing Good Customers | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/36cf30c017fcf489290d8d31.svg",
+      "description": "AI-powered controls can help retailers maximize legitimate sales rather than simply minimize fraud losses.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "AI Helps Merchants Stop Holiday Fraud Without Losing Good Customers",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "AI-powered controls can help retailers maximize legitimate sales"
+          },
+          {
+            "label": "Source comparison",
+            "text": "simply minimize fraud losses."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://www.pymnts.com/cybersecurity/fraud-prevention/2026/ai-helps-merchants-stop-holiday-fraud-without-losing-good-customers/"
+      }
+    },
+    {
+      "key": "[\"7667850b-8850-4789-9fb0-9571592f03d2\",\"Fireblocks and Circle Partner Join Forces to Bring Stablecoins Into the Banking Mainstream - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/357846c5ec16e0c6b420db19.svg",
+      "description": "Fireblocks and Circle Partner Join Forces to Bring Stablecoins Into the Banking Mainstream",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Fireblocks and Circle Partner Join Forces to Bring Stablecoins Into the Banking Mainstream",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Fireblocks"
+          },
+          {
+            "label": "Circle"
+          }
+        ],
+        "caption": "Partner Join Forces to Bring Stablecoins Into the Banking Mainstream",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/118080/digitalassets/fireblocks-circle/"
+      }
+    },
+    {
+      "key": "[\"794f027b-03e6-4b10-a3ca-a7cd595daaea\",\"Moomoo Lets US Investors Fund Accounts 24/7 via Apple Pay, Google Pay - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/081b422bef43560b0e4f4681.svg",
+      "description": "Built with Visa and Checkout.com, the feature lets users fund their accounts 24 hours a day, seven days a week rather than relying on bank transfers tied to business hours.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Moomoo Lets US Investors Fund Accounts 24/7 via Apple Pay, Google Pay",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "Built with Visa and Checkout.com, the feature lets users fund their accounts 24 hours a day, seven days a week"
+          },
+          {
+            "label": "Source comparison",
+            "text": "relying on bank transfers tied to business hours."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/138824/payments/moomoo-apple-pay-google-pay-deposits-visa/"
+      }
+    },
+    {
+      "key": "[\"811558f6-f472-43bb-99c2-b61e23e3107a\",\"Ant International Wants Sustainability to Mean More Than Just ESG\"]",
+      "asset": "/assets/images/intelligence/contextual/c9e530369816d9071e2ad2c0.svg",
+      "description": "The framework spreads sustainability across cross-border payments, merchant services, AI tools, credit access, compliance and talent development rather than keeping it within a standalone corporate function.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Ant International Wants Sustainability to Mean More Than Just ESG",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "The framework spreads sustainability across cross-border payments, merchant services, AI tools, credit access, compliance and talent development"
+          },
+          {
+            "label": "Source comparison",
+            "text": "keeping it within a standalone corporate function."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/131638/financial-inclusion/ant-international-sustainability-report-2025-ai-smes-trust/"
+      }
+    },
+    {
+      "key": "[\"83943ca0-f8b6-44e9-bee8-41133b62e25b\",\"The Fed and PYMNTS Intelligence Agree: Stablecoins Have a Demand Problem | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/ebd30db4383ac91d7ccfa24d.svg",
+      "description": "Enterprises increasingly look at stablecoins as faster payment infrastructure, particularly cross-border rather than an asset to keep on the balance sheet.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "The Fed and PYMNTS Intelligence Agree: Stablecoins Have a Demand Problem",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "Enterprises increasingly look at stablecoins as faster payment infrastructure, particularly cross-border"
+          },
+          {
+            "label": "Source comparison",
+            "text": "an asset to keep on the balance sheet."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://www.pymnts.com/blockchain/2026/the-fed-and-pymnts-intelligence-agree-stablecoins-have-a-demand-problem/"
+      }
+    },
+    {
+      "key": "[\"92fd85b7-7fa7-4261-83e4-0e8841e878df\",\"DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/d18a0e8282b74f8d02ef99ac.svg",
+      "description": "DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia",
+      "analysis": {
+        "kind": "relationship",
+        "title": "DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "DBS"
+          },
+          {
+            "label": "Stripe"
+          }
+        ],
+        "caption": "Join Forces on Global Payments, Agentic AI in Asia",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/136372/payments/dbs-stripe-cross-border-payments/"
+      }
+    },
+    {
+      "key": "[\"93498b70-592b-4230-9216-3632b24ed662\",\"Banks Build International Transfers Into Everyday Accounts | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/7dd79d1197e6fe3418ab12ae.svg",
+      "description": "For established banks, bringing remittances into mobile banking reduces the need for customers to move money to another provider before sending it overseas.",
+      "analysis": {
+        "kind": "implication",
+        "title": "Banks Build International Transfers Into Everyday Accounts",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported context",
+            "text": "For established banks, bringing remittances into mobile banking"
+          },
+          {
+            "label": "Reported outcome",
+            "text": "the need for customers to move money to another provider before sending it overseas."
+          }
+        ],
+        "caption": "reduces",
+        "evidence": "Relationship as reported by the source. No estimated magnitude or forecast.",
+        "sourceUrl": "https://www.pymnts.com/news/banking/2026/banks-build-international-transfers-into-everyday-accounts/"
+      }
+    },
+    {
+      "key": "[\"9e4ed25e-f087-4d29-855d-fea50e685061\",\"Luno Acquires Kenyan GTXN to Expand Cross Border Payments - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/bd4cb0af294052c0ba1e5429.svg",
+      "description": "The deal brings GTXN’s collection and payout infrastructure into Luno’s operations, allowing businesses to move funds through one provider rather than relying on several banks and intermediaries.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Luno Acquires Kenyan GTXN to Expand Cross Border Payments",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "The deal brings GTXN’s collection and payout infrastructure into Luno’s operations, allowing businesses to move funds through one provider"
+          },
+          {
+            "label": "Source comparison",
+            "text": "relying on several banks and intermediaries."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/137676/crypto/luno-gtxn-acquisition/"
+      }
+    },
+    {
+      "key": "[\"a68fd300-c91b-4259-8ec6-bf26d5f3469e\",\"PhonePe and Mastercard Launch Device Tokenisation for Secure Online Payments - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/f853a3ff374330409a91db61.svg",
+      "description": "PhonePe and Mastercard Launch Device Tokenisation for Secure Online Payments",
+      "analysis": {
+        "kind": "relationship",
+        "title": "PhonePe and Mastercard Launch Device Tokenisation for Secure Online Payments",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "PhonePe"
+          },
+          {
+            "label": "Mastercard"
+          }
+        ],
+        "caption": "Launch Device Tokenisation for Secure Online Payments",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/119930/fintech-india/phonepe-mastercard-device-tokenisation/"
+      }
+    },
+    {
+      "key": "[\"bceb302e-897f-4a59-90e1-a681f957b688\",\"Hong Kong and Thailand Launch New Cross-Border QR Payment System - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/7c9b2a23bca657c47239b8c0.svg",
+      "description": "Hong Kong and Thailand Launch New Cross-Border QR Payment System",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Hong Kong and Thailand Launch New Cross-Border QR Payment System",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Hong Kong"
+          },
+          {
+            "label": "Thailand"
+          }
+        ],
+        "caption": "Launch New Cross-Border QR Payment System",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/81582/hong-kong/hong-kong-and-thailand-launch-new-cross-border-qr-payment-system/"
+      }
+    },
+    {
+      "key": "[\"cb277b90-02aa-4e7b-ac46-766090a46b88\",\"UOB and UnionPay Launch Cashback Scheme for Singapore Travellers to China - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/384641b21185ade7aae907b8.svg",
+      "description": "UOB and UnionPay Launch Cashback Scheme for Singapore Travellers to China",
+      "analysis": {
+        "kind": "relationship",
+        "title": "UOB and UnionPay Launch Cashback Scheme for Singapore Travellers to China",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "UOB"
+          },
+          {
+            "label": "UnionPay"
+          }
+        ],
+        "caption": "Launch Cashback Scheme for Singapore Travellers to China",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/118776/payments/uob-unionpay-cashback-singapore-china/"
+      }
+    },
+    {
+      "key": "[\"d3507e50-4810-4fdb-9a5e-2e59b0afaa21\",\"The Next Payments Winners Will Build Less and Scale Everywhere | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/c9543dc1e0d7e68aaf2f21f8.svg",
+      "description": "Stablecoins may offer opportunities to improve settlement speed and transaction economics, but Lynch said providers should begin with the customer problem rather than the perceived necessity of having a stablecoin strategy.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "The Next Payments Winners Will Build Less and Scale Everywhere",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "Stablecoins may offer opportunities to improve settlement speed and transaction economics, but Lynch said providers should begin with the customer problem"
+          },
+          {
+            "label": "Source comparison",
+            "text": "the perceived necessity of having a stablecoin strategy."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://www.pymnts.com/news/payments-innovation/2026/next-payments-winners-will-build-less-scale-everywhere/"
+      }
+    },
+    {
+      "key": "[\"d831466e-21e7-46c7-8bdf-bcf65a1b9890\",\"Western Union to Launch B2B Stablecoin for Agent Settlements in May - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/45ae5d0f840aec0b9b83cc3e.svg",
+      "description": "Western Union CEO Devin McGranahan told analysts that USDPT will initially function as a business-to-business settlement tool rather than a consumer product.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Western Union to Launch B2B Stablecoin for Agent Settlements in May",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "Western Union CEO Devin McGranahan told analysts that USDPT will initially function as a business-to-business settlement tool"
+          },
+          {
+            "label": "Source comparison",
+            "text": "a consumer product."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/130651/crypto/western-union-stablecoin-usdpt/"
+      }
+    },
+    {
+      "key": "[\"f2fc9176-d076-4f90-b2be-efb607dd3937\",\"Vietnam and South Korea Launch Cross-Border QR Payments - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/d3535422128445d89a7a5801.svg",
+      "description": "Vietnam and South Korea Launch Cross-Border QR Payments",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Vietnam and South Korea Launch Cross-Border QR Payments",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Vietnam"
+          },
+          {
+            "label": "South Korea"
+          }
+        ],
+        "caption": "Launch Cross-Border QR Payments",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/130329/vietnam/vietnam-korea-qr-payments/"
+      }
+    },
+    {
+      "key": "[\"f82f7fd1-53b3-492a-b01b-aa6650ed4ef2\",\"XTransfer and SCB Partner on FX Collaboration for Cross Border Trade in Thailand - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/073d1d751f8c8e5c6ba36cd2.svg",
+      "description": "XTransfer and SCB Partner on FX Collaboration for Cross Border Trade in Thailand",
+      "analysis": {
+        "kind": "relationship",
+        "title": "XTransfer and SCB Partner on FX Collaboration for Cross Border Trade in Thailand",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "XTransfer"
+          },
+          {
+            "label": "SCB"
+          }
+        ],
+        "caption": "Partner on FX Collaboration for Cross Border Trade in Thailand",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/122226/singapore-fintech-festival-2025/xtransfer-scb/"
+      }
+    }
+  ]
+}

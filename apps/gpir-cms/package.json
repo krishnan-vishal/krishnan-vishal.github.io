@@ -34,6 +34,7 @@
     "bcp:build:worker": "npm run bcp:generate:importmap && cross-env GPIR_CMS_ROLE=secondary PAYLOAD_CONFIG_PATH=src/payload.bcp.config.ts opennextjs-cloudflare build --config wrangler.bcp.jsonc"
   },
   "dependencies": {
+    "@payloadcms/db-d1-sqlite": "3.93.0",
     "@payloadcms/db-postgres": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
@@ -44,18 +45,20 @@
     "payload": "3.93.0",
     "react": "19.2.1",
     "react-dom": "19.2.1",
-    "sharp": "0.35.5",
-    "@payloadcms/db-d1-sqlite": "3.93.0"
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.17",
+    "@openuidev/react-lang": "1.3.0",
     "@types/node": "24.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "satori": "0.64.3",
+    "echarts": "5.6.0",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "wrangler": "4.162.0"
+    "wrangler": "4.162.0",
+    "zod": "4.6.7"
   },
   "overrides": {
     "dompurify": "3.5.0",

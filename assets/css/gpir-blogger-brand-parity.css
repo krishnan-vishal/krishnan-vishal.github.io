@@ -53,3 +53,17 @@ body.item-view .post-body article header>p{color:#D4AF37!important}
 body.item-view .post-body article header h2{color:inherit!important}
 body.item-view .post-body-container{min-width:0!important}
 @media(max-width:600px){body .centered-top-container .header-widget h1,body .centered-top-container .header-widget h1 a{font-size:20px!important}}
+
+/* Compact native editorial layout; retain native navigation, date and share controls. */
+body.item-view .post-body article{margin-inline:auto!important;max-width:1120px!important}
+body.item-view .post-body-container{padding-top:0!important;margin-top:0!important}
+body.item-view .post-outer{padding-top:12px!important;margin-top:0!important}
+body.item-view .post-body article img{max-width:100%!important;height:auto!important}
+body.item-view .centered-top-container .header-widget{padding-block:8px!important;margin-block:0!important}
+body.item-view .centered-top-container .header-widget h1{margin-block:0!important}
+
+/* Featured illustrations are informative graphics, not cover photography. */
+body.feed-view .FeaturedPost .big-post-image,body.feed-view .FeaturedPost .hero-image,body.feed-view .FeaturedPost .post-image,body.feed-view .FeaturedPost [style*="background-image"]{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#0f1f3a!important}
+body.feed-view .FeaturedPost img{object-fit:contain!important;max-width:100%!important}
+body.feed-view .FeaturedPost .snippet-item,body.feed-view .FeaturedPost .post-snippet,body.feed-view .FeaturedPost .post-snippet-container{background:#0f1f3a!important;color:#fff!important}
+body.feed-view .FeaturedPost .big-post-title-inner{padding:clamp(16px,3vw,32px)!important}

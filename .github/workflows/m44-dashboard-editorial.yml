@@ -5,6 +5,10 @@ on:
     paths:
       - apps/gpir-cms/src/release/m44-editorial-endpoint.ts
       - apps/gpir-cms/src/release/m44-contentful-bcp.ts
+      - apps/gpir-cms/src/release/payload-secondary-client.ts
+      - apps/gpir-cms/wrangler.jsonc
+      - apps/gpir-cms/src/release/secondary-relay.ts
+      - scripts/m44/reconcile-payload-bcp.mjs
       - apps/gpir-cms/src/release/bcp/**
       - apps/gpir-cms/src/release/drive-intake.ts
       - scripts/m44/release-approved-g2g.mjs
@@ -20,6 +24,11 @@ on:
       - apps/gpir-cms/src/payload.config.ts
       - scripts/m44/editorial-agent.mjs
       - scripts/m44/blogger-relay.mjs
+      - apps/gpir-cms/scripts/m44-visual-renderer.mjs
+      - apps/gpir-cms/scripts/m44-contextual-visuals.mjs
+      - assets/js/gpir-visual-contract.js
+      - apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
+      - assets/images/intelligence/editorial/**
       - scripts/m44/blogger-approved-publications.json
       - tests/m44-blogger-relay.test.mjs
       - tests/m44-editorial-agent.test.mjs
@@ -70,7 +79,7 @@ jobs:
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
-          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-contentful-bcp.ts apps/gpir-cms/src/release/bcp apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- apps/gpir-cms/wrangler.jsonc apps/gpir-cms/src/release/drive-intake.ts apps/gpir-cms/src/release/m44-editorial-endpoint.ts apps/gpir-cms/src/release/m44-contentful-bcp.ts apps/gpir-cms/src/release/payload-secondary-client.ts apps/gpir-cms/src/release/secondary-relay.ts apps/gpir-cms/src/release/bcp apps/gpir-cms/src/release/m44-editorial.ts apps/gpir-cms/src/release/m44-research-evidence.ts apps/gpir-cms/src/release/editorial-endpoint.ts apps/gpir-cms/src/release/release.ts apps/gpir-cms/src/payload.config.ts | grep -q .; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
@@ -88,7 +97,9 @@ jobs:
           const fs=require('fs');
           const c=JSON.parse(fs.readFileSync('apps/gpir-cms/wrangler.jsonc','utf8'));
           if(c.name!=='gpir-payload-cms'||c.hyperdrive?.length!==1||
-             c.hyperdrive[0].binding!=='HYPERDRIVE'||c.hyperdrive[0].remote!==true)
+             c.hyperdrive[0].binding!=='HYPERDRIVE'||c.hyperdrive[0].remote!==true||
+             c.services?.length!==1||c.services[0].binding!=='GPIR_PAYLOAD_SECONDARY'||
+             c.services[0].service!=='gpir-payload-bcp')
             throw Error('Existing production Worker binding changed');
           const p=fs.readFileSync('apps/gpir-cms/src/payload.config.ts','utf8');
           if(!p.includes('m44EditorialEndpoint')) throw Error('Governed editorial endpoint unavailable');
@@ -230,9 +241,10 @@ jobs:
     if: >-
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.connect_secondary_payload &&
-      !inputs.deploy_secondary_payload && !inputs.recover_48703615396
+      ((github.event_name == 'workflow_dispatch' && inputs.connect_secondary_payload &&
+        !inputs.deploy_secondary_payload && !inputs.recover_48703615396) ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
+        vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true'))
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 25
@@ -306,6 +318,7 @@ jobs:
           console.log('SECONDARY_AUTHENTICATED_HTTPS_VERIFIED');
           NODE
       - name: Configure primary relay credentials without activating it
+        if: github.event_name == 'workflow_dispatch'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -324,6 +337,7 @@ jobs:
     needs: [deploy-existing-payload-worker]
     if: >-
       always() &&
+      !contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
       !inputs.deploy_secondary_payload &&
       !inputs.connect_secondary_payload &&
       !inputs.recover_48703615396 &&
@@ -447,6 +461,7 @@ jobs:
     # Failure stays visible in this job; no successful Contentful receipt is fabricated.
     needs: [editorial]
     if: >-
+      vars.GPIR_BCP_RECONCILIATION_ENABLED != 'true' &&
       needs.editorial.result == 'success' &&
       needs.editorial.outputs.affected_publication_ids != '' &&
       ((needs.editorial.outputs.published_count != '' && needs.editorial.outputs.published_count != '0') ||
@@ -479,13 +494,23 @@ jobs:
 
   payload-bcp-reconciliation:
     # Reuse the existing cadence even when editorial reports no new editions.
+    needs: [deploy-existing-payload-worker, connect-secondary-payload-worker, editorial]
     if: >-
+      always() &&
+      (needs.deploy-existing-payload-worker.result == 'success' || needs.deploy-existing-payload-worker.result == 'skipped') &&
+      (needs.connect-secondary-payload-worker.result == 'success' || needs.connect-secondary-payload-worker.result == 'skipped') &&
       github.repository == 'krishnan-vishal/krishnan-vishal.github.io' &&
       github.ref == 'refs/heads/main' &&
       !inputs.deploy_secondary_payload &&
       !inputs.connect_secondary_payload &&
+      !inputs.recover_48703615396 &&
+      !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
       vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
+        (needs.editorial.result == 'success' ||
+         (contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
+          needs.connect-secondary-payload-worker.result == 'success'))))
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 20
@@ -503,6 +528,7 @@ jobs:
         env:
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
+          GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
         run: |
           set -o pipefail
           node scripts/m44/reconcile-payload-bcp.mjs | tee "$RUNNER_TEMP/gpir-payload-bcp-receipts.json"
@@ -540,11 +566,58 @@ jobs:
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
         run: node scripts/m44/recover-contentful-run-48703615396.mjs
 
+  contextual-intelligence-visuals:
+    # Same existing M44 cadence; independent of external Blogger credentials.
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') && !contains(github.event.head_commit.message, '[bcp-persistence-repair]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Check existing reviewed contextual artwork proposal
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/gpir-contextual-visuals-"))] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Plan new or changed public intelligence only
+        id: plan
+        if: steps.pending.outputs.count == '0'
+        run: node apps/gpir-cms/scripts/m44-contextual-visuals.mjs plan "$RUNNER_TEMP/gpir-contextual-plan.json"
+      - name: Install locked analytical renderer dependencies
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        working-directory: apps/gpir-cms
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Generate contextual intelligence graphics
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          node apps/gpir-cms/scripts/m44-contextual-visuals.mjs render "$RUNNER_TEMP/gpir-contextual-plan.json"
+      - name: Propose one bounded public visual batch through existing reviewed Pages delivery
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="automation/gpir-contextual-visuals-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add -- assets/data/gpir-contextual-visuals.json assets/images/intelligence/contextual/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GPIR: publish approved contextual intelligence graphics"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "GPIR: publish approved contextual intelligence graphics" --body "Bounded ECharts and OpenUI evidence output from already approved public intelligence. No entitled data, editorial approvals, ingestion or CMS mutations."
+
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
-    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]')
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') && !contains(github.event.head_commit.message, '[bcp-persistence-repair]')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     permissions:
       contents: write
       pull-requests: write
@@ -557,9 +630,38 @@ jobs:
           node-version: '24.22.1'
       - name: Verify public-only Blogger template boundary
         run: node --test tests/m44-blogger-relay.test.mjs
+      - name: Check pending reviewed Blogger publication proposal
+        id: blog_pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/gpir-blog-index-"))] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Check whether approved contextual artwork needs generation
+        if: steps.blog_pending.outputs.count == '0'
+        id: editorial_art
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync,existsSync,appendFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const manifest=JSON.parse(readFileSync('scripts/m44/blogger-approved-publications.json','utf8'));
+          const missing=manifest.some(p=>p.status==='APPROVED_PUBLIC_BLOG'&&p.accessClass==='PUBLIC'&&p.visualFramework&&!existsSync('assets/images/intelligence/editorial/'+createHash('sha256').update(JSON.stringify(p.visualFramework)).digest('hex').slice(0,24)+'.svg'));
+          appendFileSync(process.env.GITHUB_OUTPUT,'missing='+missing+'\n');
+          NODE
+      - name: Install existing locked ECharts dependencies only when required
+        if: steps.editorial_art.outputs.missing == 'true'
+        working-directory: apps/gpir-cms
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Render approved contextual artwork locally
+        if: steps.editorial_art.outputs.missing == 'true'
+        run: |
+          set -euo pipefail
+          node apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
       - name: Reconcile authorized public posts and verify official blog identity
         env:
           GPIR_BLOG_INDEX_OUTPUT: assets/data/gpir-blog-publications.json
+          GPIR_BLOG_CONTEXTUAL_VISUALS: 'true'
           GPIR_BLOGGER_CLIENT_ID: ${{ secrets.GPIR_BLOGGER_CLIENT_ID }}
           GPIR_BLOGGER_CLIENT_SECRET: ${{ secrets.GPIR_BLOGGER_CLIENT_SECRET }}
           GPIR_BLOGGER_REFRESH_TOKEN: ${{ secrets.GPIR_BLOGGER_REFRESH_TOKEN }}
@@ -568,18 +670,21 @@ jobs:
           set -o pipefail
           node scripts/m44/blogger-relay.mjs | tee "$RUNNER_TEMP/gpir-blogger-receipt.json"
       - name: Propose changed verified public index through existing reviewed Pages delivery
+        if: steps.blog_pending.outputs.count == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           path=assets/data/gpir-blog-publications.json
-          if git diff --quiet -- "$path"; then exit 0; fi
+          visuals=assets/images/intelligence/editorial
+          if [ -z "$(git status --porcelain -- "$path" "$visuals")" ]; then exit 0; fi
           branch="automation/gpir-blog-index-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git add -- "$path"
+          if [ -d "$visuals" ] && [ -n "$(git status --porcelain -- "$visuals")" ]; then git add -- "$visuals"; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GPIR: refresh verified public blog index"
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title "GPIR: refresh verified public blog index" --body "Only API-readback-verified public publication metadata. Existing reviewed Pages delivery; no entitled content."
+          gh pr create --base main --head "$branch" --title "GPIR: refresh verified public blog index" --body "Only vetted public editorial artwork and API-readback-verified public metadata. Existing reviewed Pages delivery; no entitled content."
       - uses: actions/upload-artifact@v4
         if: always()
         with:

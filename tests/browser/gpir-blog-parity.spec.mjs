@@ -9,6 +9,9 @@ const cssPath='/assets/css/gpir-blogger-brand-parity.css';
 const approvedPublications=JSON.parse(await readFile(new URL('../../scripts/m44/blogger-approved-publications.json',import.meta.url),'utf8'));
 
 test('GPIR official publication index renders verified records, canonical identity and valid navigation',async({page},info)=>{
+ await page.goto('/');
+ const footerBlog=page.locator('a[aria-label="GPIR Insights — Official Blog"]');
+ await expect(footerBlog).toHaveAttribute('href','/pages/research/blog.html');
  await page.goto('/pages/research/blog.html');
  await expect(page.locator('.identity strong')).toHaveText('FINTECHOISIS');
  await expect(page.locator('.identity b')).toHaveText('GPIR');
@@ -17,6 +20,16 @@ test('GPIR official publication index renders verified records, canonical identi
  const links=await page.locator('#editions article h2 a').evaluateAll(a=>a.map(x=>x.href));
  expect(links).toContain(article);
  expect(new Set(links).size).toBe(links.length);
+ const intro=page.locator('#editions article[data-intro]');
+ await expect(intro).toHaveCount(1);
+ const introGap=await intro.evaluate(card=>card.getBoundingClientRect().bottom-card.querySelector('.read-link').getBoundingClientRect().bottom);
+ expect(introGap).toBeLessThan(40);
+ if(links.length>1)await expect(page.locator('#editions article[data-featured]')).toHaveCount(1);
+ const visuals=page.locator('#editions article img');
+ for(const visual of await visuals.all()){
+  await expect(visual).toBeVisible();
+  await expect.poll(()=>visual.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
+ }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  const dir=process.env.GPIR_EXPANDED_SCREENSHOT_DIR||info.outputDir;
  await mkdir(dir,{recursive:true});

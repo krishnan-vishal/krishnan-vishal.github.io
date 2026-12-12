@@ -17,5 +17,11 @@
       "remote": true
     }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "services": [
+    {
+      "binding": "GPIR_PAYLOAD_SECONDARY",
+      "service": "gpir-payload-bcp"
+    }
+  ]
 }

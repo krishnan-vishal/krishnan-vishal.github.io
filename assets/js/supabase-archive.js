@@ -129,7 +129,7 @@ function isWithinLiveWindow(record, now = Date.now()) {
     return age >= 0 && age <= LIVE_WINDOW_MS;
 }
 
-function normalizeRecord(record) {
+function normalizeRecord(record, liveReadback = false) {
     const title = cleanText(record.title);
 
     if (!title || record.dataClass || record.status !== "GPIR_CLASSIFIED") return null;
@@ -145,6 +145,7 @@ function normalizeRecord(record) {
     );
 
     return {
+        id: cleanText(record.id),
         title,
         narration: cleanText(record.summary || record.summary_narration) ||
             "No narration has been supplied for this approved record.",
@@ -161,7 +162,10 @@ function normalizeRecord(record) {
         ) || "ARCHIVED",
         publishedAt,
         period,
-        sourceUrl: approvedSourceUrl(record)
+        sourceUrl: approvedSourceUrl(record),
+        // Only the current governed API response can supply on-demand evidence.
+        // Saved archive snapshots never authorize fresh graphical synthesis.
+        visualEvidence: liveReadback === true ? record : null
     };
 }
 
@@ -340,7 +344,7 @@ function createAnnouncementCard(record) {
     if (record.region !== "Unspecified") metadata.append(region);
     if (record.country !== "Unspecified") metadata.append(country);
     if (record.subcategory !== "Unspecified") metadata.append(subcategory);
-    const graphicDescription = globalThis.GPIRVisualContract?.describe(record) || {
+    const graphicDescription = globalThis.GPIRVisualContract ? {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)} : {
         template: "network",
         asset: "/assets/images/intelligence/templates/network.svg",
         version: "M44-VISUAL-2"
@@ -351,6 +355,7 @@ function createAnnouncementCard(record) {
     visual.setAttribute("aria-hidden", "true");
     const graphic = document.createElement("img");
     graphic.src = graphicDescription.asset;
+    graphic.dataset.gpirVisualKey = graphicDescription.recordKey || '';
     graphic.alt = "";
     graphic.loading = "lazy";
     graphic.decoding = "async";
@@ -358,6 +363,7 @@ function createAnnouncementCard(record) {
     graphic.style.height = "auto";
     graphic.style.maxHeight = "120px";
     graphic.style.objectFit = "contain";
+    if (record.visualEvidence) globalThis.GPIRVisualContract?.registerGovernedRecord?.(graphic, record.visualEvidence);
     visual.append(graphic);
     article.append(visual, topLine, title, narration, metadata);
 
@@ -455,7 +461,7 @@ async function fetchPublicIntelligence() {
             access = payload.access;
             records.push(...payload.records);
         } while (records.length < total);
-        return { records: records.map(normalizeRecord).filter(Boolean), access };
+        return { records: records.map(record => normalizeRecord(record, true)).filter(Boolean), access };
     } finally {
         clearTimeout(timeout);
     }

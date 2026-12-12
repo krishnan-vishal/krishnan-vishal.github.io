@@ -46,7 +46,7 @@
     }
 
     function visualDescription(record){
-        return window.GPIRVisualContract?.describe(record) || {
+        return window.GPIRVisualContract ? {...window.GPIRVisualContract.describe(record), recordKey: window.GPIRVisualContract.recordKey(record)} : {
             template: "network",
             asset: "/assets/images/intelligence/templates/network.svg",
             version: "M44-VISUAL-2",
@@ -393,7 +393,7 @@
                 ${location ? `<span class="intel-detail-country">${escapeHtml(location)}</span>` : ""}
                 <span class="intel-detail-category">${escapeHtml(record.category)}${record.subCategory ? " / " + escapeHtml(record.subCategory) : ""}</span>
             </div>
-            <div class="intel-detail-brief" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <img src="${escapeHtml(graphic.asset)}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:clamp(180px,45%,480px);height:auto;margin:0 0 12px auto">
+            <div class="intel-detail-brief" data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,4vw,28px);margin:12px 0;overflow-wrap:anywhere">\n                <p style="color:#e5c47b;font-size:12px;letter-spacing:.08em;margin:0 0 10px">GPIR · INTELLIGENCE BRIEF</p>\n                <img src="${escapeHtml(graphic.asset)}" data-gpir-visual-key="${escapeHtml(graphic.recordKey || "")}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="display:block;width:clamp(180px,45%,480px);height:auto;margin:0 0 12px auto">
                 <h2 class="intel-detail-title" style="color:#fff;margin:0">${escapeHtml(record.title)}</h2>\n                <p style="color:#e2e8f0;margin:12px 0 0">${escapeHtml(record.source?.name || "")} · ${escapeHtml(formatDate(record.publishedDate))}</p>\n            </div>
             <div class="intel-badges">${badges}</div>
             ${summaryBlock}
@@ -455,6 +455,10 @@
         if(!overlay || !body) return;
 
         body.innerHTML = buildDetailMarkup(record);
+        if (record.gpirPublicFeed && window.GPIRAnnouncementLifecycle?.isLive(record, new Date())) {
+            const image = body.querySelector("img[data-gpir-visual-key]");
+            if (image) window.GPIRVisualContract?.registerGovernedRecord?.(image, record.visualEvidence);
+        }
         wireDetailInteractions(record);
 
         const searchOverlay = document.getElementById("search-overlay");
@@ -549,6 +553,7 @@
                     return url && name ? [{ name, url }] : [];
                 }),
                 gpirMapping: { href: `pages/intelligence/smart.html?alert=${encodeURIComponent(id)}` },
+                visualEvidence: item,
                 gpirPublicFeed: true
             };
         }).filter(Boolean);
