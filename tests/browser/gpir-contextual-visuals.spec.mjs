@@ -27,3 +27,29 @@ test('published contextual graphic supplements the original without replacement 
  await supplement.locator('summary').click();
  await expect(page.locator('#contextual-test')).toHaveAttribute('src',fallback);
 });
+
+test('OpenUI explores a released analytical SVG and preserves its source link', async ({page}) => {
+  await page.goto('/pages/research/blog.html');
+  await page.addScriptTag({url:'/assets/js/gpir-visual-contract.js'});
+  const receipt = await page.evaluate(async () => {
+    const index = await (await fetch('/assets/data/gpir-contextual-visuals.json')).json();
+    const entry = index.entries.find(item => item.analysis?.items.every(value => value.text));
+    const marker = document.createElement('img');
+    marker.id = 'analytical-receipt';
+    marker.dataset.gpirVisualKey = entry.key;
+    document.body.append(marker);
+    return entry;
+  });
+  const panel = page.locator('#analytical-receipt + details');
+  await panel.getByText('Explore the evidence').click();
+  await expect.poll(() => panel.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await panel.getByRole('button', {name:'Open interactive analysis'}).click();
+  const item = receipt.analysis.items[1];
+  const button = panel.getByRole('button', {name:item.label, exact:true});
+  await button.focus();
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByText(item.text, {exact:true})).toBeVisible();
+  await expect(panel.getByRole('link', {name:receipt.analysis.source})).toHaveAttribute('href', receipt.analysis.sourceUrl);
+  await expect(panel.locator('svg').first()).toBeVisible();
+});

@@ -591,7 +591,7 @@ jobs:
         id: plan
         if: steps.pending.outputs.count == '0'
         run: node apps/gpir-cms/scripts/m44-contextual-visuals.mjs plan "$RUNNER_TEMP/gpir-contextual-plan.json"
-      - name: Reuse existing locked Satori dependency
+      - name: Install locked analytical renderer dependencies
         if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
         working-directory: apps/gpir-cms
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
@@ -599,8 +599,6 @@ jobs:
         if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
         run: |
           set -euo pipefail
-          export GPIR_RENDER_FONT="$(fc-match -f '%{file}' 'DejaVu Sans')"
-          test -s "$GPIR_RENDER_FONT"
           node apps/gpir-cms/scripts/m44-contextual-visuals.mjs render "$RUNNER_TEMP/gpir-contextual-plan.json"
       - name: Propose one bounded public visual batch through existing reviewed Pages delivery
         if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
@@ -613,7 +611,7 @@ jobs:
           git add -- assets/data/gpir-contextual-visuals.json assets/images/intelligence/contextual/
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GPIR: publish approved contextual intelligence graphics"
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title "GPIR: publish approved contextual intelligence graphics" --body "Bounded Satori output from already approved public intelligence. No entitled data, editorial approvals, ingestion or CMS mutations."
+          gh pr create --base main --head "$branch" --title "GPIR: publish approved contextual intelligence graphics" --body "Bounded ECharts and OpenUI evidence output from already approved public intelligence. No entitled data, editorial approvals, ingestion or CMS mutations."
 
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
