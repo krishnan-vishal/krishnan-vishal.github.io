@@ -417,6 +417,27 @@
       }
     },
     {
+      "key": "[\"bceb302e-897f-4a59-90e1-a681f957b688\",\"Hong Kong and Thailand Launch New Cross-Border QR Payment System - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/7c9b2a23bca657c47239b8c0.svg",
+      "description": "Hong Kong and Thailand Launch New Cross-Border QR Payment System",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Hong Kong and Thailand Launch New Cross-Border QR Payment System",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Hong Kong"
+          },
+          {
+            "label": "Thailand"
+          }
+        ],
+        "caption": "Launch New Cross-Border QR Payment System",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/81582/hong-kong/hong-kong-and-thailand-launch-new-cross-border-qr-payment-system/"
+      }
+    },
+    {
       "key": "[\"cb277b90-02aa-4e7b-ac46-766090a46b88\",\"UOB and UnionPay Launch Cashback Scheme for Singapore Travellers to China - Fintech Singapore\"]",
       "asset": "/assets/images/intelligence/contextual/384641b21185ade7aae907b8.svg",
       "description": "UOB and UnionPay Launch Cashback Scheme for Singapore Travellers to China",
