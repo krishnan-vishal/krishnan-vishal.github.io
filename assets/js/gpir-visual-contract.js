@@ -86,7 +86,6 @@
 
         return Object.freeze({
             template,
-            recordKey: recordKey(input),
             asset: "/assets/images/intelligence/templates/" + template + ".svg",
             evidenceType: "CONCEPTUAL",
             version: "M44-VISUAL-2",
