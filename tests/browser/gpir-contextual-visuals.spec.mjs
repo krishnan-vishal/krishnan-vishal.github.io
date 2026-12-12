@@ -3,7 +3,7 @@ test('published contextual graphic supplements the original without replacement 
  const key=JSON.stringify(['fixture-1','Governed record']);
  const asset='/assets/images/intelligence/contextual/0123456789abcdef01234567.svg';
  const fallback='/assets/images/intelligence/templates/network.svg';
- await page.route('**/assets/data/gpir-contextual-visuals.json',route=>route.fulfill({json:{version:'M44-CONTEXTUAL-1',entries:[{key,asset}]}}));
+ await page.route('**/assets/data/gpir-contextual-visuals.json',route=>route.fulfill({json:{version:'M44-CONTEXTUAL-1',entries:[{key,asset,description:'Approved contextual evidence for this publication.'}]}}));
  await page.route('**'+asset,route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570"><rect width="1000" height="570" fill="#142e49"/></svg>'}));
  await page.goto('/pages/research/blog.html');
  await page.addScriptTag({url:'/assets/js/gpir-visual-contract.js'});
@@ -21,6 +21,7 @@ test('published contextual graphic supplements the original without replacement 
  await expect(page.locator('#fallback-test + details.gpir-contextual-supplement')).toHaveCount(0);
  await supplement.locator('summary').click();
  await expect(supplement.locator('img')).toHaveAttribute('src',asset);
+ await expect(supplement.getByText('Approved contextual evidence for this publication.',{exact:true})).toBeVisible();
  await expect.poll(()=>supplement.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
  expect(await supplement.locator('img').evaluate(img=>img.getBoundingClientRect().width<=innerWidth)).toBeTruthy();
  await supplement.locator('summary').click();

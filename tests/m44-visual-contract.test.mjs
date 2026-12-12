@@ -102,4 +102,10 @@ test("composition selection is evidence-driven and withholds clutter and generic
  assert.equal(selectComposition({...base,summary:"Share LinkedIn Facebook Twitter Copy Link. "+base.summary}),null);
  assert.equal(selectComposition({...base,summary:"A source published a general statement about the payments industry."}),null);
  assert.equal(selectComposition({...base,contentStatus:"APPROVED_METADATA"}),null);
+ assert.equal(selectComposition({...base,summary:"For financial institutions, this raises questions about fraud prevention spending."}),null);
+ assert.equal(selectComposition({...base,summary:"Electrum, unlike a full bitcoin node, uses outside servers to broadcast payments."}),null);
+ const contrasted=selectComposition({...base,summary:"The feature uses Checkout.com to fund accounts all day, rather than relying on transfers tied to business hours."});
+ assert.equal(contrasted.caption,"rather than");
+ assert.match(contrasted.items[0].text,/Checkout\.com to fund/);
+ assert.equal(selectComposition({...base,title:"Bank A and Bank B eye 24/7 payments",summary:"Bank A and Bank B are exploring round-the-clock payment services."}).caption,"eye 24/7 payments");
 });

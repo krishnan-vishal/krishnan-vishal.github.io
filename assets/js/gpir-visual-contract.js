@@ -116,7 +116,7 @@
                     typeof entry.key === "string" &&
                     typeof entry.asset === "string" &&
                     /^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/.test(entry.asset)
-                ).map(entry => [entry.key, entry.asset]));
+                ).map(entry => [entry.key, entry]));
             }).catch(() => new Map());
             return indexPromise;
         }
@@ -125,8 +125,8 @@
             if (!key || img.dataset.gpirVisualBound === key) return;
             img.dataset.gpirVisualBound = key;
             void getIndex().then(index => {
-                const asset = index.get(key);
-                if (!asset || img.dataset.gpirVisualKey !== key || !img.isConnected) return;
+                const entry = index.get(key);
+                if (!entry || img.dataset.gpirVisualKey !== key || !img.isConnected) return;
                 // Never replace or resize an established Smart Card or reader graphic.
                 // Additional artwork is an optional, collapsed reader-controlled view.
                 const hiddenWrapper = img.closest('[aria-hidden="true"]:not(img)');
@@ -146,8 +146,14 @@
                     graphic.decoding = "async";
                     graphic.style.cssText = "display:block;width:100%;max-width:1000px;height:auto;object-fit:contain;margin:8px 0";
                     graphic.addEventListener("error", () => details.remove(), { once: true });
-                    graphic.src = asset;
+                    graphic.src = entry.asset;
                     details.append(graphic);
+                    if (typeof entry.description === "string" && entry.description.length > 0 && entry.description.length <= 800) {
+                        const transcript = document.createElement("p");
+                        transcript.textContent = entry.description;
+                        transcript.style.cssText = "font-size:0.925rem;line-height:1.5;overflow-wrap:anywhere;margin:6px 0";
+                        details.append(transcript);
+                    }
                 });
                 const card = anchor.closest("article,li");
                 const panel = anchor.closest("[data-gpir-visual-template]");

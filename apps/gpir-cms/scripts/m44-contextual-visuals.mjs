@@ -22,7 +22,7 @@ export function makePlan(records,previous,limit=12){
   const composition=selectComposition(r);
   if(!composition)continue;
   const key=contract.recordKey(r);
-  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-2',composition,key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
+  const asset='/assets/images/intelligence/contextual/'+hash(['M44-CONTEXTUAL-3',composition,key,r.summary,r.category,r.country,r.region,r.source.name,r.publishedAt||r.publicationDate,r.contentStatus,r.developments||[],contract.selectTemplate(r)])+'.svg';
   if(existing.get(key)?.asset===asset||selected.has(key))continue;
   selected.set(key,{key,asset,record:r});
   if(selected.size>=limit)break;
@@ -63,7 +63,13 @@ async function render(file){
   const elapsedMs=Math.round(performance.now()-started);
   console.log(JSON.stringify({status:elapsedMs<=15000?'CONTEXTUAL_VISUAL_WITHIN_BUDGET':'CONTEXTUAL_VISUAL_BUDGET_EXCEEDED',recordId:item.record.id,renderMs,elapsedMs,budgetMs:15000}));
   if(elapsedMs>15000)throw Error('CONTEXTUAL_VISUAL_LATENCY_BUDGET_EXCEEDED');
-  entries.set(item.key,{key:item.key,asset:item.asset});
+  const composition=selectComposition(item.record);
+  const description=composition.kind==='relationship'
+   ? composition.items.map(entry=>entry.label).join(' and ')+' '+composition.caption
+   : composition.kind==='chronology'
+    ? composition.items.map(entry=>entry.label+' '+entry.text).join(' ')
+    : composition.items.map(entry=>entry.text).join(' '+composition.caption+' ');
+  entries.set(item.key,{key:item.key,asset:item.asset,description:description.slice(0,800)});
   console.log('SATORI_CONTEXTUAL_RENDERED',item.record.id,item.asset);
  }
  if(records.length)await writeFile(indexUrl,JSON.stringify({version:index.version,entries:[...entries.values()].sort((a,b)=>a.key.localeCompare(b.key))},null,2)+'\n');
