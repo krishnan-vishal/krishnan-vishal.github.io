@@ -1,3 +1,4 @@
+import '../../assets/js/gpir-visual-contract.js';
 import { pathToFileURL } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -19,13 +20,19 @@ function renderFramework(v,accent){
  const nodes=v.nodes.map((n,i)=>'<div style="flex:1 1 180px;min-width:0;background:#fff;border:1px solid #d8c9a6;border-top:3px solid '+accent+';padding:14px;margin:4px"><p style="margin:0;color:#94702D;font:bold 13px Arial">0'+(i+1)+'</p><p style="margin:7px 0;font:bold 19px Georgia;color:#0B1D3A">'+esc(n.heading)+'</p><p style="margin:0;font:15px/1.5 Arial;color:#334155">'+esc(n.text)+'</p></div>').join('');
  return '<figure style="margin:24px 0;padding:16px;background:#0B1D3A;color:#fff"><figcaption style="font:bold 22px/1.3 Georgia;color:#fff;margin-bottom:12px">'+esc(v.title)+'</figcaption><div style="display:flex;flex-wrap:wrap;gap:4px">'+nodes+'</div><p style="font:13px/1.5 Arial;color:#fff;margin:12px 4px 0">'+esc(v.caption)+'</p></figure>';
 }
+export function sharedEditorialVisual(p){
+ if(p.status!=='APPROVED_PUBLIC_BLOG'||p.accessClass!=='PUBLIC'||!p.visualFramework||p.publicationId==='GPIR-BLOG-WELCOME-20261210')return null;
+ const v=globalThis.GPIRVisualContract.describe({category:p.category,title:p.title,summary:p.summary});
+ return {url:'https://fintechoisis.com'+v.asset,alt:'GPIR conceptual '+v.template+' intelligence illustration',version:v.version};
+}
 export function renderPost(p){
  if(p.accessClass!=='PUBLIC'||p.status!=='APPROVED_PUBLIC_BLOG'||!p.publicationId||!p.title||!p.summary||!Array.isArray(p.sections)||!p.sections.length)throw Error('BLOG_PUBLIC_APPROVAL_REQUIRED');
  const kind=selectTemplate(p),t=styles[kind];
  const u=new URL(p.canonicalUrl);if(u.origin!=='https://fintechoisis.com'||u.username||u.password)throw Error('BLOG_CANONICAL_INVALID');
- const hero=p.heroUrl?new URL(p.heroUrl):null;
+ const shared=sharedEditorialVisual(p);
+ const hero=p.heroUrl?new URL(p.heroUrl):shared?new URL(shared.url):null;
  if(hero&&(hero.origin!=='https://fintechoisis.com'||!hero.pathname.startsWith('/assets/')||hero.username||hero.password))throw Error('BLOG_HERO_INVALID');
- const image=hero?'<img src="'+esc(hero.href)+'" alt="'+esc(p.heroAlt||p.title)+'" style="display:block;width:100%;height:auto" loading="lazy">':'';
+ const image=hero?'<img src="'+esc(hero.href)+'" alt="'+esc(p.heroAlt||(p.heroUrl?p.title:shared?.alt)||p.title)+'" style="display:block;width:100%;height:auto" loading="lazy">':'';
  const mast='<p style="margin:0 0 5px;font:700 12px Arial;letter-spacing:1px;color:'+ (kind==='research'?'#826024':'#D4AF37')+'"><span role="img" aria-label="FINTECHOISIS — Global Payments Intelligence Repository" style="display:inline-block;vertical-align:middle;width:165px;max-width:100%;height:40px;background: #fff url(https://fintechoisis.com/assets/branding/logos/fo-logo-horizontal.svg) center/contain no-repeat;border-radius:4px;margin-right:10px"></span>GPIR INSIGHTS | '+t.label+'</p>';
  const title='<h2 style="font-size:clamp(24px,4vw,34px);line-height:1.2;margin:12px 0">'+esc(p.title)+'</h2>';
  const summary='<p style="background:#F8F3E8;color:#142943;padding:12px;border-left:4px solid '+t.accent+'">'+esc(p.summary)+'</p>';
@@ -54,7 +61,7 @@ export async function run(env=process.env,fetchImpl=fetch,fixtureManifest){
   const post=await checked(base+'/posts/'+encodeURIComponent(id)+'?view=READER',{headers});
   const u=new URL(post.url);
   if(String(post.id)!==String(id)||post.title!==p.title||u.origin!==BLOG_URL.slice(0,-1)||u.username||u.password||!/^\/\d{4}\/\d{2}\/[^/]+\.html$/.test(u.pathname)||!/^\d{4}-\d{2}-\d{2}T/.test(post.published||''))throw Error('BLOG_INDEX_READBACK_INVALID');
-  publications.push({publicationId:p.publicationId,title:p.title,url:u.origin+u.pathname,date:post.published.slice(0,10),category:styles[selectTemplate(p)].label,summary:p.summary});
+  publications.push({publicationId:p.publicationId,title:p.title,url:u.origin+u.pathname,date:post.published.slice(0,10),category:styles[selectTemplate(p)].label,summary:p.summary,...(sharedEditorialVisual(p)&&post.content?.includes(sharedEditorialVisual(p).url)?{visual:sharedEditorialVisual(p)}:{})});
  }
  for(const p of manifest){
   const content=renderPost(p);
