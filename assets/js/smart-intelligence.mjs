@@ -41,7 +41,7 @@ function escapeHtml(value) {
 }
 
 function visualDescription(record) {
-  return globalThis.GPIRVisualContract.describe(record);
+  return {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)};
 }
 
 function isoDay(timestamp) {
