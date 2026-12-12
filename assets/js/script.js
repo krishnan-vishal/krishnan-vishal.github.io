@@ -15,7 +15,7 @@ const gpirVisualContractReady = globalThis.GPIRVisualContract
 
 function gpirVisualDescription(record){
     void gpirVisualContractReady;
-    return globalThis.GPIRVisualContract?.describe(record) || {
+    return globalThis.GPIRVisualContract ? {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)} : {
         template: "network",
         asset: "/assets/images/intelligence/templates/network.svg",
         version: "M44-VISUAL-2"
