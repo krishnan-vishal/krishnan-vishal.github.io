@@ -74,6 +74,29 @@
         "title": "BIS/CPMI — Enhancing cross-border payments step by step: insights from the 2025 monitoring survey",
         "url": "https://www.bis.org/publications/cpmi-brief-13-enhancing-cross-border-payments-step-step-insights-2025-monitoring-survey"
       }
-    ]
+    ],
+    "editorialRevision": "GPIR-CORRIDOR-VISUAL-1",
+    "visualFramework": {
+      "title": "From global policy to corridor-level execution",
+      "caption": "GPIR analytical framework derived from the article’s FSB and BIS/CPMI references. Conceptual illustration, not measured corridor performance.",
+      "nodes": [
+        {
+          "heading": "Policy objectives",
+          "text": "Cost, speed, accessibility and transparency."
+        },
+        {
+          "heading": "Infrastructure",
+          "text": "Interoperability, local payout reach and operating arrangements."
+        },
+        {
+          "heading": "Operational readiness",
+          "text": "FX, liquidity, compliance and settlement."
+        },
+        {
+          "heading": "Customer outcomes",
+          "text": "Measure total cost, time to credit, delivery success and exceptions."
+        }
+      ]
+    }
   }
 ]
