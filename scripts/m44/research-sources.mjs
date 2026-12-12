@@ -329,17 +329,39 @@ export async function retrieveGPIRResearch(publication, env = process.env, fetch
   if (!topics.length) return []
   const registry = await readJson(origin,key,'source_registry?select=source_id,source_name,source_status,trust_tier&source_status=eq.GREEN&limit=500',fetchImpl)
   const articles = []
-  for (const topic of editorialLookupTerms(topics)) {
+  const authorities = registry.filter(source => validRegistry(source) && source.trust_tier === 'T1')
+  const authorityIds = [...new Set(authorities.map(source => source.source_id))]
+  const terms = editorialLookupTerms(topics)
+  for (const topic of terms) {
     const query = new URLSearchParams({
       select:'source_id,title,summary_narration,canonical_url,published_at',
       publication_status:'eq.approved',
       or:'(title.ilike.*' + topic + '*,summary_narration.ilike.*' + topic + '*)',
       order:'published_at.desc',
-      // A publisher-heavy archive must not hide otherwise approved independent
-      // research below the first forty hits. Keep the fetch bounded.
       limit:'160',
     })
-    articles.push(...await readJson(origin,key,'global_announcements?' + query.toString(),fetchImpl))
+    articles.push(...await readJson(origin,key,'global_announcements?' + query,fetchImpl))
+  }
+  // Search the institutional archive once when repeated commercial coverage
+  // has displaced approved authorities from the recent results. Every row
+  // still passes the same jurisdiction, subject, approval and hash gates.
+  const country = topics.find(topic => Object.hasOwn(COUNTRY_RESEARCH_ALIASES, topic))
+  if (country && authorityIds.length &&
+      !verifiedResearchCandidates(articles, registry, topics).some(item => item.trustTier === 'T1')) {
+    const aliases = editorialLookupTerms([country])
+    const filter = aliases.flatMap(term => ['title', 'summary_narration']
+      .map(column => column + '.ilike.*' + term + '*')).join(',')
+    const query = new URLSearchParams({
+      select:'source_id,title,summary_narration,canonical_url,published_at',
+      publication_status:'eq.approved',
+      source_id:'in.(' + authorityIds.join(',') + ')',
+      or:'(' + filter + ')',
+      order:'published_at.desc',
+      limit:'80',
+    })
+    const approvedAuthorityIds = new Set(authorityIds)
+    const matches = await readJson(origin,key,'global_announcements?' + query,fetchImpl)
+    articles.push(...matches.filter(item => approvedAuthorityIds.has(item.source_id)))
   }
   const approved = verifiedResearchCandidates(articles,registry,topics)
   // Official survey observations may corroborate approved reporting but are

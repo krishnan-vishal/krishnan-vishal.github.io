@@ -341,3 +341,26 @@ test('pending dashboard evidence lookup uses governed country aliases without lo
   assert.equal(verifiedResearchCandidates([unrelated],registry,['Qatar','remittance']).length,0)
 })
 
+
+test('country lookup recovers approved institutions displaced by commercial coverage', async () => {
+  const source = {source_id:'CB-JPN-TEST',source_name:'Bank of Japan',source_status:'GREEN',trust_tier:'T1'}
+  const candidate = {
+    source_id:source.source_id, title:'Japan household remittance oversight',
+    summary_narration:'Japanese payment institutions documented domestic beneficiary payouts on qualifying inward remittance transactions.',
+    canonical_url:'https://www.boj.or.jp/research/example.htm',published_at
+  }
+  const scoped = []
+  const found = await retrieveGPIRResearch({title:'Japan inward remittances'},{
+    SUPABASE_URL:'https://example.supabase.co',GPIR_SUPABASE_SECRET_KEY:'test-only'
+  },async url => {
+    const route = new URL(url)
+    if(route.pathname.endsWith('/source_registry'))return Response.json([source])
+    if(!route.searchParams.has('source_id'))return Response.json([])
+    scoped.push(route.searchParams)
+    return Response.json([candidate,{...candidate,source_id:'AMBER-SOURCE',canonical_url:'https://example.org/other'}])
+  })
+  assert.equal(scoped.length,1)
+  assert.equal(scoped[0].get('publication_status'),'eq.approved')
+  assert.equal(scoped[0].get('source_id'),'in.(CB-JPN-TEST)')
+  assert.deepEqual(found.map(item=>item.publisher),['Bank of Japan'])
+})
