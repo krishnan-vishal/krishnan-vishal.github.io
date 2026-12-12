@@ -58,10 +58,10 @@ test("Untrusted categories cannot control asset paths", () => {
     }).template, "network");
 });
 
-test("LangGraph, Satori and every graphical reader surface consume the shared contract", () => {
+test("LangGraph, ECharts and every graphical reader surface consume the shared contract", () => {
     const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
     const graph = read("supabase/functions/_shared/gpir-operational-graph.ts");
-    const satori = read("apps/gpir-cms/scripts/m44-visual-renderer.mjs");
+    const renderer = read("apps/gpir-cms/scripts/m44-visual-renderer.mjs");
     const alerts = read("assets/js/announcements.js");
     const archive = read("assets/js/supabase-archive.js");
     const smart = read("assets/js/smart-intelligence.mjs");
@@ -69,7 +69,7 @@ test("LangGraph, Satori and every graphical reader surface consume the shared co
 
     assert.match(graph, /gpir-visual-contract\.js/);
     assert.match(graph, /selectGraphicalIntelligence/);
-    assert.match(satori, /GPIRVisualContract\.selectTemplate/);
+    assert.match(renderer, /GPIRVisualContract\.selectTemplate/);
     assert.match(alerts, /GPIRVisualContract\.describe\(record\)/);
     assert.match(archive, /GPIRVisualContract\.describe\(record\)/);
     assert.match(smart, /import '\.\/gpir-visual-contract\.js'/);
