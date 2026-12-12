@@ -62,7 +62,10 @@ export async function replicateM44Publication(req: PayloadRequest, doc: any, fin
         result = receipt('BCP_SECONDARY_VERIFIED')
       } catch (error) {
         const message = error instanceof Error ? error.message : ''
-        const status = /^BCP_(CONFIGURATION_PENDING|INVALID_ENDPOINT|SOURCE_NOT_APPROVED|RELEASE_AUTHORITY_REFUSED|AUTHORIZATION_DENIED|SECONDARY_RELAY_FAILED|READBACK_MISMATCH)$/.test(message)
+        const secondaryStatus = (error as { httpStatus?: number })?.httpStatus
+        httpStatus = typeof secondaryStatus === 'number' && secondaryStatus >= 400 && secondaryStatus <= 599 ? secondaryStatus : null
+        operation = 'POST_PAYLOAD_RELAY'
+        const status = /^BCP_(CONFIGURATION_PENDING|INVALID_ENDPOINT|SOURCE_NOT_APPROVED|RELEASE_AUTHORITY_REFUSED|AUTHORIZATION_DENIED|SECONDARY_RELAY_FAILED|READBACK_MISMATCH|INVALID_PACKAGE|SIGNATURE_INVALID|AUTH_REQUIRED|NOT_CONFIGURED|IDENTITY_CONFLICT|STALE_SOURCE|VERSION_CONFLICT|PERSISTENCE_UNAVAILABLE|PERSISTENCE_LOOKUP_FAILED|PERSISTENCE_WRITE_FAILED|PERSISTENCE_READBACK_FAILED|PERSISTENCE_FAILED|CONCURRENT_RETRY|INTEGRITY_ERROR)$/.test(message)
           ? message : classify(error)
         result = receipt(status, null, 'Error')
       }
