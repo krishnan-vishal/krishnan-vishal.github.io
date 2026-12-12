@@ -13,3 +13,5 @@ export function renderVisualTemplate(
   context: unknown,
   fonts: readonly ApprovedVisualFont[]
 ): Promise<string>;
+
+export function renderEditorialFramework(publication: unknown, fonts: readonly ApprovedVisualFont[]): Promise<string>;
