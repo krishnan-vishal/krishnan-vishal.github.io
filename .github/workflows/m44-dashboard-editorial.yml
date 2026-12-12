@@ -456,6 +456,7 @@ jobs:
     # Failure stays visible in this job; no successful Contentful receipt is fabricated.
     needs: [editorial]
     if: >-
+      vars.GPIR_BCP_RECONCILIATION_ENABLED != 'true' &&
       needs.editorial.result == 'success' &&
       needs.editorial.outputs.affected_publication_ids != '' &&
       ((needs.editorial.outputs.published_count != '' && needs.editorial.outputs.published_count != '0') ||
@@ -488,7 +489,7 @@ jobs:
 
   payload-bcp-reconciliation:
     # Reuse the existing cadence even when editorial reports no new editions.
-    needs: [deploy-existing-payload-worker, connect-secondary-payload-worker]
+    needs: [deploy-existing-payload-worker, connect-secondary-payload-worker, editorial]
     if: >-
       always() &&
       (needs.deploy-existing-payload-worker.result == 'success' || needs.deploy-existing-payload-worker.result == 'skipped') &&
@@ -498,10 +499,13 @@ jobs:
       !inputs.deploy_secondary_payload &&
       !inputs.connect_secondary_payload &&
       !inputs.recover_48703615396 &&
+      !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
       vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'push' && contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
-        needs.deploy-existing-payload-worker.result == 'success' && needs.connect-secondary-payload-worker.result == 'success'))
+       (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
+        (needs.editorial.result == 'success' ||
+         (contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
+          needs.connect-secondary-payload-worker.result == 'success'))))
     runs-on: ubuntu-latest
     environment: payload-production-cutover
     timeout-minutes: 20
