@@ -3,8 +3,24 @@
   "entries": [
     {
       "key": "[\"2e11f7b3-7c66-427d-83bf-ed5bbfd67be8\",\"Nepal and Sri Lanka Launch QR Payment Link for Travellers - Fintech Singapore\"]",
-      "asset": "/assets/images/intelligence/contextual/01de7c3f1aa965c9f9745cbe.svg",
-      "description": "Nepal and Sri Lanka Launch QR Payment Link for Travellers"
+      "asset": "/assets/images/intelligence/contextual/fe6e7ccfbee6ccf270f74e8b.svg",
+      "description": "Nepal and Sri Lanka Launch QR Payment Link for Travellers",
+      "analysis": {
+        "kind": "relationship",
+        "title": "Nepal and Sri Lanka Launch QR Payment Link for Travellers",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Nepal"
+          },
+          {
+            "label": "Sri Lanka"
+          }
+        ],
+        "caption": "Launch QR Payment Link for Travellers",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/131517/sri-lanka/nepal-sri-lanka-qr-payments/"
+      }
     },
     {
       "key": "[\"4d8d3900-5c5b-43e2-b3db-20f40e064a8a\",\"PayNow Gen2 Wants One QR Code to Work Everywhere in Singapore\"]",
@@ -31,8 +47,24 @@
     },
     {
       "key": "[\"532217e2-6c63-4ff7-a824-1a4e68c53f92\",\"TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure - Fintech Singapore\"]",
-      "asset": "/assets/images/intelligence/contextual/8797d91a5a20270573363a8e.svg",
-      "description": "TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure"
+      "asset": "/assets/images/intelligence/contextual/d73070460545ecea7214e6b8.svg",
+      "description": "TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure",
+      "analysis": {
+        "kind": "relationship",
+        "title": "TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "TerraPay"
+          },
+          {
+            "label": "PalWallet"
+          }
+        ],
+        "caption": "Partner on Stablecoin Payment Infrastructure",
+        "evidence": "Reported joint initiative. The graphic does not specify a transaction route.",
+        "sourceUrl": "https://fintechnews.sg/132567/digitalassets/terrapay-palwallet/"
+      }
     },
     {
       "key": "[\"5efd50f2-0a83-4e8e-bd31-023651481234\",\"Buyers and Suppliers Want B2B Automation to Pay Off for Both Sides | PYMNTS.com\"]",
@@ -81,29 +113,6 @@
       }
     },
     {
-      "key": "[\"6cc92ae8-65e8-4da0-a86c-f0c0b0b9e912\",\"ING Warns of Massive Acceleration in AI Attacks on Banks | PYMNTS.com\"]",
-      "asset": "/assets/images/intelligence/contextual/4780cf0f384b7cb39c59e9e4.svg",
-      "description": "That’s left banks racing to find and fix holes in their system to lessen the threat of hackers using AI to exploit vulnerabilities, which could lead to failures across the financial world, the report said.",
-      "analysis": {
-        "kind": "implication",
-        "title": "ING Warns of Massive Acceleration in AI Attacks on Banks",
-        "source": "PYMNTS",
-        "items": [
-          {
-            "label": "Reported context",
-            "text": "That’s left banks racing to find and fix holes in their system to lessen the threat of hackers using AI to exploit vulnerabilities, which"
-          },
-          {
-            "label": "Reported outcome",
-            "text": "failures across the financial world, the report said."
-          }
-        ],
-        "caption": "could lead to",
-        "evidence": "Relationship as reported by the source. No estimated magnitude or forecast.",
-        "sourceUrl": "https://www.pymnts.com/cybersecurity/2026/ing-warns-of-massive-acceleration-in-ai-attacks-on-banks/"
-      }
-    },
-    {
       "key": "[\"794f027b-03e6-4b10-a3ca-a7cd595daaea\",\"Moomoo Lets US Investors Fund Accounts 24/7 via Apple Pay, Google Pay - Fintech Singapore\"]",
       "asset": "/assets/images/intelligence/contextual/081b422bef43560b0e4f4681.svg",
       "description": "Built with Visa and Checkout.com, the feature lets users fund their accounts 24 hours a day, seven days a week rather than relying on bank transfers tied to business hours.",
@@ -124,6 +133,29 @@
         "caption": "rather than",
         "evidence": "Source wording in reading order. This is a qualitative distinction.",
         "sourceUrl": "https://fintechnews.sg/138824/payments/moomoo-apple-pay-google-pay-deposits-visa/"
+      }
+    },
+    {
+      "key": "[\"811558f6-f472-43bb-99c2-b61e23e3107a\",\"Ant International Wants Sustainability to Mean More Than Just ESG\"]",
+      "asset": "/assets/images/intelligence/contextual/c9e530369816d9071e2ad2c0.svg",
+      "description": "The framework spreads sustainability across cross-border payments, merchant services, AI tools, credit access, compliance and talent development rather than keeping it within a standalone corporate function.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "Ant International Wants Sustainability to Mean More Than Just ESG",
+        "source": "FinTech News Singapore",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "The framework spreads sustainability across cross-border payments, merchant services, AI tools, credit access, compliance and talent development"
+          },
+          {
+            "label": "Source comparison",
+            "text": "keeping it within a standalone corporate function."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://fintechnews.sg/131638/financial-inclusion/ant-international-sustainability-report-2025-ai-smes-trust/"
       }
     },
     {
@@ -237,52 +269,6 @@
         "caption": "rather than",
         "evidence": "Source wording in reading order. This is a qualitative distinction.",
         "sourceUrl": "https://www.pymnts.com/news/payments-innovation/2026/next-payments-winners-will-build-less-scale-everywhere/"
-      }
-    },
-    {
-      "key": "[\"de4c2ec5-0e84-4b36-be57-8bb26c11a2f9\",\"Stablecoins Need to Get Behind Cards, Not Replace Them | PYMNTS.com\"]",
-      "asset": "/assets/images/intelligence/contextual/b047ddc9f060518dbb158316.svg",
-      "description": "By contrast, rather than legacy infrastructure waiting to be disrupted, card networks are becoming a distribution layer for stablecoins.",
-      "analysis": {
-        "kind": "comparison",
-        "title": "Stablecoins Need to Get Behind Cards, Not Replace Them",
-        "source": "PYMNTS",
-        "items": [
-          {
-            "label": "Reported position",
-            "text": "By contrast,"
-          },
-          {
-            "label": "Source comparison",
-            "text": "legacy infrastructure waiting to be disrupted, card networks are becoming a distribution layer for stablecoins."
-          }
-        ],
-        "caption": "rather than",
-        "evidence": "Source wording in reading order. This is a qualitative distinction.",
-        "sourceUrl": "https://www.pymnts.com/cryptocurrency/2026/stablecoins-must-get-behind-cards-not-replace-them/"
-      }
-    },
-    {
-      "key": "[\"e64343d3-868e-4cc1-a0c3-5d4fd4fc9ce8\",\"Tazapay Revenue Jumps 71% as Net Loss Widens to US$7.36 Million - Fintech Singapore\"]",
-      "asset": "/assets/images/intelligence/contextual/a4428038b2203db2f62f0d8d.svg",
-      "description": "The Singapore-based cross-border payments firm, which Circle agreed to acquire in September, disclosed the results in audited financial statements filed with Singapore’s Accounting and Corporate Regulatory Authority (ACRA), as reported by DealStreetAsia .",
-      "analysis": {
-        "kind": "implication",
-        "title": "Tazapay Revenue Jumps 71% as Net Loss Widens to US$7.36 Million",
-        "source": "FinTech News Singapore",
-        "items": [
-          {
-            "label": "Reported context",
-            "text": "The Singapore-based cross-border payments firm, which Circle agreed to acquire in September, disclosed the"
-          },
-          {
-            "label": "Reported outcome",
-            "text": "audited financial statements filed with Singapore’s Accounting and Corporate Regulatory Authority (ACRA), as reported by DealStreetAsia ."
-          }
-        ],
-        "caption": "results in",
-        "evidence": "Relationship as reported by the source. No estimated magnitude or forecast.",
-        "sourceUrl": "https://fintechnews.sg/140649/payments/tazapay-fy2026-revenue-net-loss-circle/"
       }
     }
   ]
