@@ -21,10 +21,10 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
   if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
       decision.policyStatus !== 'ACTIVE' || decision.accessClass !== doc.accessClass)
     throw new Error('BCP_RELEASE_AUTHORITY_REFUSED')
-  const publication = {
+  const publication = JSON.parse(JSON.stringify({
     publicationId: doc.gpirPublicationId, supabaseRecordId: doc.supabaseRecordId,
     fingerprint, updatedAt: doc.updatedAt, record: legacyRecord(doc),
-  }
+  }))
   const integrity = signArtifact(publication, secret)
   const response = await fetchImpl(url.href, {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
@@ -32,8 +32,13 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
     body: JSON.stringify({ publication, integrity }),
   })
   if (!response.ok) {
-    if ([401, 403].includes(response.status)) throw new Error('BCP_AUTHORIZATION_DENIED')
-    throw new Error('BCP_SECONDARY_RELAY_FAILED')
+    const detail = await response.json().catch(() => null) as any
+    const code = typeof detail?.error === 'string' &&
+      /^BCP_(?:INVALID_PACKAGE|SIGNATURE_INVALID|AUTH_REQUIRED|NOT_CONFIGURED|IDENTITY_CONFLICT|STALE_SOURCE|VERSION_CONFLICT|PERSISTENCE_UNAVAILABLE|PERSISTENCE_LOOKUP_FAILED|PERSISTENCE_WRITE_FAILED|PERSISTENCE_READBACK_FAILED|PERSISTENCE_FAILED|CONCURRENT_RETRY|INTEGRITY_ERROR|READBACK_MISMATCH)$/.test(detail.error)
+      ? detail.error : [401,403].includes(response.status) ? 'BCP_AUTHORIZATION_DENIED' : 'BCP_SECONDARY_RELAY_FAILED'
+    const error = new Error(code) as Error & { httpStatus: number }
+    error.httpStatus = response.status
+    throw error
   }
   const result = await response.json() as any
   if (result.status !== 'BCP_SECONDARY_VERIFIED' ||
