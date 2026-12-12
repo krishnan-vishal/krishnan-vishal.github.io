@@ -30,11 +30,30 @@ export function makePlan(records,previous,limit=12){
  }
  return [...selected.values()];
 }
+// One bounded retry for upstream transient HTTP failures; fail closed on
+// authentication, malformed payloads and all other statuses. Never clear the
+// existing publication manifest on failure.
+export async function retrievePublicVisualEvidence(fetchImpl=fetch){
+ const started=performance.now();
+ for(let attempt=0;attempt<2;attempt++){
+  const remaining=Math.floor(13500-(performance.now()-started));
+  if(remaining<=0)throw Error('PUBLIC_INTELLIGENCE_RETRIEVAL_BUDGET_EXCEEDED');
+  const response=await fetchImpl(publicEndpoint,{redirect:'error',signal:AbortSignal.timeout(Math.min(attempt===0?8000:5000,remaining)),headers:{accept:'application/json'}});
+  if(!response.ok){
+   if(attempt===0&&[502,503,504].includes(response.status)){
+    try{await response.body?.cancel();}catch{}
+    continue;
+   }
+   throw Error('PUBLIC_INTELLIGENCE_HTTP_'+response.status);
+  }
+  const data=await response.json();
+  if(data.status!=='OK'||!Array.isArray(data.records))throw Error('PUBLIC_INTELLIGENCE_INVALID');
+  return data;
+ }
+ throw Error('PUBLIC_INTELLIGENCE_UNAVAILABLE');
+}
 async function plan(file){
- const response=await fetch(publicEndpoint,{redirect:'error',signal:AbortSignal.timeout(8000),headers:{accept:'application/json'}});
- if(!response.ok)throw Error('PUBLIC_INTELLIGENCE_HTTP_'+response.status);
- const data=await response.json();
- if(data.status!=='OK'||!Array.isArray(data.records))throw Error('PUBLIC_INTELLIGENCE_INVALID');
+ const data=await retrievePublicVisualEvidence();
  const index=JSON.parse(await readFile(indexUrl,'utf8'));
  if(index.version!=='M44-CONTEXTUAL-1'||!Array.isArray(index.entries))throw Error('VISUAL_INDEX_INVALID');
  const existing=[];

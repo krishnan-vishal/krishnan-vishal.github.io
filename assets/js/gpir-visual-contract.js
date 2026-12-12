@@ -93,10 +93,27 @@
         });
     }
 
+    // The record is held only in memory for this reader session, never published
+    // into a public manifest or used to expand reader access.
+    const governedRecords = new WeakMap();
+    function registerGovernedRecord(image, record) {
+        if (!image || !record || record.status !== "GPIR_CLASSIFIED" ||
+            record.dataClass || !["CONTENT_VERIFIED", "SOURCE_VERIFIED"].includes(record.contentStatus) ||
+            (record.publicationStatus != null && record.publicationStatus !== "approved") ||
+            (record.publication_status != null && record.publication_status !== "approved") ||
+            !recordKey(record) || recordKey(record) !== image.dataset.gpirVisualKey) return false;
+        try {
+            const url = new URL(record.source?.url || record.canonicalUrl);
+            if (url.protocol !== "https:" || url.username || url.password || !record.source?.name) return false;
+            governedRecords.set(image, { record, sourceUrl: url.href });
+            return true;
+        } catch { return false; }
+    }
     root.GPIRVisualContract = Object.freeze({
         selectTemplate,
         describe,
-        recordKey
+        recordKey,
+        registerGovernedRecord
     });
 
     // Browser-only: retain the original asset unconditionally; attach optional
@@ -124,8 +141,19 @@
             const key = img.dataset.gpirVisualKey;
             if (!key || img.dataset.gpirVisualBound === key) return;
             img.dataset.gpirVisualBound = key;
-            void getIndex().then(index => {
-                const entry = index.get(key);
+            void getIndex().then(async index => {
+                let entry = index.get(key);
+                // The public/entitled archive already performed governed retrieval.
+                // When no reviewed static asset exists, render the same shared
+                // evidence specification locally on explicit reader interaction.
+                if (!entry && governedRecords.has(img)) {
+                    try {
+                        const { record, sourceUrl } = governedRecords.get(img);
+                        const { selectComposition } = await import("/assets/js/gpir-visual-synthesis.mjs");
+                        const analysis = selectComposition(record);
+                        if (analysis) entry = { analysis: { ...analysis, sourceUrl }, asset: null };
+                    } catch { /* No inferred evidence; retain the ordinary card. */ }
+                }
                 if (!entry || img.dataset.gpirVisualKey !== key || !img.isConnected) return;
                 // Never replace or resize an established Smart Card or reader graphic.
                 // Additional artwork is an optional, collapsed reader-controlled view.
@@ -134,13 +162,15 @@
                 const details = document.createElement("details");
                 details.className = "gpir-contextual-supplement";
                 details.style.cssText = "display:block;max-width:100%;min-width:0;margin:8px 0";
-                details.dataset.gpirVisualOrigin = entry.analysis ? "ECHARTS_CONTEXTUAL" : "SATORI_CONTEXTUAL";
+                details.dataset.gpirVisualOrigin = !entry.asset ? "GOVERNED_LIVE_ANALYSIS" : entry.analysis ? "ECHARTS_CONTEXTUAL" : "LEGACY_CONTEXTUAL";
                 const summary = document.createElement("summary");
                 summary.textContent = entry.analysis ? "Explore the evidence" : "View contextual intelligence graphic";
                 summary.style.cssText = "cursor:pointer;font-size:0.875rem;overflow-wrap:anywhere";
                 details.append(summary);
                 details.addEventListener("toggle", () => {
-                    if (!details.open || details.querySelector("img")) return;
+                    if (!details.open || details.dataset.gpirVisualLoaded === "true") return;
+                    details.dataset.gpirVisualLoaded = "true";
+                    if (entry.asset) {
                     const graphic = document.createElement("img");
                     graphic.alt = "Supplementary contextual intelligence graphic for " + (JSON.parse(key)[1] || "this record");
                     graphic.decoding = "async";
@@ -148,6 +178,7 @@
                     graphic.addEventListener("error", () => details.remove(), { once: true });
                     graphic.src = entry.asset;
                     details.append(graphic);
+                    }
                     if (entry.analysis) {
                         const explore = document.createElement("button");
                         explore.type = "button";
@@ -157,8 +188,15 @@
                             try {
                                 const { mountReader } = await import("/assets/js/gpir-openui-reader.bundle.mjs");
                                 const host = document.createElement("div");
+                                if (!details.isConnected) return;
                                 details.append(host);
-                                if (!mountReader(host, entry.analysis)) throw Error("Invalid analytical evidence");
+                                const unmount = mountReader(host, entry.analysis);
+                                if (!unmount) { host.remove(); throw Error("Invalid analytical evidence"); }
+                                // Release React/ECharts when archive filters remove a card.
+                                const observer = new MutationObserver(() => {
+                                    if (!host.isConnected) { observer.disconnect(); unmount(); }
+                                });
+                                observer.observe(document.documentElement, { childList: true, subtree: true });
                                 explore.hidden = true;
                             } catch {
                                 explore.disabled = false;
