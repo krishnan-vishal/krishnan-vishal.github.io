@@ -51,21 +51,33 @@ export async function renderPublishedIntelligence(record, fonts) {
   const label=(s)=>text(s,17,{color:gold,letterSpacing:1.2});
   let content;
   if(c.kind==='relationship'){
-    const entity=(item)=>box({width:310,height:172,flexDirection:'column',alignItems:'center',justifyContent:'center',background:pale,border:'1px solid #bac9d2',borderRadius:24,padding:20,gap:16},[
-      box({width:54,height:54,borderRadius:27,background:ink,alignItems:'center',justifyContent:'center'},text(item.label.slice(0,1).toUpperCase(),30,{color:white})),
-      text(item.label,26,{textAlign:'center',maxWidth:270})
-    ]);
-    content=box({flexDirection:'column',gap:20},[
-      box({alignItems:'center',justifyContent:'space-between'},[entity(c.items[0]),box({width:224,flexDirection:'column',alignItems:'center',gap:8},[text('Reported initiative',18,{color:muted}),box({width:180,height:3,background:gold}),box({width:18,height:18,borderRadius:9,background:gold})]),entity(c.items[1])]),
-      box({background:ink,padding:18,borderRadius:12,justifyContent:'center'},text(shorten(c.caption,125),26,{color:white,textAlign:'center'}))
+    const entity=item=>box({width:330,minHeight:110,alignItems:'center',justifyContent:'center',
+      background:ink,borderRadius:18,padding:18},text(item.label,34,{textAlign:'center',color:white,maxWidth:330}));
+    content=box({flexDirection:'column',gap:22},[
+      box({alignItems:'center',justifyContent:'space-between'},[
+        entity(c.items[0]),
+        box({width:146,alignItems:'center',justifyContent:'center',gap:8},[
+          box({width:34,height:2,background:gold}),text('+',40,{color:gold}),box({width:34,height:2,background:gold})
+        ]),
+        entity(c.items[1])
+      ]),
+      box({flexDirection:'column',background:pale,padding:20,borderRadius:12,gap:8},[
+        label('JOINT INITIATIVE'),text(c.caption,32,{maxWidth:880})
+      ])
     ]);
   }else if(c.kind==='comparison'){
-    content=box({gap:24},c.items.map((item,i)=>box({width:450,flexDirection:'column',borderTop:'6px solid '+(i?gold:ink),background:pale,padding:24,gap:18},[label(item.label.toUpperCase()),text(item.text,25,{maxWidth:402})])));
+    const panels=c.items.map((item,i)=>box({width:334,minHeight:185,flexDirection:'column',
+      borderTop:'5px solid '+(i?gold:ink),background:pale,borderRadius:12,padding:20,gap:10},[
+      label(item.label.toUpperCase()),text(item.text,27,{maxWidth:334})
+    ]));
+    content=box({alignItems:'center',justifyContent:'space-between'},[
+      panels[0],box({width:138,justifyContent:'center'},text(c.caption,22,{textAlign:'center',color:gold})),panels[1]
+    ]);
   }else if(c.kind==='implication'){
     content=box({alignItems:'center',gap:20},[
-      box({width:360,minHeight:210,flexDirection:'column',background:pale,padding:24,gap:14},[label('REPORTED DRIVER'),text(c.items[0].text,25,{maxWidth:312})]),
-      box({width:164,flexDirection:'column',alignItems:'center',gap:8},[text(c.caption,18,{textAlign:'center',color:gold}),text('→',58,{color:gold})]),
-      box({width:360,minHeight:210,flexDirection:'column',background:ink,padding:24,gap:14},[text('REPORTED EFFECT',17,{color:'#e8c789'}),text(c.items[1].text,25,{color:white,maxWidth:312})])
+      box({width:312,minHeight:182,flexDirection:'column',background:pale,padding:24,gap:14},[label('REPORTED CONTEXT'),text(c.items[0].text,25,{maxWidth:312})]),
+      box({width:164,flexDirection:'column',alignItems:'center',gap:8},[text(c.caption,18,{textAlign:'center',color:gold}),text('→',54,{color:gold})]),
+      box({width:312,minHeight:182,flexDirection:'column',background:ink,padding:24,gap:14},[text('REPORTED OUTCOME',17,{color:'#e8c789'}),text(c.items[1].text,25,{color:white,maxWidth:312})])
     ]);
   }else{
     content=box({flexDirection:'column',gap:14},c.items.map(item=>box({alignItems:'flex-start',gap:20},[
@@ -75,9 +87,10 @@ export async function renderPublishedIntelligence(record, fonts) {
     ])));
   }
   const height=c.kind==='chronology'?760:660;
-  const svg=await satori(box({width:1000,height,flexDirection:'column',padding:36,background:white,justifyContent:'space-between',fontFamily:fonts[0].name},[
-    box({justifyContent:'space-between',alignItems:'center',borderBottom:'2px solid '+gold,paddingBottom:14},[label('GPIR / '+c.kind.toUpperCase()),text(String(record.publishedAt||record.publicationDate||'').slice(0,10),18,{color:muted})]),
-    text(shorten(c.title,125),32,{maxWidth:928}),
+  const headings={relationship:'JOINT INITIATIVE',comparison:'REPORTED DISTINCTION',implication:'REPORTED RELATIONSHIP',chronology:'VERIFIED DEVELOPMENTS'};
+  const svg=await satori(box({width:928,height:height-72,flexDirection:'column',padding:36,background:white,justifyContent:'space-between',fontFamily:fonts[0].name},[
+    box({justifyContent:'space-between',alignItems:'center',borderBottom:'2px solid '+gold,paddingBottom:14},[label('GPIR / '+headings[c.kind]),text(String(record.publishedAt||record.publicationDate||'').slice(0,10),18,{color:muted})]),
+    text(shorten(c.title,140),39,{maxWidth:928}),
     content,
     box({flexDirection:'column',gap:6,borderTop:'1px solid #bac9d2',paddingTop:14},[text('SOURCE  /  '+shorten(c.source,80),18,{color:ink}),text(c.evidence||'Verified dated developments · excerpts from source evidence',16,{color:muted})])
   ]),{width:1000,height,fonts});
