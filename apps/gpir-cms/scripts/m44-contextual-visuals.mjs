@@ -27,7 +27,7 @@ export function makePlan(records,previous,limit=12){
  return [...selected.values()];
 }
 async function plan(file){
- const response=await fetch(publicEndpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{accept:'application/json'}});
+ const response=await fetch(publicEndpoint,{redirect:'error',signal:AbortSignal.timeout(8000),headers:{accept:'application/json'}});
  if(!response.ok)throw Error('PUBLIC_INTELLIGENCE_HTTP_'+response.status);
  const data=await response.json();
  if(data.status!=='OK'||!Array.isArray(data.records))throw Error('PUBLIC_INTELLIGENCE_INVALID');
@@ -52,9 +52,14 @@ async function render(file){
  await mkdir(assetRoot,{recursive:true});
  for(const item of records){
   if(!eligibleRecord(item.record)||item.key!==contract.recordKey(item.record)||!/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/.test(item.asset))throw Error('INVALID_RENDER_PLAN');
+  const started=performance.now();
   const svg=await renderPublishedIntelligence(item.record,fonts);
+  const renderMs=Math.round(performance.now()-started);
   if(!svg.startsWith('<svg')||!svg.includes('</svg>')||/<script|<foreignObject|onload\s*=/i.test(svg))throw Error('UNSAFE_CONTEXTUAL_SVG');
   await writeFile(new URL(item.asset.slice(1),root),svg);
+  const elapsedMs=Math.round(performance.now()-started);
+  console.log(JSON.stringify({status:elapsedMs<=15000?'CONTEXTUAL_VISUAL_WITHIN_BUDGET':'CONTEXTUAL_VISUAL_BUDGET_EXCEEDED',recordId:item.record.id,renderMs,elapsedMs,budgetMs:15000}));
+  if(elapsedMs>15000)throw Error('CONTEXTUAL_VISUAL_LATENCY_BUDGET_EXCEEDED');
   entries.set(item.key,{key:item.key,asset:item.asset});
   console.log('SATORI_CONTEXTUAL_RENDERED',item.record.id,item.asset);
  }
