@@ -70,8 +70,8 @@ test("LangGraph, Satori and every graphical reader surface consume the shared co
     assert.match(graph, /gpir-visual-contract\.js/);
     assert.match(graph, /selectGraphicalIntelligence/);
     assert.match(satori, /GPIRVisualContract\.selectTemplate/);
-    assert.match(alerts, /GPIRVisualContract\?\.describe\(record\)/);
-    assert.match(archive, /GPIRVisualContract\?\.describe\(record\)/);
+    assert.match(alerts, /GPIRVisualContract\.describe\(record\)/);
+    assert.match(archive, /GPIRVisualContract\.describe\(record\)/);
     assert.match(smart, /import '\.\/gpir-visual-contract\.js'/);
     assert.match(smart, /visualDescription\(record\)/);
     assert.match(ask, /gpirVisualDescription\(record\)/);
@@ -83,7 +83,7 @@ test("contextual visual planning is evidence-gated, bounded and idempotent", asy
     const record={id:"fixture-1",title:"Approved settlement update",status:"GPIR_CLASSIFIED",contentStatus:"SOURCE_VERIFIED",category:"Payments",summary:"A published and independently governed source summary for the fixture.",publicationDate:"2026-12-01",source:{name:"Fixture authority",url:"https://example.org/statement"}};
     const first=makePlan([record],[]);
     assert.equal(first.length,1);
-    assert.equal(first[0].key,contract.describe(record).recordKey);
+    assert.equal(first[0].key,contract.recordKey(record));
     assert.match(first[0].asset,/^\/assets\/images\/intelligence\/contextual\/[a-f0-9]{24}\.svg$/);
     assert.deepEqual(makePlan([record],[{key:first[0].key,asset:first[0].asset}]),[]);
     assert.notEqual(makePlan([{...record,summary:record.summary+" Revised evidence."}],first)[0].asset,first[0].asset);
