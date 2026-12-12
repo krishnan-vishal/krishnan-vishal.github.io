@@ -1,10 +1,19 @@
 import { legacyRecord, releaseDecision } from './release'
 import { signArtifact } from './signing'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
+
+type RelayTransport = (request: Request) => Promise<Response>
+async function boundRelay(request: Request): Promise<Response> {
+  const { env } = await getCloudflareContext({ async: true })
+  const binding = (env as typeof env & { GPIR_PAYLOAD_SECONDARY?: { fetch(request: Request): Promise<Response> } }).GPIR_PAYLOAD_SECONDARY
+  if (!binding) throw new Error('BCP_SERVICE_BINDING_UNAVAILABLE')
+  return binding.fetch(request)
+}
 
 type Env = Record<string, string | undefined>
 const SHA = /^[a-f0-9]{64}$/
 
-export async function relayPayloadSecondary(doc: any, fingerprint: string, env: Env, fetchImpl: typeof fetch = fetch) {
+export async function relayPayloadSecondary(doc: any, fingerprint: string, env: Env, fetchImpl: typeof fetch = fetch, transport: RelayTransport = boundRelay) {
   const secret = env.GPIR_BCP_RELAY_SECRET || ''
   const endpoint = env.GPIR_BCP_RELAY_URL || ''
   if (secret.length < 32 || !endpoint) throw new Error('BCP_CONFIGURATION_PENDING')
@@ -26,11 +35,11 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
     fingerprint, updatedAt: doc.updatedAt, record: legacyRecord(doc),
   }))
   const integrity = signArtifact(publication, secret)
-  const response = await fetchImpl(url.href, {
+  const response = await transport(new Request(url.href, {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
     headers: { authorization: 'Bearer ' + secret, 'content-type': 'application/json' },
     body: JSON.stringify({ publication, integrity }),
-  })
+  }))
   if (!response.ok) {
     const detail = await response.json().catch(() => null) as any
     const code = typeof detail?.error === 'string' &&
