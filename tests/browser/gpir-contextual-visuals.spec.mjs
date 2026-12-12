@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('published visual identity upgrades existing graphic while unlisted records retain fallback',async({page})=>{
+test('published contextual graphic supplements the original without replacement or unsolicited expansion',async({page})=>{
  const key=JSON.stringify(['fixture-1','Governed record']);
  const asset='/assets/images/intelligence/contextual/0123456789abcdef01234567.svg';
  const fallback='/assets/images/intelligence/templates/network.svg';
@@ -12,8 +12,17 @@ test('published visual identity upgrades existing graphic while unlisted records
    const img=document.createElement('img');img.id=id;img.dataset.gpirVisualKey=k;img.src=fallback;img.style.width='100%';img.style.maxWidth='240px';document.body.append(img);
   }
  },{key,fallback});
- await expect(page.locator('#contextual-test')).toHaveAttribute('data-gpir-visual-origin','SATORI_CONTEXTUAL');
- await expect(page.locator('#contextual-test')).toHaveAttribute('src',asset);
+ const supplement=page.locator('#contextual-test + details.gpir-contextual-supplement');
+ await expect(supplement).toHaveCount(1);
+ await expect(supplement).not.toHaveAttribute('open','');
+ await expect(supplement.locator('img')).toHaveCount(0);
+ await expect(page.locator('#contextual-test')).toHaveAttribute('src',fallback);
  await expect(page.locator('#fallback-test')).toHaveAttribute('src',fallback);
- expect(await page.locator('#contextual-test').evaluate(img=>img.naturalWidth>0&&img.getBoundingClientRect().width<=innerWidth)).toBeTruthy();
+ await expect(page.locator('#fallback-test + details.gpir-contextual-supplement')).toHaveCount(0);
+ await supplement.locator('summary').click();
+ await expect(supplement.locator('img')).toHaveAttribute('src',asset);
+ await expect.poll(()=>supplement.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+ expect(await supplement.locator('img').evaluate(img=>img.getBoundingClientRect().width<=innerWidth)).toBeTruthy();
+ await supplement.locator('summary').click();
+ await expect(page.locator('#contextual-test')).toHaveAttribute('src',fallback);
 });

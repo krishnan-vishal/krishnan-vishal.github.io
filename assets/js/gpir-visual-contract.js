@@ -99,8 +99,8 @@
         recordKey
     });
 
-    // Browser-only: retain the original asset unless a published, same-origin
-    // contextual asset is explicitly listed. No per-record network lookup.
+    // Browser-only: retain the original asset unconditionally; attach optional
+    // same-origin contextual artwork only for explicitly indexed records.
     if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
         const selector = "img[data-gpir-visual-key]";
         let indexPromise;
@@ -127,20 +127,33 @@
             void getIndex().then(index => {
                 const asset = index.get(key);
                 if (!asset || img.dataset.gpirVisualKey !== key || !img.isConnected) return;
-                const fallback = img.getAttribute("src");
-                const loaded = () => {
-                    if (img.getAttribute("src") === asset && img.naturalWidth > 0)
-                        img.dataset.gpirVisualOrigin = "SATORI_CONTEXTUAL";
-                };
-                img.addEventListener("load", loaded, { once: true });
-                img.addEventListener("error", () => {
-                    if (img.getAttribute("src") === asset && fallback) {
-                        img.removeEventListener("load", loaded);
-                        img.setAttribute("src", fallback);
-                        delete img.dataset.gpirVisualOrigin;
-                    }
-                }, { once: true });
-                img.setAttribute("src", asset);
+                // Never replace or resize an established Smart Card or reader graphic.
+                // Additional artwork is an optional, collapsed reader-controlled view.
+                const hiddenWrapper = img.closest('[aria-hidden="true"]:not(img)');
+                const anchor = hiddenWrapper || img;
+                const details = document.createElement("details");
+                details.className = "gpir-contextual-supplement";
+                details.style.cssText = "display:block;max-width:100%;min-width:0;margin:8px 0";
+                details.dataset.gpirVisualOrigin = "SATORI_CONTEXTUAL";
+                const summary = document.createElement("summary");
+                summary.textContent = "View contextual intelligence graphic";
+                summary.style.cssText = "cursor:pointer;font-size:0.875rem;overflow-wrap:anywhere";
+                details.append(summary);
+                details.addEventListener("toggle", () => {
+                    if (!details.open || details.querySelector("img")) return;
+                    const graphic = document.createElement("img");
+                    graphic.alt = "Supplementary contextual intelligence graphic for " + (JSON.parse(key)[1] || "this record");
+                    graphic.decoding = "async";
+                    graphic.style.cssText = "display:block;width:100%;max-width:1000px;height:auto;object-fit:contain;margin:8px 0";
+                    graphic.addEventListener("error", () => details.remove(), { once: true });
+                    graphic.src = asset;
+                    details.append(graphic);
+                });
+                const card = anchor.closest("article,li");
+                const panel = anchor.closest("[data-gpir-visual-template]");
+                if (card && !card.closest('[aria-hidden="true"]')) card.append(details);
+                else if (panel && panel !== anchor && !panel.closest('[aria-hidden="true"]')) panel.after(details);
+                else anchor.after(details);
             });
         }
         function scan(node) {
