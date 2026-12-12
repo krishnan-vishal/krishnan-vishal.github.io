@@ -25,6 +25,8 @@ on:
       - scripts/m44/editorial-agent.mjs
       - scripts/m44/blogger-relay.mjs
       - apps/gpir-cms/scripts/m44-visual-renderer.mjs
+      - apps/gpir-cms/scripts/m44-contextual-visuals.mjs
+      - assets/js/gpir-visual-contract.js
       - apps/gpir-cms/scripts/m44-generate-editorial-visuals.mjs
       - assets/images/intelligence/editorial/**
       - scripts/m44/blogger-approved-publications.json
@@ -564,6 +566,55 @@ jobs:
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
         run: node scripts/m44/recover-contentful-run-48703615396.mjs
 
+  contextual-intelligence-visuals:
+    # Same existing M44 cadence; independent of external Blogger credentials.
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') && !contains(github.event.head_commit.message, '[bcp-persistence-repair]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Check existing reviewed contextual artwork proposal
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/gpir-contextual-visuals-"))] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Plan new or changed public intelligence only
+        id: plan
+        if: steps.pending.outputs.count == '0'
+        run: node apps/gpir-cms/scripts/m44-contextual-visuals.mjs plan "$RUNNER_TEMP/gpir-contextual-plan.json"
+      - name: Reuse existing locked Satori dependency
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        working-directory: apps/gpir-cms
+        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
+      - name: Generate contextual intelligence graphics
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          export GPIR_RENDER_FONT="$(fc-match -f '%{file}' 'DejaVu Sans')"
+          test -s "$GPIR_RENDER_FONT"
+          node apps/gpir-cms/scripts/m44-contextual-visuals.mjs render "$RUNNER_TEMP/gpir-contextual-plan.json"
+      - name: Propose one bounded public visual batch through existing reviewed Pages delivery
+        if: steps.plan.outputs.count != '' && steps.plan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="automation/gpir-contextual-visuals-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add -- assets/data/gpir-contextual-visuals.json assets/images/intelligence/contextual/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GPIR: publish approved contextual intelligence graphics"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "GPIR: publish approved contextual intelligence graphics" --body "Bounded Satori output from already approved public intelligence. No entitled data, editorial approvals, ingestion or CMS mutations."
+
   official-blog:
     # Existing cadence only; independent of entitled editorial and BCP mutations.
     if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main' && !inputs.deploy_secondary_payload && !inputs.connect_secondary_payload && !inputs.recover_48703615396 && !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') && !contains(github.event.head_commit.message, '[bcp-persistence-repair]')
@@ -581,7 +632,16 @@ jobs:
           node-version: '24.22.1'
       - name: Verify public-only Blogger template boundary
         run: node --test tests/m44-blogger-relay.test.mjs
+      - name: Check pending reviewed Blogger publication proposal
+        id: blog_pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh pr list --state open --base main --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/gpir-blog-index-"))] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Check whether approved contextual artwork needs generation
+        if: steps.blog_pending.outputs.count == '0'
         id: editorial_art
         run: |
           node --input-type=module <<'NODE'
@@ -614,6 +674,7 @@ jobs:
           set -o pipefail
           node scripts/m44/blogger-relay.mjs | tee "$RUNNER_TEMP/gpir-blogger-receipt.json"
       - name: Propose changed verified public index through existing reviewed Pages delivery
+        if: steps.blog_pending.outputs.count == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

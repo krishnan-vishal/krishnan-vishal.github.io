@@ -145,6 +145,7 @@ function normalizeRecord(record) {
     );
 
     return {
+        id: cleanText(record.id),
         title,
         narration: cleanText(record.summary || record.summary_narration) ||
             "No narration has been supplied for this approved record.",
@@ -340,7 +341,7 @@ function createAnnouncementCard(record) {
     if (record.region !== "Unspecified") metadata.append(region);
     if (record.country !== "Unspecified") metadata.append(country);
     if (record.subcategory !== "Unspecified") metadata.append(subcategory);
-    const graphicDescription = globalThis.GPIRVisualContract?.describe(record) || {
+    const graphicDescription = globalThis.GPIRVisualContract ? {...globalThis.GPIRVisualContract.describe(record), recordKey: globalThis.GPIRVisualContract.recordKey(record)} : {
         template: "network",
         asset: "/assets/images/intelligence/templates/network.svg",
         version: "M44-VISUAL-2"
@@ -351,6 +352,7 @@ function createAnnouncementCard(record) {
     visual.setAttribute("aria-hidden", "true");
     const graphic = document.createElement("img");
     graphic.src = graphicDescription.asset;
+    graphic.dataset.gpirVisualKey = graphicDescription.recordKey || '';
     graphic.alt = "";
     graphic.loading = "lazy";
     graphic.decoding = "async";
