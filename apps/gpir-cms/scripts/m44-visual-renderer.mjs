@@ -36,3 +36,24 @@ export async function renderEditorialFramework(publication, fonts) {
   const height=170+Math.ceil(v.nodes.length/2)*220;
   return satori(node('div',{display:'flex',flexDirection:'column',width:960,height,background,color:'#ffffff',padding:28,gap:16},[node('div',{display:'flex',fontSize:18,color:accent,letterSpacing:2},'GPIR INSIGHTS / EDITORIAL INTELLIGENCE'),node('div',{display:'flex',fontSize:32},v.title),...rows,node('div',{display:'flex',fontSize:16,color:accent},'Conceptual editorial framework · not measured performance')]),{width:960,height,fonts});
 }
+
+// Record-specific intelligence poster: only verbatim public record fields.
+export async function renderPublishedIntelligence(record, fonts) {
+  if(record?.status!=='GPIR_CLASSIFIED'||record.publicationStatus!=='approved'||record.dataClass||!globalThis.GPIRVisualContract.recordKey(record))throw Error('PUBLIC_INTELLIGENCE_APPROVAL_REQUIRED');
+  if(!Array.isArray(fonts)||!fonts.length)throw Error('Approved local font required');
+  const clip=(value,n)=>{const text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<=n)return text;const cut=text.slice(0,n-1);return (cut.lastIndexOf(' ')>n/2?cut.slice(0,cut.lastIndexOf(' ')):cut)+'…';};
+  const title=clip(record.title||record.headline,130),summary=clip(record.summary,220),source=clip(record.source?.name,64),region=clip(record.country||record.region,38),category=clip(record.category,38);
+  if(!title||!summary||!source||!category)throw Error('PUBLIC_INTELLIGENCE_CONTEXT_REQUIRED');
+  const [background,accent]=themes[visualTheme(record)];
+  const stripe=node('div',{display:'flex',width:9,height:270,background:accent,borderRadius:4,flexShrink:0},'');
+  const copy=node('div',{display:'flex',flexDirection:'column',flex:1,minWidth:0,gap:14},[
+    node('div',{display:'flex',fontSize:26,color:accent},category.toUpperCase()),
+    node('div',{display:'flex',fontSize:38,lineHeight:1.12,color:'#ffffff'},title),
+    node('div',{display:'flex',fontSize:23,lineHeight:1.3,color:'#e2e8f0'},summary)
+  ]);
+  return satori(node('div',{display:'flex',flexDirection:'column',width:1000,height:570,background,color:'#ffffff',padding:34,justifyContent:'space-between'},[
+    node('div',{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid '+accent,paddingBottom:14},[node('div',{display:'flex',fontSize:21,color:accent,letterSpacing:3},'GPIR / INTELLIGENCE'),node('div',{display:'flex',fontSize:20,color:'#ffffff'},String(record.publishedAt||record.publicationDate||'').slice(0,10))]),
+    node('div',{display:'flex',gap:20,alignItems:'center'},[stripe,copy]),
+    node('div',{display:'flex',justifyContent:'space-between',alignItems:'center',borderTop:'1px solid '+accent,paddingTop:14},[node('div',{display:'flex',flexDirection:'column',maxWidth:740,gap:5},[node('div',{display:'flex',fontSize:16,color:accent},'VERIFIED SOURCE'),node('div',{display:'flex',fontSize:23},source)]),node('div',{display:'flex',fontSize:20,color:accent},region||'GPIR REPOSITORY')])
+  ]),{width:1000,height:570,fonts});
+}
