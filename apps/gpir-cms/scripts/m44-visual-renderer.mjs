@@ -39,7 +39,7 @@ export async function renderEditorialFramework(publication, fonts) {
 
 // Record-specific intelligence poster: only verbatim public record fields.
 export async function renderPublishedIntelligence(record, fonts) {
-  if(record?.status!=='GPIR_CLASSIFIED'||record.publicationStatus!=='approved'||record.dataClass||!globalThis.GPIRVisualContract.recordKey(record))throw Error('PUBLIC_INTELLIGENCE_APPROVAL_REQUIRED');
+  if(record?.status!=='GPIR_CLASSIFIED'||(record.publicationStatus!=null&&record.publicationStatus!=='approved')||!['CONTENT_VERIFIED','SOURCE_VERIFIED'].includes(record.contentStatus)||record.dataClass||!globalThis.GPIRVisualContract.recordKey(record))throw Error('PUBLIC_INTELLIGENCE_APPROVAL_REQUIRED');
   if(!Array.isArray(fonts)||!fonts.length)throw Error('Approved local font required');
   const clip=(value,n)=>{const text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<=n)return text;const cut=text.slice(0,n-1);return (cut.lastIndexOf(' ')>n/2?cut.slice(0,cut.lastIndexOf(' ')):cut)+'…';};
   const title=clip(record.title||record.headline,130),summary=clip(record.summary,220),source=clip(record.source?.name,64),region=clip(record.country||record.region,38),category=clip(record.category,38);
