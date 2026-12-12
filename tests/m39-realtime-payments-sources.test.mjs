@@ -164,3 +164,15 @@ test('automatic-publication thresholds are unchanged', () => {
     assert.deepEqual({ ...AUTO_PUBLICATION_THRESHOLDS }, { T1: 70, 'T1.5': 80, T2: 90 });
     assert.deepEqual({ ...T3_AUTOMATIC_PUBLICATION }, { minConfidence: 95, minContentLength: 1000, minSentences: 3, minRelevanceTerms: 3 });
 });
+
+test('EPC discovers official insight articles without relaxing host, article or date controls', () => {
+    const listing = '<a href="https://[">Malformed link</a>' +
+        '<a href="/news-insights/insight/stablecoins-banking-structural-shift-how-money-moves">Stablecoins in banking: A structural shift in how money moves</a>' +
+        '<a href="/news-insights/insight/stablecoins-banking-structural-shift-how-money-moves">Read the article</a>' +
+        '<a href="https://evil.example/news-insights/insight/fake-article">Fake external insight article</a>' +
+        '<a href="/news-insights/insight">Insight category listing</a>';
+    const items = discoverPaymentsPublisherLinks('EPC-EUR-007', listing);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].url, 'https://www.europeanpaymentscouncil.eu/news-insights/insight/stablecoins-banking-structural-shift-how-money-moves');
+    assert.equal(items[0].indexPublishedAt, null);
+});
