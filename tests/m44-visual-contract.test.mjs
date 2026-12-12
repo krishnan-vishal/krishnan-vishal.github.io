@@ -111,3 +111,25 @@ test("composition selection is evidence-driven and withholds clutter and generic
  assert.match(contrasted.items[0].text,/Checkout\.com to fund/);
  assert.equal(selectComposition({...base,title:"Bank A and Bank B eye 24/7 payments",summary:"Bank A and Bank B are exploring round-the-clock payment services."}).caption,"eye 24/7 payments");
 });
+
+
+test("visual delivery shares the same synthesis and retries only transient upstream HTTP failures", async () => {
+    const server = await import("../scripts/m44/visual-synthesis.mjs");
+    const reader = await import("../assets/js/gpir-visual-synthesis.mjs");
+    assert.equal(server.selectComposition, reader.selectComposition);
+    const {retrievePublicVisualEvidence} = await import("../apps/gpir-cms/scripts/m44-contextual-visuals.mjs");
+    let calls = 0;
+    const evidence = await retrievePublicVisualEvidence(async () => {
+        calls++;
+        return calls === 1 ? new Response("", {status:503}) :
+            new Response(JSON.stringify({status:"OK",records:[]}),{status:200});
+    });
+    assert.equal(calls,2);
+    assert.deepEqual(evidence.records,[]);
+    calls=0;
+    await assert.rejects(retrievePublicVisualEvidence(async()=>{calls++;return new Response("",{status:403});}),/PUBLIC_INTELLIGENCE_HTTP_403/);
+    assert.equal(calls,1);
+    calls=0;
+    await assert.rejects(retrievePublicVisualEvidence(async()=>{calls++;return new Response(JSON.stringify({status:"ERROR",records:[]}),{status:200});}),/PUBLIC_INTELLIGENCE_INVALID/);
+    assert.equal(calls,1);
+});
