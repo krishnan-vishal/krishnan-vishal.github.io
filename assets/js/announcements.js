@@ -455,6 +455,10 @@
         if(!overlay || !body) return;
 
         body.innerHTML = buildDetailMarkup(record);
+        if (record.gpirPublicFeed && window.GPIRAnnouncementLifecycle?.isLive(record, new Date())) {
+            const image = body.querySelector("img[data-gpir-visual-key]");
+            if (image) window.GPIRVisualContract?.registerGovernedRecord?.(image, record.visualEvidence);
+        }
         wireDetailInteractions(record);
 
         const searchOverlay = document.getElementById("search-overlay");
@@ -549,6 +553,7 @@
                     return url && name ? [{ name, url }] : [];
                 }),
                 gpirMapping: { href: `pages/intelligence/smart.html?alert=${encodeURIComponent(id)}` },
+                visualEvidence: item,
                 gpirPublicFeed: true
             };
         }).filter(Boolean);
