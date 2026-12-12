@@ -1,4 +1,53 @@
 {
   "version": "M44-CONTEXTUAL-1",
-  "entries": []
+  "entries": [
+    {
+      "key": "[\"2e11f7b3-7c66-427d-83bf-ed5bbfd67be8\",\"Nepal and Sri Lanka Launch QR Payment Link for Travellers - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/e4a96784befb766330e4cc83.svg"
+    },
+    {
+      "key": "[\"3e9f15dc-5304-4759-a5f0-ac0c52e0b2d5\",\"Banks Say the Best Place to Stop Bank Fraud Isn’t at Banks | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/b6ed23262742a6efbf661b35.svg"
+    },
+    {
+      "key": "[\"532217e2-6c63-4ff7-a824-1a4e68c53f92\",\"TerraPay and PalWallet Partner on Stablecoin Payment Infrastructure - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/1bee03bb960aff12bc6accca.svg"
+    },
+    {
+      "key": "[\"63ebeb4e-a94c-4af0-a5a5-21bf1e8f91cc\",\"Review of Payments System Regulation &ndash; Issues Prioritisation Paper | Media Releases\"]",
+      "asset": "/assets/images/intelligence/contextual/6408c5e151eb8d19fef74852.svg"
+    },
+    {
+      "key": "[\"6b6ffb23-87ba-4dae-9e7a-618797b628eb\",\"AI Helps Merchants Stop Holiday Fraud Without Losing Good Customers | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/28b45766dff05c0765f5fc7c.svg"
+    },
+    {
+      "key": "[\"794f027b-03e6-4b10-a3ca-a7cd595daaea\",\"Moomoo Lets US Investors Fund Accounts 24/7 via Apple Pay, Google Pay - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/70759c51ac3f44584df648b7.svg"
+    },
+    {
+      "key": "[\"7a7ce010-d76e-4095-9881-d04bca483c33\",\"Stablecoin Payments Are Growing. What Will It Take to Move Beyond Cards? - Atlas Technologies Group Company\"]",
+      "asset": "/assets/images/intelligence/contextual/09e55b8ac8260220c8a118b6.svg"
+    },
+    {
+      "key": "[\"83943ca0-f8b6-44e9-bee8-41133b62e25b\",\"The Fed and PYMNTS Intelligence Agree: Stablecoins Have a Demand Problem | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/82f832c6535310461c49a072.svg"
+    },
+    {
+      "key": "[\"92fd85b7-7fa7-4261-83e4-0e8841e878df\",\"DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/6e40ae9da92767c0775b728f.svg"
+    },
+    {
+      "key": "[\"93498b70-592b-4230-9216-3632b24ed662\",\"Banks Build International Transfers Into Everyday Accounts | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/8cf3b193dccafe16f84c7d8b.svg"
+    },
+    {
+      "key": "[\"ab6ea035-d5b4-4578-89ef-e46ca5e02aed\",\"Mastercard Explores Bank-Account Checkout for PayNow’s Next Phase - Fintech Singapore\"]",
+      "asset": "/assets/images/intelligence/contextual/9c6b9bc863dc472a39744f95.svg"
+    },
+    {
+      "key": "[\"add666cc-0fc3-4c1a-93c6-129624cd16e4\",\"Electrum Wallet Bug Tricks Users Into Signing Over Payments | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/84eb20d1757fe5076ec8104e.svg"
+    }
+  ]
 }
