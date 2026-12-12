@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-12T01:53:12.817Z",
+  "verifiedAt": "2026-12-12T04:33:20.323Z",
   "publications": [
     {
       "publicationId": "GPIR-BLOG-WELCOME-20261210",
@@ -15,7 +15,12 @@
       "url": "https://gpirinsights.blogspot.com/2026/12/cross-border-payments-in-2026-moving.html",
       "date": "2026-12-10",
       "category": "INTELLIGENCE BRIEF",
-      "summary": "The November 2026 Financial Stability Board assessment points to gradual, uneven progress towards the G20 cross-border payments objectives. For banks, remittance operators and payment service providers, GPIR's assessment is that the decisive opportunity is to translate interoperability and regulatory coordination into measurable improvements at individual payment corridors."
+      "summary": "The November 2026 Financial Stability Board assessment points to gradual, uneven progress towards the G20 cross-border payments objectives. For banks, remittance operators and payment service providers, GPIR's assessment is that the decisive opportunity is to translate interoperability and regulatory coordination into measurable improvements at individual payment corridors.",
+      "visual": {
+        "url": "https://fintechoisis.com/assets/images/intelligence/templates/regulation.svg",
+        "alt": "GPIR conceptual regulation intelligence illustration",
+        "version": "M44-VISUAL-2"
+      }
     }
   ]
 }
