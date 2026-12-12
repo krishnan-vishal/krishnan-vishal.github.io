@@ -20,6 +20,11 @@ test('GPIR official publication index renders verified records, canonical identi
  const links=await page.locator('#editions article h2 a').evaluateAll(a=>a.map(x=>x.href));
  expect(links).toContain(article);
  expect(new Set(links).size).toBe(links.length);
+ const intro=page.locator('#editions article[data-intro]');
+ await expect(intro).toHaveCount(1);
+ const introGap=await intro.evaluate(card=>card.getBoundingClientRect().bottom-card.querySelector('.read-link').getBoundingClientRect().bottom);
+ expect(introGap).toBeLessThan(40);
+ if(links.length>1)await expect(page.locator('#editions article[data-featured]')).toHaveCount(1);
  const visuals=page.locator('#editions article img');
  for(const visual of await visuals.all()){
   await expect(visual).toBeVisible();
