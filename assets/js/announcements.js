@@ -46,7 +46,7 @@
     }
 
     function visualDescription(record){
-        return window.GPIRVisualContract?.describe(record) || {
+        return window.GPIRVisualContract ? {...window.GPIRVisualContract.describe(record), recordKey: window.GPIRVisualContract.recordKey(record)} : {
             template: "network",
             asset: "/assets/images/intelligence/templates/network.svg",
             version: "M44-VISUAL-2",
