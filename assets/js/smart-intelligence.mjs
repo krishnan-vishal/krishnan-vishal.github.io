@@ -56,6 +56,42 @@ function bindGovernedVisuals(container, records) {
     if (record) contract.registerGovernedRecord(image, record);
   });
 }
+// M40 rows carry approved aggregate metadata, not the complete public
+// evidence contract. Resolve the exact record through the existing entitled
+// readback API only when the reader requests analysis.
+function addExecutiveEvidence(container, record) {
+  if (!container || !record?.id || !record.summary || !record.title) return;
+  const button = container.ownerDocument.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Explore verified evidence';
+  container.append(button);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const {fetchGovernedAskPage} = await import('/assets/js/gpir-governed-ask.mjs');
+      const result = await fetchGovernedAskPage(endpointOrigin(globalThis),
+        {q:record.title.slice(0,120),limit:'10'},
+        (url, options) => fetch(url,{...options,signal:AbortSignal.timeout(8000)}));
+      const exact = result.records.find(item => item.id === record.id);
+      const contract = globalThis.GPIRVisualContract;
+      const {selectComposition} = await import('/assets/js/gpir-visual-synthesis.mjs');
+      const composition = selectComposition(exact);
+      const image = container.ownerDocument.createElement('img');
+      image.dataset.gpirVisualKey = contract.recordKey(record);
+      if (!composition || !contract.registerGovernedRecord?.(image,exact)) {
+        button.textContent = 'No eligible analytical evidence in your current access';
+        return;
+      }
+      if (!container.isConnected || !button.isConnected) return;
+      image.src = contract.describe(record).asset;
+      image.alt = '';
+      image.style.cssText = 'display:block;width:min(240px,100%);height:auto;margin:8px 0';
+      button.replaceWith(image);
+    } catch {
+      button.textContent = 'Evidence temporarily unavailable. Retry';
+    } finally { button.disabled = false; }
+  });
+}
 function isoDay(timestamp) {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
@@ -1037,6 +1073,7 @@ export async function initializeSmartIntelligence({ global = window,
     bindGovernedVisuals(root.querySelector('[data-smart-alert]'), [...liveRecords, ...records]);
     loadTopicIntelligence(state.alertId);
     renderTopSignal(root,records);
+    addExecutiveEvidence(root.querySelector('[data-smart-top-signal]'), records[0]);
     renderExecutive(root,models,state);
     renderServerThemeTiles(root,models,state);
     renderAnalytics(root,models);
