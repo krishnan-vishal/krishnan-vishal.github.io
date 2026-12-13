@@ -3853,3 +3853,7 @@ eligible T1 source. The existing jurisdiction, evidence hashes, publication
 approval, and independent Payload revalidation still apply. The change
 requires no new inference, schedule, or schema. The preceding archive-only
 lookup remains the rollback reference.
+
+## 2026-12-13 — Global Announcements production readback and discovery repair
+
+- Recorded the production receipts and sequence 09–19 handoff in [the Architecture checkpoint](ARCHITECTURE.md#consolidated-sequences-0919-execution-checkpoint). The discovery fix is locally validated on the working branch and awaits the reviewed release and a successful scheduled or manual production run.
