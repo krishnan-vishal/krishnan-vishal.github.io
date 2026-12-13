@@ -7,6 +7,8 @@ const base = Deno.env.get("SUPABASE_URL");
 const oauthClientId = "911642a3-1bd7-478a-b304-5112f814bc7c";
 // No activation until resource audience and distributed quota gates are verified.
 const oauthReleaseReady = false;
+const resource = base ? new URL("/functions/v1/gpir-mcp", base).href : "";
+const maxRequestBytes = 16384;
 function matchesRegisteredClient(token: string, subject: string): boolean {
   try {
     const parts = token.split(".");
@@ -15,6 +17,9 @@ function matchesRegisteredClient(token: string, subject: string): boolean {
     const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")));
     return claims.client_id === oauthClientId && claims.sub === subject &&
       claims.iss === new URL("/auth/v1", base).href &&
+      (claims.aud === resource || (Array.isArray(claims.aud) && claims.aud.includes(resource))) &&
+      claims.role === "authenticated" &&
+      (claims.nbf === undefined || (typeof claims.nbf === "number" && claims.nbf <= Date.now() / 1000)) &&
       typeof claims.exp === "number" && claims.exp > Date.now() / 1000;
   } catch { return false; }
 }
@@ -41,7 +46,9 @@ Deno.serve(async (req) => {
   if (!base || !owner || !publicKey) return json(503,"CONFIGURATION_REQUIRED");
   if (req.method !== "POST") return json(405,"METHOD_NOT_ALLOWED");
   const token = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
-  if (!token) return json(401,"AUTHENTICATION_REQUIRED");
+  if (!token || token.length > 8192) return json(401,"AUTHENTICATION_REQUIRED");
+  const size = Number(req.headers.get("Content-Length") || "0");
+  if (!Number.isFinite(size) || size < 0 || size > maxRequestBytes) return json(413,"REQUEST_TOO_LARGE");
   try {
     const auth = await fetch(new URL("/auth/v1/user",base),{headers:authenticatedHeaders(token),signal:AbortSignal.timeout(4000),redirect:"error"});
     if (!auth.ok) return json(401,"AUTHENTICATION_REQUIRED");
@@ -50,6 +57,7 @@ Deno.serve(async (req) => {
     // Claims are inspected only after Supabase Auth validates the same bearer token.
     if (!matchesRegisteredClient(token, user.id)) return json(403,"OAUTH_CLIENT_REQUIRED");
     if (!oauthReleaseReady) return json(503,"OAUTH_RELEASE_GATED");
+    // Do not enable without a verified shared quota control.
   } catch { return json(503,"AUTHENTICATION_UNAVAILABLE"); }
   // Initial foundation deliberately requires owner bearer authentication.
   // OAuth discovery, audience validation and distributed quota gates are release blockers.
