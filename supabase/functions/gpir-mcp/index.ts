@@ -48,6 +48,23 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
 Deno.serve(async (req) => {
   if (!base) return json(503,"CONFIGURATION_REQUIRED");
   if (req.method === "GET" && new URL(req.url).pathname.endsWith("/.well-known/oauth-protected-resource")) return Response.json({resource,authorization_servers:[issuer],bearer_methods_supported:["header"]},{headers:{"Cache-Control":"public, max-age=300"}});
+  // Browser consent preflight: disclose only whether the authenticated session is eligible.
+  if (new URL(req.url).pathname.endsWith("/consent-owner")) {
+    const cors = {"Access-Control-Allow-Origin":"https://fintechoisis.com","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization","Vary":"Origin","Cache-Control":"no-store"};
+    const respond = (status:number, code:string) => Response.json({code},{status,headers:cors});
+    if (req.headers.get("Origin") !== "https://fintechoisis.com") return respond(403,"ORIGIN_REQUIRED");
+    if (req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
+    if (req.method !== "GET" || !owner || !publicKey) return respond(503,"CONSENT_UNAVAILABLE");
+    const session = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
+    if (!session || session.length > 8192) return respond(401,"AUTHENTICATION_REQUIRED");
+    try {
+      const auth = await fetch(new URL("/auth/v1/user",base),{headers:authenticatedHeaders(session),signal:AbortSignal.timeout(4000),redirect:"error"});
+      if (!auth.ok) return respond(401,"AUTHENTICATION_REQUIRED");
+      const user = await auth.json();
+      if (user.id !== owner) return respond(403,"OWNER_ONLY");
+      return respond(oauthReleaseReady ? 200 : 503,oauthReleaseReady ? "OWNER_VERIFIED" : "OAUTH_RELEASE_GATED");
+    } catch { return respond(503,"CONSENT_UNAVAILABLE"); }
+  }
   if (!req.headers.has("Authorization")) return challenge();
   if (!owner || !publicKey) return json(503,"CONFIGURATION_REQUIRED");
   if (req.method !== "POST") return json(405,"METHOD_NOT_ALLOWED");
