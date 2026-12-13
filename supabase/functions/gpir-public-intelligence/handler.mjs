@@ -392,7 +392,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
     const summary = typeof row.summary_narration === 'string' ? row.summary_narration.trim() : '';
     const dateOnly = typeof row.publication_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.publication_date);
     const publishedTime = Date.parse(dateOnly ? row.publication_date : row.published_at || '');
-    const metadataOnly = allowArchiveMetadata && !summary;
+    const metadataOnly = allowArchiveMetadata && summary.length < 40;
     if (!source || row.publication_status !== 'approved' || title.length < 12 ||
         (!metadataOnly && summary.length < 40) || !Number.isFinite(publishedTime) ||
         (windowDays !== null && publishedTime < now - windowDays * 86400000) || publishedTime > now ||

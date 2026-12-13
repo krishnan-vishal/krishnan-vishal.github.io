@@ -29,11 +29,11 @@ async function loadAlerts(url) {
         const response = await fetch(url + '/functions/v1/gpir-public-intelligence?view=relay');
         if (!response.ok) throw Error('Alerts unavailable');
         const {status, view, windowHours, items: alerts} = await response.json();
-        if (status !== 'OK' || view !== 'relay' || windowHours !== 12 || !Array.isArray(alerts)) throw Error('Invalid alerts response');
+        if (status !== 'OK' || view !== 'relay' || ![12, 72].includes(windowHours) || !Array.isArray(alerts)) throw Error('Invalid alerts response');
         get('liveCount').textContent = alerts.length;
         const headline = alerts[0]?.headline || alerts[0]?.title;
         get('alertState').textContent = alerts.length
-            ? alerts.length + ' verified live alerts' + (headline ? ' · ' + headline : '')
+            ? alerts.length + ' verified alerts' + (headline ? ' · ' + headline : '')
             : 'No verified alerts in the last 72 hours';
     } catch {
         get('alertState').textContent = 'Live alerts temporarily unavailable';
