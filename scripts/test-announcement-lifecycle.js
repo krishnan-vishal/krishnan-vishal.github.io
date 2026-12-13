@@ -36,3 +36,15 @@ assert.equal(lifecycle.isLive({ ...base, publicationDate: "2026-08-20" }, new Da
 assert.equal(Buffer.compare(datasetBytes, fs.readFileSync(datasetPath)), 0, "read-only discovery and tests must preserve last-known-good publication data");
 
 console.log("Announcement lifecycle tests passed: relevance, geography, 12-hour boundary, archive retention, URLs, deduplication, publication dates, Search/ASK retrieval, backfill routing and last-known-good protection.");
+
+// Tier ordering is additive and must not refresh original timestamps.
+{
+ const lifecycle = require('../assets/js/announcement-lifecycle.js');
+ const now = Date.parse('2026-12-13T12:00:00Z');
+ const at = hours => new Date(now-hours*3600000).toISOString();
+ for(const [age,tier] of [[0,4],[4,4],[4.01,8],[8.01,12],[12.01,18],[18.01,24],[24.01,48],[48.01,72],[72.01,null],[-1,null]]) {
+   if(lifecycle.relayTier(at(age),now)!==tier) throw Error('RELAY_TIER_BOUNDARY_'+age);
+ }
+ const sorted=lifecycle.prioritizeRelay([70,9,3,5,73].map(age=>({publishedAt:at(age)})),now);
+ if(JSON.stringify(sorted.map(x=>x.freshnessTierHours))!=='[4,8,12,72]') throw Error('RELAY_TIER_ORDER');
+}
