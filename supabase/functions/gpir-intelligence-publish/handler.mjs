@@ -457,7 +457,7 @@ function editorialDue(audit, candidate, entry, now) {
 // Publishes T3 candidates only through a Contentful entry that is published and
 // explicitly approved. No entry, no publication; nothing here approves anything.
 export async function processEditorialApprovals({ repository, fetchImpl = fetch, now = () => Date.now(),
-  limit = 5, logger = console }) {
+  limit = 5, logger = console, onPublication = null }) {
   const summary = { entries: 0, published: 0, awaitingReview: 0, skipped: 0, outcomes: [] };
   const entries = await repository.editorialEntries();
   summary.entries = entries.length;
@@ -481,8 +481,10 @@ export async function processEditorialApprovals({ repository, fetchImpl = fetch,
         editorial: { entries: entriesForCandidate, ambiguous } });
       summary.outcomes.push({ candidateId: candidate.id, entryId: entry.entryId, decision: outcome.decision,
         reasonCode: outcome.reasonCode, announcementId: outcome.announcementId });
-      if (outcome.decision === 'PUBLISHED') summary.published += 1;
-      else summary.awaitingReview += 1;
+      if (outcome.decision === 'PUBLISHED') {
+        summary.published += 1;
+        if (outcome.announcementId && onPublication) onPublication(candidate, { ...outcome, candidateId });
+      } else summary.awaitingReview += 1;
     } catch (error) {
       logger.error('gpir editorial publication failed', { candidateId, error });
       summary.skipped += 1;
@@ -542,11 +544,11 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
     return outcomes;
   }
 
-  async function interpret({ store, limit }) {
+  async function interpret({ store, limit }, onPublication = null) {
     let editorial = { status: 'NOT_CONFIGURED' };
     if (typeof store.editorialEntries === 'function') {
       try {
-        editorial = { status: 'OK', ...(await processEditorialApprovals({ repository: store, fetchImpl, now, limit, logger })) };
+        editorial = { status: 'OK', ...(await processEditorialApprovals({ repository: store, fetchImpl, now, limit, logger, onPublication })) };
       } catch (error) {
         logger.error('gpir editorial approval query failed', error);
         editorial = { status: 'UNAVAILABLE' };

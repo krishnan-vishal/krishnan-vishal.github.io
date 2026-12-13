@@ -177,3 +177,22 @@ Deno.test("analytical selections use only committed evidence and expose the kind
   assert.equal(selections[1].analyticalKind, undefined);
   assert.equal(JSON.stringify(selections).includes(summary), false);
 });
+
+Deno.test("both publication lanes share one graphical receipt for each committed announcement", async () => {
+  const candidate = { id: "automatic", title: "Payment oversight" };
+  const outcome = { candidateId: candidate.id, decision: "PUBLISHED", announcementId: "committed-1" };
+  const pipeline = createPublicationPipeline({
+    env, repository: { candidates: async () => [candidate] }
+  });
+  pipeline.validateAndPublish = async () => [outcome] as never;
+  pipeline.interpret = async (_context, onPublication) => {
+    onPublication?.({ ...candidate, id: "editorial-duplicate" }, { ...outcome, candidateId: "editorial-duplicate" });
+    onPublication?.({ ...candidate, id: "editorial" }, { ...outcome, candidateId: "editorial", announcementId: "committed-2" });
+    return { status: "OK", published: 2 } as never;
+  };
+  const run = createOperationalPublicationHandler(pipeline);
+  const response = await run(new Request("https://fixture.test", { method: "POST", body: "{}" }));
+  const data = await response.json();
+  assert.deepEqual(data.graphicalIntelligence.selections.map((value: { announcementId: string }) => value.announcementId),
+    ["committed-1", "committed-2"]);
+});
