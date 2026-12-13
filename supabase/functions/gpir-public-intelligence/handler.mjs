@@ -1,3 +1,4 @@
+import "../../../assets/js/announcement-lifecycle.js";
 import { isOfficialUrl, isWithinLiveWindow } from '../_shared/gpir-intelligence-validation.mjs';
 import { TOPIC_TAXONOMY, buildTopicContext, classifyDevelopment, groupRelayItems } from '../_shared/gpir-topic-intelligence.mjs';
 import { resolveSubscriberAccess } from '../_shared/gpir-reader-entitlement.mjs';
@@ -21,7 +22,8 @@ export const M40_REGION_IDS = Object.freeze([
 ]);
 export const M40_TOPIC_IDS = Object.freeze(TOPIC_TAXONOMY.map(topic => topic.id));
 const PUBLIC_REPOSITORY_WINDOW_MS = PUBLIC_REPOSITORY_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-const LIVE_RELAY_WINDOW_MS = 12 * 60 * 60 * 1000;
+const { tickerFreshness, TICKER_LABELS, TICKER_WINDOW_HOURS } = globalThis.GPIRAnnouncementLifecycle;
+const LIVE_RELAY_WINDOW_MS = TICKER_WINDOW_HOURS * 3600000;
 const HISTORY_EVIDENCE_TTL_MS = 30_000;
 
 const DEFAULT_ORIGINS = Object.freeze([
@@ -70,7 +72,7 @@ function inFilter(values) {
   return `in.(${[...new Set(values)].join(',')})`;
 }
 
-// The relay is a latency-sensitive 12-hour projection, not a historical query.
+// The relay is a latency-sensitive ticker projection, not a historical query.
 // An empty relay needs only a recent eligibility probe. A non-empty relay also
 // needs predecessor announcements from the existing grouping horizon, so an
 // expired event cannot start a new window through later corroboration.
@@ -375,7 +377,7 @@ export function normalizeRegulatoryReferences(rows, sources, now) {
 
 export function normalizeRepositoryRows({ announcements, sources, topics = [], developments = [],
   topicSources = [], statisticalObservations = [], regulatoryDocuments = [], now = Date.now(),
-  windowDays = PUBLIC_REPOSITORY_WINDOW_DAYS, allowArchiveMetadata = false }) {
+  windowDays = PUBLIC_REPOSITORY_WINDOW_DAYS, allowArchiveMetadata = false, tickerProjection = false }) {
   const byAnnouncement = new Map(topics.map(t => [t.announcement_id,t]));
   const byTopicSources = new Map();
   const byTopicDevelopments = new Map();
@@ -443,7 +445,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       publishedAt: dateOnly ? null : published.toISOString(),
       publicationMonth: String(published.getUTCMonth() + 1).padStart(2, '0'),
       publicationYear: String(published.getUTCFullYear()),
-      tickerEligible: live,
+      tickerEligible: tickerProjection ? !metadataOnly && !dateOnly && row.ticker_eligible === true : live,
       canonicalUrl: row.canonical_url,
       pageUrl: row.canonical_url,
       keywords: topic?.keywords || [],
@@ -588,7 +590,8 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     const topicContext = String(requestUrl.searchParams.get('topicContext') || '').trim();
     const relayView = requestUrl.searchParams.get('view') === 'relay';
     const askView = requestUrl.searchParams.get('view') === 'ask';
-    const rankedAsk = askView && requestUrl.searchParams.get('match') === 'ranked';
+    const archiveView = askView && requestUrl.searchParams.get('surface') === 'archive';
+    const rankedAsk = !archiveView && askView && requestUrl.searchParams.get('match') === 'ranked';
     const askTerms = rankedAsk ? [...new Set(requestUrl.searchParams.getAll('term'))] : [];
     const askGeographies = rankedAsk ? [...new Set(requestUrl.searchParams.getAll('geo'))] : [];
     if (rankedAsk && (askTerms.length > 3 ||
@@ -753,15 +756,15 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       if (loadRows) rows = await loadRows();
       else if (relayView) rows = await loadLiveRelayRows({ fetchImpl, config, now: requestNow });
       else {
-        const load = () => loadRepositoryEvidence({ fetchImpl, config, requestNow, history, collection, askView });
+        const load = () => loadRepositoryEvidence({ fetchImpl, config, requestNow, history, collection, askView: askView && !archiveView });
         const knownCollection = ['', 'announcements', 'technical', 'statistics'].includes(collection || '');
         rows = history && knownCollection
-          ? await coalesceHistory(askView && collection === 'announcements' ? 'ask' : collection || 'archive', load)
+          ? await coalesceHistory(askView && !archiveView && collection === 'announcements' ? 'ask' : collection || 'archive', load)
           : await load();
       }
       let records = normalizeRepositoryRows({ ...rows, now: requestNow,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
-        allowArchiveMetadata: history && !askView && !topicContext });
+        allowArchiveMetadata: history && (!askView || archiveView) && !topicContext, tickerProjection: relayView });
       if (topicContext) {
         const context = buildTopicContext(records.find(record => record.id === topicContext) || { id: null }, records, requestNow);
         return context
@@ -769,18 +772,19 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
           : response(404, { status: 'ERROR', code: 'TOPIC_NOT_FOUND' }, origin, env, { private: true });
       }
       if (relayView) {
-        // Free public relay: live (12-hour) developments as topic-level items, with every
-        // individual source retained as supporting evidence. Expired items stay in the repository.
-        // Reports are grouped before expiry is applied, so a topic leaves the relay 12 hours
-        // after its ORIGINAL report and later corroboration cannot extend its life.
-        const items = groupRelayItems(records.filter(record => !record.dataClass)
+        // Group before classifying freshness. Corroboration cannot renew the original clock.
+        const items = groupRelayItems(records.filter(record => !record.dataClass && record.publicationPrecision !== 'DATE_ONLY')
           .map(record => ({ ...record, topic: classifyDevelopment(record) })))
-          .filter(item => item.displayLifecycleStatus === 'LIVE');
-        return response(200, { status: 'OK', view: 'relay', windowHours: 12, total: items.length, items,
+          .flatMap(item => {
+            const freshness = tickerFreshness(item.publishedAt, requestNow);
+            if (!item.tickerEligible || !freshness || freshness === 'HISTORICAL') return [];
+            return [{ ...item, freshness, freshnessLabel: TICKER_LABELS[freshness] }];
+          });
+        return response(200, { status: 'OK', view: 'relay', windowHours: TICKER_WINDOW_HOURS, total: items.length, items,
           generatedAt: new Date(requestNow).toISOString() }, origin, env);
       }
       if (collection === 'announcements') records = records.filter(record =>
-        !record.dataClass || (askView && record.dataClass === 'REGULATORY_REFERENCE'));
+        !record.dataClass || (askView && !archiveView && record.dataClass === 'REGULATORY_REFERENCE'));
       if (collection === 'technical') records = records.filter(record => record.dataClass === 'TECHNICAL_REFERENCE');
       if (collection === 'statistics') records = records.filter(record => record.dataClass === 'STATISTICAL_REFERENCE');
       if (askView && !askFullAccess) {

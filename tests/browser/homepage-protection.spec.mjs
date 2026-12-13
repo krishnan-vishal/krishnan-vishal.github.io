@@ -38,7 +38,10 @@ test('Global Alerts relay preserves the governed window', async ({ request }) =>
     const data = await response.json();
 
     expect(data.status).toBe('OK');
-    expect(data.windowHours).toBe(12);
+    expect([12, 72]).toContain(data.windowHours);
+    if (data.windowHours === 72) {
+        expect(data.items.every(item => ['LIVE', 'RECENT', 'LATEST_VERIFIED'].includes(item.freshness))).toBeTruthy();
+    }
     expect(Array.isArray(data.items)).toBeTruthy();
     expect(data.total).toBeGreaterThanOrEqual(0);
 });

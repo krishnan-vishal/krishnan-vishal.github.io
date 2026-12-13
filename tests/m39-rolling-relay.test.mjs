@@ -26,7 +26,7 @@ const SUMMARY = 'The network announced instant settlement for cross-border corri
 function announcement(id, title, hoursAgo, overrides = {}) {
   return { id, source_id: T3.source_id, title, summary_narration: SUMMARY,
     canonical_url: `https://www.pymnts.com/news/payments/2026/${id}/`,
-    published_at: new Date(NOW - hoursAgo * HOUR).toISOString(), ticker_eligible: hoursAgo <= 12,
+    published_at: new Date(NOW - hoursAgo * HOUR).toISOString(), ticker_eligible: hoursAgo <= 72,
     topic_headers: ['Cross-Border Payments'], publication_status: 'approved', ...overrides };
 }
 
@@ -100,16 +100,16 @@ test('browser and Edge copies of the topic module are identical and the Smart ta
   assert.ok(SMART_TOPICS.length >= 35 && SMART_TOPICS.some(topic => topic.id === 'cross-border'));
 });
 
-test('the public relay lists only live items, groups them and keeps expired and archived items out', async () => {
+test('the public relay prioritizes freshness tiers and keeps historical records out', async () => {
   const { handler } = publicHandler();
   const response = await get(handler, 'view=relay');
   assert.equal(response.status, 200);
   assert.match(response.headers.get('cache-control'), /public/);
   const body = await response.json();
-  assert.equal(body.windowHours, 12);
-  assert.deepEqual(body.items.map(item => item.id).sort(), ['a-first', 'a-other']);
+  assert.equal(body.windowHours, 72);
+  assert.deepEqual(body.items.map(item => item.id).sort(), ['a-expired', 'a-first', 'a-other']);
   assert.equal(body.items.find(item => item.id === 'a-first').supportingSources.length, 2);
-  assert.ok(body.items.every(item => Date.parse(item.publishedAt) > NOW - 12 * HOUR));
+  assert.deepEqual(body.items.map(item => item.freshness), ['LIVE', 'LIVE', 'RECENT']);
 });
 
 test('live eligibility expires at 12 hours while the item stays in the permanent repository', async () => {
@@ -131,8 +131,9 @@ test('live eligibility expires at 12 hours while the item stays in the permanent
   // Later in time the live item expires from the relay but is still in history.
   const later = publicHandler({ now: () => NOW + 8 * HOUR });
   const relay = await (await get(later.handler, 'view=relay')).json();
-  assert.deepEqual(relay.items.map(item => item.id), ['a-other'],
-    'the topic expires 12 hours after its original report; later corroboration does not extend it');
+  const lead = relay.items.find(item => item.id === 'a-first');
+  assert.equal(lead.freshness, 'RECENT');
+  assert.equal(lead.publishedAt, ANNOUNCEMENTS[0].published_at);
   const archived = await (await get(later.handler, 'scope=history&limit=100')).json();
   assert.ok(archived.records.some(record => record.id === 'a-first'));
 });

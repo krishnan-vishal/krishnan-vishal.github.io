@@ -34,7 +34,7 @@ async function loadAlerts(url) {
         const headline = alerts[0]?.headline || alerts[0]?.title;
         get('alertState').textContent = alerts.length
             ? alerts.length + ' verified live alerts' + (headline ? ' · ' + headline : '')
-            : 'No verified alerts in the last 12 hours';
+            : 'No verified alerts in the last 72 hours';
     } catch {
         get('alertState').textContent = 'Live alerts temporarily unavailable';
     }

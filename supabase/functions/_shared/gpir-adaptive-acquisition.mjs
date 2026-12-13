@@ -213,7 +213,11 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         });
         const live = scheduled.filter(item => !item.window.start_datetime && !item.window.start_date);
         const archive = scheduled.filter(item => item.window.start_datetime || item.window.start_date);
-        const queue = live.slice(0, archive.length ? 4 : 5);
+        const leadSource = live.find(item => supplementary.discoveries.has(item.sourceId));
+        // Reserve one existing live slot for direct, governed RSS leads so the
+        // widened source roster cannot starve an alternative to GDELT.
+        const rankedLive = leadSource ? [leadSource, ...live.filter(item => item !== leadSource)] : live;
+        const queue = rankedLive.slice(0, archive.length ? 4 : 5);
         for (const item of archive) {
             if (queue.length >= 5) break;
             if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);

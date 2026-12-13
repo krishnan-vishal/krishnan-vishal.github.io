@@ -11,7 +11,7 @@ const CONFIG = { url: 'https://qlnvhfapctcpzqyuhhth.supabase.co', key: 'service-
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status,
   headers: { 'content-type': 'application/json' } });
 
-test('live relay reads only ticker-eligible rows in the preceding 12 hours and stops on an empty set', async () => {
+test('live relay reads only ticker-eligible rows in the preceding 72 hours and stops on an empty set', async () => {
   const calls = [];
   const rows = await loadLiveRelayRows({ config: CONFIG, now: NOW, fetchImpl: async input => {
     calls.push(new URL(String(input)));
@@ -21,7 +21,7 @@ test('live relay reads only ticker-eligible rows in the preceding 12 hours and s
   assert.equal(calls[0].pathname, '/rest/v1/global_announcements');
   assert.equal(calls[0].searchParams.get('ticker_eligible'), 'eq.true');
   assert.deepEqual(calls[0].searchParams.getAll('published_at'), [
-    'gte.2026-11-27T12:00:00.000Z', 'lte.2026-11-28T00:00:00.000Z'
+    'gte.2026-11-25T00:00:00.000Z', 'lte.2026-11-28T00:00:00.000Z'
   ]);
   assert.deepEqual(rows.announcements, []);
 });
@@ -47,7 +47,7 @@ test('live relay scopes evidence reads to the selected announcements and topics'
   } });
   assert.equal(calls.length, 6);
   assert.deepEqual(calls[1].searchParams.getAll('published_at'), [
-    'gte.2026-11-13T00:00:00.000Z', 'lt.2026-11-27T12:00:00.000Z'
+    'gte.2026-11-13T00:00:00.000Z', 'lt.2026-11-25T00:00:00.000Z'
   ]);
   assert.equal(calls.find(call => call.pathname.endsWith('/source_registry'))
     .searchParams.get('source_id'), 'in.(SOURCE-1)');
@@ -62,9 +62,9 @@ test('live loader keeps older corroborating leads for grouping before retirement
     title: 'Central bank accelerates cross-border payments settlement interoperability',
     summary_narration: 'This is a verified reference with sufficient source evidence.',
     canonical_url: 'https://authority.example/old', publication_status: 'approved',
-    published_at: '2026-11-27T10:00:00.000Z', ticker_eligible: true };
+    published_at: '2026-11-24T23:00:00.000Z', ticker_eligible: true };
   const later = { ...lead, id: 'corroboration', canonical_url: 'https://authority.example/later',
-    published_at: '2026-11-27T20:00:00.000Z' };
+    published_at: '2026-11-25T04:00:00.000Z' };
   const handler = createPublicIntelligenceHandler({
     env: { SUPABASE_URL: CONFIG.url, SUPABASE_SERVICE_ROLE_KEY: CONFIG.key },
     now: () => NOW, fetchImpl: async input => {
@@ -153,4 +153,34 @@ test('existing Smart Cards are enriched without markup or design replacement', (
   assert.match(fxCard, /function sampleVolatility\(returns\)/);
   assert.match(smart, /const livePromise = fetchImpl/);
   assert.match(smart, /void livePromise\.then/);
+});
+
+test('ticker boundaries use original publication time and exclude future reports', () => {
+  const { tickerFreshness } = globalThis.GPIRAnnouncementLifecycle;
+  const at = hours => new Date(NOW - hours * 3600000).toISOString();
+  assert.deepEqual([-1, 0, 12, 12.01, 48, 48.01, 72, 72.01].map(h => tickerFreshness(at(h), NOW)),
+    [null, 'LIVE', 'LIVE', 'RECENT', 'RECENT', 'LATEST_VERIFIED', 'LATEST_VERIFIED', 'HISTORICAL']);
+});
+
+test('archive preview restores approved metadata while keeping the subscriber split', async () => {
+  const announcements = Array.from({ length: 10 }, (_, index) => ({
+    id: String(index), source_id: 'AUTH', title: 'Verified payments archive document ' + index,
+    summary_narration: '', canonical_url: 'https://authority.example/archive/' + index,
+    publication_date: '2025-11-27', ticker_eligible: false, publication_status: 'approved'
+  }));
+  const handler = createPublicIntelligenceHandler({
+    env: { SUPABASE_URL: CONFIG.url, SUPABASE_SERVICE_ROLE_KEY: CONFIG.key },
+    now: () => NOW, loadRows: async () => ({
+      announcements, sources: [{ source_id: 'AUTH', source_name: 'Authority',
+        source_status: 'GREEN', official_url: 'https://authority.example' }]
+    })
+  });
+  const response = await handler(new Request('https://api.example?view=ask&surface=archive'));
+  const archive = await response.json();
+  assert.equal(archive.access, 'preview');
+  assert.equal(archive.total, 1);
+  assert.equal(archive.records[0].contentStatus, 'APPROVED_METADATA');
+  assert.equal(archive.records[0].tickerEligible, false);
+  const ask = await (await handler(new Request('https://api.example?view=ask'))).json();
+  assert.equal(ask.total, 0);
 });

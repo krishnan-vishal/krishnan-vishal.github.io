@@ -1,3 +1,4 @@
+import './announcement-lifecycle.js';
 import { retrieveGovernedEvidence, contextualAskQuery, summarizeGovernedAsk } from './gpir-governed-ask.mjs';
 import { TOPIC_TAXONOMY, classifyTopicIds, groupRelayItems } from './gpir-topic-intelligence.mjs';
 import {
@@ -269,7 +270,7 @@ export async function fetchM40HistoryCursor(fetchImpl, origin, state, bounds, cu
 }
 
 export function normalizeLiveAlerts(value, historical) {
-  const relay = value?.status === 'OK' && value.view === 'relay' && value.windowHours === 12;
+  const relay = value?.status === 'OK' && value.view === 'relay' && [12, 72].includes(value.windowHours);
   const items = relay ? value.items : value?.alerts;
   if (!Array.isArray(items)) return [];
   const historyById = new Map(historical.map(record => [record.id, record]));
@@ -278,7 +279,7 @@ export function normalizeLiveAlerts(value, historical) {
   return groupRelayItems(items.flatMap(item => {
     // Same approval gates as the homepage ticker; both read one governed API.
     if (!item || (item.publicationStatus && item.publicationStatus !== 'approved')) return [];
-    if (relay && (item.tickerEligible !== true || item.displayLifecycleStatus !== 'LIVE' || item.dataClass)) return [];
+    if (relay && (item.tickerEligible !== true || (value.windowHours === 12 && item.displayLifecycleStatus !== 'LIVE') || item.dataClass)) return [];
     if (item.tickerEligible === false || item.sourceVerified === false || item.hasUnresolvedRestrictions === true) return [];
     if (!relay && historyById.has(item?.id)) return [historyById.get(item.id)];
     const publishedAt = Date.parse(item?.publishedAt || item?.published_at || '');
@@ -770,6 +771,10 @@ export function eligibleLiveRecords(records, now = Date.now()) {
   });
 }
 
+function tickerTier(record, now) {
+  return globalThis.GPIRAnnouncementLifecycle.tickerFreshness(record.publishedAt, now);
+}
+
 function topicIntelligenceMarkup(intel, alert) {
   if (!intel || intel.status === 'LOADING')
     return '<div class="smi-topic-intel" data-state="loading"><p>Checking your plan for topic intelligence…</p></div>';
@@ -799,28 +804,29 @@ function renderAlertFocus(root, liveRecords, records, state, now, intel) {
     target.innerHTML = '<p class="smi-kicker">SELECTED ALERT</p><h2>Alert not found in the governed repository</h2><p>No substitute content has been inferred. <a href="#" data-smart-alert-clear>Return to the dashboard</a></p>';
     return;
   }
-  const live = eligibleLiveRecords([alert], now).length > 0;
+  const tier = alert.visualEvidence ? tickerTier(alert, now) : 'HISTORICAL';
+  const freshnessLabel = globalThis.GPIRAnnouncementLifecycle.TICKER_LABELS[tier] || 'HISTORICAL INTELLIGENCE';
   const topics = SMART_TOPICS.filter(topic => (alert.topicIds || []).includes(topic.id))
     .map(topic => `<span class="smi-pill">${escapeHtml(topic.label)}</span>`).join('');
   const graphic = visualDescription(alert);
-  target.innerHTML = `<p class="smi-kicker">SELECTED ALERT · ${live ? 'LIVE · LATEST 12H' : 'ARCHIVED · RETAINED IN THE GPIR REPOSITORY'}</p><div data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,3vw,28px);margin:12px 0"><div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><p style="color:#e5c47b;font-size:12px;letter-spacing:.08em">GPIR · INTELLIGENCE BRIEF</p><h2 style="color:#fff;margin:8px 0">${escapeHtml(alert.title)}</h2></div><img src="${escapeHtml(graphic.asset)}" data-gpir-visual-key="${escapeHtml(graphic.recordKey || "")}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="width:min(240px,100%);height:auto"></div><p>${escapeHtml(alert.summary)}</p><div class="smi-signal-meta"><span class="smi-pill">${escapeHtml(alert.publishedAt.slice(0, 16).replace('T', ' '))} UTC</span><span class="smi-pill">${escapeHtml(alert.category)}</span><span class="smi-pill">${escapeHtml(sourceProvenanceLabel(alert))}</span>${topics}</div><a href="${escapeHtml(alert.url)}" target="_blank" rel="noopener noreferrer">Open verified source</a> · <a href="#" data-smart-alert-clear>Clear selected alert</a>${topicIntelligenceMarkup(intel, alert)}`;
+  target.innerHTML = `<p class="smi-kicker">SELECTED ALERT · ${freshnessLabel}</p><div data-gpir-visual-template="${escapeHtml(graphic.template)}" data-gpir-visual-version="${escapeHtml(graphic.version)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#10243e;color:#fff;border-radius:12px;padding:clamp(16px,3vw,28px);margin:12px 0"><div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><p style="color:#e5c47b;font-size:12px;letter-spacing:.08em">GPIR · INTELLIGENCE BRIEF</p><h2 style="color:#fff;margin:8px 0">${escapeHtml(alert.title)}</h2></div><img src="${escapeHtml(graphic.asset)}" data-gpir-visual-key="${escapeHtml(graphic.recordKey || "")}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="width:min(240px,100%);height:auto"></div><p>${escapeHtml(alert.summary)}</p><div class="smi-signal-meta"><span class="smi-pill">${escapeHtml(alert.publishedAt.slice(0, 16).replace('T', ' '))} UTC</span><span class="smi-pill">${escapeHtml(alert.category)}</span><span class="smi-pill">${escapeHtml(sourceProvenanceLabel(alert))}</span>${topics}</div><a href="${escapeHtml(alert.url)}" target="_blank" rel="noopener noreferrer">Open verified source</a> · <a href="#" data-smart-alert-clear>Clear selected alert</a>${topicIntelligenceMarkup(intel, alert)}`;
 }
 
 function renderLive(root, liveRecords, state, now) {
   const ribbon = document.querySelector('[data-smart-live]');
   const target = document.querySelector('[data-smart-live-content]');
   if (!ribbon || !target) return;
-  const matches = eligibleLiveRecords(liveRecords, now).filter(record =>
+  const matches = liveRecords.filter(record => tickerTier(record, now) && tickerTier(record, now) !== 'HISTORICAL' &&
     matchesGeography(record, state.geography) &&
     (!state.topics.size || record.topicIds.some(topic => state.topics.has(topic))) &&
     (!state.themes.size || (record.themeIds || []).some(theme => state.themes.has(theme))));
   if (!matches.length) {
     ribbon.dataset.state = 'empty';
-    target.textContent = 'No verified announcements qualify for the selected topics in the preceding 12 hours.';
+    target.textContent = 'No verified announcements qualify for the selected topics in the preceding 72 hours.';
     return 0;
   }
   ribbon.dataset.state = 'ready';
-  target.innerHTML = matches.slice(0, 4).map(record => `<a href="?alert=${encodeURIComponent(record.id)}" data-smart-alert-id="${escapeHtml(record.id)}">${escapeHtml(record.title)}</a>`).join(' · ');
+  target.innerHTML = matches.slice(0, 4).map(record => `<a href="?alert=${encodeURIComponent(record.id)}" data-smart-alert-id="${escapeHtml(record.id)}">${escapeHtml(globalThis.GPIRAnnouncementLifecycle.TICKER_LABELS[tickerTier(record, now)])} · ${escapeHtml(record.title)}</a>`).join(' · ');
   return matches.length;
 }
 
