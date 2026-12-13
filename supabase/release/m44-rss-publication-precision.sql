@@ -54,3 +54,36 @@ update public.global_announcements a
        and audit.canonical_url = a.canonical_url and audit.source_published_at = a.published_at
        and audit.validation_payload ->> 'publication_precision' = 'DATE_ONLY'
  );
+
+-- Align exact-time T3 approvals with the approved relay window. Preserve
+-- existing validation, grants, publication timestamps and historical rows.
+do $ticker_policy$
+declare
+  routine_name text;
+  routine_oid oid;
+  definition text;
+  previous_cutoff constant text := 'p_source_published_at >= clock_timestamp() - interval ''12 hours''';
+  current_cutoff constant text := 'p_source_published_at >= clock_timestamp() - interval ''72 hours''';
+begin
+  foreach routine_name in array array[
+    'gpir_publish_t3_automatic_candidate',
+    'gpir_publish_t3_editorial_candidate'
+  ] loop
+    select p.oid into strict routine_oid
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = routine_name;
+
+    definition := pg_catalog.pg_get_functiondef(routine_oid);
+    if strpos(definition, current_cutoff) > 0 and strpos(definition, previous_cutoff) = 0 then
+      continue;
+    end if;
+    if strpos(definition, current_cutoff) > 0 or
+        length(definition) - length(replace(definition, previous_cutoff, '')) <> length(previous_cutoff) then
+      raise exception 'Unexpected ticker cutoff in %', routine_name;
+    end if;
+
+    execute replace(definition, previous_cutoff, current_cutoff);
+  end loop;
+end
+$ticker_policy$;
