@@ -1,4 +1,4 @@
-// Isolated MCP foundation. No database credentials or direct SQL.
+// MCP foundation. Only the fixed quota RPC uses the runtime service credential; intelligence access remains unchanged.
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.26.0/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.26.0/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.25.76";
@@ -49,7 +49,23 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
  // Public surface deliberately never forwards caller credentials or uses privileged keys.
  const publicCache = new Map<string,{until:number,value:any}>();
  const inFlight = new Map<string,Promise<any>>();
- let minute = 0, used = 0;
+ // Shared PostgreSQL quota; server credential never leaves this fixed internal RPC.
+ async function sharedQuota(bucket: "public" | "owner"): Promise<Response | null> {
+   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+   if (!base || !serviceKey) return json(503,"QUOTA_UNAVAILABLE");
+   try {
+     const response = await fetch(new URL("/rest/v1/rpc/gpir_mcp_consume_quota",base), {
+       method:"POST", headers:{"apikey":serviceKey,"Authorization":"Bearer "+serviceKey,"Content-Type":"application/json"},
+       body:JSON.stringify({p_bucket:bucket}), signal:AbortSignal.timeout(4000), redirect:"error"
+     });
+     if (!response.ok) return json(503,"QUOTA_UNAVAILABLE");
+     const allowed = await response.json();
+     if (allowed === true) return null;
+     if (allowed !== false) return json(503,"QUOTA_UNAVAILABLE");
+     return Response.json({code:"RATE_LIMITED"},{status:429,headers:{"Retry-After":"60","Cache-Control":"no-store"}});
+   } catch { return json(503,"QUOTA_UNAVAILABLE"); }
+ }
+
  async function publicRead(view:"relay"|"ask",q="") {
    const params = new URLSearchParams({view,limit:"5"});
    if (view === "ask") params.set("q",q);
@@ -87,8 +103,7 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
  async function publicMcp(req:Request) {
    if (req.method==="GET") return new Response(null,{status:405,headers:{"Allow":"POST","Cache-Control":"no-store"}});
    if(req.method!=="POST")return json(405,"METHOD_NOT_ALLOWED");
-   const now=Math.floor(Date.now()/60000);if(now!==minute){minute=now;used=0;}
-   if(++used>30)return Response.json({code:"RATE_LIMITED"},{status:429,headers:{"Retry-After":"60","Cache-Control":"no-store"}});
+   const quota = await sharedQuota("public"); if (quota) return quota;
    const reader=req.body?.getReader();if(!reader)return json(400,"BODY_REQUIRED");
    const chunks:Uint8Array[]=[];let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>maxRequestBytes){void reader.cancel();return json(413,"REQUEST_TOO_LARGE");}chunks.push(value);}}catch{return json(400,"INVALID_BODY");}
@@ -138,7 +153,7 @@ Deno.serve(async (req) => {
     // Claims are inspected only after Supabase Auth validates the same bearer token.
     if (!matchesRegisteredClient(token, user.id)) return json(403,"OAUTH_CLIENT_REQUIRED");
     if (!oauthReleaseReady) return json(503,"OAUTH_RELEASE_GATED");
-    // Do not enable without a verified shared quota control.
+    const quota = await sharedQuota("owner"); if (quota) return quota;
   } catch { return json(503,"AUTHENTICATION_UNAVAILABLE"); }
   // Initial foundation deliberately requires owner bearer authentication.
   // OAuth discovery, audience validation and distributed quota gates are release blockers.
