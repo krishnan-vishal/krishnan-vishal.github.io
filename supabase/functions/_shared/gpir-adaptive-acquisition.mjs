@@ -213,12 +213,18 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         });
         const live = scheduled.filter(item => !item.window.start_datetime && !item.window.start_date);
         const archive = scheduled.filter(item => item.window.start_datetime || item.window.start_date);
-        const queue = live.slice(0, archive.length ? 4 : 5);
-        for (const item of archive) {
-            if (queue.length >= 5) break;
-            if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
-        }
-        for (const item of live) {
+        const leadSource = live.find(item => supplementary.discoveries.has(item.sourceId));
+        // Reserve one existing live slot for direct, governed RSS leads so the
+        // widened source roster cannot starve an alternative to GDELT.
+        const rankedLive = leadSource ? [leadSource, ...live.filter(item => item !== leadSource)] : live;
+        // Start the due historical lane in the first pair. A live request for
+        // the same publisher would compete for its acquisition lease.
+        const historical = archive.find(item => item.window.start_datetime) || archive[0];
+        const queue = [];
+        const firstLive = rankedLive.find(item => item.sourceId !== historical?.sourceId);
+        if (firstLive) queue.push(firstLive);
+        if (historical) queue.push(historical);
+        for (const item of [...rankedLive, ...archive]) {
             if (queue.length >= 5) break;
             if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
         }
@@ -230,7 +236,9 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 const sourceHeaders = new Headers({ 'content-type': 'application/json' });
                 sourceHeaders.set('apikey', apiKey);
                 sourceHeaders.set('authorization', `Bearer ${apiKey}`);
-                const leads = [...(supplementary.discoveries.get(sourceId) || [])].slice(0, 40);
+                const leads = result.mode === 'LIVE'
+                    ? [...(supplementary.discoveries.get(sourceId) || [])].slice(0, 40)
+                    : [];
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
                     body: JSON.stringify({ source_id: sourceId, dry_run: false,

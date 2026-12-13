@@ -172,12 +172,16 @@ const recentPublicAlert = {
     sourcePublicationTimestamp: "2026-10-31T00:00:00.000Z",
     gpirPublicFeed: true
 };
-check(lifecycle.isLive(recentPublicAlert, new Date("2026-10-31T11:59:59.999Z")) &&
-    !lifecycle.isLive(recentPublicAlert, new Date("2026-10-31T12:00:00.000Z")),
-"ticker lifecycle must include eligible public alerts only inside the preceding 12 hours");
-check(ticker.includes("record.gpirPublicFeed && lifecycle.isLive(record, new Date())"),
-    "ticker must require both public-feed eligibility and the 12-hour lifecycle");
-check(ticker.includes("No verified alerts published in the last 12 hours"),
+const original = lifecycle.publicationInstant(recentPublicAlert).toISOString();
+const published = Date.parse(original);
+check(lifecycle.tickerFreshness(original, published + 12 * 3600000) === "LIVE" &&
+    lifecycle.tickerFreshness(original, published + 48 * 3600000) === "RECENT" &&
+    lifecycle.tickerFreshness(original, published + 72 * 3600000) === "LATEST_VERIFIED" &&
+    lifecycle.tickerFreshness(original, published + 72 * 3600000 + 1) === "HISTORICAL",
+"ticker eligibility must classify all three freshness tiers using original publication time");
+check(ticker.includes('record.gpirPublicFeed && tickerTier(record) && tickerTier(record) !== "HISTORICAL"'),
+    "ticker must require governed public-feed eligibility and exclude historical records");
+check(ticker.includes("No verified alerts published in the last 72 hours"),
     "ticker must render a readable empty state when no eligible alert exists");
 check(ticker.includes('liveFeedState = "failed"') && ticker.includes("Global Alerts are temporarily unavailable") &&
     !ticker.includes("showingLive ? currentLiveRecords : publishedRecords()"),

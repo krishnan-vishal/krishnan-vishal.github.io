@@ -22,7 +22,7 @@ export const PAYMENTS_PUBLISHERS = Object.freeze({
         host: 'www.europeanpaymentscouncil.eu',
         officialUrl: 'https://www.europeanpaymentscouncil.eu/',
         indexUrl: 'https://www.europeanpaymentscouncil.eu/news-insights',
-        pathPattern: /^\/news-insights\/news\/[a-z0-9-]+\/?$/
+        pathPattern: /^\/news-insights\/(?:news|insight)\/[a-z0-9-]+\/?$/
     }),
     'FINTECHNEWS-SG-008': Object.freeze({
         parserProfile: 'wordpress-payments-v1',
@@ -172,7 +172,9 @@ export function discoverPaymentsPublisherLinks(sourceId, body, options = {}) {
     // The EPC listing carries no machine-readable dates; the article page metadata supplies
     // the publication timestamp and an undated article is never published.
     for (const match of String(body || '').matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-        const url = approvedArticleUrl(sourceId, new URL(match[1], config.officialUrl).toString());
+        let target;
+        try { target = new URL(match[1], config.officialUrl).toString(); } catch { continue; }
+        const url = approvedArticleUrl(sourceId, target);
         const title = decodeText(match[2]);
         if (!url || title.length < 12 || /^read the article$/i.test(title) || seen.has(url)) continue;
         seen.add(url);

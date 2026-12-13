@@ -105,7 +105,7 @@
     }
 
     // Published records remain available to Search, ASK GPIR and detail
-    // retrieval forever. The 12-hour ticker window is a separate
+    // retrieval forever. The 72-hour ticker window is a separate
     // presentation rule below; expiry never deletes intelligence.
     function publishedRecords(){
         return records
@@ -127,7 +127,13 @@
         if(!lifecycle) return [];
         // Static announcements are historical intelligence, not a live-feed
         // fallback. Only the read-only public endpoint can populate this row.
-        return publishedRecords().filter(record => record.gpirPublicFeed && lifecycle.isLive(record, new Date()));
+        return publishedRecords().filter(record => record.gpirPublicFeed && tickerTier(record) && tickerTier(record) !== "HISTORICAL")
+            .sort((left, right) => Date.parse(right.sourcePublicationTimestamp) - Date.parse(left.sourcePublicationTimestamp));
+    }
+
+    function tickerTier(record){
+        const lifecycle = window.GPIRAnnouncementLifecycle;
+        return lifecycle?.tickerFreshness(lifecycle.publicationInstant(record)?.toISOString());
     }
 
     function tickerTime(record){
@@ -173,7 +179,7 @@
         // rest of the ticker -- skip that record rather than letting a
         // single throw abort the whole .map() before assignment.
         //
-        // Only source-published announcements within the 12-hour live window
+        // Only source-published announcements within the 72-hour relay window
         // may appear in the ticker. Expired records remain in the archive.
         const tickerRecords = liveRecords();
         if(!tickerRecords.length){
@@ -182,12 +188,11 @@
                 ? "Global Alerts are temporarily unavailable"
                 : liveFeedState === "loading"
                     ? "Checking for current verified alerts…"
-                    : "No verified alerts published in the last 12 hours";
+                    : "No verified alerts published in the last 72 hours";
             track.innerHTML = `<a class="ticker-empty" href="pages/intelligence/smart.html?period=30D">${escapeHtml(message)} · Open payments intelligence →</a>`;
             return;
         }
         track.classList.remove("ticker-track--status");
-        const showingLive = true;
         const sequenceHTML = tickerRecords.map(record => {
 
             try{
@@ -209,7 +214,7 @@
                     <span class="ticker-country">${escapeHtml(tickerLocation(record))}</span>
                     <span class="ticker-headline">${escapeHtml(record.headline || record.tickerHeadline || record.title)}</span>
                     <span class="ticker-tag${isSuspension ? " ticker-tag--suspension" : ""}">${isSuspension ? "⚠ " : ""}${escapeHtml(tag)}</span>
-                    <span class="ticker-lifecycle">${showingLive ? "LIVE" : "ARCHIVE"}</span>
+                    <span class="ticker-lifecycle">${escapeHtml(window.GPIRAnnouncementLifecycle.TICKER_LABELS[tickerTier(record)])}</span>
                 </a>`;
 
             } catch(err){
@@ -346,7 +351,7 @@
             <span class="intel-badge intel-badge--status intel-badge--${statusMeta.cls}">${statusMeta.icon} ${escapeHtml(statusMeta.label)}</span>
             <span class="intel-badge intel-badge--confidence">Confidence: ${escapeHtml(trust.confidence)}</span>
             <span class="intel-badge intel-badge--content">${escapeHtml(CONTENT_STATUS_META[record.contentStatus] || "Content: Under Review")}</span>
-            <span class="intel-badge intel-badge--lifecycle">${escapeHtml(window.GPIRAnnouncementLifecycle && window.GPIRAnnouncementLifecycle.isLive(record, new Date()) ? "LIVE · LATEST 12H" : "ARCHIVED · HISTORICAL INTELLIGENCE")}</span>
+            <span class="intel-badge intel-badge--lifecycle">${escapeHtml(window.GPIRAnnouncementLifecycle?.TICKER_LABELS[tickerTier(record)] || "HISTORICAL INTELLIGENCE")}</span>
         `;
 
         const sourceBlock = buildSourceBlock(record, trust);
@@ -514,12 +519,12 @@
         }
     }
     function normalizeLiveFeed(data){
-        if (data.status !== "OK" || data.view !== "relay" || data.windowHours !== 12 || !Array.isArray(data.items)) {
+        if (data.status !== "OK" || data.view !== "relay" || ![12, 72].includes(data.windowHours) || !Array.isArray(data.items)) {
             throw new Error("Invalid governed alerts response");
         }
         return data.items.map(item => {
             if(!item || (item.publicationStatus && item.publicationStatus !== "approved")) return null;
-            if(item.tickerEligible !== true || item.displayLifecycleStatus !== "LIVE" || item.dataClass) return null;
+            if(item.tickerEligible !== true || (data.windowHours === 12 && item.displayLifecycleStatus !== "LIVE") || item.dataClass) return null;
             const id = cleanText(item.id);
             const headline = cleanText(item.headline || item.title);
             const summary = cleanText(item.summary);
@@ -559,7 +564,7 @@
         }).filter(Boolean);
     }
     // Keep the public ribbon synchronized while a reader leaves the homepage open.
-    // This is a read-only refresh of the existing governed 12-hour API, not a
+    // This is a read-only refresh of the existing governed 72-hour API, not a
     // publisher or a replacement for the server-side ingestion schedule.
     const LIVE_FEED_REFRESH_MS = 10 * 60 * 1000;
     let liveFeedInFlight = false;

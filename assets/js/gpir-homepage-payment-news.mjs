@@ -66,7 +66,9 @@ function render(){
     const {record,current}=selected.get(key)||{};
     const slot=card.querySelector('.gpir-news-evidence');
     slot.replaceChildren();
-    const state=document.createElement('span');state.className='gpir-news-state';state.textContent=current?'Current alert':record?'Archive':historyState==='loading'?'Checking archive':historyState==='unavailable'?'Archive unavailable':'No matching evidence in recent archive';slot.append(state);
+    const lifecycle=window.GPIRAnnouncementLifecycle;
+    const tier=current ? lifecycle?.tickerFreshness(record.sourcePublicationTimestamp) : null;
+    const state=document.createElement('span');state.className='gpir-news-state';state.textContent=current?(lifecycle?.TICKER_LABELS[tier]||'Verified alert'):record?'Archive':historyState==='loading'?'Checking archive':historyState==='unavailable'?'Archive unavailable':'No matching evidence in recent archive';slot.append(state);
     if(!record){const p=document.createElement('p');p.textContent='Explore the existing intelligence destination for this topic.';slot.append(p);continue;}
     const link=document.createElement('a');
     link.href=(current||record.serverArchive)?'/pages/intelligence/smart.html?alert='+encodeURIComponent(record.id):'/pages/intelligence/'+encodeURIComponent(record.id)+'.html';

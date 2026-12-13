@@ -202,3 +202,7 @@ Evidence: PR #967 inaugural post 2351216533312453994, run 48506920388, API readb
 
 ## 2026-12-11 — GPIR Live brand parity
 Owner directs all internal and external GPIR reader surfaces to mirror the live FINTECHOISIS identity (canonical emblem plus FINTECHOISIS title, GPIR badge and repository name), palette, typography and compact responsive spacing. Existing native Blogger engine protected. No changes to protected homepage or entitlements. Public blog index uses same-origin verified publication metadata, not an unverified cross-origin browser feed. Static seed is the verified inaugural publication; automated refresh and site-wide Blogger CSS installation require independent acceptance.
+
+## 2026-12-13 — Global Announcements production assets
+
+Production responses for the archive page and the PR #1027 lifecycle and PR #1028 archive scripts matched the GitHub release blobs at `e435a1cc`. The anonymous archive returned 124 preview records and the served page carried one saved record. Preserve the three access labels, the saved fallback and the original publication timestamp contract. Evidence, remaining acceptance gates and deployment runs are linked from the [Architecture checkpoint](ARCHITECTURE.md#consolidated-sequences-0919-execution-checkpoint). Recovery reference is the reviewed release at `e435a1cc`.
