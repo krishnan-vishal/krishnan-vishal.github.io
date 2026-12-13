@@ -48,14 +48,30 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
 
  // Public surface deliberately never forwards caller credentials or uses privileged keys.
  const publicCache = new Map<string,{until:number,value:any}>();
+ const inFlight = new Map<string,Promise<any>>();
  let minute = 0, used = 0;
  async function publicRead(view:"relay"|"ask",q="") {
    const params = new URLSearchParams({view,limit:"5"});
    if (view === "ask") params.set("q",q);
    const key = params.toString(), cached = publicCache.get(key);
    if (cached && cached.until > Date.now()) return cached.value;
-   const response = await fetch(new URL("/functions/v1/gpir-public-intelligence?"+key,base),{signal:AbortSignal.timeout(5000),redirect:"error"});
-   if (!response.ok) throw new Error("PUBLIC_API_UNAVAILABLE");
+   const pending = inFlight.get(key); if(pending) return pending;
+   const task = (async()=>{
+   let response:Response|undefined;
+   // One bounded retry for timeout/network/temporary upstream failures, never auth or projection failures.
+   for(let attempt=0;attempt<2;attempt++){
+     try{
+       response=await fetch(new URL("/functions/v1/gpir-public-intelligence?"+key,base),{signal:AbortSignal.timeout(attempt===0?10000:8000),redirect:"error"});
+       if(response.ok)break;
+       if(![502,503,504].includes(response.status))throw Error("PUBLIC_API_HTTP_"+response.status);
+       console.warn("GPIR_PUBLIC_UPSTREAM_TRANSIENT",view,response.status,attempt);
+     }catch(error){
+       if(String(error).includes("PUBLIC_API_HTTP_"))throw error;
+       console.warn("GPIR_PUBLIC_UPSTREAM_TRANSPORT",view,attempt);
+       response=undefined;
+     }
+   }
+   if (!response?.ok) throw new Error("PUBLIC_API_UNAVAILABLE");
    const data = await response.json();
    if (data.status !== "OK" || (view === "ask" && data.access !== "preview") || (view === "relay" && data.view !== "relay")) throw new Error("PUBLIC_PROJECTION_REQUIRED");
    const rows = view === "ask" ? data.records : data.items;
@@ -64,6 +80,9 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
    if(publicCache.size>=64)publicCache.delete(publicCache.keys().next().value!);
    publicCache.set(key,{until:Date.now()+60000,value:output});
    return output;
+   })();
+   inFlight.set(key,task);
+   try{return await task;}finally{inFlight.delete(key);}
  }
  async function publicMcp(req:Request) {
    if (req.method==="GET") return new Response(null,{status:405,headers:{"Allow":"POST","Cache-Control":"no-store"}});
@@ -76,9 +95,9 @@ const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:
    const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
    let payload:any;try{payload=JSON.parse(new TextDecoder().decode(bytes));}catch{return json(400,"INVALID_JSON");}
    if(!payload||typeof payload!=="object"||Array.isArray(payload))return json(400,"SINGLE_REQUEST_REQUIRED");
-   const server=new McpServer({name:"GPIR-MCP-Public",version:"0.2.0"});
-   server.registerTool("get_live_alerts",{description:"Read approved public GPIR alerts.",inputSchema:{},annotations:{readOnlyHint:true}},async()=>{try{return result(await publicRead("relay"));}catch{return failure();}});
-   server.registerTool("query_gpir_repo",{description:"Search only the public GPIR intelligence preview, never subscriber-only records.",inputSchema:{q:z.string().trim().min(1).max(120)},annotations:{readOnlyHint:true}},async({q})=>{try{return result(await publicRead("ask",q));}catch{return failure();}});
+   const server=new McpServer({name:"GPIR-MCP-Public",version:"0.2.1"});
+   server.registerTool("get_live_alerts",{description:"Read approved public GPIR alerts.",inputSchema:{},annotations:{readOnlyHint:true}},async()=>{try{return result(await publicRead("relay"));}catch(error){console.warn("GPIR_PUBLIC_TOOL_FAILED",String(error).slice(0,120));return failure();}});
+   server.registerTool("query_gpir_repo",{description:"Search only the public GPIR intelligence preview, never subscriber-only records.",inputSchema:{q:z.string().trim().min(1).max(120)},annotations:{readOnlyHint:true}},async({q})=>{try{return result(await publicRead("ask",q));}catch(error){console.warn("GPIR_PUBLIC_TOOL_FAILED",String(error).slice(0,120));return failure();}});
    const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
    try{await server.connect(transport);return await transport.handleRequest(new Request(req.url,{method:"POST",headers:{"Content-Type":"application/json","Accept":req.headers.get("Accept")||"application/json, text/event-stream"},body:bytes}));}catch{return json(400,"MCP_REQUEST_FAILED");}
  }
