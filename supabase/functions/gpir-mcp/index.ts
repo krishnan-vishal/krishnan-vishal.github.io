@@ -1,0 +1,45 @@
+// Isolated MCP foundation. No database credentials or direct SQL.
+import { McpServer } from "npm:@modelcontextprotocol/sdk@1.26.0/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.26.0/server/webStandardStreamableHttp.js";
+import { z } from "npm:zod@3.25.76";
+
+const base = Deno.env.get("SUPABASE_URL");
+const owner = Deno.env.get("GPIR_ADMIN_READER_ID");
+const publicKey = Deno.env.get("SUPABASE_ANON_KEY");
+const json = (status: number, code: string) => Response.json({code}, {status, headers: {"Cache-Control":"no-store"}});
+async function read(path: string, token: string) {
+  const r = await fetch(new URL(path, base), {headers:{Authorization: "Bearer "+token, apikey:publicKey!}, signal:AbortSignal.timeout(5000), redirect:"error"});
+  if (!r.ok) throw new Error("UPSTREAM_UNAVAILABLE");
+  const value = await r.json();
+  if (value.status !== "OK") throw new Error("UPSTREAM_UNAVAILABLE");
+  return value;
+}
+const result = (value: unknown) => ({content:[{type:"text" as const,text:JSON.stringify(value)}]});
+const failure = () => ({isError:true,content:[{type:"text" as const,text:"GPIR intelligence unavailable or access denied."}]});
+const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:r.category,publishedAt:r.publishedAt,summary:typeof r.summary==="string"?r.summary.slice(0,600):undefined,source:r.source});
+Deno.serve(async (req) => {
+  if (!base || !owner || !publicKey) return json(503,"CONFIGURATION_REQUIRED");
+  if (req.method !== "POST") return json(405,"METHOD_NOT_ALLOWED");
+  const token = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
+  if (!token) return json(401,"AUTHENTICATION_REQUIRED");
+  try {
+    const auth = await fetch(new URL("/auth/v1/user",base),{headers:{Authorization:"Bearer "+token,apikey:publicKey},signal:AbortSignal.timeout(4000),redirect:"error"});
+    if (!auth.ok) return json(401,"AUTHENTICATION_REQUIRED");
+    const user = await auth.json();
+    if (user.id !== owner) return json(403,"OWNER_ONLY");
+  } catch { return json(503,"AUTHENTICATION_UNAVAILABLE"); }
+  // Initial foundation deliberately requires owner bearer authentication.
+  // OAuth discovery, audience validation and distributed quota gates are release blockers.
+  const server = new McpServer({name:"GPIR-MCP",version:"0.1.0"});
+  server.registerTool("get_live_alerts",{description:"Read approved live alerts only.",inputSchema:{},annotations:{readOnlyHint:true}},async()=>{
+    try { const v=await read("/functions/v1/gpir-public-intelligence?view=relay",token);return result({total:v.total,items:v.items.slice(0,10).map(project),generatedAt:v.generatedAt}); } catch {return failure();}
+  });
+  server.registerTool("query_gpir_repo",{description:"Search existing entitlement-aware intelligence API.",inputSchema:{q:z.string().trim().min(1).max(120),limit:z.number().int().min(1).max(10).default(5)},annotations:{readOnlyHint:true}},async({q,limit})=>{
+    try {const params=new URLSearchParams({view:"ask",q,limit:String(limit)});const v=await read("/functions/v1/gpir-public-intelligence?"+params,token);if(v.access!=="full")return failure();return result({total:v.total,records:v.records.map(project),generatedAt:v.generatedAt});}catch{return failure();}
+  });
+  server.registerTool("get_gpir_operational_status",{description:"Check the public intelligence API only; not overall system health.",inputSchema:{},annotations:{readOnlyHint:true}},async()=>{
+    try {const v=await read("/functions/v1/gpir-public-intelligence?view=relay",token);return result({intelligenceApi:"OK",liveAlerts:v.total,generatedAt:v.generatedAt});}catch{return failure();}
+  });
+  const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
+  try {await server.connect(transport);return await transport.handleRequest(req);}catch{return json(400,"MCP_REQUEST_FAILED");}
+});
