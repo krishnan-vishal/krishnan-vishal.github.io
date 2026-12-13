@@ -394,18 +394,6 @@ jobs:
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
           GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
         run: node scripts/m44/release-approved-g2g.mjs
-      - name: Synchronize owner-approved G2G replacement to existing Contentful BCP
-        if: steps.g2g_release.outputs.replaced == 'true'
-        env:
-          GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
-          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
-          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
-          GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
-          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID || secrets.CONTENTFUL_SPACE_ID }}
-          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
-          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
-          GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
-        run: node scripts/m41/sync-site-bcp.cjs
       - name: Generate, independently challenge, validate and publish authorized dashboard summaries
         id: publish
         env:
@@ -456,42 +444,6 @@ jobs:
           CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
         run: node scripts/m41/audit-contentful-bcp-capacity.cjs
 
-  editorial-bcp:
-    # Keep editorial publication receipts independent from passive BCP write permission.
-    # Failure stays visible in this job; no successful Contentful receipt is fabricated.
-    needs: [editorial]
-    if: >-
-      vars.GPIR_BCP_RECONCILIATION_ENABLED != 'true' &&
-      needs.editorial.result == 'success' &&
-      needs.editorial.outputs.affected_publication_ids != '' &&
-      ((needs.editorial.outputs.published_count != '' && needs.editorial.outputs.published_count != '0') ||
-       (needs.editorial.outputs.repaired_count != '' && needs.editorial.outputs.repaired_count != '0') ||
-       (needs.editorial.outputs.title_repaired_count != '' && needs.editorial.outputs.title_repaired_count != '0'))
-    runs-on: ubuntu-latest
-    environment: payload-production-cutover
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.22.1'
-      - name: Synchronize newly approved Payload editorial updates to existing passive Contentful BCP
-        env:
-          GPIR_PAYLOAD_SITE_SNAPSHOT: ${{ vars.GPIR_PAYLOAD_SITE_SNAPSHOT || secrets.GPIR_PAYLOAD_SITE_SNAPSHOT }}
-          PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
-          PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
-          GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
-          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID || secrets.CONTENTFUL_SPACE_ID }}
-          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT || secrets.CONTENTFUL_ENVIRONMENT }}
-          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
-          GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED: 'true'
-          GPIR_BCP_CURRENT_RELAY: 'true'
-          GPIR_BCP_EDITORIAL_SCOPE: 'true'
-          GPIR_BCP_PUBLICATION_IDS: ${{ needs.editorial.outputs.affected_publication_ids }}
-        run: node scripts/m41/sync-site-bcp.cjs
-
   payload-bcp-reconciliation:
     # Reuse the existing cadence even when editorial reports no new editions.
     needs: [deploy-existing-payload-worker, connect-secondary-payload-worker, editorial]
@@ -505,7 +457,6 @@ jobs:
       !inputs.connect_secondary_payload &&
       !inputs.recover_48703615396 &&
       !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
-      vars.GPIR_BCP_RECONCILIATION_ENABLED == 'true' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
         (needs.editorial.result == 'success' ||

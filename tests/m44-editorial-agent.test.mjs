@@ -655,28 +655,38 @@ test('M44 selects eight evidence-cited published editions for automatic citation
  assert.deepEqual(selectM44CitationRepairs([safe,draft],{max:8,runNumber:1}),[])
 })
 
-test('M44 successful editorial receipts remain separate from scoped governed Contentful BCP', () => {
+test('M44 editorial receipts remain separate from independently verified Payload Secondary BCP', () => {
   const agentSource = readFileSync(new URL('../scripts/m44/editorial-agent.mjs', import.meta.url), 'utf8')
   const workflow = readFileSync(new URL('../.github/workflows/m44-dashboard-editorial.yml', import.meta.url), 'utf8')
+  const m40 = readFileSync(new URL('../.github/workflows/m40-contentful-editorial-draft-handoff.yml', import.meta.url), 'utf8')
+  const reconciler = readFileSync(new URL('../scripts/m44/reconcile-payload-bcp.mjs', import.meta.url), 'utf8')
   assert.match(agentSource, /item\.status === 'CITATIONS_REPAIRED' && item\.repairedCount > 0/)
   assert.match(agentSource, /repaired_count=/)
-  const editorial = workflow.split('  editorial:\n')[1]?.split('\n  editorial-bcp:\n')[0]
-  const bcp = workflow.split('\n  editorial-bcp:\n')[1]
-  assert.ok(editorial && bcp, 'both separately gated jobs must exist')
+  const editorial = workflow.split('  editorial:\n')[1]?.split('\n  audit-contentful-capacity:\n')[0]
+  const bcp = workflow.split('\n  payload-bcp-reconciliation:\n')[1]?.split('\n  recover-existing-editions:\n')[0]
+  assert.ok(editorial && bcp, 'editorial and independent secondary reconciliation jobs must exist')
   assert.match(editorial, /published_count: \$\{\{ steps\.publish\.outputs\.published_count \}\}/)
   assert.match(editorial, /repaired_count: \$\{\{ steps\.publish\.outputs\.repaired_count \}\}/)
   assert.match(editorial, /affected_publication_ids: \$\{\{ steps\.publish\.outputs\.affected_publication_ids \}\}/)
-  const afterPublish = editorial.split('      - name: Generate, independently challenge, validate and publish authorized dashboard summaries')[1]
-  assert.ok(afterPublish, 'editorial publication step must remain present')
-  assert.doesNotMatch(afterPublish, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
-  assert.match(bcp, /needs: \[editorial\]/)
+  assert.match(editorial, /Generate, independently challenge, validate and publish authorized dashboard summaries/)
+  assert.doesNotMatch(workflow, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
+  assert.doesNotMatch(workflow, /GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED/)
+  assert.match(bcp, /needs: \[deploy-existing-payload-worker, connect-secondary-payload-worker, editorial\]/)
   assert.match(bcp, /needs\.editorial\.result == 'success'/)
-  assert.match(bcp, /needs\.editorial\.outputs\.repaired_count != '0'/)
-  assert.match(bcp, /needs\.editorial\.outputs\.published_count != '0'/)
-  assert.match(bcp, /GPIR_BCP_EDITORIAL_SCOPE: 'true'/)
-  assert.match(bcp, /GPIR_BCP_PUBLICATION_IDS: \$\{\{ needs\.editorial\.outputs\.affected_publication_ids \}\}/)
-  assert.match(bcp, /run: node scripts\/m41\/sync-site-bcp\.cjs/)
+  assert.match(bcp, /github\.event_name == 'schedule'/)
+  assert.match(bcp, /group: gpir-payload-secondary-reconciliation/)
+  assert.match(bcp, /node scripts\/m44\/reconcile-payload-bcp\.mjs/)
+  assert.match(bcp, /GPIR_BCP_READ_SECRET:/)
+  assert.match(bcp, /set -o pipefail/)
   assert.doesNotMatch(bcp, /continue-on-error: true/)
+  assert.match(m40, /GPIR_EDITORIAL_SOURCE: payload/)
+  assert.match(m40, /group: gpir-payload-secondary-reconciliation/)
+  assert.match(m40, /node scripts\/m44\/reconcile-payload-bcp\.mjs/)
+  assert.doesNotMatch(m40, /CONTENTFUL_MANAGEMENT_TOKEN|GPIR_CONTENTFUL_BCP_WRITES_AUTHORIZED|sync-site-bcp\.cjs/)
+  assert.match(reconciler, /r\.fingerprint === p\.sourceFingerprint/)
+  assert.match(reconciler, /await readSecondary\(readerEnv, p, fetchImpl\)/)
+  assert.match(reconciler, /digest\(replica\) !== r\.secondary\.digest/)
+  assert.match(reconciler, /result\.verified !== result\.eligible\) process\.exitCode = 1/)
 })
 
 test('M44 research numeric preflight accepts only exact numerals from cited approved evidence', () => {

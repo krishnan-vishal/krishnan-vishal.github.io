@@ -3844,3 +3844,12 @@ desktop and mobile Chromium each passed the graphical fallback and evidence
 interaction tests. Production approval, deployment, and live readback
 remain pending. Rollback is a reviewed revert to the preceding Pages and
 publisher revisions recorded at PR #1007.
+
+## 2026-12-12 — Institutional evidence retrieval
+
+The M44 editorial lookup now performs one bounded search of approved T1
+announcements for country dashboards when the usual results contain no
+eligible T1 source. The existing jurisdiction, evidence hashes, publication
+approval, and independent Payload revalidation still apply. The change
+requires no new inference, schedule, or schema. The preceding archive-only
+lookup remains the rollback reference.
