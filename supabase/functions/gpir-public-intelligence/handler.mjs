@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import "../../../assets/js/announcement-lifecycle.js";
 import { isOfficialUrl, isWithinLiveWindow } from '../_shared/gpir-intelligence-validation.mjs';
 import { TOPIC_TAXONOMY, buildTopicContext, classifyDevelopment, groupRelayItems } from '../_shared/gpir-topic-intelligence.mjs';
@@ -581,6 +582,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     if (origin && !allowedOrigins().has(origin))
       return response(403, { status: 'ERROR', code: 'ORIGIN_NOT_ALLOWED' }, null, env);
     if (request.method === 'OPTIONS') return response(204, {}, origin, env);
+    if (isGpirMcpOAuthRequest(request)) return response(403, { status: 'ERROR', code: 'MCP_GATEWAY_REQUIRED' }, origin, env, { private: true });
     if (request.method !== 'GET')
       return response(405, { status: 'ERROR', code: 'METHOD_NOT_ALLOWED' }, origin, env);
     const config = configuration(env);

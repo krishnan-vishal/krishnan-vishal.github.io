@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 // SEP-01 owner-only command gateway. All privileged calls remain server-side.
 // Explicit owner allowlist and scope guard fail closed; no production release capability.
 const allowedOrigin='https://fintechoisis.com';
@@ -80,6 +81,7 @@ function rankTargets(tree,{requested,kind,explicitPaths}){
 }
 Deno.serve(async request=>{
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(isGpirMcpOAuthRequest(request))return json({error:'MCP_GATEWAY_REQUIRED'},403);
  if(request.headers.get('Origin')!==allowedOrigin)return json({error:'ORIGIN_NOT_AUTHORIZED'},403);
  if(request.method!=='POST')return json({error:'METHOD_NOT_ALLOWED'},405);
  const token=(request.headers.get('Authorization')||'').match(/^Bearer (.+)$/)?.[1];
