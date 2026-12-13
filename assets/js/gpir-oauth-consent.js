@@ -1,0 +1,69 @@
+(function () {
+  'use strict';
+  // Public identifiers only. Populate from the dedicated registered OAuth app
+  // after security review. Empty values deliberately block all authorization.
+  const approved = Object.freeze({ clientId: '', ownerId: '', callback: '', scopes: [] });
+  const status = document.getElementById('consent-status');
+  const approve = document.getElementById('consent-approve');
+  const deny = document.getElementById('consent-deny');
+  const say = message => { status.textContent = message; };
+  const disable = () => { approve.disabled = true; deny.disabled = true; };
+  function redirectAllowed(value) {
+    try {
+      const target = new URL(value), registered = new URL(approved.callback);
+      return target.protocol === 'https:' && !target.username && !target.password &&
+        target.origin === registered.origin && target.pathname === registered.pathname &&
+        !target.hash && [...registered.searchParams].every(([k,v]) => target.searchParams.get(k) === v);
+    } catch { return false; }
+  }
+  async function start() {
+    disable();
+    const ids = new URLSearchParams(location.search).getAll('authorization_id');
+    if (ids.length !== 1 || !/^[A-Za-z0-9_-]{1,200}$/.test(ids[0])) {
+      say('Missing or invalid authorization request. Start from your GPIR MCP connection.'); return;
+    }
+    if (!approved.clientId || !approved.ownerId || !approved.callback) {
+      say('GPIR MCP authorization is not activated. No access has been granted.'); return;
+    }
+    const id = ids[0], auth = window.GPIR_SUPABASE_CLIENT?.auth;
+    if (!auth?.oauth) { say('Authorization service unavailable.'); return; }
+    const session = await auth.getSession();
+    if (session.error) { say('Unable to verify your session.'); return; }
+    if (!session.data?.session) {
+      location.assign('/reader/sign-in/?returnTo=' + encodeURIComponent('/oauth/consent/?authorization_id=' + encodeURIComponent(id)));
+      return;
+    }
+    async function checkOwner() {
+      const {data,error} = await auth.getUser();
+      return !error && data?.user?.id === approved.ownerId;
+    }
+    if (!await checkOwner()) { say('This authorization is restricted to the GPIR owner.'); return; }
+    const {data,error} = await auth.oauth.getAuthorizationDetails(id);
+    if (error || !data || data.authorization_id !== id ||
+        data.client?.id !== approved.clientId || data.redirect_uri !== approved.callback ||
+        typeof data.scope !== 'string' ||
+        data.scope.trim().split(/\s+/).filter(Boolean).some(scope => !approved.scopes.includes(scope))) {
+      say('Authorization request is not approved. No access has been granted.'); return;
+    }
+    document.getElementById('consent-client').textContent = 'Application: ' + data.client.name;
+    document.getElementById('consent-scopes').textContent = 'Requested scopes: ' + (data.scope || 'None listed');
+    document.getElementById('consent-redirect').textContent = 'Return destination: ' + data.redirect_uri;
+    say('Review the request and choose whether to grant access.');
+    let busy = false;
+    async function decide(allow) {
+      if (busy) return;
+      busy = true; disable();
+      try {
+        if (!await checkOwner()) throw new Error('OWNER_REQUIRED');
+        const result = allow ? await auth.oauth.approveAuthorization(id,{skipBrowserRedirect:true}) :
+          await auth.oauth.denyAuthorization(id,{skipBrowserRedirect:true});
+        if (result.error || !redirectAllowed(result.data?.redirect_url)) throw new Error('INVALID_REDIRECT');
+        location.assign(result.data.redirect_url);
+      } catch { say('Unable to complete authorization safely. Start a new request.'); }
+    }
+    approve.addEventListener('click', () => { void decide(true); });
+    deny.addEventListener('click', () => { void decide(false); });
+    approve.disabled = false; deny.disabled = false;
+  }
+  start().catch(() => { disable(); say('Authorization service unavailable. No further action was taken.'); });
+})();
