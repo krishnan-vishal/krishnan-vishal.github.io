@@ -166,7 +166,7 @@ test('archive preview restores approved metadata while keeping the subscriber sp
   const announcements = Array.from({ length: 10 }, (_, index) => ({
     id: String(index), source_id: 'AUTH', title: 'Verified payments archive document ' + index,
     summary_narration: '', canonical_url: 'https://authority.example/archive/' + index,
-    publication_date: '2025-11-27', ticker_eligible: false, publication_status: 'approved'
+    publication_date: null, ticker_eligible: true, publication_status: 'approved'
   }));
   const handler = createPublicIntelligenceHandler({
     env: { SUPABASE_URL: CONFIG.url, SUPABASE_SERVICE_ROLE_KEY: CONFIG.key },
@@ -181,6 +181,8 @@ test('archive preview restores approved metadata while keeping the subscriber sp
   assert.equal(archive.total, 1);
   assert.equal(archive.records[0].contentStatus, 'APPROVED_METADATA');
   assert.equal(archive.records[0].tickerEligible, false);
+  assert.equal(archive.records[0].publicationPrecision, 'UNDATED');
+  assert.equal(archive.records[0].publishedAt, null);
   const ask = await (await handler(new Request('https://api.example?view=ask'))).json();
   assert.equal(ask.total, 0);
 });

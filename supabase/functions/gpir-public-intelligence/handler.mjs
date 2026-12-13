@@ -377,7 +377,7 @@ export function normalizeRegulatoryReferences(rows, sources, now) {
 
 export function normalizeRepositoryRows({ announcements, sources, topics = [], developments = [],
   topicSources = [], statisticalObservations = [], regulatoryDocuments = [], now = Date.now(),
-  windowDays = PUBLIC_REPOSITORY_WINDOW_DAYS, allowArchiveMetadata = false, tickerProjection = false }) {
+  windowDays = PUBLIC_REPOSITORY_WINDOW_DAYS, allowArchiveMetadata = false, tickerProjection = false, includeUndatedArchive = false }) {
   const byAnnouncement = new Map(topics.map(t => [t.announcement_id,t]));
   const byTopicSources = new Map();
   const byTopicDevelopments = new Map();
@@ -392,12 +392,16 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
     const summary = typeof row.summary_narration === 'string' ? row.summary_narration.trim() : '';
     const dateOnly = typeof row.publication_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.publication_date);
     const publishedTime = Date.parse(dateOnly ? row.publication_date : row.published_at || '');
-    const metadataOnly = allowArchiveMetadata && summary.length < 40;
-    if (!source || row.publication_status !== 'approved' || title.length < 12 ||
-        (!metadataOnly && summary.length < 40) || !Number.isFinite(publishedTime) ||
+    const undated = includeUndatedArchive && !row.publication_date && !row.published_at;
+    const metadataOnly = undated || (allowArchiveMetadata && summary.length < 40);
+    if (!source || row.publication_status !== 'approved' || (!title || (!includeUndatedArchive && title.length < 12)) ||
+        (!metadataOnly && summary.length < 40) || (!undated && !Number.isFinite(publishedTime)) ||
         (windowDays !== null && publishedTime < now - windowDays * 86400000) || publishedTime > now ||
         !isOfficialUrl(row.canonical_url, source.official_url)) return [];
-    const published = new Date(publishedTime);
+    const published = undated ? null : new Date(publishedTime);
+    const sourceDate = published?.toISOString().slice(0, 10) ?? null;
+    const sourceInstant = dateOnly ? null : published?.toISOString() ?? null;
+    const precision = undated ? 'UNDATED' : dateOnly ? 'DATE_ONLY' : 'EXACT';
     const topic = byAnnouncement.get(row.id);
     const verifiedSources = (byTopicSources.get(topic?.id) || []).filter(link =>
       bySource.has(link.source_id) && isOfficialUrl(link.canonical_url,bySource.get(link.source_id).official_url))
@@ -415,7 +419,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       .filter(d => verifiedDevelopmentIds.has(d.id) && typeof d.summary === 'string' && d.summary.trim().length >= 120)
       .sort((a,b) => String(a.effective_date).localeCompare(String(b.effective_date)))
       .map(d => ({date:d.effective_date,eventType:d.event_type,summary:d.summary,outcomeStatus:d.outcome_status}));
-    const live = !metadataOnly && !dateOnly && row.ticker_eligible === true && isWithinLiveWindow(published.toISOString(), now);
+    const live = !metadataOnly && row.ticker_eligible === true && isWithinLiveWindow(sourceInstant, now);
     const categoryId = Array.isArray(row.topic_headers) && row.topic_headers[0]
       ? row.topic_headers[0] : 'Payments';
     const labels = { STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
@@ -439,12 +443,12 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       country: typeof source.country === 'string' ? source.country : null,
       region: Array.isArray(source.region_tags) && source.region_tags[0]
         ? source.region_tags[0] : null,
-      publicationDate: published.toISOString().slice(0, 10),
-      publishedDate: published.toISOString().slice(0, 10),
-      publicationPrecision: dateOnly ? 'DATE_ONLY' : 'EXACT',
-      publishedAt: dateOnly ? null : published.toISOString(),
-      publicationMonth: String(published.getUTCMonth() + 1).padStart(2, '0'),
-      publicationYear: String(published.getUTCFullYear()),
+      publicationDate: sourceDate,
+      publishedDate: sourceDate,
+      publicationPrecision: precision,
+      publishedAt: sourceInstant,
+      publicationMonth: sourceDate?.slice(5, 7) ?? null,
+      publicationYear: sourceDate?.slice(0, 4) ?? null,
       tickerEligible: tickerProjection ? !metadataOnly && !dateOnly && row.ticker_eligible === true : live,
       canonicalUrl: row.canonical_url,
       pageUrl: row.canonical_url,
@@ -452,7 +456,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       outcomeStatus: topic?.outcome_status || 'PENDING',
       geography: topic?.geography || null,
       eventId: topic?.id || null,
-      sources: [{name:source.source_name,url:row.canonical_url,publishedAt:dateOnly?null:published.toISOString(),publicationDate:published.toISOString().slice(0,10),publicationPrecision:dateOnly?'DATE_ONLY':'EXACT',country:typeof source.country==='string'?source.country:null,region:Array.isArray(source.region_tags)&&source.region_tags[0]?source.region_tags[0]:null,segment:source.category||null}, ...verifiedSources].filter((item,index,all)=>all.findIndex(other=>other.url===item.url)===index).slice(0,4),
+      sources: [{name:source.source_name,url:row.canonical_url,publishedAt:sourceInstant,publicationDate:sourceDate,publicationPrecision:precision,country:typeof source.country==='string'?source.country:null,region:Array.isArray(source.region_tags)&&source.region_tags[0]?source.region_tags[0]:null,segment:source.category||null}, ...verifiedSources].filter((item,index,all)=>all.findIndex(other=>other.url===item.url)===index).slice(0,4),
       source: {
         name: source.source_name,
         publicationTitle: source.source_name,
@@ -470,7 +474,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
   ];
   if (!references.length) return announcementsNormalized;
   return [...announcementsNormalized, ...references]
-    .sort((left, right) => (right.publishedAt || right.publicationDate).localeCompare(left.publishedAt || left.publicationDate) ||
+    .sort((left, right) => (right.publishedAt || right.publicationDate || '').localeCompare(left.publishedAt || left.publicationDate || '') ||
       String(left.id).localeCompare(String(right.id)));
 }
 
@@ -764,7 +768,8 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       }
       let records = normalizeRepositoryRows({ ...rows, now: requestNow,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
-        allowArchiveMetadata: history && (!askView || archiveView) && !topicContext, tickerProjection: relayView });
+        allowArchiveMetadata: history && (!askView || archiveView) && !topicContext, tickerProjection: relayView,
+        includeUndatedArchive: archiveView && collection === 'announcements' });
       if (topicContext) {
         const context = buildTopicContext(records.find(record => record.id === topicContext) || { id: null }, records, requestNow);
         return context
