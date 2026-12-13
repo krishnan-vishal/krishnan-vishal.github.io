@@ -458,7 +458,7 @@ async function fetchPublicIntelligence() {
     }
 }
 
-function initializeArchiveInterface(root, records, snapshot = false, relay = []) {
+function initializeArchiveInterface(root, records, snapshot = false, relay = [], access = "preview") {
     const yearOptions = root.querySelector("[data-year-options]");
     const monthOptions = root.querySelector("[data-month-options]");
     const archiveGrid = root.querySelector("[data-archive]");
@@ -586,7 +586,7 @@ function initializeArchiveInterface(root, records, snapshot = false, relay = [])
             !controls[field]?.value || record[field] === controls[field].value));
         renderGrid(archiveGrid, selected.slice(0, visible),
             "No approved announcements match the timeline and filters. Use Reset filters to see all records.");
-        resultsCount.textContent = `${selected.length} record${selected.length === 1 ? "" : "s"}`;
+        resultsCount.textContent = `${selected.length} record${selected.length === 1 ? "" : "s"} · ${snapshot ? "saved snapshot" : access === "full" ? "authenticated archive" : "public preview"}`;
         moreButton.hidden = selected.length <= visible;
     }
 
@@ -620,7 +620,7 @@ function initializeArchiveInterface(root, records, snapshot = false, relay = [])
     if (archiveStatus) {
         archiveStatus.textContent = snapshot
             ? `${archiveRecords.length} saved records · live archive unavailable`
-            : `${records.length} total · ${liveRecords.length} in ticker relay`;
+            : `${records.length} ${access === "full" ? "authenticated archive" : "public preview"} records · ${liveRecords.length} in ticker relay`;
     }
 
     render();
@@ -654,7 +654,7 @@ async function initializeSupabaseArchive() {
             .catch(() => []);
         const { records, access } = await fetchPublicIntelligence();
         root.querySelector("[data-archive-preview]").hidden = access === "full";
-        initializeArchiveInterface(root, records, false, await relay);
+        initializeArchiveInterface(root, records, false, await relay, access);
     } catch (error) {
         console.error("[GPIR] Supabase announcement archive failed:", error);
         const snapshot = JSON.parse(root.querySelector("[data-canonical-announcements]").textContent);
