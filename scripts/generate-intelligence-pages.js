@@ -521,7 +521,7 @@ ${reportBlock}
     }
 
     const homepageSource = fs.readFileSync(HOMEPAGE_SOURCE_PATH, "utf8");
-    const homepageFooterStart = homepageSource.indexOf("<footer id=\"footer\">");
+    const homepageFooterStart = /<footer\b[^>]*\s+id=(?:"footer"|'footer')(?=[\s>])/.exec(homepageSource)?.index ?? -1;
     if(homepageFooterStart === -1) throw new Error("Homepage footer marker not found");
     const sharedFooter = homepageSource.slice(homepageFooterStart, homepageSource.indexOf("</html>", homepageFooterStart));
     const sharedFooterBlock = sharedFooter.replace(/(href|src)=\"([^\"]+)\"/g, (match, attribute, value) => {
@@ -637,7 +637,7 @@ function generateArchive(allRecords, publishedRecords, footerBlock, headerBlockT
           <h2>Reader archive</h2>
           <strong data-counts role="status">${liveRecords.length} live · ${archiveRecords.length} archived · ${pending.length} awaiting validation</strong>
           <div class="archive-lifecycle" aria-label="Announcement lifecycle">
-            <a href="#latest-12-hours">Live · 0–12h</a>
+            <a href="#latest-12-hours">Ticker relay · up to ${announcementLifecycle.TICKER_WINDOW_HOURS}h</a>
             <a href="#awaiting-verification">Awaiting verification</a>
             <a href="#historical-publications">Archive</a>
           </div>
@@ -652,7 +652,7 @@ function generateArchive(allRecords, publishedRecords, footerBlock, headerBlockT
         <p data-archive-preview>Public preview · <a href="/reader/my-gpir/">Open My GPIR for full subscriber access</a></p>
         <script type="application/json" data-canonical-announcements>${embeddedRecords}</script>
         <div class="announcement-lifecycle-panels" style="display:block">
-          <section id="latest-12-hours" class="announcement-dashboard-live"><h2>Current Alerts · Latest 12 hours</h2><div class="announcement-dashboard-grid" data-live>${cards(liveRecords)}</div></section>
+          <section id="latest-12-hours" class="announcement-dashboard-live"><h2>Verified Alerts · Latest ${announcementLifecycle.TICKER_WINDOW_HOURS} hours</h2><div class="announcement-dashboard-grid" data-live>${cards(liveRecords)}</div></section>
           <section id="awaiting-verification" class="announcement-dashboard-pending" role="status" style="margin-block:1rem;padding:.75rem 1rem"><p><strong>Awaiting verification:</strong> ${pending.length ? `${pending.length} developing record(s) remain excluded from public results pending source and publication validation.` : "No records are awaiting verification in this snapshot."}</p></section>
         </div>
         <nav class="announcement-period-nav" data-period-nav aria-label="Archive Month and Year">
