@@ -22,6 +22,18 @@
         return "HISTORICAL";
     }
 
+    // Additive tier classification: existing LIVE/RECENT semantics stay intact.
+    const RELAY_TIERS = Object.freeze([4,8,12,18,24,48,72]);
+    function relayTier(timestamp, now = Date.now()){
+        const age = (now - Date.parse(timestamp)) / 3600000;
+        return Number.isFinite(age) && age >= 0 ? RELAY_TIERS.find(hours => age <= hours) ?? null : null;
+    }
+    function prioritizeRelay(items, now = Date.now()){
+        return items.map(item => ({...item, freshnessTierHours:relayTier(item.publishedAt,now)}))
+            .filter(item => item.freshnessTierHours !== null)
+            .sort((a,b) => a.freshnessTierHours-b.freshnessTierHours || Date.parse(b.publishedAt)-Date.parse(a.publishedAt));
+    }
+
     function publicationInstant(record){
         // Freshness is tied to the authoritative source publication, never
         // to the later GPIR validation/publication workflow timestamp. Using
@@ -84,5 +96,5 @@
             .map(item => item.record);
     }
 
-    return { LIVE_WINDOW_MS, TICKER_WINDOW_HOURS, TICKER_LABELS, tickerFreshness, publicationInstant, isPublished, isLive, partition, searchableText, query };
+    return { LIVE_WINDOW_MS, TICKER_WINDOW_HOURS, TICKER_LABELS, tickerFreshness, RELAY_TIERS, relayTier, prioritizeRelay, publicationInstant, isPublished, isLive, partition, searchableText, query };
 });
