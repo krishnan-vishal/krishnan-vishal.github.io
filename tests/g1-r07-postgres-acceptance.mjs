@@ -99,13 +99,23 @@ assert.equal(run("select decision||':'||reason_code from intelligence_publicatio
 assert.equal(Number(run("select count(*) from gpir_intelligence_topic_sources where source_id='D'")),1,'repository evidence recorded');
 await mustFail(autoCall(autoId,'7'.repeat(64),autoPayload(),autoSubject,autoKey),'automatic publication cannot repeat');
 assert.equal(Number(run('select count(*) from global_announcements')),3,'exactly one new announcement');
-// Backfill/expiry: an article validated after its 12-hour window is archived with its original time and never live.
+// Exact source time controls eligibility when approval is delayed.
+const delayedId = '00000000-0000-4000-8000-000000000209';
+const delayedSubject = 'Interbank clearing operator announces domestic settlement adjustments';
+run(`insert into intelligence_candidates(id,source_id,canonical_url,title,published_at,category,event_type,confidence_score,candidate_status)
+values('${delayedId}','D','https://d.example/news/delayed','${delayedSubject}',now()-interval '48 hours','Payments','UPDATE',96,'REVIEW');`);
+const delayed = await concurrent(autoCall(delayedId,'3'.repeat(64),autoPayload(),delayedSubject,'3'.repeat(64))
+    .replace("now()-interval '1 hour'","now()-interval '48 hours'"));
+assert.equal(delayed.code, 0, delayed.stderr);
+assert.equal(run("select ticker_eligible||':'||publication_status||':'||(published_at<now()-interval '47 hours') from global_announcements where canonical_url='https://d.example/news/delayed'").trim(), 'true:approved:true');
+
+// A report older than the 72-hour ticker window remains in the archive.
 run(`insert into intelligence_candidates(id,source_id,canonical_url,title,published_at,category,event_type,confidence_score,candidate_status) values
-('00000000-0000-4000-8000-000000000206','D','https://d.example/news/6','Expired media payments initiative archived after validation window',now()-interval '14 hours','Payments','UPDATE',96,'REVIEW');`);
-const expiredCall=autoCall('00000000-0000-4000-8000-000000000206','a'.repeat(64),autoPayload(),'expired media payments initiative archived after validation window','1'.repeat(64)).replace("now()-interval '1 hour'","now()-interval '14 hours'");
+('00000000-0000-4000-8000-000000000206','D','https://d.example/news/6','Expired media payments initiative archived after validation window',now()-interval '74 hours','Payments','UPDATE',96,'REVIEW');`);
+const expiredCall=autoCall('00000000-0000-4000-8000-000000000206','a'.repeat(64),autoPayload(),'expired media payments initiative archived after validation window','1'.repeat(64)).replace("now()-interval '1 hour'","now()-interval '74 hours'");
 const expiredPublished=await concurrent(expiredCall);
 assert.equal(expiredPublished.code,0,expiredPublished.stderr);
-assert.equal(run("select ticker_eligible||':'||publication_status||':'||(published_at<now()-interval '13 hours') from global_announcements where canonical_url='https://d.example/news/6'").trim(),'false:approved:true','expired article is retained, approved, original-time and not ticker eligible');
+assert.equal(run("select ticker_eligible||':'||publication_status||':'||(published_at<now()-interval '73 hours') from global_announcements where canonical_url='https://d.example/news/6'").trim(),'false:approved:true','expired article is retained, approved, original-time and not ticker eligible');
 assert.equal(run("select candidate_status||':'||ticker_eligible from intelligence_candidates where id='00000000-0000-4000-8000-000000000206'").trim(),'APPROVED:false');
 // A date-only evidence receipt must suppress relay even if the database
 // timestamp supplied to the RPC falls inside the live window.

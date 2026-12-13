@@ -101,8 +101,26 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
       if (state.response || !state.context) return {};
       // Neither path waits for the other's dependency. This also keeps the
       // publication lane within its existing scheduled request budget.
-      const [editorial, scout] = await Promise.all([pipeline.interpret(state.context), pipeline.scout(state.context)]);
-      const graphics = selectGraphicalIntelligence(state.candidates || [], state.outcomes || []);
+      const editorialCandidates: GraphicalCandidate[] = [];
+      const editorialOutcomes: GraphicalOutcome[] = [];
+      const [editorial, scout] = await Promise.all([
+        pipeline.interpret(state.context, (candidate: GraphicalCandidate, outcome: GraphicalOutcome) => {
+          editorialCandidates.push(candidate);
+          editorialOutcomes.push(outcome);
+        }),
+        pipeline.scout(state.context)
+      ]);
+      const selections = [
+        ...selectGraphicalIntelligence(state.candidates || [], state.outcomes || []),
+        ...selectGraphicalIntelligence(editorialCandidates as unknown as Candidates, editorialOutcomes as unknown as Outcomes)
+      ];
+      const committedIds = new Set<string>();
+      const graphics = selections.filter(selection => {
+        const id = selection.announcementId;
+        if (!id || committedIds.has(id)) return false;
+        committedIds.add(id);
+        return true;
+      });
       return { editorial, scout, graphics,
         stages: scout ? ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS", "SCOUT"]
           : ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS"] };
