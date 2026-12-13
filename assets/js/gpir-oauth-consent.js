@@ -2,7 +2,7 @@
   'use strict';
   // Public identifiers only. Populate from the dedicated registered OAuth app
   // after security review. Empty values deliberately block all authorization.
-  const approved = Object.freeze({ clientId: '', ownerId: '', callback: '', scopes: [] });
+  const approved = Object.freeze({ clientId: '911642a3-1bd7-478a-b304-5112f814bc7c', ownerId: '', callback: 'https://chatgpt.com/connector/oauth/jKfClyGI-q2I', scopes: [] });
   const status = document.getElementById('consent-status');
   const approve = document.getElementById('consent-approve');
   const deny = document.getElementById('consent-deny');
