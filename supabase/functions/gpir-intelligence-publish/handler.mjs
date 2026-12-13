@@ -544,8 +544,12 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
     return outcomes;
   }
 
-  /** @param {((candidate: {id: string, [key: string]: unknown}, outcome: {candidateId: string, decision: string, announcementId?: string|null, summary?: string}) => void)|null} [onPublication] */
-  async function interpret({ store, limit }, onPublication = null) {
+  /**
+   * @param {{store: any, limit: number}} context
+   * @param {((candidate: {id: string, [key: string]: unknown}, outcome: {candidateId: string, decision: string, announcementId?: string|null, summary?: string}) => void)|null} [onPublication]
+   */
+  async function interpret(context, onPublication = null) {
+    const { store, limit } = context;
     let editorial = { status: 'NOT_CONFIGURED' };
     if (typeof store.editorialEntries === 'function') {
       try {
