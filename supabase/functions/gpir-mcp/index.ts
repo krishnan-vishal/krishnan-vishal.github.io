@@ -4,6 +4,20 @@ import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextproto
 import { z } from "npm:zod@3.25.76";
 
 const base = Deno.env.get("SUPABASE_URL");
+const oauthClientId = "911642a3-1bd7-478a-b304-5112f814bc7c";
+// No activation until resource audience and distributed quota gates are verified.
+const oauthReleaseReady = false;
+function matchesRegisteredClient(token: string, subject: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")));
+    return claims.client_id === oauthClientId && claims.sub === subject &&
+      claims.iss === new URL("/auth/v1", base).href &&
+      typeof claims.exp === "number" && claims.exp > Date.now() / 1000;
+  } catch { return false; }
+}
 const owner = Deno.env.get("GPIR_ADMIN_READER_ID");
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY");
 const json = (status: number, code: string) => Response.json({code}, {status, headers: {"Cache-Control":"no-store"}});
@@ -33,6 +47,9 @@ Deno.serve(async (req) => {
     if (!auth.ok) return json(401,"AUTHENTICATION_REQUIRED");
     const user = await auth.json();
     if (user.id !== owner) return json(403,"OWNER_ONLY");
+    // Claims are inspected only after Supabase Auth validates the same bearer token.
+    if (!matchesRegisteredClient(token, user.id)) return json(403,"OAUTH_CLIENT_REQUIRED");
+    if (!oauthReleaseReady) return json(503,"OAUTH_RELEASE_GATED");
   } catch { return json(503,"AUTHENTICATION_UNAVAILABLE"); }
   // Initial foundation deliberately requires owner bearer authentication.
   // OAuth discovery, audience validation and distributed quota gates are release blockers.
