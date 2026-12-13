@@ -7,8 +7,14 @@ const base = Deno.env.get("SUPABASE_URL");
 const owner = Deno.env.get("GPIR_ADMIN_READER_ID");
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY");
 const json = (status: number, code: string) => Response.json({code}, {status, headers: {"Cache-Control":"no-store"}});
+function authenticatedHeaders(token: string): Headers {
+  const headers = new Headers();
+  headers.set("Authorization", "Bearer " + token);
+  headers.set("apikey", publicKey!);
+  return headers;
+}
 async function read(path: string, token: string) {
-  const r = await fetch(new URL(path, base), {headers:{Authorization: "Bearer "+token, apikey:publicKey!}, signal:AbortSignal.timeout(5000), redirect:"error"});
+  const r = await fetch(new URL(path, base), {headers:authenticatedHeaders(token), signal:AbortSignal.timeout(5000), redirect:"error"});
   if (!r.ok) throw new Error("UPSTREAM_UNAVAILABLE");
   const value = await r.json();
   if (value.status !== "OK") throw new Error("UPSTREAM_UNAVAILABLE");
@@ -23,7 +29,7 @@ Deno.serve(async (req) => {
   const token = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
   if (!token) return json(401,"AUTHENTICATION_REQUIRED");
   try {
-    const auth = await fetch(new URL("/auth/v1/user",base),{headers:{Authorization:"Bearer "+token,apikey:publicKey},signal:AbortSignal.timeout(4000),redirect:"error"});
+    const auth = await fetch(new URL("/auth/v1/user",base),{headers:authenticatedHeaders(token),signal:AbortSignal.timeout(4000),redirect:"error"});
     if (!auth.ok) return json(401,"AUTHENTICATION_REQUIRED");
     const user = await auth.json();
     if (user.id !== owner) return json(403,"OWNER_ONLY");
