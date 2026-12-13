@@ -397,23 +397,23 @@ test("overlapping reports of one development become one topic-level ticker item 
 });
 
 test("expired API alert and recent static archive record do not render live", async () => {
-    const expired = validAlert({ publishedAt: new Date(Date.now() - 13 * 60 * 60 * 1000).toISOString() });
+    const expired = validAlert({ publishedAt: new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString() });
     const harness = await createAlertsHarness({ alerts: [expired] });
-    assert.match(harness.track.innerHTML, /No verified alerts published in the last 12 hours/);
+    assert.match(harness.track.innerHTML, /No verified alerts published in the last 72 hours/);
     assert.doesNotMatch(harness.track.innerHTML, /Static historical announcement/);
     assert.equal(harness.api.getRecords().some(record => record.id === "static-recent"), true);
 });
 
 test("unapproved alert is excluded", async () => {
     const harness = await createAlertsHarness({ alerts: [validAlert({ publicationStatus: "pending" })] });
-    assert.match(harness.track.innerHTML, /No verified alerts published in the last 12 hours/);
+    assert.match(harness.track.innerHTML, /No verified alerts published in the last 72 hours/);
     assert.doesNotMatch(harness.track.innerHTML, /Central bank launches/);
 });
 
 test("missing summary and malformed source URL are excluded", async () => {
     const alerts = [validAlert({ id: "missing-summary", summary: "" }), validAlert({ id: "bad-source", sourceUrl: "javascript:alert(1)" })];
     const harness = await createAlertsHarness({ alerts });
-    assert.match(harness.track.innerHTML, /No verified alerts published in the last 12 hours/);
+    assert.match(harness.track.innerHTML, /No verified alerts published in the last 72 hours/);
     assert.equal(harness.api.getRecordById("missing-summary"), null);
     assert.equal(harness.api.getRecordById("bad-source"), null);
 });
@@ -423,7 +423,7 @@ test("API failure and legitimate empty feed render distinct readable stationary 
     assert.match(failed.track.innerHTML, /temporarily unavailable/);
     assert.equal(failed.track.classList.contains("ticker-track--status"), true);
     const empty = await createAlertsHarness({ alerts: [] });
-    assert.match(empty.track.innerHTML, /No verified alerts published in the last 12 hours/);
+    assert.match(empty.track.innerHTML, /No verified alerts published in the last 72 hours/);
     assert.doesNotMatch(empty.track.innerHTML, /temporarily unavailable/);
     assert.equal(empty.track.classList.contains("ticker-track--status"), true);
 });

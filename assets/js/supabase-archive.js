@@ -3,7 +3,6 @@ const PUBLIC_INTELLIGENCE_API =
 
 const PAGE_SIZE = 1000;
 const REQUEST_TIMEOUT_MS = 25000;
-const LIVE_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 const MONTH_NAMES = [
     "January",
@@ -119,16 +118,6 @@ function formatUtcDate(value) {
     }).format(date).toUpperCase() + " UTC";
 }
 
-function isWithinLiveWindow(record, now = Date.now()) {
-    const timestamp = Date.parse(record.publishedAt);
-
-    if (!Number.isFinite(timestamp)) return false;
-
-    const age = now - timestamp;
-
-    return age >= 0 && age <= LIVE_WINDOW_MS;
-}
-
 function normalizeRecord(record, liveReadback = false) {
     const title = cleanText(record.title);
 
@@ -154,6 +143,7 @@ function normalizeRecord(record, liveReadback = false) {
         category: cleanText(record.category) || "Payments",
         subcategory: cleanText(record.subcategory) || "Unspecified",
         tickerEligible: record.tickerEligible === true,
+        freshnessLabel: record.freshnessLabel,
         topicIds: Array.isArray(record.topicIds)
             ? record.topicIds.map(cleanText).filter(Boolean)
             : [],
@@ -277,6 +267,7 @@ function createAnnouncementCard(record) {
         "announcement-dashboard-card supabase-announcement-card"
     );
 
+    if (record.freshnessLabel) article.append(createElement("p", "supabase-archive-category", record.freshnessLabel));
     article.dataset.period = record.period.key;
     article.dataset.region = record.region;
     article.dataset.country = record.country;
@@ -450,7 +441,7 @@ async function fetchPublicIntelligence() {
         let access;
         let total;
         do {
-            const payload = await fetchGovernedAskPage(origin, { limit: String(PAGE_SIZE), offset: String(records.length) },
+            const payload = await fetchGovernedAskPage(origin, { surface: "archive", limit: String(PAGE_SIZE), offset: String(records.length) },
                 (url, options) => fetch(url, { ...options, signal: controller.signal }));
             if (!Number.isInteger(payload.total) || payload.total > 50000 ||
                 (total !== undefined && (total !== payload.total || access !== payload.access)) ||
@@ -467,7 +458,7 @@ async function fetchPublicIntelligence() {
     }
 }
 
-function initializeArchiveInterface(root, records, snapshot = false) {
+function initializeArchiveInterface(root, records, snapshot = false, relay = []) {
     const yearOptions = root.querySelector("[data-year-options]");
     const monthOptions = root.querySelector("[data-month-options]");
     const archiveGrid = root.querySelector("[data-archive]");
@@ -475,10 +466,8 @@ function initializeArchiveInterface(root, records, snapshot = false) {
     const resultsCount = root.querySelector("[data-results-count]");
     const archiveStatus = root.querySelector("[data-counts]");
     const resetButton = root.querySelector("[data-reset]");
-    const liveRecords = records.filter(record => record.tickerEligible &&
-        record.lifecycleStatus === "LIVE" && isWithinLiveWindow(record));
-    const liveSet = new Set(liveRecords);
-    const archiveRecords = records.filter(record => !liveSet.has(record));
+    const liveRecords = relay;
+    const archiveRecords = records;
     const periods = buildPeriods(archiveRecords);
     const PAGE_LENGTH = 24;
     const moreButton = root.querySelector("[data-more]");
@@ -626,12 +615,12 @@ function initializeArchiveInterface(root, records, snapshot = false) {
 
     renderGrid(liveGrid, liveRecords, snapshot
         ? "Live announcements are temporarily unavailable."
-        : "No validated announcements qualify for the latest 12 hours.");
+        : "No validated announcements qualify for the latest 72 hours.");
 
     if (archiveStatus) {
         archiveStatus.textContent = snapshot
             ? `${archiveRecords.length} saved records · live archive unavailable`
-            : `${records.length} total · ${liveRecords.length} live · ${archiveRecords.length} archived`;
+            : `${records.length} total · ${liveRecords.length} in ticker relay`;
     }
 
     render();
@@ -656,9 +645,16 @@ async function initializeSupabaseArchive() {
     }
 
     try {
+        const relay = fetch(PUBLIC_INTELLIGENCE_API + "?view=relay", { signal: AbortSignal.timeout(8000) })
+            .then(response => response.ok ? response.json() : null)
+            .then(data => data?.status === "OK" && data.view === "relay" && Array.isArray(data.items)
+                ? data.items.filter(item => item.tickerEligible === true)
+                    .map(item => normalizeRecord(item, true)).filter(Boolean)
+                : [])
+            .catch(() => []);
         const { records, access } = await fetchPublicIntelligence();
         root.querySelector("[data-archive-preview]").hidden = access === "full";
-        initializeArchiveInterface(root, records);
+        initializeArchiveInterface(root, records, false, await relay);
     } catch (error) {
         console.error("[GPIR] Supabase announcement archive failed:", error);
         const snapshot = JSON.parse(root.querySelector("[data-canonical-announcements]").textContent);

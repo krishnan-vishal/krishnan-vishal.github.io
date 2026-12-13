@@ -6,6 +6,22 @@
 })(typeof window !== "undefined" ? window : globalThis, function(){
     const LIVE_WINDOW_MS = 12 * 60 * 60 * 1000;
 
+    const TICKER_WINDOW_HOURS = 72;
+    const TICKER_LABELS = Object.freeze({
+        LIVE: "LIVE INTELLIGENCE",
+        RECENT: "RECENT INTELLIGENCE",
+        LATEST_VERIFIED: "LATEST VERIFIED INTELLIGENCE",
+        HISTORICAL: "HISTORICAL INTELLIGENCE"
+    });
+    function tickerFreshness(timestamp, now = Date.now()){
+        const age = (now - Date.parse(timestamp)) / 3600000;
+        if (!Number.isFinite(age) || age < 0) return null;
+        if (age <= 12) return "LIVE";
+        if (age <= 48) return "RECENT";
+        if (age <= TICKER_WINDOW_HOURS) return "LATEST_VERIFIED";
+        return "HISTORICAL";
+    }
+
     function publicationInstant(record){
         // Freshness is tied to the authoritative source publication, never
         // to the later GPIR validation/publication workflow timestamp. Using
@@ -68,5 +84,5 @@
             .map(item => item.record);
     }
 
-    return { LIVE_WINDOW_MS, publicationInstant, isPublished, isLive, partition, searchableText, query };
+    return { LIVE_WINDOW_MS, TICKER_WINDOW_HOURS, TICKER_LABELS, tickerFreshness, publicationInstant, isPublished, isLive, partition, searchableText, query };
 });
