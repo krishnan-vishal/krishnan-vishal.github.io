@@ -22,7 +22,7 @@ export const M40_REGION_IDS = Object.freeze([
 ]);
 export const M40_TOPIC_IDS = Object.freeze(TOPIC_TAXONOMY.map(topic => topic.id));
 const PUBLIC_REPOSITORY_WINDOW_MS = PUBLIC_REPOSITORY_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-const { tickerFreshness, TICKER_LABELS, TICKER_WINDOW_HOURS } = globalThis.GPIRAnnouncementLifecycle;
+const { tickerFreshness, TICKER_LABELS, TICKER_WINDOW_HOURS, prioritizeRelay } = globalThis.GPIRAnnouncementLifecycle;
 const LIVE_RELAY_WINDOW_MS = TICKER_WINDOW_HOURS * 3600000;
 const HISTORY_EVIDENCE_TTL_MS = 30_000;
 
@@ -778,13 +778,14 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       }
       if (relayView) {
         // Group before classifying freshness. Corroboration cannot renew the original clock.
-        const items = groupRelayItems(records.filter(record => !record.dataClass && record.publicationPrecision !== 'DATE_ONLY')
+        const groupedItems = groupRelayItems(records.filter(record => !record.dataClass && record.publicationPrecision !== 'DATE_ONLY')
           .map(record => ({ ...record, topic: classifyDevelopment(record) })))
           .flatMap(item => {
             const freshness = tickerFreshness(item.publishedAt, requestNow);
             if (!item.tickerEligible || !freshness || freshness === 'HISTORICAL') return [];
             return [{ ...item, freshness, freshnessLabel: TICKER_LABELS[freshness] }];
           });
+        const items = prioritizeRelay(groupedItems, requestNow);
         return response(200, { status: 'OK', view: 'relay', windowHours: TICKER_WINDOW_HOURS, total: items.length, items,
           generatedAt: new Date(requestNow).toISOString() }, origin, env);
       }
