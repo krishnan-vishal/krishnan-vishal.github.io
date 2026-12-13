@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Authorize GPIR MCP | FINTECHOISIS</title>
+  <link rel="stylesheet" href="/assets/css/reader-auth.css">
+  <script src="/assets/js/gpir-supabase-public-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
+  <script src="/scripts/m34/supabase-browser-client.js"></script>
+  <script src="/assets/js/gpir-reader-auth.js" defer></script>
+  <script src="/assets/js/gpir-oauth-consent.js" defer></script>
+</head>
+<body>
+  <main class="reader-auth-shell">
+    <a class="reader-auth-brand" href="/">FINTECHOISIS <span>GPIR</span></a>
+    <section class="reader-auth-card" aria-labelledby="consent-title">
+      <p class="reader-auth-kicker">Owner authorization</p>
+      <h1 id="consent-title">Authorize GPIR MCP</h1>
+      <p id="consent-status" role="status" aria-live="polite">Checking authorization request.</p>
+      <p id="consent-client"></p>
+      <p id="consent-scopes"></p>
+      <p id="consent-redirect"></p>
+      <p>Intended access: verified alerts, entitled intelligence and intelligence API status. No database write or deployment tools.</p>
+      <button type="button" id="consent-approve" class="reader-auth-submit" disabled>Authorize</button>
+      <button type="button" id="consent-deny" class="reader-auth-secondary" disabled>Deny access</button>
+      <p><a href="/" referrerpolicy="no-referrer">Return to GPIR</a></p>
+    </section>
+  </main>
+</body>
+</html>
