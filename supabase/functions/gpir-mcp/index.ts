@@ -9,6 +9,9 @@ const oauthClientId = "911642a3-1bd7-478a-b304-5112f814bc7c";
 const oauthReleaseReady = false;
 const resource = base ? new URL("/functions/v1/gpir-mcp", base).href : "";
 const maxRequestBytes = 16384;
+const issuer = base ? new URL("/auth/v1", base).href : "";
+const metadataUrl = resource + "/.well-known/oauth-protected-resource";
+const challenge = () => Response.json({code:"AUTHENTICATION_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store","WWW-Authenticate":`Bearer resource_metadata="${metadataUrl}"`}});
 function matchesRegisteredClient(token: string, subject: string): boolean {
   try {
     const parts = token.split(".");
@@ -43,10 +46,13 @@ const result = (value: unknown) => ({content:[{type:"text" as const,text:JSON.st
 const failure = () => ({isError:true,content:[{type:"text" as const,text:"GPIR intelligence unavailable or access denied."}]});
 const project = (r: Record<string,unknown>) => ({id:r.id,title:r.title,category:r.category,publishedAt:r.publishedAt,summary:typeof r.summary==="string"?r.summary.slice(0,600):undefined,source:r.source});
 Deno.serve(async (req) => {
-  if (!base || !owner || !publicKey) return json(503,"CONFIGURATION_REQUIRED");
+  if (!base) return json(503,"CONFIGURATION_REQUIRED");
+  if (req.method === "GET" && new URL(req.url).pathname.endsWith("/.well-known/oauth-protected-resource")) return Response.json({resource,authorization_servers:[issuer],bearer_methods_supported:["header"]},{headers:{"Cache-Control":"public, max-age=300"}});
+  if (!req.headers.has("Authorization")) return challenge();
+  if (!owner || !publicKey) return json(503,"CONFIGURATION_REQUIRED");
   if (req.method !== "POST") return json(405,"METHOD_NOT_ALLOWED");
   const token = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
-  if (!token || token.length > 8192) return json(401,"AUTHENTICATION_REQUIRED");
+  if (!token || token.length > 8192) return challenge();
   const size = Number(req.headers.get("Content-Length") || "0");
   if (!Number.isFinite(size) || size < 0 || size > maxRequestBytes) return json(413,"REQUEST_TOO_LARGE");
   try {
