@@ -136,3 +136,34 @@ test('qualifying exact-time intelligence enters governed publication and ages ou
     assert.equal(archived.lifecycleStatus, 'HISTORICAL');
     assert.equal(archived.tickerEligible, false);
 });
+
+test('a due WordPress backfill starts with a distinct live publisher inside the first pair', async () => {
+    const sent = [];
+    const historySource = { ...source, source_id: 'FINTECHNEWS-SG-008',
+        official_url: 'https://fintechnews.sg', parser_profile: 'wordpress-payments-v1' };
+    const sources = [historySource, ...Array.from({length: 5}, (_, index) => ({
+        ...source, source_id: 'LIVE-' + index, official_url: 'https://publisher' + index + '.example',
+        feed_or_index_url: 'https://publisher' + index + '.example/rss'
+    }))];
+    const acquire = createAdaptiveAcquisition({ now: () => now, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        if (url.pathname.endsWith('/source_registry')) return Response.json(sources);
+        if (url.pathname.endsWith('/gpir_alerts')) return Response.json([
+            { source_url: 'https://fintechnews.sg/current' },
+            { source_url: 'https://publisher0.example/current' }
+        ]);
+        if (url.pathname.endsWith('/intelligence_ingestion_runs')) return Response.json([]);
+        assert.ok(url.pathname.endsWith('/gpir-intelligence-fetch'));
+        sent.push(JSON.parse(init.body));
+        return Response.json({ ok: true, statistics: { raw_records_inserted: 1 } });
+    } });
+    const receipt = await acquire({config, apiKey:'scheduler'});
+    assert.deepEqual(receipt.attempts.slice(0, 2).map(({mode}) => mode), ['LIVE', 'HISTORY']);
+    assert.equal(sent[0].source_id, 'LIVE-0');
+    assert.deepEqual(sent[0].supplementary_article_urls, ['https://publisher0.example/current']);
+    assert.equal(sent[1].source_id, historySource.source_id);
+    assert.ok(Date.parse(sent[1].start_datetime) < now - 72 * 3600000);
+    assert.equal(sent[1].supplementary_article_urls, undefined);
+    assert.equal(sent.filter(item => item.source_id === historySource.source_id).length, 1);
+    assert.equal(sent.length, 5);
+});
