@@ -171,7 +171,11 @@ def tag_discoveries(state: RelayState):
         content = headline + " " + summary
         matches = [k for k,p in PATTERNS.items() if p.search(content)]
         if not matches:
-            continue
+            # Preserve direct official/feed documents for downstream content-level
+            # qualification; a missing headline keyword is not a relevance verdict.
+            if parsed.hostname == "news.google.com" and not item.get("history_start"):
+                continue
+            matches = ["Unclassified"]
         region = next((k for k,p in REGIONS.items() if re.search(r"\b(?:" + p + r")\b", content, re.I)), item["region"])
         source = entry.get("source") or {}
         publisher = clean(source.get("title")) if isinstance(source, dict) else ""
@@ -237,10 +241,31 @@ def original_google_article(url):
         pass
     return None
 
+def headline_identity(value):
+    # Exact normalized headline matching is a retrieval hint, never corroboration.
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", value).casefold()))
+
+def resolve_from_direct_feeds(row, direct):
+    key = headline_identity(row["headline"])
+    if len(key.split()) < 5:
+        return None
+    # A direct feed's original link is more useful than an intermediary URL.
+    # Keep each publisher's own source name and date; never transplant the
+    # aggregator timestamp onto a different publisher article.
+    return direct.get(key)
+
 def resolve_discovery_batch(rows):
     # Preserve opaque leads on failure; resolved URLs remain discovery only.
     # Cap network work so a blocked provider cannot stall the existing cycle.
     opaque = [row for row in rows if urlparse(row["source_url"]).hostname == "news.google.com"]
+    direct = {}
+    for row in rows:
+        u = urlparse(row["source_url"])
+        if u.hostname != "news.google.com" and u.scheme == "https" and u.path.strip("/"):
+            direct.setdefault(headline_identity(row["headline"]), row)
+    matched = [row for row in opaque if resolve_from_direct_feeds(row, direct)]
+    logging.info("Alternative direct-feed matches: %d/%d", len(matched), len(opaque))
+    opaque = [row for row in opaque if not resolve_from_direct_feeds(row, direct)]
     current = [row for row in opaque if row.get("published_at") and
                row["published_at"] >= (datetime.now(timezone.utc)-timedelta(days=7)).isoformat()]
     historical = [row for row in opaque if row not in current]
