@@ -244,7 +244,14 @@ def resolve_discovery_batch(rows):
     current = [row for row in opaque if row.get("published_at") and
                row["published_at"] >= (datetime.now(timezone.utc)-timedelta(days=7)).isoformat()]
     historical = [row for row in opaque if row not in current]
-    selected = current[:12] + historical[:12]
+    # Rotate retry selection within the bounded backlog; opaque failures must not starve later leads.
+    slot = int(datetime.now(timezone.utc).timestamp()) // 1200
+    def rotating(items):
+        if not items:
+            return []
+        start = slot * 12 % len(items)
+        return (items[start:] + items[:start])[:12]
+    selected = rotating(current) + rotating(historical)
     with ThreadPoolExecutor(max_workers=6) as pool:
         resolved = list(pool.map(lambda row: original_google_article(row["source_url"]), selected))
     additions = []
@@ -274,7 +281,12 @@ def publish_and_backup(state: RelayState):
         "order": "discovered_at.asc,headline_hash.asc", "limit": "200",
     }, timeout=(5, 15))
     backlog.raise_for_status()
-    rows = resolve_discovery_batch(list({r["headline_hash"]: r for r in backlog.json()+rows}.values()))
+    combined = list({r["headline_hash"]: r for r in backlog.json()+rows}.values())
+    resolved = resolve_discovery_batch(combined)
+    # Do not reinsert the previously persisted opaque backlog on every cycle.
+    backlog_keys = {r["headline_hash"] for r in backlog.json()}
+    new_keys = {r["headline_hash"] for r in rows}
+    rows = [r for r in resolved if r["headline_hash"] not in backlog_keys or r["headline_hash"] in new_keys]
     for offset in range(0, len(rows), 100):
         response = requests.post(endpoint, params={"on_conflict":"headline_hash"},
                                  headers=headers, json=rows[offset:offset+100], timeout=(5,30))
