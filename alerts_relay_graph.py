@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TypedDict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 import feedparser
 import requests
@@ -49,6 +49,12 @@ KEYWORDS = {
     "Checkout": r"checkout",
     "Stablecoins": r"stablecoins?",
     "CBDC": r"cbdcs?|central bank digital currenc(?:y|ies)",
+    "Payment Networks": r"payment (?:networks?|rails?|infrastructure)|instant payments?",
+    "Banking Associations": r"banking associations?|financial services associations?|neobanks?",
+    "Regulation and AML": r"payment (?:regulation|licen[cs]ing|fraud)|anti.money laundering|aml",
+    "Settlement and Treasury": r"settlement|treasury|correspondent banking|liquidity management",
+    "Digital Assets": r"crypto payments?|tokenized deposits?|tokenised deposits?",
+    "Acquiring": r"merchant acquiring|payment processors?",
 }
 PATTERNS = {k: re.compile(r"\b(?:" + v + r")\b", re.I) for k,v in KEYWORDS.items()}
 CONTEXT = re.compile(r"\b(?:payments?|banking|banks?|fintech|remittances?|money transfers?|financial services|stablecoins?|cbdcs?|digital wallets?)\b", re.I)
@@ -89,7 +95,8 @@ def fetch_one(name, config):
         feed = feedparser.parse(bytes(body))
         if not feed.version:
             raise ValueError("Not a recognized RSS/Atom feed")
-        return True, [{"entry": dict(e), "name": name, "region": config["region"]}
+        return True, [{"entry": dict(e), "name": name, "region": config["region"],
+                       "history_start": config.get("history_start"), "history_end": config.get("history_end")}
                       for e in feed.entries]
     except Exception as exc:
         logging.warning("Feed %s unavailable: %s", name, type(exc).__name__)
@@ -97,8 +104,31 @@ def fetch_one(name, config):
 
 def observe_feeds(state: RelayState):
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+    # Retain existing feeds and rotate extra discovery queries within the same schedule.
+    now = datetime.now(timezone.utc)
+    slot = int(now.timestamp()) // 1200
+    expanded = sorted((name, cfg) for name, cfg in sources.items() if cfg.get("p1_discovery"))
+    active = [(name, cfg) for name, cfg in sources.items() if not cfg.get("p1_discovery")]
+    if expanded:
+        for offset in range(min(8, len(expanded))):
+            name, cfg = expanded[(slot * 8 + offset) % len(expanded)]
+            active.append((name, cfg))
+        months = (now.year - 2025) * 12 + now.month - 1
+        if months > 0:
+            for offset in range(min(4, len(expanded))):
+                index = slot * 4 + offset
+                name, cfg = expanded[index % len(expanded)]
+                month = (index // len(expanded)) % months
+                start = datetime(2025 + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+                end = datetime(2025 + (month + 1) // 12, (month + 1) % 12 + 1, 1, tzinfo=timezone.utc)
+                parsed = urlparse(cfg["url"])
+                params = dict(parse_qsl(parsed.query))
+                params["q"] += f" after:{(start-timedelta(days=1)).date()} before:{end.date()}"
+                history = dict(cfg, url=urlunparse(parsed._replace(query=urlencode(params))),
+                               history_start=start.isoformat(), history_end=end.isoformat())
+                active.append((name + " HISTORY", history))
     with ThreadPoolExecutor(max_workers=5) as pool:
-        results = list(pool.map(lambda item: fetch_one(*item), sources.items()))
+        results = list(pool.map(lambda item: fetch_one(*item), active))
     count = sum(ok for ok, _ in results)
     if not count:
         raise RuntimeError("No successful RSS acquisitions")
@@ -132,7 +162,10 @@ def tag_discoveries(state: RelayState):
             published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else None
         except (ValueError, OverflowError, TypeError):
             continue
-        if published and not now - timedelta(hours=168) <= published <= now:
+        if item.get("history_start"):
+            if not published or not datetime.fromisoformat(item["history_start"]) <= published < datetime.fromisoformat(item["history_end"]):
+                continue
+        elif published and not now - timedelta(hours=168) <= published <= now:
             continue
         content = headline + " " + summary
         matches = [k for k,p in PATTERNS.items() if p.search(content)]
