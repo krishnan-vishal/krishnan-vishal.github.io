@@ -25,7 +25,8 @@ function matchesRegisteredClient(token: string, subject: string): boolean {
       typeof claims.exp === "number" && claims.exp > Date.now() / 1000;
   } catch { return false; }
 }
-const owner = Deno.env.get("GPIR_ADMIN_READER_ID");
+// Reuse the established Central Command owner allowlist when the reader-owner setting is absent.
+const owner = Deno.env.get("GPIR_ADMIN_READER_ID")?.trim() || Deno.env.get("SEP01_OWNER_USER_ID")?.trim();
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("GPIR_SUPABASE_PUBLISHABLE_KEY");
 const json = (status: number, code: string) => Response.json({code}, {status, headers: {"Cache-Control":"no-store"}});
 function authenticatedHeaders(token: string): Headers {
@@ -131,7 +132,8 @@ Deno.serve(async (req) => {
     const respond = (status:number, code:string) => Response.json({code},{status,headers:cors});
     if (req.headers.get("Origin") !== "https://fintechoisis.com") return respond(403,"ORIGIN_REQUIRED");
     if (req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
-    if (req.method !== "GET" || !owner || !publicKey) return respond(503,"CONSENT_UNAVAILABLE");
+    if (req.method !== "GET") return respond(405,"METHOD_NOT_ALLOWED");
+    if (!owner || !publicKey) { console.warn("GPIR_MCP_OWNER_CONFIGURATION_MISSING", {ownerConfigured: Boolean(owner), publicKeyConfigured: Boolean(publicKey)}); return respond(503,"CONSENT_CONFIGURATION_REQUIRED"); }
     const session = /^Bearer ([^\s]+)$/.exec(req.headers.get("Authorization") || "")?.[1];
     if (!session || session.length > 8192 || isGpirMcpOAuthToken(session)) return respond(401,"AUTHENTICATION_REQUIRED");
     try {
@@ -140,7 +142,7 @@ Deno.serve(async (req) => {
       const user = await auth.json();
       if (user.id !== owner || user.is_anonymous === true) return respond(403,"OWNER_ONLY");
       return respond(200,"OWNER_VERIFIED");
-    } catch { return respond(503,"CONSENT_UNAVAILABLE"); }
+    } catch { console.warn("GPIR_MCP_OWNER_AUTH_UPSTREAM_UNAVAILABLE"); return respond(503,"CONSENT_UNAVAILABLE"); }
   }
   if (path !== protectedPath) return json(404,"NOT_FOUND");
   if (!req.headers.has("Authorization")) return challenge();
