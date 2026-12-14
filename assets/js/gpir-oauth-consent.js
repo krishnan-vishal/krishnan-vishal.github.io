@@ -15,7 +15,12 @@
     callback: 'http://127.0.0.1:1456/callback/ENp2T2YTVfDX',
     scopes: ['openid', 'offline_access', 'email']
   });
-  const isReader = registration => registration === independent || registration === codex;
+  const powershell = Object.freeze({
+    clientId: '192f3991-1279-4d45-bf44-c6d88d4a11b0',
+    callback: 'http://127.0.0.1:1457/callback/',
+    scopes: ['openid', 'offline_access', 'email']
+  });
+  const isReader = registration => registration === independent || registration === codex || registration === powershell;
   const status = document.getElementById('consent-status');
   const approve = document.getElementById('consent-approve');
   const deny = document.getElementById('consent-deny');
@@ -24,7 +29,7 @@
   function redirectAllowed(value, registration) {
     try {
       const target = new URL(value), registered = new URL(registration.callback);
-      return (target.protocol === 'https:' || (registration === codex && target.protocol === 'http:' && target.hostname === '127.0.0.1')) && !target.username && !target.password &&
+      return (target.protocol === 'https:' || ((registration === codex || registration === powershell) && target.protocol === 'http:' && target.hostname === '127.0.0.1')) && !target.username && !target.password &&
         target.origin === registered.origin && target.pathname === registered.pathname &&
         !target.hash && [...registered.searchParams].every(([k,v]) => target.searchParams.get(k) === v);
     } catch { return false; }
@@ -56,7 +61,7 @@
       return response.ok && (await response.json()).code === (isReader(registration) ? 'READER_VERIFIED' : 'OWNER_VERIFIED');
     }
     const {data,error} = await auth.oauth.getAuthorizationDetails(id);
-    const registration = data?.client?.id === independent.clientId ? independent : data?.client?.id === codex.clientId ? codex : approved;
+    const registration = data?.client?.id === independent.clientId ? independent : data?.client?.id === codex.clientId ? codex : data?.client?.id === powershell.clientId ? powershell : approved;
     if (error || !data || data.authorization_id !== id ||
         data.client?.id !== registration.clientId || data.redirect_uri !== registration.callback ||
         typeof data.scope !== 'string' ||
