@@ -1,8 +1,10 @@
 (function () {
   'use strict';
-  // Public identifiers only. Populate from the dedicated registered OAuth app
-  // after security review. Empty values deliberately block all authorization.
-  const approved = Object.freeze({ clientId: '', ownerId: '', callback: '', scopes: [] });
+  const approved = Object.freeze({
+    clientId: '911642a3-1bd7-478a-b304-5112f814bc7c',
+    callback: 'https://chatgpt.com/connector/oauth/jKfClyGI-q2I',
+    scopes: ['openid', 'offline_access']
+  });
   const status = document.getElementById('consent-status');
   const approve = document.getElementById('consent-approve');
   const deny = document.getElementById('consent-deny');
@@ -22,9 +24,6 @@
     if (ids.length !== 1 || !/^[A-Za-z0-9_-]{1,200}$/.test(ids[0])) {
       say('Missing or invalid authorization request. Start from your GPIR MCP connection.'); return;
     }
-    if (!approved.clientId || !approved.ownerId || !approved.callback) {
-      say('GPIR MCP authorization is not activated. No access has been granted.'); return;
-    }
     const id = ids[0], auth = window.GPIR_SUPABASE_CLIENT?.auth;
     if (!auth?.oauth) { say('Authorization service unavailable.'); return; }
     const session = await auth.getSession();
@@ -34,8 +33,16 @@
       return;
     }
     async function checkOwner() {
-      const {data,error} = await auth.getUser();
-      return !error && data?.user?.id === approved.ownerId;
+      const { data, error } = await auth.getSession();
+      const token = data?.session?.access_token;
+      const projectUrl = window.GPIR_SUPABASE_PUBLIC_CONFIG?.url;
+      if (error || !token || !projectUrl) return false;
+      const response = await fetch(new URL('/functions/v1/gpir-mcp/consent-owner', projectUrl), {
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store',
+        redirect: 'error'
+      });
+      return response.ok && (await response.json()).code === 'OWNER_VERIFIED';
     }
     if (!await checkOwner()) { say('This authorization is restricted to the GPIR owner.'); return; }
     const {data,error} = await auth.oauth.getAuthorizationDetails(id);

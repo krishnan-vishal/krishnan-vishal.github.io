@@ -3857,3 +3857,10 @@ lookup remains the rollback reference.
 ## 2026-12-13 — Global Announcements production readback and discovery repair
 
 - Recorded the production receipts and sequence 09–19 handoff in [the Architecture checkpoint](ARCHITECTURE.md#consolidated-sequences-0919-execution-checkpoint). The discovery fix is locally validated on the working branch and awaits the reviewed release and a successful scheduled or manual production run.
+
+
+## 2026-12-13 — GPIR MCP owner acceptance correction
+
+- Baseline confirmed in production: V5 and PR #1030, four public alerts through the existing connector, 11 restrictive Data API policies, and the configured PostgREST pre-request guard. The deployed owner consent preflight returned HTTP 503.
+- The working branch retains the public connector route and its public bucket. The existing protected route accepts only a Supabase-verified owner token for the registered client and exact resource audience. It uses the owner bucket and exposes only a status receipt. The browser verifies the owner via the gateway before it offers consent. Protected Edge APIs refuse the MCP client and the migration adds a restrictive Storage policy plus a client-specific token audience hook.
+- The 100 focused tests, content validation and 335-page internal link check passed. Owner quota HTTP 429 was simulated. Production requires the reviewed release, confirmation of the existing owner runtime setting, selection of the new hook without replacing an unrelated active hook, and genuine consent. Verify token audience, direct Data API and Storage denial, protected Edge denial, and live owner-only quota before promotion. V5 from PR #1030 is the recovery reference. No production write or status promotion was made.
