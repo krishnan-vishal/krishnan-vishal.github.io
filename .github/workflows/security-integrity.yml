@@ -106,7 +106,8 @@ jobs:
 
   gpir-browser-protection:
     name: GPIR protected browser experience
-    runs-on: ubuntu-latest
+    # Pin the supported browser-test runner; ubuntu-latest moved to 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out candidate release
@@ -138,6 +139,7 @@ jobs:
           exit 1
 
       - name: Verify candidate browser experience
+        id: candidate_browser
         working-directory: tests/browser
         env:
           GPIR_BASE_URL: http://127.0.0.1:8765
@@ -145,7 +147,7 @@ jobs:
         run: npx playwright test --reporter=list
 
       - name: Retain expanded menu visual acceptance evidence
-        if: always() && github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request' && steps.candidate_browser.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: gpir-expanded-menu-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
