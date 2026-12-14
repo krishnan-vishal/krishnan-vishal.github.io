@@ -173,5 +173,581 @@
     "regions": [
       "EUROPE"
     ]
+  },
+  "Google News GLOBAL P1 Payment networks": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Associations": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Money movement": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Cards and acquiring": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Digital banking": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Digital assets": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Regulation": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Treasury": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Development": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Payment networks": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Associations": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Money movement": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Cards and acquiring": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Digital banking": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Digital assets": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Regulation": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Treasury": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News APAC P1 Development": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-SG&gl=SG&ceid=SG%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Payment networks": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Associations": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Money movement": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Cards and acquiring": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Digital banking": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Digital assets": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Regulation": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Treasury": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News SOUTH ASIA P1 Development": {
+    "region": "SOUTH ASIA",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-IN&gl=IN&ceid=IN%3Aen",
+    "regions": [
+      "SOUTH ASIA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Payment networks": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Associations": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Money movement": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Cards and acquiring": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Digital banking": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Digital assets": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Regulation": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Treasury": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News GCC P1 Development": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-AE&gl=AE&ceid=AE%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Payment networks": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Associations": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Money movement": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Cards and acquiring": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Digital banking": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Digital assets": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Regulation": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Treasury": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News EUROPE P1 Development": {
+    "region": "EUROPE",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-GB&gl=GB&ceid=GB%3Aen",
+    "regions": [
+      "EUROPE"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Payment networks": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Associations": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Money movement": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Cards and acquiring": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Digital banking": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Digital assets": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Regulation": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Treasury": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News AFRICA P1 Development": {
+    "region": "AFRICA",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=en-ZA&gl=ZA&ceid=ZA%3Aen",
+    "regions": [
+      "AFRICA"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Payment networks": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Associations": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Money movement": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Cards and acquiring": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Digital banking": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Digital assets": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Regulation": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Treasury": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News LATAM P1 Development": {
+    "region": "LATAM",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=es-419&gl=MX&ceid=MX%3Aes-419",
+    "regions": [
+      "LATAM"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Payment networks": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Associations": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22fintech%20association%22%20OR%20%22payments%20association%22%20OR%20%22banking%20association%22%20OR%20%22financial%20services%20association%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Money movement": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20payments%22%20OR%20remittances%20OR%20%22money%20transfer%22%20OR%20%22payment%20aggregator%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Cards and acquiring": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22card%20network%22%20OR%20%22payment%20gateway%22%20OR%20%22merchant%20acquiring%22%20OR%20%22payment%20processor%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Digital banking": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=neobank%20OR%20%22digital%20wallet%22%20OR%20%22open%20banking%22%20OR%20%22embedded%20finance%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Digital assets": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=stablecoin%20OR%20CBDC%20OR%20%22crypto%20payments%22%20OR%20%22tokenized%20deposits%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Regulation": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22payment%20regulation%22%20OR%20%22payment%20licensing%22%20OR%20%22payment%20fraud%22%20OR%20%22anti-money%20laundering%22%20payments&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Treasury": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=%22cross-border%20settlement%22%20OR%20%22correspondent%20banking%22%20OR%20%22treasury%20payments%22%20OR%20%22liquidity%20management%22&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
+  },
+  "Google News CIS P1 Development": {
+    "region": "CIS",
+    "url": "https://news.google.com/rss/search?q=(%22World%20Bank%22%20OR%20%22Asian%20Development%20Bank%22%20OR%20KNOMAD%20OR%20ACB)%20(remittances%20OR%20payments%20OR%20fintech)&hl=ru&gl=RU&ceid=RU%3Aru",
+    "regions": [
+      "CIS"
+    ],
+    "p1_discovery": true
   }
 }
