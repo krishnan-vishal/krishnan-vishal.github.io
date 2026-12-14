@@ -1,4 +1,5 @@
 """Collect supplementary RSS discovery leads and maintain their recovery snapshot."""
+import base64
 import calendar
 import hashlib
 import html
@@ -188,6 +189,73 @@ def tag_discoveries(state: RelayState):
             unique[digest] = row
     return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"] or "", reverse=True)}
 
+
+def original_google_article(url):
+    """Resolve only Google-controlled responses; never fetch arbitrary redirect targets."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "news.google.com":
+        return None
+    def leaf(value):
+        try:
+            u = urlparse(value)
+            if (u.scheme == "https" and u.hostname and not u.username and not u.password
+                    and not u.port and u.hostname != "news.google.com"
+                    and not u.hostname.endswith(".google.com")
+                    and re.fullmatch(r"[a-z][a-z0-9.-]*\.[a-z]{2,}", u.hostname)
+                    and not re.search(r"\.(local|internal|localhost|test|invalid)$", u.hostname)
+                    and u.path.strip("/")):
+                return u._replace(fragment="").geturl()
+        except ValueError:
+            pass
+        return None
+    # Older Google News identifiers include the publisher URL in a protobuf field.
+    token = parsed.path.rstrip("/").rsplit("/", 1)[-1]
+    try:
+        decoded = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        if decoded.startswith(b"\x08\x13\x22"):
+            pos, length, shift = 3, 0, 0
+            while pos < len(decoded) and shift < 28:
+                byte = decoded[pos]
+                pos += 1
+                length |= (byte & 127) << shift
+                if not byte & 128:
+                    break
+                shift += 7
+            candidate = leaf(decoded[pos:pos+length].decode("utf-8"))
+            if candidate:
+                return candidate
+    except (ValueError, UnicodeError):
+        pass
+    # Respect rate limits and access restrictions. Do not follow a publisher
+    # redirect here; the existing governed fetcher independently checks it.
+    try:
+        with requests.get(url, timeout=(3, 5), allow_redirects=False, stream=True,
+                          headers={"User-Agent": "GPIR-Alerts/1.0"}) as response:
+            if response.status_code in (301, 302, 303, 307, 308):
+                return leaf(response.headers.get("Location", ""))
+    except requests.RequestException:
+        pass
+    return None
+
+def resolve_discovery_batch(rows):
+    # Preserve opaque leads on failure; resolved URLs remain discovery only.
+    # Cap network work so a blocked provider cannot stall the existing cycle.
+    opaque = [row for row in rows if urlparse(row["source_url"]).hostname == "news.google.com"]
+    current = [row for row in opaque if row.get("published_at") and
+               row["published_at"] >= (datetime.now(timezone.utc)-timedelta(days=7)).isoformat()]
+    historical = [row for row in opaque if row not in current]
+    selected = current[:12] + historical[:12]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        resolved = list(pool.map(lambda row: original_google_article(row["source_url"]), selected))
+    additions = []
+    for row, url in zip(selected, resolved):
+        if not url:
+            continue
+        additions.append(dict(row, source_url=url,
+            headline_hash=hashlib.sha256(unicodedata.normalize("NFKC", url).encode()).hexdigest()))
+    logging.info("Publisher resolution: %d/%d discovery leads resolved", len(additions), len(selected))
+    return list({row["headline_hash"]: row for row in rows + additions}.values())
+
 def publish_and_backup(state: RelayState):
     base = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -198,6 +266,15 @@ def publish_and_backup(state: RelayState):
                "Content-Type": "application/json",
                "Prefer": "resolution=ignore-duplicates,return=minimal"}
     rows = state["alerts"]
+    # Include previously persisted opaque leads in the same bounded resolver.
+    backlog = requests.get(endpoint, headers=headers, params={
+        "select": "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
+        "source_url": "like.https://news.google.com/*",
+        "discovered_at": "gte."+ (datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),
+        "order": "discovered_at.asc,headline_hash.asc", "limit": "200",
+    }, timeout=(5, 15))
+    backlog.raise_for_status()
+    rows = resolve_discovery_batch(list({r["headline_hash"]: r for r in backlog.json()+rows}.values()))
     for offset in range(0, len(rows), 100):
         response = requests.post(endpoint, params={"on_conflict":"headline_hash"},
                                  headers=headers, json=rows[offset:offset+100], timeout=(5,30))
