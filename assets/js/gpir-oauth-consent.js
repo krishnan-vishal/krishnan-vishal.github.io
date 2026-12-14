@@ -10,6 +10,12 @@
     callback: 'https://chatgpt.com/connector/oauth/jKfClyGI-q2I',
     scopes: ['openid', 'offline_access', 'email']
   });
+  const codex = Object.freeze({
+    clientId: 'cedd0f19-95bc-48ff-bd73-63bdccb9cb39',
+    callback: 'http://127.0.0.1:1456/callback/ENp2T2YTVfDX',
+    scopes: ['openid', 'offline_access', 'email']
+  });
+  const isReader = registration => registration === independent || registration === codex;
   const status = document.getElementById('consent-status');
   const approve = document.getElementById('consent-approve');
   const deny = document.getElementById('consent-deny');
@@ -18,7 +24,7 @@
   function redirectAllowed(value, registration) {
     try {
       const target = new URL(value), registered = new URL(registration.callback);
-      return target.protocol === 'https:' && !target.username && !target.password &&
+      return (target.protocol === 'https:' || (registration === codex && target.protocol === 'http:' && target.hostname === '127.0.0.1')) && !target.username && !target.password &&
         target.origin === registered.origin && target.pathname === registered.pathname &&
         !target.hash && [...registered.searchParams].every(([k,v]) => target.searchParams.get(k) === v);
     } catch { return false; }
@@ -42,22 +48,23 @@
       const token = data?.session?.access_token;
       const projectUrl = window.GPIR_SUPABASE_PUBLIC_CONFIG?.url;
       if (error || !token || !projectUrl) return false;
-      const response = await fetch(new URL(registration === independent ? '/functions/v1/gpir-mcp-parallel/consent-reader' : '/functions/v1/gpir-mcp/consent-owner', projectUrl), {
+      const response = await fetch(new URL(isReader(registration) ? '/functions/v1/gpir-mcp-parallel/consent-reader' : '/functions/v1/gpir-mcp/consent-owner', projectUrl), {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store',
         redirect: 'error'
       });
-      return response.ok && (await response.json()).code === (registration === independent ? 'READER_VERIFIED' : 'OWNER_VERIFIED');
+      return response.ok && (await response.json()).code === (isReader(registration) ? 'READER_VERIFIED' : 'OWNER_VERIFIED');
     }
     const {data,error} = await auth.oauth.getAuthorizationDetails(id);
-    const registration = data?.client?.id === independent.clientId ? independent : approved;
+    const registration = data?.client?.id === independent.clientId ? independent : data?.client?.id === codex.clientId ? codex : approved;
     if (error || !data || data.authorization_id !== id ||
         data.client?.id !== registration.clientId || data.redirect_uri !== registration.callback ||
         typeof data.scope !== 'string' ||
         data.scope.trim().split(/\s+/).filter(Boolean).some(scope => !registration.scopes.includes(scope))) {
       say('Authorization request is not approved. No access has been granted.'); return;
     }
-    if (!await checkIdentity(registration)) { say(registration === independent ? 'This authorization is restricted to the dedicated GPIR MCP Reader.' : 'This authorization is restricted to the GPIR owner.'); return; }
+    if (!await checkIdentity(registration)) { say(isReader(registration) ? 'This authorization is restricted to the dedicated GPIR MCP Reader.' : 'This authorization is restricted to the GPIR owner.'); return; }
+    if (isReader(registration)) { const kicker = document.querySelector('.reader-auth-kicker'); if (kicker) kicker.textContent = 'Reader authorization'; }
     document.getElementById('consent-client').textContent = 'Application: ' + data.client.name;
     document.getElementById('consent-scopes').textContent = 'Requested scopes: ' + (data.scope || 'None listed');
     document.getElementById('consent-redirect').textContent = 'Return destination: ' + data.redirect_uri;
