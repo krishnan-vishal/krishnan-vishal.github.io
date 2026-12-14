@@ -749,10 +749,19 @@ if (sourceRows.length > 1) {
 }
 
 const source = sourceRows[0] as SourceRecord;
-        if (registryGeneric && !isRegistryGenericSource(source)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
+        // Explicit service-only dry runs may inspect an AMBER registration.
+        // Never persist the proposed profile or change the source's actual status.
+        const amberValidation = source.source_status === "AMBER" && payload.dry_run === true;
+        const proposedSource = amberValidation && registryGeneric ? {
+          ...source,
+          source_status: "GREEN",
+          acquisition_method: "A",
+          feed_or_index_url: source.feed_or_index_url || source.official_url,
+        } : source;
+        if (registryGeneric && !isRegistryGenericSource(proposedSource)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
         const gdeltDiscoveryStatus = requestedSource === GDELT_SOURCE_ID &&
           ["AMBER", "GREEN"].includes(source.source_status || "");
-        if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus) {
+        if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus && !amberValidation) {
           throw new Error(
             `SOURCE_NOT_GREEN: ${source.source_status}`,
           );
