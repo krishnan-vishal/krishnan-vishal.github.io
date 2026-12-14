@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROJECTS = Object.freeze({ sandbox: 'hoewtptllwkcqrgryazu',
   production: 'qlnvhfapctcpzqyuhhth' });
@@ -459,6 +460,7 @@ export function createReaderSummaryHandler({ env, fetchImpl = fetch,
     if (origin && !allowedOrigins(env).has(origin))
       return response(403, { status: 'ERROR', code: 'ORIGIN_NOT_ALLOWED' }, null, env);
     if (request.method === 'OPTIONS') return response(204, {}, origin, env);
+    if (isGpirMcpOAuthRequest(request)) return response(403, { code: 'MCP_GATEWAY_REQUIRED' }, origin, env);
     if (request.method !== 'GET')
       return response(405, { status: 'ERROR', code: 'METHOD_NOT_ALLOWED' }, origin, env);
     const config = configuration(env);

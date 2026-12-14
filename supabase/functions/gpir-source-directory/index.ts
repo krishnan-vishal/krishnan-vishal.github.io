@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { expertDirectory } from "../_shared/gpir-expert-directory.mjs";
 import { resolveSubscriberAccess } from "../_shared/gpir-reader-entitlement.mjs";
 
@@ -18,6 +19,7 @@ Deno.serve(async (request) => {
         new Response(JSON.stringify(body), { status, headers });
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    if (isGpirMcpOAuthRequest(request)) return reply({ error: "MCP_GATEWAY_REQUIRED" }, 403);
     if (request.method !== "GET") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
     if (!projectUrl || !serviceKey) return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
 

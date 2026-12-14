@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthToken } from './gpir-mcp-oauth.mjs';
 export const PAYPAL_SANDBOX_BASE = 'https://api-m.sandbox.paypal.com';
 export const PAYPAL_PRODUCTION_BASE = 'https://api-m.paypal.com';
 export const GPIR_SUPABASE_PROJECTS = Object.freeze({
@@ -72,7 +73,7 @@ export function bearerToken(request) {
 
 export async function authenticateSupabaseUser({ request, config, fetchImpl }) {
   const token = bearerToken(request);
-  if (!token) return null;
+  if (!token || isGpirMcpOAuthToken(token)) return null;
   let response;
   try {
     response = await fetchImpl(`${config.SUPABASE_URL}/auth/v1/user`, { headers: {

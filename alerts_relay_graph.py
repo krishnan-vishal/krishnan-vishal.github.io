@@ -1,4 +1,5 @@
 """Collect supplementary RSS discovery leads and maintain their recovery snapshot."""
+import base64
 import calendar
 import hashlib
 import html
@@ -11,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TypedDict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 import feedparser
 import requests
@@ -49,6 +50,12 @@ KEYWORDS = {
     "Checkout": r"checkout",
     "Stablecoins": r"stablecoins?",
     "CBDC": r"cbdcs?|central bank digital currenc(?:y|ies)",
+    "Payment Networks": r"payment (?:networks?|rails?|infrastructure)|instant payments?",
+    "Banking Associations": r"banking associations?|financial services associations?|neobanks?",
+    "Regulation and AML": r"payment (?:regulation|licen[cs]ing|fraud)|anti.money laundering|aml",
+    "Settlement and Treasury": r"settlement|treasury|correspondent banking|liquidity management",
+    "Digital Assets": r"crypto payments?|tokenized deposits?|tokenised deposits?",
+    "Acquiring": r"merchant acquiring|payment processors?",
 }
 PATTERNS = {k: re.compile(r"\b(?:" + v + r")\b", re.I) for k,v in KEYWORDS.items()}
 CONTEXT = re.compile(r"\b(?:payments?|banking|banks?|fintech|remittances?|money transfers?|financial services|stablecoins?|cbdcs?|digital wallets?)\b", re.I)
@@ -89,7 +96,8 @@ def fetch_one(name, config):
         feed = feedparser.parse(bytes(body))
         if not feed.version:
             raise ValueError("Not a recognized RSS/Atom feed")
-        return True, [{"entry": dict(e), "name": name, "region": config["region"]}
+        return True, [{"entry": dict(e), "name": name, "region": config["region"],
+                       "history_start": config.get("history_start"), "history_end": config.get("history_end")}
                       for e in feed.entries]
     except Exception as exc:
         logging.warning("Feed %s unavailable: %s", name, type(exc).__name__)
@@ -97,8 +105,31 @@ def fetch_one(name, config):
 
 def observe_feeds(state: RelayState):
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+    # Retain existing feeds and rotate extra discovery queries within the same schedule.
+    now = datetime.now(timezone.utc)
+    slot = int(now.timestamp()) // 1200
+    expanded = sorted((name, cfg) for name, cfg in sources.items() if cfg.get("p1_discovery"))
+    active = [(name, cfg) for name, cfg in sources.items() if not cfg.get("p1_discovery")]
+    if expanded:
+        for offset in range(min(8, len(expanded))):
+            name, cfg = expanded[(slot * 8 + offset) % len(expanded)]
+            active.append((name, cfg))
+        months = (now.year - 2025) * 12 + now.month - 1
+        if months > 0:
+            for offset in range(min(4, len(expanded))):
+                index = slot * 4 + offset
+                name, cfg = expanded[index % len(expanded)]
+                month = (index // len(expanded)) % months
+                start = datetime(2025 + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+                end = datetime(2025 + (month + 1) // 12, (month + 1) % 12 + 1, 1, tzinfo=timezone.utc)
+                parsed = urlparse(cfg["url"])
+                params = dict(parse_qsl(parsed.query))
+                params["q"] += f" after:{(start-timedelta(days=1)).date()} before:{end.date()}"
+                history = dict(cfg, url=urlunparse(parsed._replace(query=urlencode(params))),
+                               history_start=start.isoformat(), history_end=end.isoformat())
+                active.append((name + " HISTORY", history))
     with ThreadPoolExecutor(max_workers=5) as pool:
-        results = list(pool.map(lambda item: fetch_one(*item), sources.items()))
+        results = list(pool.map(lambda item: fetch_one(*item), active))
     count = sum(ok for ok, _ in results)
     if not count:
         raise RuntimeError("No successful RSS acquisitions")
@@ -132,12 +163,19 @@ def tag_discoveries(state: RelayState):
             published = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else None
         except (ValueError, OverflowError, TypeError):
             continue
-        if published and not now - timedelta(hours=168) <= published <= now:
+        if item.get("history_start"):
+            if not published or not datetime.fromisoformat(item["history_start"]) <= published < datetime.fromisoformat(item["history_end"]):
+                continue
+        elif published and not now - timedelta(hours=168) <= published <= now:
             continue
         content = headline + " " + summary
         matches = [k for k,p in PATTERNS.items() if p.search(content)]
         if not matches:
-            continue
+            # Preserve direct official/feed documents for downstream content-level
+            # qualification; a missing headline keyword is not a relevance verdict.
+            if parsed.hostname == "news.google.com" and not item.get("history_start"):
+                continue
+            matches = ["Unclassified"]
         region = next((k for k,p in REGIONS.items() if re.search(r"\b(?:" + p + r")\b", content, re.I)), item["region"])
         source = entry.get("source") or {}
         publisher = clean(source.get("title")) if isinstance(source, dict) else ""
@@ -155,6 +193,101 @@ def tag_discoveries(state: RelayState):
             unique[digest] = row
     return {"alerts": sorted(unique.values(), key=lambda r:r["published_at"] or "", reverse=True)}
 
+
+def original_google_article(url):
+    """Resolve only Google-controlled responses; never fetch arbitrary redirect targets."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "news.google.com":
+        return None
+    def leaf(value):
+        try:
+            u = urlparse(value)
+            if (u.scheme == "https" and u.hostname and not u.username and not u.password
+                    and not u.port and u.hostname != "news.google.com"
+                    and not u.hostname.endswith(".google.com")
+                    and re.fullmatch(r"[a-z][a-z0-9.-]*\.[a-z]{2,}", u.hostname)
+                    and not re.search(r"\.(local|internal|localhost|test|invalid)$", u.hostname)
+                    and u.path.strip("/")):
+                return u._replace(fragment="").geturl()
+        except ValueError:
+            pass
+        return None
+    # Older Google News identifiers include the publisher URL in a protobuf field.
+    token = parsed.path.rstrip("/").rsplit("/", 1)[-1]
+    try:
+        decoded = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        if decoded.startswith(b"\x08\x13\x22"):
+            pos, length, shift = 3, 0, 0
+            while pos < len(decoded) and shift < 28:
+                byte = decoded[pos]
+                pos += 1
+                length |= (byte & 127) << shift
+                if not byte & 128:
+                    break
+                shift += 7
+            candidate = leaf(decoded[pos:pos+length].decode("utf-8"))
+            if candidate:
+                return candidate
+    except (ValueError, UnicodeError):
+        pass
+    # Respect rate limits and access restrictions. Do not follow a publisher
+    # redirect here; the existing governed fetcher independently checks it.
+    try:
+        with requests.get(url, timeout=(3, 5), allow_redirects=False, stream=True,
+                          headers={"User-Agent": "GPIR-Alerts/1.0"}) as response:
+            if response.status_code in (301, 302, 303, 307, 308):
+                return leaf(response.headers.get("Location", ""))
+    except requests.RequestException:
+        pass
+    return None
+
+def headline_identity(value):
+    # Exact normalized headline matching is a retrieval hint, never corroboration.
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", value).casefold()))
+
+def resolve_from_direct_feeds(row, direct):
+    key = headline_identity(row["headline"])
+    if len(key.split()) < 5:
+        return None
+    # A direct feed's original link is more useful than an intermediary URL.
+    # Keep each publisher's own source name and date; never transplant the
+    # aggregator timestamp onto a different publisher article.
+    return direct.get(key)
+
+def resolve_discovery_batch(rows):
+    # Preserve opaque leads on failure; resolved URLs remain discovery only.
+    # Cap network work so a blocked provider cannot stall the existing cycle.
+    opaque = [row for row in rows if urlparse(row["source_url"]).hostname == "news.google.com"]
+    direct = {}
+    for row in rows:
+        u = urlparse(row["source_url"])
+        if u.hostname != "news.google.com" and u.scheme == "https" and u.path.strip("/"):
+            direct.setdefault(headline_identity(row["headline"]), row)
+    matched = [row for row in opaque if resolve_from_direct_feeds(row, direct)]
+    logging.info("Alternative direct-feed matches: %d/%d", len(matched), len(opaque))
+    opaque = [row for row in opaque if not resolve_from_direct_feeds(row, direct)]
+    current = [row for row in opaque if row.get("published_at") and
+               row["published_at"] >= (datetime.now(timezone.utc)-timedelta(days=7)).isoformat()]
+    historical = [row for row in opaque if row not in current]
+    # Rotate retry selection within the bounded backlog; opaque failures must not starve later leads.
+    slot = int(datetime.now(timezone.utc).timestamp()) // 1200
+    def rotating(items):
+        if not items:
+            return []
+        start = slot * 12 % len(items)
+        return (items[start:] + items[:start])[:12]
+    selected = rotating(current) + rotating(historical)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        resolved = list(pool.map(lambda row: original_google_article(row["source_url"]), selected))
+    additions = []
+    for row, url in zip(selected, resolved):
+        if not url:
+            continue
+        additions.append(dict(row, source_url=url,
+            headline_hash=hashlib.sha256(unicodedata.normalize("NFKC", url).encode()).hexdigest()))
+    logging.info("Publisher resolution: %d/%d discovery leads resolved", len(additions), len(selected))
+    return list({row["headline_hash"]: row for row in rows + additions}.values())
+
 def publish_and_backup(state: RelayState):
     base = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -165,6 +298,20 @@ def publish_and_backup(state: RelayState):
                "Content-Type": "application/json",
                "Prefer": "resolution=ignore-duplicates,return=minimal"}
     rows = state["alerts"]
+    # Include previously persisted opaque leads in the same bounded resolver.
+    backlog = requests.get(endpoint, headers=headers, params={
+        "select": "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
+        "source_url": "like.https://news.google.com/*",
+        "discovered_at": "gte."+ (datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),
+        "order": "discovered_at.asc,headline_hash.asc", "limit": "200",
+    }, timeout=(5, 15))
+    backlog.raise_for_status()
+    combined = list({r["headline_hash"]: r for r in backlog.json()+rows}.values())
+    resolved = resolve_discovery_batch(combined)
+    # Do not reinsert the previously persisted opaque backlog on every cycle.
+    backlog_keys = {r["headline_hash"] for r in backlog.json()}
+    new_keys = {r["headline_hash"] for r in rows}
+    rows = [r for r in resolved if r["headline_hash"] not in backlog_keys or r["headline_hash"] in new_keys]
     for offset in range(0, len(rows), 100):
         response = requests.post(endpoint, params={"on_conflict":"headline_hash"},
                                  headers=headers, json=rows[offset:offset+100], timeout=(5,30))

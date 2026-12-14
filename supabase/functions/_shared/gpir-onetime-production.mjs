@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthToken } from './gpir-mcp-oauth.mjs';
 import { ONETIME_AMOUNT_MINOR, ONETIME_DURATION_DAYS, formatPayPalAmount,
   isSupportedCurrency, parsePayPalAmount }
   from './gpir-onetime-currency.mjs';
@@ -69,7 +70,7 @@ function bearerToken(request) {
 
 export async function authenticateSupabaseUser({ request, config, fetchImpl }) {
   const token = bearerToken(request);
-  if (!token) return null;
+  if (!token || isGpirMcpOAuthToken(token)) return null;
   let response;
   try {
     const headers = new Headers();

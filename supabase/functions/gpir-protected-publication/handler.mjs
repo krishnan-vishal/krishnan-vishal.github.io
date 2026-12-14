@@ -1,3 +1,4 @@
+import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { canFailover, readSecondary } from './secondary-reader.mjs';
 const PRODUCTION_ORIGIN = 'https://fintechoisis.com';
 const PUBLICATION_ID = /^VK-GPIR?-[A-Z0-9]+(?:-[A-Z0-9]+)+$/;
@@ -210,6 +211,7 @@ export function createProtectedPublicationHandler({ env, fetchImpl = fetch }) {
     const origin = request.headers.get('origin');
     if (origin && origin !== PRODUCTION_ORIGIN) return denied(403, 'ORIGIN_NOT_ALLOWED', null);
     if (request.method === 'OPTIONS') return response(204, {}, origin);
+    if (isGpirMcpOAuthRequest(request)) return response(403, { code: 'MCP_GATEWAY_REQUIRED' }, origin);
     if (request.method !== 'POST') return denied(405, 'METHOD_NOT_ALLOWED', origin);
 
     const config = configuration(env);
