@@ -61,6 +61,24 @@
       return response.ok && (await response.json()).code === (isReader(registration) ? 'READER_VERIFIED' : 'OWNER_VERIFIED');
     }
     const {data,error} = await auth.oauth.getAuthorizationDetails(id);
+    // Supabase returns OAuthRedirect rather than consent details for an existing grant.
+    // Limit this branch to the exact registered PowerShell callback and Reader session.
+    if (!error && data && typeof data.redirect_url === 'string' && !('authorization_id' in data)) {
+      if (!redirectAllowed(data.redirect_url, powershell) || !await checkIdentity(powershell)) {
+        say('Authorization request is not approved. No access has been granted.'); return;
+      }
+      const target = new URL(data.redirect_url);
+      if (target.searchParams.getAll('code').length !== 1 || !target.searchParams.get('code') ||
+          target.searchParams.getAll('state').length !== 1 || !target.searchParams.get('state') ||
+          target.searchParams.has('error')) {
+        say('Unable to complete authorization safely. Start a new request.'); return;
+      }
+      const kicker = document.querySelector('.reader-auth-kicker');
+      if (kicker) kicker.textContent = 'Reader authorization';
+      say('Existing PowerShell authorization verified. Returning to PowerShell.');
+      location.assign(target.href);
+      return;
+    }
     const registration = data?.client?.id === independent.clientId ? independent : data?.client?.id === codex.clientId ? codex : data?.client?.id === powershell.clientId ? powershell : approved;
     if (error || !data || data.authorization_id !== id ||
         data.client?.id !== registration.clientId || data.redirect_uri !== registration.callback ||
