@@ -91,8 +91,10 @@ html body{background:#081c34!important;color:#102b4b!important}html body main{ma
 <a class="gpir-smart-tile" href="#execution-supervision-heading"><strong>Execution</strong><span>Track job progress and checkpoints</span></a>
 <a class="gpir-smart-tile" href="#sep03-agent-heading"><strong>Agent Monitoring</strong><span>Check authorized GitHub task activity</span></a>
 <a class="gpir-smart-tile" href="#provider-heading"><strong>Provider Status</strong><span>Review Gemini and OpenRouter routing</span></a>
+<a class="gpir-smart-tile" href="#mcp-access"><strong>MCP Access &amp; Security</strong><span>Verify owner and manage OAuth grants</span></a>
 <a class="gpir-smart-tile" href="#governance-heading"><strong>Governance</strong><span>Review approvals and historical evidence</span></a>
 </nav></section>
+<section class="card" id="mcp-access" aria-labelledby="mcp-access-heading"><h2 id="mcp-access-heading">MCP Access &amp; Security</h2><p class="muted">Independent GPIR gateway. Sign in once using the existing GPIR account. Each external application must initiate its own secure OAuth exchange; signing in here does not authorize another application.</p><div class="actions"><button type="button" id="mcp-access-check">Verify owner &amp; list authorizations</button><a href="/reader/sign-in/?returnTo=%2Fadmin%2Fcentral-command%2F%23mcp-access">Sign in to GPIR</a></div><p id="mcp-access-state" role="status" aria-live="polite">Owner verification required.</p><div id="mcp-access-grants"></div><p class="muted">Registered MCP endpoint: <code>https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-mcp/protected</code>. OAuth clients must use their own registered callback and PKCE; no access tokens are displayed here.</p></section>
 <div class="command-workspace"><section class="card" aria-labelledby="directive-heading"><h2 id="directive-heading">Issue a Command — Natural Language</h2><p class="muted">Authenticated owner submission uses the existing Supabase session. Issue one natural-language requirement. The gateway routes bounded coding, eligible repository-wide PR-only agent work and approved intelligence operations through one execution plan. Production changes require separate authorization.</p><label for="directive-mode">Directive type</label><select id="directive-mode"><option value="research">Research / analysis</option><option value="development" selected>Development</option><option value="release">Release proposal (approval required)</option></select><label for="directive-route">Execution route</label><select id="directive-route"><option value="bounded_sep01" selected>Gemini / OpenRouter — bounded one-file worker</option><option value="copilot_multifile">GitHub Copilot — repository-wide PR-only (verification required)</option><option value="bounded_multifile_v1">Gemini / OpenRouter — governed 2–3-file plan (READ-ONLY · execution disabled)</option></select><p class="muted">The existing bounded Gemini/OpenRouter worker edits one file only. The separate Stage 3 option previews an authenticated read-only multi-file plan; approval, submission, provider spending, merge and deployment remain disabled.</p><div id="multifile-plan-fields" hidden><label for="multifile-paths">Stage 3 file paths (2–3, one per line)</label><textarea id="multifile-paths" rows="3" maxlength="500" spellcheck="false">docs/SEP01-COPILOT-CLINE-EXECUTION-GATE.md
 docs/ARCHITECTURE.md</textarea><p class="muted">The two owner-selected acceptance documents are prefilled. Preview validates Git blobs and owner-bound plan identity. USD 0.25 is the approved ceiling, not spend authorization.</p></div><label for="directive-text">Your GPIR requirement</label><textarea id="directive-text" maxlength="4000" placeholder="Describe the change, expected outcome, constraints and acceptance criteria"></textarea><div class="actions"><button type="button" id="discover-directive-targets">Analyze &amp; generate execution plan</button><button type="button" id="submit-directive" disabled aria-describedby="directive-discovery-results">Approve and submit one job</button><button type="button" id="copy-directive">Copy governed directive</button><button type="button" id="download-directive">Save directive locally</button></div><p class="muted console-status" id="directive-status" role="status" aria-live="polite">Checking owner session. Eligible commands use one governed execution plan; unsupported or broad operations remain review-only.</p></section><section class="card" aria-labelledby="plan-heading"><h2 id="plan-heading">Execution Plan</h2><div id="directive-discovery-results" role="status" aria-live="polite">Analyze a requirement to preview scope and approval.</div></section><details id="intelligence-advanced" class="card"><summary><strong>Advanced intelligence operation settings</strong> — optional source/month controls and verified receipts</summary><div class="advanced-operation-body"><h2 id="intelligence-operations-heading">Intelligence operations · advanced controls</h2><p class="muted">Run an existing verified historical source for one UTC month. This does not activate all sources or certify five-year coverage. Apply writes to production only after separate owner confirmation.</p><label for="intelligence-source">Verified source</label><select id="intelligence-source"><option value="FINTECHNEWS-SG-008">FinTech News Singapore</option><option value="ATLAS-APAC-009">Atlas Technologies Research</option></select><label for="intelligence-month">UTC month (YYYY-MM)</label><input id="intelligence-month" type="month" min="2021-11" max="2026-11" value="2026-11"><label for="intelligence-mode">Execution</label><select id="intelligence-mode"><option value="plan">Plan only — no ingestion writes</option><option value="apply">Apply — governed production ingestion and publication</option></select><div class="actions"><button type="button" id="intelligence-plan">Review operational plan</button><button type="button" id="intelligence-submit" disabled>Authorize and dispatch one bounded operation</button><button type="button" id="intelligence-refresh">Refresh execution receipts</button></div><p id="intelligence-plan-result" class="muted" role="status" aria-live="polite">Select a source and month to review the operational boundary.</p><div id="intelligence-receipts" role="status" aria-live="polite"></div></div></details></div>
 <section class="card" aria-labelledby="cloud-pwsh-heading" id="cloud-pwsh"><h2 id="cloud-pwsh-heading">Cloud PowerShell · GitHub-hosted</h2><p class="muted">Run an approved, read-only repository workspace proof using PowerShell 7 in GitHub Actions. No local PC, arbitrary shell input, paid AI calls, or production changes.</p><div class="actions"><button type="button" id="cloud-pwsh-plan">Preview PowerShell plan</button><button type="button" id="cloud-pwsh-dispatch" disabled>Authorize one cloud proof</button><button type="button" id="cloud-pwsh-status">Refresh cloud receipt</button></div><p id="cloud-pwsh-result" role="status" aria-live="polite">Owner sign-in required. Preview the bounded operation before approval.</p><div id="cloud-pwsh-link"></div></section>
@@ -143,6 +145,48 @@ async function ownerSession(){
  if(error||!data?.session?.access_token)throw Error('Owner sign-in required');
  return data.session.access_token;
 }
+
+// MCP access management uses the existing browser session; no credentials are transferred to clients.
+const mcpAccessState=document.querySelector('#mcp-access-state');
+const mcpAccessGrants=document.querySelector('#mcp-access-grants');
+const mcpAccessCheck=document.querySelector('#mcp-access-check');
+let mcpAccessEpoch=0;
+function clearMcpAccess(){mcpAccessEpoch++;mcpAccessGrants.replaceChildren();mcpAccessState.textContent='Owner verification required.';}
+async function verifyMcpOwner(){
+ const token=await ownerSession();
+ const response=await fetch('https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-mcp/consent-owner',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(!response.ok||(await response.json()).code!=='OWNER_VERIFIED')throw Error('Owner verification unavailable or denied');
+ return window.GPIR_SUPABASE_CLIENT.auth.oauth;
+}
+async function loadMcpAccess(){
+ const epoch=++mcpAccessEpoch;
+ mcpAccessCheck.disabled=true;mcpAccessGrants.replaceChildren();mcpAccessState.textContent='Verifying owner session…';
+ try{
+  const oauth=await verifyMcpOwner();
+  if(typeof oauth?.listGrants!=='function')throw Error('OAuth grant listing unavailable');
+  const {data,error}=await oauth.listGrants();
+  if(error||!Array.isArray(data))throw Error('OAuth grants unavailable');
+  if(epoch!==mcpAccessEpoch)return;
+  mcpAccessState.textContent='Owner verified. '+data.length+' OAuth authorization(s). Grant status is not proof of a live MCP call.';
+  for(const grant of data){
+   const line=document.createElement('p');const clientId=grant.client_id||grant.client?.id;
+   line.textContent=String(grant.client_name||grant.client?.name||'Registered application')+' · '+(Array.isArray(grant.scopes)?grant.scopes.join(', '):String(grant.scope||'Scopes unavailable'));
+   if(typeof clientId==='string'&&/^[0-9a-f-]{36}$/i.test(clientId)){
+    const revoke=document.createElement('button');revoke.type='button';revoke.textContent='Revoke access';
+    revoke.addEventListener('click',async()=>{
+     if(!window.confirm('Revoke this application authorization? Its existing OAuth sessions may stop working.'))return;
+     revoke.disabled=true;
+     try{const current=await verifyMcpOwner();const {error}=await current.revokeGrant({clientId});if(error)throw Error('Revocation failed');await loadMcpAccess();}
+     catch{mcpAccessState.textContent='Revocation not confirmed.';revoke.disabled=false;}
+    });line.append(document.createTextNode(' '),revoke);
+   }mcpAccessGrants.append(line);
+  }
+ }catch(error){if(epoch===mcpAccessEpoch){mcpAccessGrants.replaceChildren();mcpAccessState.textContent=String(error.message||'Access unavailable');}}
+ finally{mcpAccessCheck.disabled=false;}
+}
+mcpAccessCheck.addEventListener('click',loadMcpAccess);
+document.querySelector('#owner-sign-out').addEventListener('click',clearMcpAccess);
+
 async function commandRequest(body){
  const token=await ownerSession();
  const response=await fetch(gateway,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',['api'+'key']:window.GPIR_SUPABASE_PUBLIC_CONFIG?.publishableKey||''},body:JSON.stringify(body)});
