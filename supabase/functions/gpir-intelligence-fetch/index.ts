@@ -1122,6 +1122,7 @@ const source = sourceRows[0] as SourceRecord;
         // 4. Fetch source index
         // ----------------------------------------------------
 
+        let amberIndexUnreachable = false;
         const indexResponse = await fetch(discoveryUrl, {
           headers: {
             "User-Agent":
@@ -1133,9 +1134,26 @@ const source = sourceRows[0] as SourceRecord;
           },
           redirect: registryGeneric ? "error" : "follow",
         }).catch((error) => {
+          if (amberValidation) {
+            amberIndexUnreachable = true;
+            return new Response("", { status: 502 });
+          }
           if (!supplementary.length || paymentsHistoryWindow) throw error;
           return new Response("", { status: 502 });
         });
+
+        if (amberValidation && !indexResponse.ok) {
+          return Response.json({
+            ok: false,
+            mode: "DRY_RUN_NO_DATABASE_WRITES",
+            source: { source_id: source.source_id, index_url: indexUrl, discovery_url: discoveryUrl },
+            error: amberIndexUnreachable ? "SOURCE_INDEX_UNREACHABLE" : `INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`,
+            validation_outcome: "WITHHELD",
+            statistics: { links_discovered: 0, raw_records_inserted: 0, fetch_errors: 1 },
+            preview: [],
+            safety: { global_announcements_modified: false, publication_attempted: false, cron_scheduled: false },
+          });
+        }
 
         if (!indexResponse.ok) {
           if (requestedSource === GDELT_SOURCE_ID && indexResponse.status === 429) {
