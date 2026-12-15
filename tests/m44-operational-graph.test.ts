@@ -13,7 +13,7 @@ Deno.env.set("LANGCHAIN_TRACING_V2", "false");
 const env = { SUPABASE_URL: "https://fixturefixture123456.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "test-only" };
 
-function makePdf(text: string): Uint8Array {
+function makePdf(text: string): ArrayBuffer {
   const encoder = new TextEncoder();
   const escaped = text.replace(/[\\()]/g, character => "\\" + character);
   const stream = "BT /F1 12 Tf 50 720 Td (" + escaped + ") Tj ET";
@@ -34,7 +34,10 @@ function makePdf(text: string): Uint8Array {
   document += "xref\n0 " + offsets.length + "\n0000000000 65535 f \n";
   document += offsets.slice(1).map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("");
   document += "trailer\n<< /Size " + offsets.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
-  return encoder.encode(document);
+  const bytes = encoder.encode(document);
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
 }
 
 Deno.test("pinned unpdf runtime extracts corroborated official PDF evidence", async () => {
