@@ -469,4 +469,3 @@ export function isWithinLiveWindow(publishedAt, now = Date.now()) {
   const timestamp = Date.parse(publishedAt || '');
   return Number.isFinite(timestamp) && timestamp <= now && timestamp >= now - 12 * 60 * 60 * 1000;
 }
-
