@@ -840,3 +840,23 @@ test('early withholding checks discovery URLs against the approved archive witho
  assert.equal(result.receipts[0].evidenceDiscovery.potentialSources,1)
  assert.equal(result.receipts[0].evidenceDiscovery.lookupUrls,undefined)
 })
+
+test('routine editorial run never researches or repairs already governed-published editions', async()=>{
+ const completed={...p,publicationId:'VK-GPIR-P-000000000086-9',editorialState:'PUBLISHED_EVIDENCED',
+   sourceFingerprint:'f'.repeat(64),qualityAudit:{governedPublished:true,issues:['COUNTRY_DASHBOARD_SUBJECT_MISSING','ARTICLE_TITLE_MISSING','TITLE_EDITORIAL_TYPO']}}
+ const legacy={...completed,publicationId:'VK-GPIR-P-000000000085-1',editorialState:null}
+ const calls=[]
+ const result=await run({PAYLOAD_RELEASE_API_KEY:'fixture',GPIR_DRIVE_WIF_ACCESS_TOKEN:'fixture',GEMINI_API_KEY:'fixture',
+   GPIR_M44_EDITORIAL_APPLY:'true',PAYLOAD_PUBLIC_SERVER_URL:'https://payload.invalid'},async(input,options)=>{
+   const url=new URL(input);const body=JSON.parse(options.body);calls.push(body.action)
+   assert.equal(url.pathname,'/api/release/m44-editorial');assert.equal(body.action,'candidates')
+   return new Response(JSON.stringify({status:'CANDIDATES',publications:[completed,legacy]}))
+ })
+ assert.deepEqual(calls,['candidates'])
+ assert.equal(result.pendingCount,0)
+ assert.equal(result.skippedGovernedPublished,2)
+ assert.equal(result.examined,0)
+ assert.deepEqual(result.receipts,[])
+ assert.deepEqual(result.titleRepairReceipts,[])
+ assert.deepEqual(result.citationRepairReceipts,[])
+})

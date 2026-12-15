@@ -633,8 +633,11 @@ export async function run(env = process.env, fetchImpl = fetch) {
   const list = await postPayload(origin, key, { action: 'candidates' }, fetchImpl)
   if (list.status !== 'CANDIDATES' || !Array.isArray(list.publications) || list.publications.length > 600)
     throw Error('CANDIDATES_UNVERIFIED')
+  // Owner-approved backlog execution: never spend research, vision or repair
+  // slots on an already governed-published edition during this routine run.
+  const pendingPublications = list.publications.filter(p => p.editorialState !== 'PUBLISHED_EVIDENCED' && p.qualityAudit?.governedPublished !== true)
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const preflight = await selectEvidenceReadyEditorial(list.publications, {
+  const preflight = await selectEvidenceReadyEditorial(pendingPublications, {
     max, runNumber:env.GITHUB_RUN_NUMBER
   }, p=>retrieveGPIRResearch(p,env,fetchImpl))
   const {eligible,researched}=preflight
@@ -719,7 +722,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }
   // Routine editorial citation-title correction needs no owner approval.
   // Preserve every claim, title identity, dashboard image, URL and entitlement.
-  const repairCandidates=selectM44CitationRepairs(list.publications,{
+  const repairCandidates=selectM44CitationRepairs(pendingPublications,{
     max:MAX_BATCH,runNumber:env.GITHUB_RUN_NUMBER
   })
   const citationRepairReceipts=[]
@@ -737,7 +740,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
     }
   }
   const titleRepairReceipts=[]
-  for(const p of selectM44TitleRepairs(list.publications,{max:MAX_BATCH})) {
+  for(const p of selectM44TitleRepairs(pendingPublications,{max:MAX_BATCH})) {
     try {
       const receipt=await postPayload(origin,key,{
         action:'repair-title',publicationId:p.publicationId,
@@ -750,7 +753,9 @@ export async function run(env = process.env, fetchImpl = fetch) {
         reason:String(error?.message||'TITLE_REPAIR_FAILED').slice(0,100)})
     }
   }
-  return { candidateCount: list.publications.length, examined: eligible.length, receipts,
+  return { candidateCount: list.publications.length, pendingCount: pendingPublications.length,
+    skippedGovernedPublished: list.publications.length-pendingPublications.length,
+    examined: eligible.length, receipts,
     referenceReconciliation,
     titleRepairReceipts,
     citationRepairReceipts,
