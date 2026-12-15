@@ -196,3 +196,12 @@ Deno.test("both publication lanes share one graphical receipt for each committed
   assert.deepEqual(data.graphicalIntelligence.selections.map((value: { announcementId: string }) => value.announcementId),
     ["committed-1", "committed-2"]);
 });
+
+Deno.test("failed historical interval is deferred, not permanently closed", () => {
+  const now = Date.parse("2026-12-13T12:00:00Z");
+  const failed = { run_status: "FAILED", started_at: "2026-12-13T06:00:00Z", metadata: {
+    start_datetime: "2026-12-10T00:00:00.000Z", end_datetime: "2026-12-13T00:00:00.000Z", unseen_remaining: 0, window_truncated: false
+  } };
+  assert.deepEqual(nextHistoryWindow([failed], now), {start_datetime: "2026-12-01T00:00:00.000Z", end_datetime: "2026-12-10T00:00:00.000Z", max_records: 100});
+  assert.deepEqual(nextHistoryWindow([failed], now + 86400000), {start_datetime: "2026-12-01T00:00:00.000Z", end_datetime: "2026-12-14T00:00:00.000Z", max_records: 100});
+});

@@ -84,6 +84,12 @@ function closedHistoryWindow(run) {
 export function nextHistoryWindow(runs, now) {
     const done = runs.filter(closedHistoryWindow).map(bounds).filter(Boolean).sort((a, b) => a.to - b.to);
     const truncated = runs.filter(run => run.metadata?.window_truncated === true).map(bounds).filter(Boolean);
+    // A failed interval is not complete. Temporarily defer its exact range so
+    // older gaps can advance, then revisit it automatically after one day.
+    const deferred = runs.filter(run => run.run_status === 'FAILED' &&
+        now - Date.parse(run.started_at || '') >= 0 &&
+        now - Date.parse(run.started_at || '') < DAY).map(bounds).filter(Boolean);
+    const covered = [...done, ...deferred].sort((a, b) => a.to - b.to);
     const date = new Date(now);
     let to = Math.floor(now / DAY) * DAY;
     let from = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
@@ -91,9 +97,9 @@ export function nextHistoryWindow(runs, now) {
         from = Math.max(from, HISTORY_FLOOR);
         let end = to;
         while (end > from) {
-            const covering = done.findLast(range => range.from < end && range.to >= end);
+            const covering = covered.findLast(range => range.from < end && range.to >= end);
             if (covering) { end = covering.from; continue; }
-            let start = done.findLast(range => range.to < end && range.to > from)?.to ?? from;
+            let start = covered.findLast(range => range.to < end && range.to > from)?.to ?? from;
             // Keep trying the newest missing segment of a capped range. At one
             // day the source's capacity issue remains explicit in its run.
             while (end - start > DAY && truncated.some(range => range.from === start && range.to === end)) {
@@ -129,7 +135,7 @@ function technicalWindow(runs, now) {
     return { start_date: iso(start).slice(0, 10), end_date: iso(last).slice(0, 10), max_pages: 3 };
 }
 
-function due(run, now, live) {
+function due(run, now, live, historical = false) {
     const started = Date.parse(run?.started_at || '');
     if (!Number.isFinite(started)) return true;
     if (run.run_status === 'RUNNING') return now - started >= HALF_HOUR;
@@ -140,7 +146,7 @@ function due(run, now, live) {
     );
     if (Number.isFinite(retryAfter) && now < retryAfter) return false;
     if (/HTTP_429|RATE_LIMIT/i.test(run.error_message || '')) return now - started >= 6 * HALF_HOUR;
-    const backoff = live ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
+    const backoff = live || historical ? HALF_HOUR : run.run_status === 'SUCCESS' ? DAY : 6 * HALF_HOUR;
     return now - started >= backoff;
 }
 
@@ -201,7 +207,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const supplementary = await rssRead;
 
         const attempts = [];
-        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
+        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId), historical)).sort((left, right) =>
             Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
