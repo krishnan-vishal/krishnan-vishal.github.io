@@ -325,6 +325,27 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
       });
     },
 
+    async alreadyPublished(candidate) {
+      const queries = [];
+      if (typeof candidate.canonical_url === 'string' && candidate.canonical_url) {
+        const query = new URLSearchParams({ select: 'id', publication_status: 'eq.approved',
+          canonical_url: `eq.${candidate.canonical_url}`, limit: '1' });
+        queries.push(jsonFetch(fetchImpl, `${base}/global_announcements?${query}`, { headers }));
+        const audit = new URLSearchParams({ select: 'candidate_id', decision: 'eq.PUBLISHED',
+          canonical_url: `eq.${candidate.canonical_url}`, candidate_id: `neq.${candidate.id}`, limit: '1' });
+        queries.push(jsonFetch(fetchImpl, `${base}/intelligence_publication_audits?${audit}`, { headers }));
+      }
+      if (candidate.candidate_status === 'APPROVED' &&
+          typeof candidate.content_fingerprint === 'string' && candidate.content_fingerprint) {
+        const query = new URLSearchParams({ select: 'candidate_id', decision: 'eq.PUBLISHED',
+          content_fingerprint: `eq.${candidate.content_fingerprint}`, candidate_id: `neq.${candidate.id}`, limit: '1' });
+        queries.push(jsonFetch(fetchImpl, `${base}/intelligence_publication_audits?${query}`, { headers }));
+      }
+      const results = await Promise.all(queries);
+      if (results.some(rows => !Array.isArray(rows))) throw new Error('PUBLISHED_IDENTITY_LOOKUP_INVALID');
+      return results.some(rows => rows.length > 0);
+    },
+
     async duplicate(candidate, validation) {
       const canonical = new URLSearchParams({
         select: 'id', canonical_url: `eq.${validation.canonicalUrl}`, limit: '1'
@@ -401,6 +422,11 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
 
 export async function processCandidate({ candidate, repository, fetchImpl = fetch, now = () => Date.now(),
   editorial = null }) {
+  if (typeof repository.alreadyPublished === 'function' && await repository.alreadyPublished(candidate)) {
+    const duplicate = { decision: 'DUPLICATE', reasonCode: 'DUPLICATE_PUBLICATION' };
+    await repository.record(candidate, duplicate);
+    return duplicate;
+  }
   await repository.start(candidate);
   const [source, discoveryMethod] = await Promise.all([
     repository.source(candidate.source_id),

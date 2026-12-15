@@ -281,14 +281,17 @@ export function parseBisReleaseCalendarCsv(csv, options = {}) {
   return Object.freeze(dates);
 }
 
-/** @param {{start?: string, end?: string, maxRecords?: number}} options */
+/** @param {{start?: string, end?: string, maxRecords?: number, domain?: string}} options */
 export function buildGdeltQueryUrl(topic, options = {}) {
-  const { start, end, maxRecords = 20 } = options;
+  const { start, end, maxRecords = 20, domain } = options;
   if (!Object.hasOwn(GDELT_TOPICS, topic)) throw new Error('UNAPPROVED_GDELT_TOPIC');
   if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 50)
     throw new Error('INVALID_MAX_RECORDS');
+  if (domain && (!/^[a-z][a-z0-9.-]*\.[a-z]{2,}$/i.test(domain) ||
+      domain.length > 253 || domain.includes('..') || /(?:^|\.)(?:localhost|local|internal|test|invalid)$/i.test(domain)))
+    throw new Error('INVALID_GDELT_DOMAIN');
   const url = new URL(GDELT_ENDPOINT);
-  url.searchParams.set('query', GDELT_TOPICS[topic]);
+  url.searchParams.set('query', domain ? `(${GDELT_TOPICS[topic]}) domain:${domain.toLowerCase()}` : GDELT_TOPICS[topic]);
   url.searchParams.set('mode', 'artlist');
   url.searchParams.set('format', 'json');
   url.searchParams.set('sort', 'datedesc');
@@ -347,14 +350,14 @@ export function matchGdeltPublisherSource(articleUrl, sources) {
   let article;
   try {
     article = new URL(articleUrl);
-    if (article.protocol !== 'https:' || article.username || article.password) return null;
+    if (article.protocol !== 'https:' || article.username || article.password || article.port) return null;
   } catch { return null; }
   const matches = [];
   for (const source of Array.isArray(sources) ? sources : []) {
     if (source?.source_id === 'GDELT-GLOBAL-001' || source?.source_status !== 'GREEN') continue;
     try {
       const official = new URL(source.official_url);
-      if (official.protocol !== 'https:' || official.username || official.password) continue;
+      if (official.protocol !== 'https:' || official.username || official.password || official.port) continue;
       const host = article.hostname.toLowerCase().replace(/^www\./, '');
       const officialHost = official.hostname.toLowerCase().replace(/^www\./, '');
       if (host === officialHost || host.endsWith(`.${officialHost}`))
