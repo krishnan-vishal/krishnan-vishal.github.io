@@ -86,7 +86,7 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
       return result instanceof Response ? { response: result, stages: ["OBSERVE"] }
         : { context: result, stages: ["OBSERVE"] };
     })
-    .addNode("scout", async state => {
+    .addNode("acquireIntelligence", async state => {
       if (state.response || !state.context) return {};
       const scout = await pipeline.scout(state.context);
       return { scout, stages: ["SCOUT"] };
@@ -132,8 +132,8 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
         stages: ["INDEX", "EVIDENCE"] };
     })
     .addEdge(START, "observe")
-    .addEdge("observe", "scout")
-    .addEdge("scout", "curator")
+    .addEdge("observe", "acquireIntelligence")
+    .addEdge("acquireIntelligence", "curator")
     .addEdge("curator", "validateAndPublish")
     .addEdge("validateAndPublish", "interpret")
     .addEdge("interpret", "indexAndEvidence")
