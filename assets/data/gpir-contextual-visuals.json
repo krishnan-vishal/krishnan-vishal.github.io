@@ -329,6 +329,29 @@
       }
     },
     {
+      "key": "[\"8c758b15-03c1-4b19-94b5-dc248c67f19a\",\"How Supplier Balance Sheets Are Powering B2B’s Next Payments Network | PYMNTS.com\"]",
+      "asset": "/assets/images/intelligence/contextual/fb9a74a1bc320d894bbc9410.svg",
+      "description": "By embedding customer onboarding into suppliers’ existing credit relationships, payment platforms can acquire buyers through the ordinary course of commerce rather than independently recruiting both sides of a transaction.",
+      "analysis": {
+        "kind": "comparison",
+        "title": "How Supplier Balance Sheets Are Powering B2B’s Next Payments Network",
+        "source": "PYMNTS",
+        "items": [
+          {
+            "label": "Reported position",
+            "text": "By embedding customer onboarding into suppliers’ existing credit relationships, payment platforms can acquire buyers through the ordinary course of commerce"
+          },
+          {
+            "label": "Source comparison",
+            "text": "independently recruiting both sides of a transaction."
+          }
+        ],
+        "caption": "rather than",
+        "evidence": "Source wording in reading order. This is a qualitative distinction.",
+        "sourceUrl": "https://www.pymnts.com/news/b2b-payments/2026/how-supplier-balance-sheets-are-powering-b2bs-next-payments-network/"
+      }
+    },
+    {
       "key": "[\"92fd85b7-7fa7-4261-83e4-0e8841e878df\",\"DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia - Fintech Singapore\"]",
       "asset": "/assets/images/intelligence/contextual/d18a0e8282b74f8d02ef99ac.svg",
       "description": "DBS and Stripe Join Forces on Global Payments, Agentic AI in Asia",
