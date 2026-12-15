@@ -1,5 +1,5 @@
 import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
-import { rotatingGdeltTopic } from '../supabase/functions/_shared/gpir-public-source-adapters.mjs';
+import { matchGdeltPublisherSource, rotatingGdeltTopic } from '../supabase/functions/_shared/gpir-public-source-adapters.mjs';
 import assert from 'node:assert/strict';
 import {
   BIS_DATAFLOWS, buildGdeltQueryUrl, GDELT_TOPICS, parseGdeltDiscovery
@@ -26,6 +26,12 @@ assert.throws(() => buildGdeltQueryUrl('wallets', {
   start: '20260801000000', end: '20260901000000'
 }), /SEVEN_DAYS/);
 assert.throws(() => buildGdeltQueryUrl('wallets', { maxRecords: 51 }), /INVALID_MAX_RECORDS/);
+assert.match(new URL(buildGdeltQueryUrl('wallets', { domain: 'bank.gov' })).searchParams.get('query'), /domain:bank\.gov/);
+for (const domain of ['bank.gov OR malware', 'localhost', 'bank.gov:8080', 'bank..gov'])
+  assert.throws(() => buildGdeltQueryUrl('wallets', { domain }), /INVALID_GDELT_DOMAIN/);
+const publisher = { source_id: 'CB-1', source_status: 'GREEN', official_url: 'https://bank.gov' };
+assert.equal(matchGdeltPublisherSource('https://bank.gov:8443/news', [publisher]), null);
+assert.equal(matchGdeltPublisherSource('https://bank.gov.evil.example/news', [publisher]), null);
 
 const candidates = parseGdeltDiscovery({ articles: [
   { url: 'https://centralbank.example/notice#top', title: 'Payments notice', seendate: '20261108090000', language: 'English', sourcecountry: 'India', domain: 'centralbank.example' },

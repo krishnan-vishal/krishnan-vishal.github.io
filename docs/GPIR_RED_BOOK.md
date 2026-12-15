@@ -206,3 +206,9 @@ Owner directs all internal and external GPIR reader surfaces to mirror the live 
 ## 2026-12-13 — Global Announcements production assets
 
 Production responses for the archive page and the PR #1027 lifecycle and PR #1028 archive scripts matched the GitHub release blobs at `e435a1cc`. The anonymous archive returned 124 preview records and the served page carried one saved record. Preserve the three access labels, the saved fallback and the original publication timestamp contract. Evidence, remaining acceptance gates and deployment runs are linked from the [Architecture checkpoint](ARCHITECTURE.md#consolidated-sequences-0919-execution-checkpoint). Recovery reference is the reviewed release at `e435a1cc`.
+
+## 2026-12-15 — AA-02/03/04/06 scoped implementation checkpoint
+
+PR #1045 branch `m44-aa-scout-forward-recovery` retains cleared AA-01 and the continuation at `b23ecc165b25ac27f93d17435b8305189cdad173`: bounded institution/jurisdiction/topic discovery, review-only AMBER qualification receipts, official-origin restrictions, pinned unpdf extraction with bounded page/date/hash evidence, and pre-validation publication identity checks. Existing trust gates, GREEN registry configurations and verified CMS/BCP editions must remain unchanged. No production deployment is authorized.
+
+Agent-reported local baseline: 147 passing Node/Python tests; focused continuation fixtures also reported passing. Actual unpdf Deno execution was not verified locally due to denied runtime installation. Security and Integrity run 49485793156 concluded action_required without jobs. Follow-up adds a real generated-PDF Deno fixture and narrowly scoped npm registry permission in existing CI; acceptance requires new head CI and subsequent authorized production readback. No CI success or deployment is claimed here.

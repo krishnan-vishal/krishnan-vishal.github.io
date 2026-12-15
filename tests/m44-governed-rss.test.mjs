@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAdaptiveAcquisition } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
+import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
+import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
 import { processCandidate } from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
 import { isWithinLiveWindow } from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
 import { normalizeRepositoryRows } from '../supabase/functions/gpir-public-intelligence/handler.mjs';
@@ -11,6 +12,40 @@ const articleUrl = origin + '/news/settlement';
 const config = { url: 'https://fixture.supabase.co', key: 'fixture' };
 const source = { source_id: 'APPROVED', source_status: 'GREEN', source_name: 'Payments Authority',
     official_url: origin, feed_or_index_url: origin + '/rss', parser_profile: 'rss', acquisition_method: 'A', trust_tier: 'T1' };
+
+test('GDELT rotates verified institutions and jurisdictions independently of the topic cycle', () => {
+    const bank = { source_id: 'CB-1', source_status: 'GREEN', trust_tier: 'T1', country: 'India',
+        category: 'Central Bank', official_url: 'https://rbi.org.in' };
+    const other = { ...bank, source_id: 'CB-2', country: 'Singapore', official_url: 'https://mas.gov.sg' };
+    assert.equal(institutionalDiscoveryTarget({ ...bank, source_status: 'AMBER' }), null);
+    assert.equal(institutionalDiscoveryTarget({ ...bank, official_url: 'https://rbi.org.in.evil.test' }), null);
+    assert.equal(institutionalDiscoveryTarget({ ...bank, category: 'Media' }), null);
+    assert.equal(rotatingInstitutionalTarget([bank, other], 0).sourceId, 'CB-1');
+    assert.equal(rotatingInstitutionalTarget([bank, other], (TOPIC_TAXONOMY.length - 1) * 1800000).sourceId, 'CB-1');
+    assert.equal(rotatingInstitutionalTarget([bank, other], TOPIC_TAXONOMY.length * 1800000).sourceId, 'CB-2');
+});
+
+test('acquisition sends only a verified target identity to the existing GDELT fetch path', async () => {
+    const sent = [];
+    const bank = { source_id: 'CB-1', source_status: 'GREEN', trust_tier: 'T1', country: 'India',
+        category: 'Central Bank', official_url: 'https://rbi.org.in', feed_or_index_url: 'https://rbi.org.in/rss',
+        parser_profile: 'rss', acquisition_method: 'A' };
+    const gdelt = { source_id: 'GDELT-GLOBAL-001', source_status: 'AMBER', parser_profile: 'gdelt-doc-discovery',
+        feed_or_index_url: 'https://api.gdeltproject.org/api/v2/doc/doc' };
+    const acquire = createAdaptiveAcquisition({ now: () => now, fetchImpl: async (input, init) => {
+        const path = new URL(input).pathname;
+        if (path.endsWith('/source_registry')) return Response.json([bank, gdelt]);
+        if (path.endsWith('/gpir_alerts') || path.endsWith('/intelligence_ingestion_runs') ||
+            path.endsWith('/intelligence_publication_audits')) return Response.json([]);
+        assert.ok(path.endsWith('/gpir-intelligence-fetch'));
+        sent.push(JSON.parse(init.body));
+        return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
+    } });
+    await acquire({ config, apiKey: 'fixture' });
+    const request = sent.find(item => item.source_id === gdelt.source_id);
+    assert.equal(request.gdelt_publisher_source_id, bank.source_id);
+    assert.ok(TOPIC_TAXONOMY.some(topic => topic.id === request.gdelt_topic));
+});
 
 test('scheduled acquisition forwards approved RSS URLs once and respects publisher cooldown', async () => {
     const sent = [];
@@ -35,6 +70,11 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
             case 'intelligence_ingestion_runs':
                 return Response.json(cooling ? [{ run_status: 'FAILED', started_at: '2026-12-06T08:30:00Z',
                     error_message: 'ARTICLE_FETCH_FAILED_HTTP_429', metadata: { retry_after: '2026-12-07T09:00:00Z' } }] : []);
+            case 'intelligence_publication_audits':
+                assert.equal(url.searchParams.get('candidate.source_id'), 'eq.APPROVED');
+                return Response.json([{ candidate: { source_id: 'APPROVED' }, announcement_id: 'published',
+                    decision: 'PUBLISHED', source_published_at: '2026-12-05T00:00:00Z',
+                    validation_payload: { source_verified: true, timestamp_verified: true } }]);
             case 'gpir-intelligence-fetch':
                 sent.push(JSON.parse(init.body));
                 return Response.json({ ok: true, statistics: { raw_records_inserted: 1 } });
@@ -43,7 +83,10 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
         }
     } });
     const args = { config, apiKey: 'scheduler' };
-    assert.equal((await acquire(args)).attempts[0].status, 'ACQUIRED');
+    const first = await acquire(args);
+    assert.equal(first.attempts[0].status, 'ACQUIRED');
+    assert.deepEqual(first.liveWatermarks, [{ sourceId: 'APPROVED', status: 'VERIFIED',
+        publishedAt: '2026-12-05T00:00:00.000Z' }]);
     assert.deepEqual(sent, [{ source_id: source.source_id, dry_run: false, supplementary_article_urls: [articleUrl] }]);
     cooling = true;
     const cooldownReceipt = await acquire(args);
@@ -56,6 +99,64 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
     rssUnavailable = true;
     assert.equal((await acquire(args)).supplementaryRead, 'UNAVAILABLE');
     assert.deepEqual(sent[1], { source_id: source.source_id, dry_run: false });
+});
+
+test('qualification uses a reserved bounded slot and separate publisher cooldown checkpoints', async () => {
+    const amber = { source_id: 'AMBER-RBI', source_name: 'Reserve Bank of India', country: 'India',
+        source_status: 'AMBER', trust_tier: 'T1', official_url: 'https://rbi.org.in' };
+    const unverified = { ...amber, source_id: 'AMBER-FAKE', official_url: 'https://unverified.example' };
+    const history = { source_id: 'FINTECHNEWS-SG-008', source_status: 'GREEN',
+        parser_profile: 'wordpress-payments-v1', feed_or_index_url: 'https://fintechnews.sg/feed/' };
+    let previousProbe = [];
+    const sent = [], checkpointFilters = [];
+    const acquire = createAdaptiveAcquisition({ now: () => now, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        const path = url.pathname.split('/').at(-1);
+        if (path === 'source_registry') return Response.json([source, history, amber, unverified]);
+        if (path === 'intelligence_ingestion_runs') {
+            checkpointFilters.push(url.searchParams.get('metadata->>qualification_probe'));
+            return Response.json(url.searchParams.get('metadata->>qualification_probe') === 'eq.true'
+                ? previousProbe : []);
+        }
+        if (path === 'gpir_alerts' || path === 'intelligence_publication_audits') return Response.json([]);
+        assert.equal(path, 'gpir-intelligence-fetch');
+        const request = JSON.parse(init.body);
+        sent.push(request);
+        return Response.json({ ok: true, statistics: { raw_records_inserted: 0 }, preview: [{
+            source_qualification: { status: 'EVIDENCE_READY_FOR_GOVERNED_REVIEW', publicationEligible: false }
+        }] });
+    } });
+    const args = { config, apiKey: 'scheduler' };
+    const first = await acquire(args);
+    assert.deepEqual(first.attempts.slice(0, 3).map(item => item.mode), ['LIVE', 'HISTORY', 'QUALIFICATION']);
+    assert.equal(first.attempts[2].status, 'QUALIFICATION_EVIDENCE_READY');
+    assert.deepEqual(sent[2], { source_id: amber.source_id, dry_run: true, qualification_probe: true });
+    assert.ok(!sent.some(item => item.source_id === unverified.source_id));
+    assert.ok(checkpointFilters.includes('eq.true'));
+    assert.ok(checkpointFilters.includes('is.null'));
+    for (const previous of [
+        { run_status: 'FAILED', started_at: '2026-12-05T09:00:00Z', error_message: 'INDEX_FETCH_FAILED_HTTP_403' },
+        { run_status: 'FAILED', started_at: '2026-12-06T05:00:00Z', error_message: 'ARTICLE_FETCH_FAILED_HTTP_429',
+            metadata: { retry_after: '2026-12-07T09:00:00Z' } }
+    ]) {
+        previousProbe = [previous];
+        const receipt = await acquire(args);
+        assert.ok(!receipt.attempts.some(item => item.mode === 'QUALIFICATION'));
+    }
+});
+
+test('historical gaps remain independent of live publication watermarks', () => {
+    const end = '2026-12-06T00:00:00.000Z';
+    const gap = nextHistoryWindow([], now);
+    assert.equal(gap.end_datetime, end);
+    assert.equal(gap.start_datetime, '2026-12-01T00:00:00.000Z');
+    const complete = { run_status: 'SUCCESS', metadata: {
+        start_datetime: gap.start_datetime, end_datetime: gap.end_datetime,
+        unseen_remaining: 0, window_truncated: false
+    } };
+    const next = nextHistoryWindow([complete], now);
+    assert.equal(next.end_datetime, '2026-12-01T00:00:00.000Z');
+    assert.equal(next.start_datetime, '2026-11-01T00:00:00.000Z');
 });
 
 const evidence = [
@@ -153,6 +254,7 @@ test('a due WordPress backfill starts with a distinct live publisher inside the 
             { source_url: 'https://publisher0.example/current' }
         ]);
         if (url.pathname.endsWith('/intelligence_ingestion_runs')) return Response.json([]);
+        if (url.pathname.endsWith('/intelligence_publication_audits')) return Response.json([]);
         assert.ok(url.pathname.endsWith('/gpir-intelligence-fetch'));
         sent.push(JSON.parse(init.body));
         return Response.json({ ok: true, statistics: { raw_records_inserted: 1 } });

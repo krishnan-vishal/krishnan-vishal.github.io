@@ -4,6 +4,7 @@ import { createOperationalPublicationHandler, selectGraphicalIntelligence } from
 import { createAdaptiveAcquisition, nextHistoryWindow } from "../supabase/functions/_shared/gpir-adaptive-acquisition.mjs";
 import { createResearchEvidenceRetriever } from "../supabase/functions/_shared/gpir-research-graph.ts";
 import { createPublicationPipeline } from "../supabase/functions/gpir-intelligence-publish/handler.mjs";
+import { extractOfficialPdf } from "../supabase/functions/_shared/gpir-pdf-evidence.mjs";
 
 Deno.env.set("LANGSMITH_CONFIG_FILE", fileURLToPath(new URL("./fixtures/m44-langsmith.json", import.meta.url)));
 Deno.env.set("LANGSMITH_TRACING", "false");
@@ -11,6 +12,58 @@ Deno.env.set("LANGCHAIN_TRACING_V2", "false");
 
 const env = { SUPABASE_URL: "https://fixturefixture123456.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "test-only" };
+
+function makePdf(text: string): ArrayBuffer {
+  const encoder = new TextEncoder();
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/)) {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + word.length + 1 <= 65) lines[last] += " " + word;
+    else lines.push(word);
+  }
+  const stream = "BT /F1 12 Tf 16 TL 50 720 Td " + lines.map(line => "(" + line.replace(/[\\()]/g, character => "\\" + character) + ") Tj").join(" T* ") + " ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + encoder.encode(stream).length + " >>\nstream\n" + stream + "\nendstream"
+  ];
+  let document = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const [index, body] of objects.entries()) {
+    offsets.push(encoder.encode(document).length);
+    document += (index + 1) + " 0 obj\n" + body + "\nendobj\n";
+  }
+  const xref = encoder.encode(document).length;
+  document += "xref\n0 " + offsets.length + "\n0000000000 65535 f \n";
+  document += offsets.slice(1).map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("");
+  document += "trailer\n<< /Size " + offsets.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+  const bytes = encoder.encode(document);
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
+Deno.test("pinned unpdf runtime extracts corroborated official PDF evidence", async () => {
+  const originalUrl = "https://authority.example/notices/payment-circular.pdf";
+  const response = new Response(makePdf([
+    "Published 15 December 2026.",
+    "The authority requires regulated payment providers to report cross-border settlement activity and complete transaction monitoring before activation."
+  ].join(" ")), { headers: { "content-type": "application/pdf" } });
+  Object.defineProperty(response, "url", { value: originalUrl });
+  const evidence = await extractOfficialPdf(response, {
+    indexPublishedAt: "2026-12-15T00:00:00.000Z",
+    sourceUrl: originalUrl
+  });
+  assert.equal(evidence.originalUrl, originalUrl);
+  assert.equal(evidence.date.date, "2026-12-15");
+  assert.equal(evidence.date.page, 1);
+  assert.equal(evidence.pages.length, 1);
+  assert.match(evidence.pages[0].text, /cross-border settlement activity/);
+  assert.match(evidence.pages[0].text, /complete transaction monitoring before activation\./);
+  assert.match(evidence.sha256, /^[a-f0-9]{64}$/);
+});
 
 Deno.test("publisher graph executes bounded candidate and editorial work", async () => {
   const calls: string[] = [];
@@ -21,15 +74,17 @@ Deno.test("publisher graph executes bounded candidate and editorial work", async
       editorialEntries: async () => { calls.push("editorial"); return []; }
     }
   });
+  const originalScout = pipeline.scout;
+  pipeline.scout = async (context) => { calls.push("scout"); return await originalScout(context); };
   const run = createOperationalPublicationHandler(pipeline);
   const response = await run(new Request("https://fixture.test", {
     method: "POST", body: JSON.stringify({ batchSize: 5 })
   }));
   assert.equal(response.status, 200);
-  assert.deepEqual(calls, ["candidates:5", "editorial"]);
+  assert.deepEqual(calls, ["scout", "candidates:5", "editorial"]);
   assert.equal(response.headers.get("x-gpir-orchestrator"), "langgraph-oss-1.7.5");
   assert.equal(response.headers.get("x-gpir-graph-stages"),
-    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
+    "OBSERVE,SCOUT,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
   const body = await response.json();
   assert.equal(body.editorial.status, "OK");
   assert.deepEqual(body.graphicalIntelligence, {
@@ -67,7 +122,7 @@ Deno.test("failed candidate reads stop the graph before editorial or publication
   );
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "CANDIDATE_QUERY_FAILED");
-  assert.equal(response.headers.get("x-gpir-graph-stages"), "OBSERVE,CURATE");
+  assert.equal(response.headers.get("x-gpir-graph-stages"), "OBSERVE,SCOUT,CURATE");
   assert.equal(editorialCalls, 0);
 });
 
@@ -111,7 +166,7 @@ Deno.test("the scheduled publisher progresses after an approved source is empty"
   const receipt = await run(request({ batchSize: 5 }));
   assert.deepEqual(called, ["CB-APAC-002", "FS-GLOBAL-003"]);
   assert.deepEqual((await receipt.json()).acquisition.attempts.map((item: { inserted: number }) => item.inserted), [0, 1]);
-  assert.match(receipt.headers.get("x-gpir-graph-stages") || "", /SCOUT/);
+  assert.match(receipt.headers.get("x-gpir-graph-stages") || "", /SCOUT,CURATE,VALIDATE,PUBLISH/);
   const scoped = await run(request({ from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z" }));
   assert.equal((await scoped.json()).acquisition, undefined);
   assert.equal(called.length, 2);

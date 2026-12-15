@@ -248,7 +248,7 @@ test('an inaccessible T3 article is never published and stays retryable review',
     ['SOURCE_HTTP_403', async () => ({ ok: false, status: 403, url: URL_A, headers: new Headers(), text: async () => '' })],
     ['SOURCE_HTTP_503', async () => ({ ok: false, status: 503, url: URL_A, headers: new Headers(), text: async () => '' })],
     ['SOURCE_FETCH_FAILED', async () => { throw new Error('network'); }],
-    ['UNSUPPORTED_SOURCE_CONTENT_TYPE', async () => ({ ok: true, status: 200, url: URL_A,
+    ['PDF_BODY_MISSING', async () => ({ ok: true, status: 200, url: URL_A,
       headers: new Headers({ 'content-type': 'application/pdf' }), text: async () => '%PDF' })]
   ]) {
     const repository = store();
@@ -266,6 +266,46 @@ test('a duplicate T3 article is recorded as a duplicate and never published twic
   assert.equal(outcome.reasonCode, 'DUPLICATE_PUBLICATION');
   assert.equal(repository.published.length, 0);
   assert.equal(repository.records[0].decision, 'DUPLICATE');
+});
+
+test('published identities are excluded before source validation without suppressing unseen historical items', async () => {
+  const existing = candidate();
+  const older = candidate({ canonical_url: 'https://www.pymnts.com/news/payments/2025/older/',
+    published_at: '2025-01-02T00:00:00.000Z', content_fingerprint: 'b'.repeat(64) });
+  const sameContent = { ...older, candidate_status: 'APPROVED',
+    content_fingerprint: existing.content_fingerprint };
+  const auditCanonical = 'https://www.pymnts.com/news/payments/2025/published-audit-only/';
+  const requests = [];
+  const repository = createRestPublicationRepository({
+    config: { url: 'https://abcdefghijklmnopqrst.supabase.co', key: 'k' },
+    fetchImpl: async (url, init) => {
+      const request = new URL(url);
+      requests.push({ request, method: init?.method || 'GET' });
+      if (init?.method) return Response.json(null);
+      if (request.pathname.endsWith('/global_announcements'))
+        return Response.json(request.searchParams.get('canonical_url') === `eq.${existing.canonical_url}` ? [{ id: 'published' }] : []);
+      if (request.pathname.endsWith('/intelligence_publication_audits'))
+        return Response.json(request.searchParams.get('canonical_url') === `eq.${existing.canonical_url}` ||
+          request.searchParams.get('canonical_url') === `eq.${auditCanonical}` ||
+          request.searchParams.get('content_fingerprint') === `eq.${existing.content_fingerprint}`
+          ? [{ candidate_id: 'other' }] : []);
+      throw new Error('unexpected request');
+    }
+  });
+  assert.equal(await repository.alreadyPublished(existing), true);
+  assert.equal(await repository.alreadyPublished(older), false);
+  assert.equal(await repository.alreadyPublished(sameContent), true);
+  const auditOnly = { ...older, canonical_url: auditCanonical };
+  assert.equal(await repository.alreadyPublished(auditOnly), true);
+  assert.ok(requests.filter(({ request }) => request.pathname.endsWith('/global_announcements'))
+    .every(({ request }) => request.searchParams.get('publication_status') === 'eq.approved'));
+  let fetched = false;
+  const outcome = await processCandidate({ candidate: existing, repository,
+    fetchImpl: async () => { fetched = true; throw new Error('must not fetch'); }, now: () => NOW });
+  assert.equal(outcome.decision, 'DUPLICATE');
+  assert.equal(fetched, false);
+  assert.deepEqual(requests.filter(({ method }) => method !== 'GET').map(({ request }) => request.pathname).sort(),
+    ['/rest/v1/intelligence_candidates', '/rest/v1/intelligence_publication_audits']);
 });
 
 test('the duplicate check consults both the canonical URL and the content fingerprint', async () => {

@@ -174,6 +174,18 @@
       "EUROPE"
     ]
   },
+  "Google News GLOBAL P1 Business payouts": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22business%20payment%22%20OR%20%22merchant%20payout%22%20OR%20%22SME%20payments%22%20OR%20%22pay-in%22%20OR%20%22pay-out%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": ["GLOBAL"],
+    "p1_discovery": true
+  },
+  "Google News GLOBAL P1 Deals and infrastructure": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=(merger%20OR%20acquisition%20OR%20%22payment%20API%22%20OR%20%22payment%20infrastructure%22)%20(payments%20OR%20fintech)&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": ["GLOBAL"],
+    "p1_discovery": true
+  },
   "Google News GLOBAL P1 Payment networks": {
     "region": "GLOBAL",
     "url": "https://news.google.com/rss/search?q=%22payment%20network%22%20OR%20%22instant%20payments%22%20OR%20%22payment%20infrastructure%22%20OR%20%22payment%20rails%22&hl=en-US&gl=US&ceid=US%3Aen",
