@@ -153,6 +153,75 @@ function absoluteUrl(href: string, base: string): string | null {
   }
 }
 
+
+ // AA Stage 01: bounded official-origin discovery for unqualified sources.
+ // No cross-origin redirect, no trust promotion, no changes to GREEN routes.
+ async function scoutAmberIndex(source: SourceRecord, initial: string): Promise<{response: Response; url: string; attempts: string[]}> {
+   const attempts: string[] = [];
+   const queue = [initial];
+   const seen = new Set<string>();
+   const official = source.official_url || "";
+   const deadline = Date.now() + 18000;
+   let last = new Response("", {status: 502});
+   let lastUrl = initial;
+   const enqueue = (url: string) => {
+     if (isRegistrySourceUrl(url, official) && !seen.has(url) && !queue.includes(url)) queue.push(url);
+   };
+   while (queue.length && attempts.length < 6 && Date.now() < deadline) {
+     const url = queue.shift()!;
+     if (seen.has(url) || !isRegistrySourceUrl(url, official)) continue;
+     seen.add(url);
+     attempts.push(url);
+     lastUrl = url;
+     try {
+       const response = await fetch(url, {
+         redirect: "manual",
+         signal: AbortSignal.timeout(Math.min(3500, Math.max(1, deadline - Date.now()))),
+         headers: {"User-Agent":"GPIR-ResearchBot/1.0 (+https://fintechoisis.com)", Accept:"application/rss+xml,application/atom+xml,text/html,application/xml;q=0.9"},
+       });
+       if ([301,302,303,307,308].includes(response.status)) {
+         const location = response.headers.get("location");
+         await response.body?.cancel();
+         if (location) { const next = absoluteUrl(location, url); if (next) enqueue(next); }
+         continue;
+       }
+       if (!response.ok) {
+         last = new Response("", {status:response.status});
+         await response.body?.cancel();
+         // Do not circumvent explicit publisher access restrictions.
+         if ([401,403,429].includes(response.status)) return {response:last,url,attempts};
+         continue;
+       }
+       const type = response.headers.get("content-type") || "";
+       if (/application\/pdf/i.test(type)) { await response.body?.cancel(); continue; }
+       const html = await readSupplementaryHtml(response);
+       const items = discoverRegistryFeed(html,url,(u: string)=>isRegistrySourceUrl(u,official),MAX_DISCOVERED_LINKS)
+         ?? discoverLinks(html,url);
+       // Prefer declared feed and publication navigation over guessed paths.
+       const links = html.match(/<(?:a|link)\b[^>]*>/gi) || [];
+       for (const tag of links) {
+         const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+         if (!href) continue;
+         const next = absoluteUrl(href,url);
+         if (!next) continue;
+         if (/rss|atom|feed|newsroom|press[-_/ ]?releases|publications|notifications|circulars|announcements|media[-_/ ]?releases|regulatory|\/news\/?$|\/blog\/?$/i.test(next)) enqueue(next);
+       }
+       if (items.some((item: DiscoveredItem)=>isRegistrySourceUrl(item.url,official))) {
+         // Preserve response URL for relative-link resolution in existing parser.
+         return {response:new Response(html,{status:200,headers:response.headers}),url,attempts};
+       }
+       last = new Response(html,{status:200,headers:response.headers});
+     } catch { last = new Response("",{status:502}); }
+     if (attempts.length === 1) {
+       const base = new URL(initial);
+       base.hostname = base.hostname.startsWith("www.") ? base.hostname.slice(4) : "www."+base.hostname;
+       enqueue(base.href);
+       for (const path of ["/news","/press-releases","/publications"]) enqueue(new URL(path,initial).href);
+     }
+   }
+   return {response:last,url:lastUrl,attempts};
+ }
+
 function looksLikeUsefulPath(url: string): boolean {
   try {
     const u = new URL(url);
@@ -1095,7 +1164,7 @@ const source = sourceRows[0] as SourceRecord;
           ? Math.max(1, Math.min(100, Number(payload.max_records) || 100))
           : MAX_DISCOVERED_LINKS;
 
-          const discoveryUrl =
+          let discoveryUrl =
           requestedSource === GDELT_SOURCE_ID
           ? buildGdeltQueryUrl(gdeltTopic, {
             start: payload.start_datetime,
@@ -1123,7 +1192,10 @@ const source = sourceRows[0] as SourceRecord;
         // ----------------------------------------------------
 
         let amberIndexUnreachable = false;
-        const indexResponse = await fetch(discoveryUrl, {
+        const aaScout = amberValidation && registryGeneric && discoveryUrl
+          ? await scoutAmberIndex(source, discoveryUrl) : null;
+        if (aaScout) discoveryUrl = aaScout.url;
+        const indexResponse = aaScout ? aaScout.response : await fetch(discoveryUrl, {
           headers: {
             "User-Agent":
               "GPIR-ResearchBot/1.0 (+https://fintechoisis.com)",
@@ -1147,10 +1219,12 @@ const source = sourceRows[0] as SourceRecord;
             ok: false,
             mode: "DRY_RUN_NO_DATABASE_WRITES",
             source: { source_id: source.source_id, index_url: indexUrl, discovery_url: discoveryUrl },
-            error: amberIndexUnreachable ? "SOURCE_INDEX_UNREACHABLE" : `INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`,
+            error: amberIndexUnreachable || (aaScout && indexResponse.status === 502) ? "SOURCE_INDEX_UNREACHABLE" : `INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`,
             validation_outcome: "WITHHELD",
             statistics: { links_discovered: 0, raw_records_inserted: 0, fetch_errors: 1 },
             preview: [],
+            aa_stages: aaScout ? ["SCOUT", "VALIDATION_WITHHELD"] : [],
+            aa_attempts: aaScout?.attempts || [],
             safety: { global_announcements_modified: false, publication_attempted: false, cron_scheduled: false },
           });
         }
@@ -1211,10 +1285,10 @@ const source = sourceRows[0] as SourceRecord;
             end: payload.end_datetime,
           }) as DiscoveredItem[]
           : (registryGeneric || requestedSource === MAS_SOURCE_ID)
-          ? discoverRegistryFeed(indexHtml, indexResponse.url,
+          ? discoverRegistryFeed(indexHtml, indexResponse.url || discoveryUrl,
             (url: string) => isRegistrySourceUrl(url, source.official_url), MAX_DISCOVERED_LINKS)
-            ?? discoverLinks(indexHtml, indexResponse.url)
-          : discoverLinks(indexHtml, indexResponse.url);
+            ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl)
+          : discoverLinks(indexHtml, indexResponse.url || discoveryUrl);
 
         let unmatchedPublisherSources = 0;
         let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
@@ -1786,6 +1860,8 @@ if (gate1Decision === "PASS") {
           },
 
           preview,
+          aa_stages: aaScout ? ["SCOUT", "INDEPENDENT_VALIDATION"] : [],
+          aa_attempts: aaScout?.attempts || [],
 
           safety: {
             global_announcements_modified:
