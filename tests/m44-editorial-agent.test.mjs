@@ -206,6 +206,7 @@ test('M44 routes only transient Gemini outages to the existing free open-weight 
       assert.equal(body.model,'nvidia/nemotron-3.5-super-vl:free')
       assert.equal(body.messages[0].content[1].type,'image_url')
       assert.equal(body.response_format.type,'json_object')
+      assert.equal(body.max_tokens,6000)
       return new Response(JSON.stringify({choices:[{message:{content:'{"claims":[]}'}}]}),{status:200})
     })
   assert.deepEqual(result.claims,[])
