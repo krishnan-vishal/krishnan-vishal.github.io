@@ -87,6 +87,29 @@ test('existing acquisition pipeline attaches provenance to RAW only, not to publ
  assert.match(src,/\.\.\.\(institutionalProvenance \|\| \{\}\)/)
 })
 
+test('AMBER T1.5 and T2 publishers use the same independent identity gates', () => {
+  const registry = [
+    {id:'epc',organization:'European Payments Council (EPC)',country:'European Union',
+      sourceTrustStatus:'VERIFIED_OFFICIAL',sourceType:'Payment Infrastructure / Operator',
+      tier:2,officialDomains:['europeanpaymentscouncil.eu']},
+    {id:'swift',organization:'Swift',country:'Belgium',
+      sourceTrustStatus:'VERIFIED_OFFICIAL',sourceType:'Payment Network',
+      tier:2,officialDomains:['swift.com']}
+  ];
+  assert.ok(verifiedAmberInstitution({source_id:'T15-EPC',source_name:'European Payments Council',
+    country:'European Union',official_url:'https://europeanpaymentscouncil.eu',
+    source_status:'AMBER',trust_tier:'T1.5'},registry));
+  assert.ok(verifiedAmberInstitution({source_id:'T2-SWIFT',source_name:'Swift',
+    country:'Belgium',official_url:'https://swift.com',
+    source_status:'AMBER',trust_tier:'T2'},registry));
+  assert.equal(verifiedAmberInstitution({source_id:'FAKE',source_name:'European Payments Council',
+    country:'European Union',official_url:'https://europeanpaymentscouncil.eu.evil.example',
+    source_status:'AMBER',trust_tier:'T1.5'},registry),null);
+  assert.equal(verifiedAmberInstitution({source_id:'WRONG-TIER',source_name:'Swift',
+    country:'Belgium',official_url:'https://swift.com',
+    source_status:'AMBER',trust_tier:'T1'},registry),null);
+});
+
 test('AMBER institution requires independent identity and original article evidence before governed review', async () => {
   const source = {source_id:'CB-TEST',source_name:'Central Bank of Testland',country:'Testland',
     official_url:'https://bank.gov',source_status:'AMBER',trust_tier:'T1'}
