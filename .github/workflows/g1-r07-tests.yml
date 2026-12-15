@@ -103,7 +103,7 @@ jobs:
           tests/m44-governed-rss.test.mjs tests/m44-historical-evidence.test.mjs
       - name: Exercise the publisher graph in Deno
         run: >-
-          npx --yes deno@2.9.6 test --allow-env --allow-read=tests/fixtures/m44-langsmith.json
+          npx --yes deno@2.9.6 test --allow-env --allow-net=registry.npmjs.org --allow-read=tests/fixtures/m44-langsmith.json
           --no-lock --node-modules-dir=none tests/m44-operational-graph.test.ts
 
   release-taxonomy:
