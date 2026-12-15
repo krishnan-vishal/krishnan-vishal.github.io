@@ -15,8 +15,13 @@ const env = { SUPABASE_URL: "https://fixturefixture123456.supabase.co",
 
 function makePdf(text: string): ArrayBuffer {
   const encoder = new TextEncoder();
-  const escaped = text.replace(/[\\()]/g, character => "\\" + character);
-  const stream = "BT /F1 12 Tf 50 720 Td (" + escaped + ") Tj ET";
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/)) {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + word.length + 1 <= 65) lines[last] += " " + word;
+    else lines.push(word);
+  }
+  const stream = "BT /F1 12 Tf 16 TL 50 720 Td " + lines.map(line => "(" + line.replace(/[\\()]/g, character => "\\" + character) + ") Tj").join(" T* ") + " ET";
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -55,7 +60,8 @@ Deno.test("pinned unpdf runtime extracts corroborated official PDF evidence", as
   assert.equal(evidence.date.date, "2026-12-15");
   assert.equal(evidence.date.page, 1);
   assert.equal(evidence.pages.length, 1);
-  assert.match(evidence.pages[0].text, /cross-border settlement/);
+  assert.match(evidence.pages[0].text, /cross-border settlement activity/);
+  assert.match(evidence.pages[0].text, /complete transaction monitoring before activation\./);
   assert.match(evidence.sha256, /^[a-f0-9]{64}$/);
 });
 
