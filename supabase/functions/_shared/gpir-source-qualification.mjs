@@ -41,11 +41,21 @@ async function boundedHtml(response) {
 
 export function verifiedAmberInstitution(source, registry = trustedSources.registry) {
   const host = approvedHost(source?.official_url);
-  if (source?.source_status !== 'AMBER' || source.trust_tier !== 'T1' ||
+  if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2'].includes(source.trust_tier) ||
       typeof source.source_id !== 'string' || !host || !identity(source.source_name) || !identity(source.country))
     return null;
-  const matches = registry.filter(item => item.sourceTrustStatus === 'VERIFIED_OFFICIAL' && item.tier === 1 &&
-    /central bank|regulator|regulatory|monetary authority/i.test(item.sourceType || '') &&
+  const typePattern = source.trust_tier === 'T1'
+    ? /central bank|regulator|regulatory|monetary authority/i
+    : source.trust_tier === 'T1.5'
+      ? /payment infrastructure|operator|payment association|clearing|settlement|financial market infrastructure|scheme/i
+      : /payment network|operator|payment infrastructure|banking|marketplace|exchange|financial market/i;
+  const tierAllowed = source.trust_tier === 'T1'
+    ? item => item.tier === 1
+    : source.trust_tier === 'T1.5'
+      ? item => item.tier === 1 || item.tier === 2
+      : item => item.tier === 1 || item.tier === 2;
+  const matches = registry.filter(item => item.sourceTrustStatus === 'VERIFIED_OFFICIAL' && tierAllowed(item) &&
+    typePattern.test(item.sourceType || '') &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&
     Array.isArray(item.officialDomains) && item.officialDomains.some(domain =>
