@@ -4,6 +4,7 @@ import { createOperationalPublicationHandler, selectGraphicalIntelligence } from
 import { createAdaptiveAcquisition, nextHistoryWindow } from "../supabase/functions/_shared/gpir-adaptive-acquisition.mjs";
 import { createResearchEvidenceRetriever } from "../supabase/functions/_shared/gpir-research-graph.ts";
 import { createPublicationPipeline } from "../supabase/functions/gpir-intelligence-publish/handler.mjs";
+import { extractOfficialPdf } from "../supabase/functions/_shared/gpir-pdf-evidence.mjs";
 
 Deno.env.set("LANGSMITH_CONFIG_FILE", fileURLToPath(new URL("./fixtures/m44-langsmith.json", import.meta.url)));
 Deno.env.set("LANGSMITH_TRACING", "false");
@@ -11,6 +12,49 @@ Deno.env.set("LANGCHAIN_TRACING_V2", "false");
 
 const env = { SUPABASE_URL: "https://fixturefixture123456.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "test-only" };
+
+function makePdf(text: string): Uint8Array {
+  const encoder = new TextEncoder();
+  const escaped = text.replace(/[\\()]/g, character => "\\" + character);
+  const stream = "BT /F1 12 Tf 50 720 Td (" + escaped + ") Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + encoder.encode(stream).length + " >>\nstream\n" + stream + "\nendstream"
+  ];
+  let document = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const [index, body] of objects.entries()) {
+    offsets.push(encoder.encode(document).length);
+    document += (index + 1) + " 0 obj\n" + body + "\nendobj\n";
+  }
+  const xref = encoder.encode(document).length;
+  document += "xref\n0 " + offsets.length + "\n0000000000 65535 f \n";
+  document += offsets.slice(1).map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("");
+  document += "trailer\n<< /Size " + offsets.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+  return encoder.encode(document);
+}
+
+Deno.test("pinned unpdf runtime extracts corroborated official PDF evidence", async () => {
+  const originalUrl = "https://authority.example/notices/payment-circular.pdf";
+  const response = new Response(makePdf([
+    "Published 15 December 2026.",
+    "The authority requires regulated payment providers to report cross-border settlement activity and complete transaction monitoring before activation."
+  ].join(" ")), { headers: { "content-type": "application/pdf" } });
+  Object.defineProperty(response, "url", { value: originalUrl });
+  const evidence = await extractOfficialPdf(response, {
+    indexPublishedAt: "2026-12-15T00:00:00.000Z",
+    sourceUrl: originalUrl
+  });
+  assert.equal(evidence.originalUrl, originalUrl);
+  assert.equal(evidence.date.date, "2026-12-15");
+  assert.equal(evidence.date.page, 1);
+  assert.equal(evidence.pages.length, 1);
+  assert.match(evidence.pages[0].text, /cross-border settlement/);
+  assert.match(evidence.sha256, /^[a-f0-9]{64}$/);
+});
 
 Deno.test("publisher graph executes bounded candidate and editorial work", async () => {
   const calls: string[] = [];
