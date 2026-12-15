@@ -749,10 +749,19 @@ if (sourceRows.length > 1) {
 }
 
 const source = sourceRows[0] as SourceRecord;
-        if (registryGeneric && !isRegistryGenericSource(source)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
+        // Explicit service-only dry runs may inspect an AMBER registration.
+        // Never persist the proposed profile or change the source's actual status.
+        const amberValidation = source.source_status === "AMBER" && payload.dry_run === true;
+        const proposedSource = amberValidation && registryGeneric ? {
+          ...source,
+          source_status: "GREEN",
+          acquisition_method: "A",
+          feed_or_index_url: source.feed_or_index_url || source.official_url,
+        } : source;
+        if (registryGeneric && !isRegistryGenericSource(proposedSource)) throw new Error("REGISTRY_GENERIC_SOURCE_NOT_APPROVED");
         const gdeltDiscoveryStatus = requestedSource === GDELT_SOURCE_ID &&
           ["AMBER", "GREEN"].includes(source.source_status || "");
-        if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus) {
+        if (source.source_status !== "GREEN" && !gdeltDiscoveryStatus && !amberValidation) {
           throw new Error(
             `SOURCE_NOT_GREEN: ${source.source_status}`,
           );
@@ -1113,6 +1122,7 @@ const source = sourceRows[0] as SourceRecord;
         // 4. Fetch source index
         // ----------------------------------------------------
 
+        let amberIndexUnreachable = false;
         const indexResponse = await fetch(discoveryUrl, {
           headers: {
             "User-Agent":
@@ -1124,9 +1134,26 @@ const source = sourceRows[0] as SourceRecord;
           },
           redirect: registryGeneric ? "error" : "follow",
         }).catch((error) => {
+          if (amberValidation) {
+            amberIndexUnreachable = true;
+            return new Response("", { status: 502 });
+          }
           if (!supplementary.length || paymentsHistoryWindow) throw error;
           return new Response("", { status: 502 });
         });
+
+        if (amberValidation && !indexResponse.ok) {
+          return Response.json({
+            ok: false,
+            mode: "DRY_RUN_NO_DATABASE_WRITES",
+            source: { source_id: source.source_id, index_url: indexUrl, discovery_url: discoveryUrl },
+            error: amberIndexUnreachable ? "SOURCE_INDEX_UNREACHABLE" : `INDEX_FETCH_FAILED_HTTP_${indexResponse.status}`,
+            validation_outcome: "WITHHELD",
+            statistics: { links_discovered: 0, raw_records_inserted: 0, fetch_errors: 1 },
+            preview: [],
+            safety: { global_announcements_modified: false, publication_attempted: false, cron_scheduled: false },
+          });
+        }
 
         if (!indexResponse.ok) {
           if (requestedSource === GDELT_SOURCE_ID && indexResponse.status === 429) {
