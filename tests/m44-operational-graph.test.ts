@@ -21,15 +21,17 @@ Deno.test("publisher graph executes bounded candidate and editorial work", async
       editorialEntries: async () => { calls.push("editorial"); return []; }
     }
   });
+  const originalScout = pipeline.scout;
+  pipeline.scout = async (context) => { calls.push("scout"); return await originalScout(context); };
   const run = createOperationalPublicationHandler(pipeline);
   const response = await run(new Request("https://fixture.test", {
     method: "POST", body: JSON.stringify({ batchSize: 5 })
   }));
   assert.equal(response.status, 200);
-  assert.deepEqual(calls, ["candidates:5", "editorial"]);
+  assert.deepEqual(calls, ["scout", "candidates:5", "editorial"]);
   assert.equal(response.headers.get("x-gpir-orchestrator"), "langgraph-oss-1.7.5");
   assert.equal(response.headers.get("x-gpir-graph-stages"),
-    "OBSERVE,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
+    "OBSERVE,SCOUT,CURATE,VALIDATE,PUBLISH,INTERPRET_NO_LLM,CLASSIFY_GRAPHICS,INDEX,EVIDENCE");
   const body = await response.json();
   assert.equal(body.editorial.status, "OK");
   assert.deepEqual(body.graphicalIntelligence, {
@@ -67,7 +69,7 @@ Deno.test("failed candidate reads stop the graph before editorial or publication
   );
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "CANDIDATE_QUERY_FAILED");
-  assert.equal(response.headers.get("x-gpir-graph-stages"), "OBSERVE,CURATE");
+  assert.equal(response.headers.get("x-gpir-graph-stages"), "OBSERVE,SCOUT,CURATE");
   assert.equal(editorialCalls, 0);
 });
 
@@ -111,7 +113,7 @@ Deno.test("the scheduled publisher progresses after an approved source is empty"
   const receipt = await run(request({ batchSize: 5 }));
   assert.deepEqual(called, ["CB-APAC-002", "FS-GLOBAL-003"]);
   assert.deepEqual((await receipt.json()).acquisition.attempts.map((item: { inserted: number }) => item.inserted), [0, 1]);
-  assert.match(receipt.headers.get("x-gpir-graph-stages") || "", /SCOUT/);
+  assert.match(receipt.headers.get("x-gpir-graph-stages") || "", /SCOUT,CURATE,VALIDATE,PUBLISH/);
   const scoped = await run(request({ from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z" }));
   assert.equal((await scoped.json()).acquisition, undefined);
   assert.equal(called.length, 2);
