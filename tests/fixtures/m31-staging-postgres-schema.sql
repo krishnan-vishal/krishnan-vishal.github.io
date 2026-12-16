@@ -5,7 +5,8 @@ CREATE ROLE service_role NOLOGIN BYPASSRLS;
 CREATE ROLE gpir_mcp_reader NOLOGIN;
 CREATE ROLE gpir_editorial_publisher NOLOGIN;
 CREATE TABLE public.source_registry(source_id text PRIMARY KEY);
-CREATE TABLE public.intelligence_ingestion_runs(id uuid PRIMARY KEY);
+CREATE TABLE public.intelligence_ingestion_runs(id uuid PRIMARY KEY, metadata jsonb NOT NULL DEFAULT '{}'::jsonb, run_status text NOT NULL DEFAULT 'RUNNING');
+ALTER TABLE public.intelligence_ingestion_runs ENABLE ROW LEVEL SECURITY;
 CREATE TABLE public.intelligence_raw_ingestion(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  source_id text NOT NULL REFERENCES public.source_registry,
@@ -34,4 +35,5 @@ REVOKE ALL ON FUNCTION public.gpir_process_raw_record(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gpir_process_raw_record(uuid) TO service_role;
 INSERT INTO public.source_registry VALUES ('M31-FIXTURE');
 INSERT INTO public.intelligence_ingestion_runs VALUES ('11111111-1111-4111-8111-111111111111');
+INSERT INTO public.intelligence_ingestion_runs(id,metadata) VALUES ('33333333-3333-4333-8333-333333333333','{"start_datetime":"2025-01-01T00:00:00Z","end_datetime":"2025-02-01T00:00:00Z"}');
 INSERT INTO public.global_announcements VALUES ('22222222-2222-4222-8222-222222222222');
