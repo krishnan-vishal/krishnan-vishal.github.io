@@ -291,3 +291,13 @@ test('legal settlement is not a stablecoin event and verification time is source
  assert.equal(rows[0].topics.includes('STABLECOINS_DIGITAL_ASSETS'),false);
  assert.equal(rows[0].sourceVerifiedAt,'2026-12-06T08:30:00.000Z');
 });
+
+test('retrieved time uses matching original publication audit, not verification or publication clock', () => {
+ const row={id:'a',source_id:source.source_id,title:'Bank expands payment network',summary_narration:'The bank has expanded its payment network to support cross-border transfers for businesses.',canonical_url:articleUrl,published_at:'2026-12-06T08:00:00Z',publication_status:'approved',ticker_eligible:true,topic_headers:['PAYMENTS']};
+ const base={now,announcements:[row],sources:[source]};
+ assert.equal(normalizeRepositoryRows(base)[0].retrievedAt,null);
+ const receipt={announcement_id:'a',canonical_url:articleUrl,source_published_at:row.published_at,retrieved_at:'2026-12-06T08:15:00Z'};
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[receipt]})[0].retrievedAt,'2026-12-06T08:15:00.000Z');
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,canonical_url:articleUrl+'/wrong'}]})[0].retrievedAt,null);
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,retrieved_at:'2026-12-07T08:15:00Z'}]})[0].retrievedAt,null);
+});
