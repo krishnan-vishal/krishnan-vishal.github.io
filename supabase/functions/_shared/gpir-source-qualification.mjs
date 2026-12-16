@@ -127,3 +127,41 @@ export async function qualifyAmberDocument({ source, url, title, publishedAt, as
     } } : {}),
     confidence: Number(assessment.score) };
 }
+
+// A source activation requires independent institutional identity verification
+// plus two distinct dated documents from separate successful qualification runs.
+// This is source eligibility only: each article must still pass the publisher.
+export function qualifiedActivation(source, runs, now = Date.now(), registry) {
+  const institution = verifiedAmberInstitution(source, registry);
+  if (!institution || /hyperswitch/i.test(source.source_id)) return null;
+  const index = source.feed_or_index_url;
+  if (approvedHost(index) !== institution.host) return null;
+  const urls = new Set(), hashes = new Set(), runIds = new Set();
+  const evidence = [];
+  for (const run of runs) {
+    const completed = Date.parse(run.completed_at || '');
+    if (!run.id || run.source_id !== source.source_id || run.run_status !== 'SUCCESS' ||
+        run.metadata?.qualification_probe !== true || !Number.isFinite(completed) ||
+        completed > now || now - completed > 30 * 86400000 || runIds.has(run.id)) continue;
+    for (const item of run.metadata.acquisition_dispositions || []) {
+      const q = item.source_qualification;
+      const published = Date.parse(q?.publishedAt || '');
+      if (q?.status !== 'EVIDENCE_READY_FOR_GOVERNED_REVIEW' ||
+          q.publicationEligible !== false || q.institution?.sourceId !== source.source_id ||
+          q.institution?.host !== institution.host ||
+          !institution.registryIds.some(id => q.institution?.registryIds?.includes(id)) ||
+          approvedHost(q.canonicalUrl) !== institution.host || q.canonicalUrl === index ||
+          !Number.isFinite(published) || published > completed ||
+          !/^[a-f0-9]{64}$/i.test(q.contentFingerprint || '') ||
+          typeof q.evidenceExcerpt !== 'string' || q.evidenceExcerpt.length < 120 ||
+          urls.has(q.canonicalUrl) || hashes.has(q.contentFingerprint)) continue;
+      urls.add(q.canonicalUrl); hashes.add(q.contentFingerprint); runIds.add(run.id);
+      evidence.push({runId:run.id, canonicalUrl:q.canonicalUrl, contentFingerprint:q.contentFingerprint});
+      break;
+    }
+  }
+  if (evidence.length < 2) return null;
+  return { evidence: evidence.slice(0,2), patch: {
+    source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
+  }};
+}

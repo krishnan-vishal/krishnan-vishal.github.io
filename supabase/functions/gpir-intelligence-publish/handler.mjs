@@ -126,6 +126,23 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
   }
 
   return {
+    // Retirement is monotonic: never re-enable a flag or alter approved
+    // content, source dates, identity or archival status. Missing timestamps
+    // cannot qualify for live relay; leave the date itself untouched.
+    async retireRelay(now = Date.now()) {
+      const cutoff = new Date(now - 72 * 60 * 60 * 1000).toISOString();
+      const query = new URLSearchParams({
+        publication_status: 'eq.approved', ticker_eligible: 'eq.true',
+        or: `(published_at.lt.${cutoff},published_at.is.null,publication_date.not.is.null)`,
+        select: 'id'
+      });
+      const rows = await jsonFetch(fetchImpl, `${base}/global_announcements?${query}`, {
+        method: 'PATCH', headers: serviceHeaders(config, { Prefer: 'return=representation' }),
+        body: JSON.stringify({ ticker_eligible: false }), signal: AbortSignal.timeout(5000)
+      });
+      if (!Array.isArray(rows)) throw Error('RELAY_RETIREMENT_RECEIPT_INVALID');
+      return { status: 'OK', retired: rows.length, cutoff };
+    },
     async candidates({ limit, from, to, now = Date.now() }) {
       const selected = [];
       const retries = [];
@@ -577,6 +594,14 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
   async function interpret(context, onPublication = null) {
     const { store, limit } = context;
     let editorial = { status: 'NOT_CONFIGURED' };
+    let relayRetirement = null;
+    if (!context.from && !context.to && typeof store.retireRelay === 'function') {
+      try { relayRetirement = await store.retireRelay(now()); }
+      catch (error) {
+        logger.error('gpir relay retirement failed', error);
+        relayRetirement = { status: 'UNAVAILABLE' };
+      }
+    }
     if (typeof store.editorialEntries === 'function') {
       try {
         editorial = { status: 'OK', ...(await processEditorialApprovals({ repository: store, fetchImpl, now, limit, logger, onPublication })) };
@@ -585,7 +610,7 @@ export function createPublicationPipeline({ env, fetchImpl = fetch, repository =
         editorial = { status: 'UNAVAILABLE' };
       }
     }
-    return editorial;
+    return relayRetirement ? { ...editorial, relayRetirement } : editorial;
   }
 
   async function scout({ from, to, config, apiKey }) {

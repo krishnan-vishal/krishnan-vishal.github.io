@@ -3871,3 +3871,7 @@ lookup remains the rollback reference.
 - Agent reported 147 baseline Node/Python tests passed and focused continuation fixtures passed. Injected PDF parser fixtures are not proof of actual unpdf runtime execution. Local Deno installation was denied; no bypass attempted.
 - Security and Integrity run 49485793156 returned action_required with no jobs. Prior passing checks do not establish acceptance of the new head.
 - Follow-up acceptance correction adds real generated-PDF fixture exercising pinned unpdf, scoped registry network permission in existing Deno CI, governance checkpoints and EOF whitespace correction. Await new head CI; no merge, deployment or production acceptance claimed.
+
+## 2026-12-16 — M31 consolidated security closure checkpoint
+
+Owner approved exclusive single-owner governance (S09 exception). S01–S08 accepted within verified scope. S10–S12 evidence gaps remain open. Ruleset readback confirmed zero mandatory reviewer approvals, two mandatory CI checks and no bypass actors. Existing BCP receipt 28/28 independently reconciled. See [M31 acceptance record](DEVELOPMENT_GOVERNANCE.md#2026-12-16--m31-single-owner-governed-release-and-final-acceptance). Documentation-only candidate; CI and merge pending.

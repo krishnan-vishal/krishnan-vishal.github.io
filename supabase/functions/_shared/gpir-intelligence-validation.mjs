@@ -139,24 +139,35 @@ export function canonicalUrl(html, responseUrl, explicit = false) {
   return href || !explicit ? absoluteHttpsUrl(href || responseUrl, responseUrl) : null;
 }
 
+// Remove narrowly identified publisher interface text before measuring evidence.
+// Preserve substantive reporting, including legitimate discussion of social media,
+// subscription businesses and email payments. Never infer missing article text.
+export function stripPublisherChrome(value) {
+  return cleanText(value)
+    .replace(/\b(?:Share\s+)?(?:LinkedIn\s+Facebook\s+Twitter\s+Copy\s+Link\s+Telegram\s+Email|Facebook\s+Twitter\s+LinkedIn\s+Copy\s+Link)\b/gi, ' ')
+    .replace(/\bGet the hottest Fintech(?:\s+[A-Za-z]+){0,4}\s+News once a month in your(?:\s+(?:Inbox|email))?(?:\s+Sign up(?:\s+now)?)?[.!]?/gi, ' ')
+    .replace(/\b(?:Share (?:this|the) article|Copy link to clipboard|Share on (?:LinkedIn|Facebook|Twitter|Telegram))\b/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
 export function articleContent(html, strict = false) {
   const jsonBody = jsonLdObjects(html)
-    .map(item => typeof item.articleBody === 'string' ? cleanText(item.articleBody) : '')
+    .map(item => typeof item.articleBody === 'string' ? stripPublisherChrome(item.articleBody) : '')
     .sort((left, right) => right.length - left.length)[0];
   if (jsonBody && jsonBody.length >= 400) return jsonBody;
   const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1];
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
   if (strict && !article) return '';
   const body = article || main || html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || '';
-  return cleanText(body
-    .replace(/<(?:section|div)\b[^>]*(?:class|id)=["'][^"']*(?:related-posts|related-articles|recommended|advertisement|article-footer|newsletter)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div)>/gi, ' ')
+  return stripPublisherChrome(body
+    .replace(/<(?:section|div)\b[^>]*(?:class|id)=["'][^"']*(?:related-posts|related-articles|recommended|advertisement|article-footer|newsletter|social-share|share-buttons|sharing-buttons|share-links)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div)>/gi, ' ')
     .replace(/<(?:nav|footer|header|aside)\b[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' '));
 }
 
 export function meaningfulSentences(content, title) {
   const normalizedTitle = cleanText(title).toLowerCase();
   return content.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
-    .map(cleanText)
+    .map(stripPublisherChrome)
     .filter(sentence => sentence.length >= 60 && sentence.length <= 360)
     // Reject orphaned date/list fragments rather than inventing missing context.
     .filter(sentence => !/^\d{1,2}\s*(?:\)[,;:]?|,|\.)\s/.test(sentence))
@@ -166,7 +177,7 @@ export function meaningfulSentences(content, title) {
     .filter(sentence => !/\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Dr|Inc|Ltd|vs)\.$/i.test(sentence))
     .filter(sentence => !/-->|<!--|\b(?:listen to article|recommended reading|read more|related stories)\b/i.test(sentence))
     .filter(sentence => !/\b(?:those figures|these figures|those percentages|these percentages|respectively)\b/i.test(sentence) || !/\d/.test(sentence))
-    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|→/i.test(sentence));
+    .filter(sentence => !/cookie|privacy policy|subscribe|newsletter|all rights reserved|listen to article|related articles|recommended reading|copy link|share on (?:linkedin|facebook|twitter|telegram)|get the hottest fintech|sign up for (?:our|the)|→/i.test(sentence));
 }
 
 function relevantEvidence(title, content) {
@@ -196,10 +207,15 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function evidenceSummary(sourceName, sentences) {
+export function evidenceSummary(sourceName, sentences, title = '') {
   // A standalone reader brief cannot rely on antecedents omitted by extraction.
   const independent = [...new Set(sentences)].filter(sentence =>
     !/^(?:it|they|he|she|this|that|these|those|the (?:two|three|four|five|former|latter|company|companies|firm|firms|group|organisation|organization|partnership|agreement|deal|move|initiative|announcement))\b/i.test(sentence));
+  // Prefer a source sentence that names the headline subject, not an orphaned
+  // reference to customers, costs or a negotiated agreement.
+  const subject = String(title).match(/^([A-Za-z][A-Za-z0-9-]{3,})\b/)?.[1];
+  const subjectIndex = subject ? independent.findIndex(sentence => sentence.toLowerCase().includes(subject.toLowerCase())) : -1;
+  if (subjectIndex > 0) independent.unshift(...independent.splice(subjectIndex, 1));
   const selected = [];
   let length = 0;
   for (const sentence of independent) {
@@ -383,7 +399,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
   const summarySentences = t3Profile ? [...new Set(sentences)].filter(sentence => PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, ''))) : [...new Set(sentences)];
-  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences);
+  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences, candidate.title);
   if (!summary || summary.length < 120)
     return review('SUMMARY_GROUNDING_FAILED', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 

@@ -1,7 +1,7 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
-import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
+import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
 import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
-import { verifiedAmberInstitution } from './gpir-source-qualification.mjs';
+import { verifiedAmberInstitution, qualifiedActivation } from './gpir-source-qualification.mjs';
 
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
@@ -65,6 +65,9 @@ export function supplementaryArticleUrl(value, source) {
     if (typeof value !== 'string' || value.length > 600 || source.source_status !== 'GREEN' ||
         source.source_id === DISCOVERY_SOURCE || TECHNICAL_SOURCES.includes(source.source_id) ||
         !isRegistrySourceUrl(value, source.official_url)) return null;
+    // Apply the same publisher-specific path and canonical URL policy to RSS leads,
+    // redirects and direct discovery. Never forward sponsored or non-article paths.
+    if (Object.hasOwn(PAYMENTS_PUBLISHERS, source.source_id)) return approvedArticleUrl(source.source_id, value);
     const url = new URL(value);
     if (url.hostname === 'news.google.com' || (!url.pathname.replace(/\//g, '') && !url.search)) return null;
     url.hash = '';
@@ -164,6 +167,23 @@ function due(run, now, live) {
     return now - started >= backoff;
 }
 
+// Operational routing is recalculated from actual acquisition receipts. It never
+// changes registry trust or publication eligibility. Unknown sources retain
+// an exploration lane; access restrictions and retry deadlines always win.
+export function sourceRoute(runs, now, hasLead = false) {
+    const recent = runs.filter(run => {
+        const at = Date.parse(run.started_at || '');
+        return Number.isFinite(at) && at <= now && now - at <= 7 * DAY &&
+            run.run_status === 'SUCCESS';
+    });
+    const productive = recent.filter(run => Number(run.records_candidate || 0) > 0);
+    if (hasLead || productive.some(run => now - Date.parse(run.started_at) <= DAY))
+        return { role: 'PRIMARY', interval: HALF_HOUR };
+    if (productive.length || recent.length < 3)
+        return { role: 'SECONDARY', interval: 2 * HALF_HOUR };
+    return { role: 'ROTATIONAL', interval: 8 * HALF_HOUR };
+}
+
 export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } = {}) {
     return async ({ config, apiKey }) => {
         if (!apiKey) return null;
@@ -210,7 +230,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 ? [{ ...source, historical: false }, { ...source, historical: true }]
                 : [{ ...source, historical: false }]);
         const checkpointReads = await Promise.allSettled(acquisitionModes.map(async ({ source_id: sourceId, historical }) => {
-            const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
+            const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message,records_candidate',
                 'metadata->>qualification_probe': 'is.null',
                 order: 'started_at.desc,id.desc', limit: historical ? '512' : '12' };
             if (HISTORY_SOURCES.includes(sourceId)) {
@@ -227,22 +247,76 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const institutionalTarget = rotatingInstitutionalTarget(registry, time);
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
-        let qualification = null;
-        if (amberSeeds.length) {
-            const seed = amberSeeds[Math.floor(time / HALF_HOUR) % amberSeeds.length];
+        // Inspect the eligible institutional cohort, not a single clock-selected
+        // seed. Never-attempted sources take precedence; cooling sources cannot
+        // waste the reserved qualification slot.
+        const qualificationChecks = await Promise.allSettled(amberSeeds.map(async seed => {
+            const runs = await list('intelligence_ingestion_runs', {
+                source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
+                select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '1'
+            });
+            return { seed, run: runs[0] };
+        }));
+        const dueQualification = qualificationChecks.flatMap((check, i) => {
+            if (check.status === 'rejected') {
+                unavailableSources.push(amberSeeds[i].source_id);
+                return [];
+            }
+            return due(check.value.run, time, false) ? [check.value] : [];
+        }).sort((a,b) => (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
+            a.seed.source_id.localeCompare(b.seed.source_id));
+        const qualification = dueQualification.length ? {
+            sourceId: dueQualification[0].seed.source_id, window: {}, qualification: true
+        } : null;
+
+        // Activate only after persisted independent qualification evidence.
+        // Compare-and-set protects owner changes, and the existing acquisition
+        // lease and publication validator remain authoritative on the next run.
+        const activations = [];
+        const activationSeed = qualificationChecks.flatMap(check => check.status === 'fulfilled' &&
+            check.value.run?.run_status === 'SUCCESS' ? [check.value.seed] : [])
+            .sort((a,b) => a.source_id.localeCompare(b.source_id));
+        for (const seed of activationSeed.slice(0,2)) {
+            if (now() >= deadline - 15000) break;
             try {
                 const runs = await list('intelligence_ingestion_runs', {
                     source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
-                    select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '12'
+                    run_status: 'eq.SUCCESS', select: 'id,source_id,completed_at,run_status,metadata',
+                    order: 'completed_at.desc,id.desc', limit: '12'
                 });
-                if (due(runs[0], time, false)) qualification = { sourceId: seed.source_id, window: {}, qualification: true };
-            } catch {
-                unavailableSources.push(seed.source_id);
-            }
+                const activation = qualifiedActivation(seed, runs, time);
+                if (!activation) continue;
+                // Never activate special adapters through the generic pathway.
+                if (PROFILES.has(seed.source_id) || !isRegistrySourceUrl(seed.feed_or_index_url, seed.official_url)) continue;
+                const filters = new URLSearchParams({ source_id: `eq.${seed.source_id}`,
+                    source_status: 'eq.AMBER', official_url: `eq.${seed.official_url}`,
+                    feed_or_index_url: `eq.${seed.feed_or_index_url}`, source_name: `eq.${seed.source_name}`,
+                    country: `eq.${seed.country}`, trust_tier: `eq.${seed.trust_tier}`,
+                    acquisition_method: `eq.${seed.acquisition_method}`, parser_profile: `eq.${seed.parser_profile}`,
+                    select: 'source_id,source_status' });
+                const activationHeaders = new Headers(headers);
+                activationHeaders.set('content-type', 'application/json');
+                activationHeaders.set('prefer', 'return=representation');
+                const response = await fetchImpl(`${config.url}/rest/v1/source_registry?${filters}`, {
+                    method:'PATCH', headers: activationHeaders,
+                    redirect:'error', signal:AbortSignal.timeout(4000), body:JSON.stringify(activation.patch)
+                });
+                if (!response.ok) throw Error('SOURCE_ACTIVATION_FAILED');
+                const rows = await response.json();
+                if (rows.length === 1 && rows[0].source_id === seed.source_id && rows[0].source_status === 'GREEN')
+                    activations.push({sourceId:seed.source_id,status:'ACTIVATED',evidence:activation.evidence});
+            } catch { activations.push({sourceId:seed.source_id,status:'UNCONFIRMED'}); }
         }
-
         const attempts = [];
-        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
+        const routes = new Map(checkpoints.filter(item => !item.historical && !TECHNICAL_SOURCES.includes(item.sourceId))
+            .map(item => [item.sourceId, sourceRoute(item.runs, time, supplementary.discoveries.has(item.sourceId))]));
+        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => {
+            const live = !historical && !TECHNICAL_SOURCES.includes(sourceId);
+            if (!due(runs[0], time, live)) return false;
+            const last = Date.parse(runs[0]?.started_at || '');
+            return !live || runs[0]?.run_status !== 'SUCCESS' || !Number.isFinite(last) ||
+                time - last >= (routes.get(sourceId)?.interval || HALF_HOUR);
+        }).sort((left, right) =>
             Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
@@ -265,7 +339,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const firstLive = rankedLive.find(item => item.sourceId !== historical?.sourceId);
         if (firstLive) queue.push(firstLive);
         if (historical) queue.push(historical);
-        if (qualification && !queue.some(item => item.sourceId === qualification.sourceId)) queue.push(qualification);
+        if (qualification && !activations.some(item => item.sourceId === qualification.sourceId && item.status === 'ACTIVATED') && !queue.some(item => item.sourceId === qualification.sourceId)) queue.push(qualification);
         for (const item of [...rankedLive, ...archive]) {
             if (queue.length >= 5) break;
             if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
@@ -344,8 +418,12 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         return {
             status: attempts.length ? 'ATTEMPTED' : 'NO_ATTEMPTS',
             eligibleSources: eligible.length,
-            dueSources: oldestFirst.length + Number(Boolean(qualification)),
+            dueSources: oldestFirst.length + dueQualification.length,
+            qualificationEligible: amberSeeds.length,
+            qualificationDue: dueQualification.length,
+            activations,
             supplementarySources: supplementary.discoveries.size,
+            sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
             attempts,
             unavailableSources,
             liveWatermarks: await Promise.all(liveWatermarkReads),

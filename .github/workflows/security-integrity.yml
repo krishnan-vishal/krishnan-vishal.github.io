@@ -27,6 +27,12 @@ jobs:
       - name: Verify governed Blogger relay before merge
         run: node --test tests/m44-blogger-relay.test.mjs tests/m44-visual-contract.test.mjs
 
+      - name: Verify M31 anomaly classification
+        run: node --test tests/m31-production-monitor.test.mjs
+
+      - name: Verify M31 OAuth consent recovery
+        run: node --test tests/m31-oauth-consent-recovery.test.mjs
+
       - name: Validate structured content
         run: node scripts/validate-content.js
 
@@ -117,6 +123,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Verify M44 inference isolation before release
+        run: node --test tests/m44-inference-isolation.test.mjs
 
       - name: Install pinned browser test dependencies
         working-directory: tests/browser

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
+import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget, supplementaryArticleUrl, groupSupplementaryDiscoveries } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
 import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
 import { processCandidate } from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
 import { isWithinLiveWindow } from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
@@ -269,3 +269,63 @@ test('a due WordPress backfill starts with a distinct live publisher inside the 
     assert.equal(sent.filter(item => item.source_id === historySource.source_id).length, 1);
     assert.equal(sent.length, 5);
 });
+
+
+test('supplementary publisher leads enforce direct adapter article paths and canonical deduplication', () => {
+    const finextra = { ...source, source_id: 'FINEXTRA-PAY-006', official_url: 'https://www.finextra.com/' };
+    const dive = { ...source, source_id: 'PAYMENTSDIVE-US-005', official_url: 'https://www.paymentsdive.com/' };
+    const f = finextra.official_url + 'newsarticle/48888/mesh-buys-aurex';
+    const d = dive.official_url + 'news/visa-fiserv-react-to-cyberthreats/877233/';
+    assert.equal(supplementaryArticleUrl(f + '?utm_source=rss#story', finextra), f);
+    assert.equal(supplementaryArticleUrl(d + '?utm_medium=rss', dive), d);
+    assert.equal(supplementaryArticleUrl(finextra.official_url + 'blogposting/33709/other', finextra), null);
+    assert.equal(supplementaryArticleUrl(dive.official_url + 'spons/advertisement/876875/', dive), null);
+    assert.equal(supplementaryArticleUrl(d, finextra), null);
+    assert.equal(supplementaryArticleUrl(f, { ...finextra, source_status: 'AMBER' }), null);
+    assert.deepEqual([...groupSupplementaryDiscoveries([{ source_url: f }, { source_url: f + '?utm_source=rss' }, { source_url: d }], [finextra, dive]).get(finextra.source_id)], [f]);
+});
+
+test('legal settlement is not a stablecoin event and verification time is sourced', () => {
+ const rows = normalizeRepositoryRows({ now, announcements: [{id:'a',source_id:source.source_id,title:'Synapse Settlement Exposes a Blind Spot in FinTech Finance',summary_narration:'The settlement negotiations concluded with a proposed payment without admitting the allegations.',canonical_url:articleUrl,published_at:'2026-12-06T08:00:00Z',publication_status:'approved',ticker_eligible:true,topic_headers:['STABLECOINS_DIGITAL_ASSETS']}],sources:[source],topics:[{id:'t',announcement_id:'a'}],topicSources:[{topic_id:'t',source_id:source.source_id,canonical_url:articleUrl,verified_at:'2026-12-06T08:30:00Z'}]});
+ assert.equal(rows[0].category,'Regulatory Actions');
+ assert.equal(rows[0].topics.includes('STABLECOINS_DIGITAL_ASSETS'),false);
+ assert.equal(rows[0].sourceVerifiedAt,'2026-12-06T08:30:00.000Z');
+});
+
+test('retrieved time uses matching original publication audit, not verification or publication clock', () => {
+ const row={id:'a',source_id:source.source_id,title:'Bank expands payment network',summary_narration:'The bank has expanded its payment network to support cross-border transfers for businesses.',canonical_url:articleUrl,published_at:'2026-12-06T08:00:00Z',publication_status:'approved',ticker_eligible:true,topic_headers:['PAYMENTS']};
+ const base={now,announcements:[row],sources:[source]};
+ assert.equal(normalizeRepositoryRows(base)[0].retrievedAt,null);
+ const receipt={announcement_id:'a',canonical_url:articleUrl,source_published_at:row.published_at,retrieved_at:'2026-12-06T08:15:00Z'};
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[receipt]})[0].retrievedAt,'2026-12-06T08:15:00.000Z');
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,canonical_url:articleUrl+'/wrong'}]})[0].retrievedAt,null);
+ assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,retrieved_at:'2026-12-07T08:15:00Z'}]})[0].retrievedAt,null);
+});
+
+test('qualification selects an unattempted verified source rather than wasting the slot on cooldown', async () => {
+    const india = { source_id:'AMBER-RBI',source_name:'Reserve Bank of India',country:'India',source_status:'AMBER',trust_tier:'T1',official_url:'https://rbi.org.in' };
+    const second = {...india,source_id:'AMBER-RBI-SECOND'};
+    const sent=[];
+    const acquire=createAdaptiveAcquisition({now:()=>now,fetchImpl:async(input,init)=>{
+        const url=new URL(input),path=url.pathname.split('/').at(-1);
+        if(path==='source_registry')return Response.json([india,second]);
+        if(path==='gpir_alerts'||path==='intelligence_publication_audits')return Response.json([]);
+        if(path==='intelligence_ingestion_runs')return Response.json(url.searchParams.get('source_id')==='eq.AMBER-RBI'?[{run_status:'FAILED',started_at:'2026-12-05T09:00:00Z',error_message:'INDEX_FETCH_FAILED_HTTP_403'}]:[]);
+        assert.equal(path,'gpir-intelligence-fetch');
+        sent.push(JSON.parse(init.body));
+        return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+    }});
+    const receipt=await acquire({config,apiKey:'scheduler'});
+    assert.equal(receipt.qualificationDue,1);
+    assert.equal(receipt.qualificationEligible,2);
+    assert.deepEqual(sent,[{source_id:second.source_id,dry_run:true,qualification_probe:true}]);
+});
+
+ test('dynamic source routing responds to actual feed productivity without changing source trust', async () => {
+ const {sourceRoute}=await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+ const runs=[1,2,3].map(h=>({started_at:new Date(now-h*3600000).toISOString(),run_status:'SUCCESS',records_candidate:0}));
+ assert.equal(sourceRoute(runs,now).role,'ROTATIONAL');
+ assert.equal(sourceRoute(runs,now,true).role,'PRIMARY');
+ assert.equal(sourceRoute([],now).role,'SECONDARY');
+ assert.equal(sourceRoute([{...runs[0],records_candidate:1},...runs.slice(1)],now).role,'PRIMARY');
+ });

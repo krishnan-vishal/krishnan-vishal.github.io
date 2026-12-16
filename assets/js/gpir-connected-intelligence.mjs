@@ -51,5 +51,10 @@ export function bindKnowledgeMenu(doc=globalThis.document){
 if(typeof document!=='undefined'){
  bindKnowledgeMenu();
  void refreshInventory();
+ // Reconcile on the existing page only while it is visible. The single-flight
+ // guard prevents overlapping requests; no new backend scheduler is created.
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshInventory();});
+ if(document.getElementById('gci-metric-status')) setInterval(()=>{
+  if(document.visibilityState==='visible')void refreshInventory();
+ },120000);
 }

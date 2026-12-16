@@ -466,7 +466,7 @@ function initializeArchiveInterface(root, records, snapshot = false, relay = [],
     const resultsCount = root.querySelector("[data-results-count]");
     const archiveStatus = root.querySelector("[data-counts]");
     const resetButton = root.querySelector("[data-reset]");
-    const liveRecords = relay;
+    const liveRecords = relay || [];
     const archiveRecords = records;
     const periods = buildPeriods(archiveRecords);
     const PAGE_LENGTH = 24;
@@ -613,13 +613,13 @@ function initializeArchiveInterface(root, records, snapshot = false, relay = [],
         render();
     });
 
-    renderGrid(liveGrid, liveRecords, snapshot
+    renderGrid(liveGrid, liveRecords, relay === null
         ? "Live announcements are temporarily unavailable."
         : "No validated announcements qualify for the latest 72 hours.");
 
     if (archiveStatus) {
         archiveStatus.textContent = snapshot
-            ? `${archiveRecords.length} saved records · live archive unavailable`
+            ? `${archiveRecords.length} saved records · live archive unavailable · ${relay === null ? "ticker unavailable" : liveRecords.length + " in ticker relay"}`
             : `${records.length} ${access === "full" ? "authenticated archive" : "public preview"} records · ${liveRecords.length} in ticker relay`;
     }
 
@@ -644,21 +644,21 @@ async function initializeSupabaseArchive() {
             "Loading approved announcements from Supabase…";
     }
 
-    try {
-        const relay = fetch(PUBLIC_INTELLIGENCE_API + "?view=relay", { signal: AbortSignal.timeout(8000) })
+    const relay = fetch(PUBLIC_INTELLIGENCE_API + "?view=relay", { signal: AbortSignal.timeout(8000) })
             .then(response => response.ok ? response.json() : null)
             .then(data => data?.status === "OK" && data.view === "relay" && Array.isArray(data.items)
                 ? data.items.filter(item => item.tickerEligible === true)
                     .map(item => normalizeRecord(item, true)).filter(Boolean)
                 : [])
-            .catch(() => []);
+            .catch(() => null);
+    try {
         const { records, access } = await fetchPublicIntelligence();
         root.querySelector("[data-archive-preview]").hidden = access === "full";
         initializeArchiveInterface(root, records, false, await relay, access);
     } catch (error) {
         console.error("[GPIR] Supabase announcement archive failed:", error);
         const snapshot = JSON.parse(root.querySelector("[data-canonical-announcements]").textContent);
-        initializeArchiveInterface(root, snapshot.records.map(normalizeRecord).filter(Boolean), true);
+        initializeArchiveInterface(root, snapshot.records.map(record => normalizeRecord(record)).filter(Boolean), true, await relay);
     } finally {
         root.setAttribute("aria-busy", "false");
     }
