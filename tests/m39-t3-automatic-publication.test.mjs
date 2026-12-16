@@ -579,3 +579,27 @@ test('publisher social sharing and newsletter chrome never contributes to govern
   const substantive = 'The bank launched recurring subscription payments for merchants using email payment links and Facebook commerce.';
   assert.equal(stripPublisherChrome(substantive), substantive);
 });
+
+
+test('relay retirement changes only the eligibility flag of expired or undated approved records', async () => {
+  let calls = 0;
+  const repository = createRestPublicationRepository({
+    config: { url: 'https://fixture.supabase.co', key: 'test-only' },
+    fetchImpl: async (url, init) => {
+      calls++;
+      const u = new URL(url);
+      assert.equal(u.pathname, '/rest/v1/global_announcements');
+      assert.equal(init.method, 'PATCH');
+      assert.equal(u.searchParams.get('publication_status'), 'eq.approved');
+      assert.equal(u.searchParams.get('ticker_eligible'), 'eq.true');
+      const cutoff = new Date(NOW - 72 * HOUR).toISOString();
+      assert.equal(u.searchParams.get('or'), '(published_at.lt.' + cutoff + ',published_at.is.null,publication_date.not.is.null)');
+      assert.deepEqual(JSON.parse(init.body), { ticker_eligible: false });
+      return Response.json([{ id: CANDIDATE_ID }]);
+    }
+  });
+  assert.deepEqual(await repository.retireRelay(NOW), {
+    status: 'OK', retired: 1, cutoff: new Date(NOW - 72 * HOUR).toISOString()
+  });
+  assert.equal(calls, 1);
+});
