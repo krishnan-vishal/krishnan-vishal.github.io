@@ -6,6 +6,9 @@ on:
       - 'tests/g1-r07-postgres-acceptance.mjs'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
+      - 'supabase/release/m31-restricted-raw-staging.sql'
+      - 'supabase/rollback/m31-restricted-raw-staging.rollback.sql'
+      - 'tests/fixtures/m31-staging-postgres-*.sql'
       - '.github/workflows/g1-r07-postgres-acceptance.yml'
   workflow_dispatch:
 jobs:
@@ -36,3 +39,21 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Execute migration and acceptance tests
         run: node tests/g1-r07-postgres-acceptance.mjs
+
+      - name: Exercise M31 scoped staging and rollback in isolated PostgreSQL
+        run: |
+          set -euo pipefail
+          # Roles are cluster-wide; use a separate disposable cluster to avoid
+          # interfering with the existing G1 acceptance fixture's roles.
+          docker run --rm -d --name m31-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:5433:5432 postgres:16
+          trap 'docker stop m31-pg >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if pg_isready -h 127.0.0.1 -p 5433 -U postgres; then break; fi
+            sleep 1
+          done
+          export PGHOST=127.0.0.1 PGPORT=5433
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-staging-postgres-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/release/m31-restricted-raw-staging.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-staging-postgres-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/rollback/m31-restricted-raw-staging.rollback.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-staging-postgres-rollback-test.sql
