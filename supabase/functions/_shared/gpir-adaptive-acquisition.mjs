@@ -294,9 +294,11 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                     country: `eq.${seed.country}`, trust_tier: `eq.${seed.trust_tier}`,
                     acquisition_method: `eq.${seed.acquisition_method}`, parser_profile: `eq.${seed.parser_profile}`,
                     select: 'source_id,source_status' });
+                const activationHeaders = new Headers(headers);
+                activationHeaders.set('content-type', 'application/json');
+                activationHeaders.set('prefer', 'return=representation');
                 const response = await fetchImpl(`${config.url}/rest/v1/source_registry?${filters}`, {
-                    method:'PATCH', headers: new Headers({apikey:config.key, authorization:`Bearer ${config.key}`,
-                        'content-type':'application/json', prefer:'return=representation'}),
+                    method:'PATCH', headers: activationHeaders,
                     redirect:'error', signal:AbortSignal.timeout(4000), body:JSON.stringify(activation.patch)
                 });
                 if (!response.ok) throw Error('SOURCE_ACTIVATION_FAILED');
