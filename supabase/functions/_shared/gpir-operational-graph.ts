@@ -86,6 +86,11 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
       return result instanceof Response ? { response: result, stages: ["OBSERVE"] }
         : { context: result, stages: ["OBSERVE"] };
     })
+    .addNode("acquireIntelligence", async state => {
+      if (state.response || !state.context) return {};
+      const scout = await pipeline.scout(state.context);
+      return { scout, stages: ["SCOUT"] };
+    })
     .addNode("curator", async state => {
       if (state.response || !state.context) return {};
       const result = await pipeline.curate(state.context);
@@ -99,17 +104,12 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
     })
     .addNode("interpret", async state => {
       if (state.response || !state.context) return {};
-      // Neither path waits for the other's dependency. This also keeps the
-      // publication lane within its existing scheduled request budget.
       const editorialCandidates: GraphicalCandidate[] = [];
       const editorialOutcomes: GraphicalOutcome[] = [];
-      const [editorial, scout] = await Promise.all([
-        pipeline.interpret(state.context, (candidate: GraphicalCandidate, outcome: GraphicalOutcome) => {
-          editorialCandidates.push(candidate);
-          editorialOutcomes.push(outcome);
-        }),
-        pipeline.scout(state.context)
-      ]);
+      const editorial = await pipeline.interpret(state.context, (candidate: GraphicalCandidate, outcome: GraphicalOutcome) => {
+        editorialCandidates.push(candidate);
+        editorialOutcomes.push(outcome);
+      });
       const selections = [
         ...selectGraphicalIntelligence(state.candidates || [], state.outcomes || []),
         ...selectGraphicalIntelligence(editorialCandidates as unknown as Candidates, editorialOutcomes as unknown as Outcomes)
@@ -121,9 +121,7 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
         committedIds.add(id);
         return true;
       });
-      return { editorial, scout, graphics,
-        stages: scout ? ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS", "SCOUT"]
-          : ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS"] };
+      return { editorial, graphics, stages: ["INTERPRET_NO_LLM", "CLASSIFY_GRAPHICS"] };
     })
     .addNode("indexAndEvidence", async state => {
       if (state.response) return { response: receipt(state.response, state.stages) };
@@ -134,7 +132,8 @@ export function createOperationalPublicationGraph(pipeline: Pipeline) {
         stages: ["INDEX", "EVIDENCE"] };
     })
     .addEdge(START, "observe")
-    .addEdge("observe", "curator")
+    .addEdge("observe", "acquireIntelligence")
+    .addEdge("acquireIntelligence", "curator")
     .addEdge("curator", "validateAndPublish")
     .addEdge("validateAndPublish", "interpret")
     .addEdge("interpret", "indexAndEvidence")

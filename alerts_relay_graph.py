@@ -103,17 +103,53 @@ def fetch_one(name, config):
         logging.warning("Feed %s unavailable: %s", name, type(exc).__name__)
         return False, []
 
+def institutional_discovery_sources(sources, registry, slot):
+    topics = sorted((name, config) for name, config in sources.items()
+                    if name.startswith("Google News GLOBAL P1 ") and config.get("p1_discovery"))
+    targets = set()
+    for source in registry:
+        if (source.get("sourceTrustStatus") != "VERIFIED_OFFICIAL"
+                or not isinstance(source.get("country"), str) or not source["country"].strip()
+                or not re.search(r"central bank|regulator|regulatory|monetary authority",
+                                 source.get("sourceType", ""), re.I)):
+            continue
+        for domain in source.get("officialDomains") or []:
+            if (isinstance(domain, str) and len(domain) <= 253
+                    and re.fullmatch(r"[a-z][a-z0-9.-]*\.[a-z]{2,}", domain, re.I)
+                    and ".." not in domain and not re.search(r"\.(?:local|internal|test|invalid)$", domain, re.I)):
+                targets.add((source["country"], domain.lower()))
+    targets = sorted(targets)
+    if not targets or not topics:
+        return []
+    selected = []
+    for offset in range(2):
+        index = slot * 2 + offset
+        country, domain = targets[(index // len(topics)) % len(targets)]
+        name, config = topics[index % len(topics)]
+        parsed = urlparse(config["url"])
+        if parsed.scheme != "https" or parsed.netloc != "news.google.com":
+            raise ValueError("Institutional search requires the configured Google News endpoint")
+        params = dict(parse_qsl(parsed.query))
+        params["q"] = f'({params["q"]}) site:{domain}'
+        selected.append((name + " institutional", dict(config,
+                         url=urlunparse(parsed._replace(query=urlencode(params))),
+                         jurisdiction=country)))
+    return selected
+
 def observe_feeds(state: RelayState):
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+    registry = json.loads((ROOT / "assets/data/trusted-sources.json").read_text(encoding="utf-8"))["registry"]
     # Retain existing feeds and rotate extra discovery queries within the same schedule.
     now = datetime.now(timezone.utc)
     slot = int(now.timestamp()) // 1200
     expanded = sorted((name, cfg) for name, cfg in sources.items() if cfg.get("p1_discovery"))
     active = [(name, cfg) for name, cfg in sources.items() if not cfg.get("p1_discovery")]
     if expanded:
-        for offset in range(min(8, len(expanded))):
-            name, cfg = expanded[(slot * 8 + offset) % len(expanded)]
+        institutional = institutional_discovery_sources(sources, registry, slot)
+        for offset in range(min(8 - len(institutional), len(expanded))):
+            name, cfg = expanded[(slot * (8 - len(institutional)) + offset) % len(expanded)]
             active.append((name, cfg))
+        active.extend(institutional)
         months = (now.year - 2025) * 12 + now.month - 1
         if months > 0:
             for offset in range(min(4, len(expanded))):

@@ -1,5 +1,7 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
+import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
+import { verifiedAmberInstitution } from './gpir-source-qualification.mjs';
 
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
@@ -37,6 +39,24 @@ export function isRegistrySourceUrl(value, official) {
             /^[a-z][a-z0-9.-]*\.[a-z]{2,}$/i.test(v.hostname) && !/\.(local|internal|localhost|test|invalid)$/i.test(v.hostname)) &&
             host(u.hostname) === host(o.hostname) && !/hyperswitch/i.test(o.hostname);
     } catch { return false; }
+}
+
+export function institutionalDiscoveryTarget(source) {
+    if (source?.source_status !== 'GREEN' || source.trust_tier !== 'T1' ||
+        typeof source.source_id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(source.source_id) ||
+        typeof source.country !== 'string' || !source.country.trim() ||
+        !/central bank|regulator|regulatory|monetary authority/i.test(source.category || '') ||
+        !isRegistrySourceUrl(source.official_url, source.official_url)) return null;
+    return { sourceId: source.source_id, domain: new URL(source.official_url).hostname, country: source.country };
+}
+
+export function rotatingInstitutionalTarget(registry, time) {
+    const targets = registry.map(institutionalDiscoveryTarget).filter(Boolean)
+        .sort((a, b) => a.country.localeCompare(b.country) || a.domain.localeCompare(b.domain) ||
+            a.sourceId.localeCompare(b.sourceId));
+    if (!targets.length) return null;
+    const slot = Math.floor(time / HALF_HOUR);
+    return targets[Math.floor(slot / TOPIC_TAXONOMY.length) % targets.length];
 }
 
 // Only actual article URLs on an unambiguous, acquisition-enabled registry
@@ -163,10 +183,14 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             return rows;
         }
 
-        const registry = await list('source_registry', {
-            select: 'source_id,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url', or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
-            feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000'
-        });
+        const fields = 'source_id,source_name,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url,trust_tier,country,category';
+        const [registry, amberRead] = await Promise.all([
+            list('source_registry', { select: fields,
+                or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
+                feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000' }),
+            list('source_registry', { select: fields, source_status: 'eq.AMBER', order: 'source_id.asc', limit: '1000' })
+                .then(rows => ({ rows, available: true }), () => ({ rows: [], available: false }))
+        ]);
         const eligible = registry.filter(row =>
             (row.source_status === 'GREEN' ||
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
@@ -187,6 +211,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 : [{ ...source, historical: false }]);
         const checkpointReads = await Promise.allSettled(acquisitionModes.map(async ({ source_id: sourceId, historical }) => {
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
+                'metadata->>qualification_probe': 'is.null',
                 order: 'started_at.desc,id.desc', limit: historical ? '512' : '12' };
             if (HISTORY_SOURCES.includes(sourceId)) {
                 filter['metadata->>start_datetime'] = historical ? 'not.is.null' : 'is.null';
@@ -199,6 +224,22 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
         const supplementary = await rssRead;
+        const institutionalTarget = rotatingInstitutionalTarget(registry, time);
+        const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
+            .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
+        let qualification = null;
+        if (amberSeeds.length) {
+            const seed = amberSeeds[Math.floor(time / HALF_HOUR) % amberSeeds.length];
+            try {
+                const runs = await list('intelligence_ingestion_runs', {
+                    source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
+                    select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '12'
+                });
+                if (due(runs[0], time, false)) qualification = { sourceId: seed.source_id, window: {}, qualification: true };
+            } catch {
+                unavailableSources.push(seed.source_id);
+            }
+        }
 
         const attempts = [];
         const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
@@ -224,12 +265,36 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const firstLive = rankedLive.find(item => item.sourceId !== historical?.sourceId);
         if (firstLive) queue.push(firstLive);
         if (historical) queue.push(historical);
+        if (qualification && !queue.some(item => item.sourceId === qualification.sourceId)) queue.push(qualification);
         for (const item of [...rankedLive, ...archive]) {
             if (queue.length >= 5) break;
             if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
         }
-        async function acquire({ sourceId, window }, remaining) {
-            const result = { sourceId, mode: window.start_datetime ? 'HISTORY' : window.start_date ? 'TECHNICAL' : 'LIVE',
+        const liveWatermarkReads = queue.filter(item => !item.qualification && !item.window.start_datetime && !item.window.start_date &&
+            item.sourceId !== DISCOVERY_SOURCE && !TECHNICAL_SOURCES.includes(item.sourceId))
+            .map(async ({ sourceId }) => {
+                try {
+                    const rows = await list('intelligence_publication_audits', {
+                        select: 'candidate:intelligence_candidates!inner(source_id),announcement_id,decision,source_published_at,validation_payload',
+                        'candidate.source_id': `eq.${sourceId}`, decision: 'eq.PUBLISHED',
+                        announcement_id: 'not.is.null', 'validation_payload->>source_verified': 'eq.true',
+                        'validation_payload->>timestamp_verified': 'eq.true',
+                        source_published_at: `lte.${iso(time)}`,
+                        order: 'source_published_at.desc,candidate_id.asc', limit: '1'
+                    });
+                    if (!rows.length) return { sourceId, status: 'NONE', publishedAt: null };
+                    const row = rows[0], stamp = Date.parse(row.source_published_at || '');
+                    if (row.candidate?.source_id !== sourceId || row.decision !== 'PUBLISHED' ||
+                        !row.announcement_id || row.validation_payload?.source_verified !== true ||
+                        row.validation_payload?.timestamp_verified !== true || !Number.isFinite(stamp) || stamp > time)
+                        throw Error('PUBLICATION_WATERMARK_INVALID');
+                    return { sourceId, status: 'VERIFIED', publishedAt: iso(stamp) };
+                } catch {
+                    return { sourceId, status: 'UNAVAILABLE', publishedAt: null };
+                }
+            });
+        async function acquire({ sourceId, window, qualification }, remaining) {
+            const result = { sourceId, mode: qualification ? 'QUALIFICATION' : window.start_datetime ? 'HISTORY' : window.start_date ? 'TECHNICAL' : 'LIVE',
                 ...(window.start_datetime ? { from: window.start_datetime, to: window.end_datetime } : {}),
                 ...(window.start_date ? { from: window.start_date, to: window.end_date } : {}) };
             try {
@@ -241,8 +306,12 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                     : [];
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
-                    body: JSON.stringify({ source_id: sourceId, dry_run: false,
-                        ...(sourceId === DISCOVERY_SOURCE ? { gdelt_topic: rotatingGdeltTopic(time) } : {}),
+                    body: JSON.stringify({ source_id: sourceId, dry_run: Boolean(qualification),
+                        ...(qualification ? { qualification_probe: true } : {}),
+                        ...(sourceId === DISCOVERY_SOURCE ? {
+                            gdelt_topic: rotatingGdeltTopic(time),
+                            ...(institutionalTarget ? { gdelt_publisher_source_id: institutionalTarget.sourceId } : {})
+                        } : {}),
                         ...(leads.length ? { supplementary_article_urls: leads } : {}),
                         ...window })
                 });
@@ -253,7 +322,11 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 if (result.status === 'ACQUIRED') {
                     result.inserted = stats.raw_records_inserted;
                     result.unseenRemaining = stats.unseen_remaining;
-                    if (result.inserted === 0) result.status = 'NO_NEW_RECORDS';
+                    if (qualification) {
+                        result.status = (payload.preview || []).some(item =>
+                            item.source_qualification?.status === 'EVIDENCE_READY_FOR_GOVERNED_REVIEW')
+                            ? 'QUALIFICATION_EVIDENCE_READY' : 'QUALIFICATION_WITHHELD';
+                    } else if (result.inserted === 0) result.status = 'NO_NEW_RECORDS';
                 }
             } catch {
                 // If the caller times out, the source lease and run record own
@@ -271,10 +344,12 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         return {
             status: attempts.length ? 'ATTEMPTED' : 'NO_ATTEMPTS',
             eligibleSources: eligible.length,
-            dueSources: oldestFirst.length,
+            dueSources: oldestFirst.length + Number(Boolean(qualification)),
             supplementarySources: supplementary.discoveries.size,
             attempts,
             unavailableSources,
+            liveWatermarks: await Promise.all(liveWatermarkReads),
+            ...(!amberRead.available ? { qualificationRead: 'UNAVAILABLE' } : {}),
             ...(!supplementary.available ? { supplementaryRead: 'UNAVAILABLE' } : {})
         };
     };

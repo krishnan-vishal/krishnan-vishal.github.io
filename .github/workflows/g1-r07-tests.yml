@@ -101,9 +101,14 @@ jobs:
           tests/m40/gpir-governed-ask.test.mjs tests/m39-t3-automatic-publication.test.mjs
           tests/g1/automated-intelligence-publication.test.mjs
           tests/m44-governed-rss.test.mjs tests/m44-historical-evidence.test.mjs
+      - name: Cache pinned Deno test dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/deno
+          key: ${{ runner.os }}-${{ runner.arch }}-gpir-deno-2.9.6-${{ hashFiles('supabase/functions/_shared/**', 'supabase/functions/gpir-intelligence-publish/handler.mjs', 'tests/m44-operational-graph.test.ts', '.github/workflows/g1-r07-tests.yml') }}
       - name: Exercise the publisher graph in Deno
         run: >-
-          npx --yes deno@2.9.6 test --allow-env --allow-read=tests/fixtures/m44-langsmith.json
+          npx --yes deno@2.9.6 test --allow-env --allow-net=registry.npmjs.org --allow-read=tests/fixtures/m44-langsmith.json
           --no-lock --node-modules-dir=none tests/m44-operational-graph.test.ts
 
   release-taxonomy:

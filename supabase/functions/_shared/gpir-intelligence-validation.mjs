@@ -1,4 +1,5 @@
 import { isVerifiedEditorialApproval } from './gpir-contentful-editorial.mjs';
+import { extractOfficialPdf, pdfEvidenceHtml } from './gpir-pdf-evidence.mjs';
 
 const PAYMENT_TERMS = Object.freeze([
   'payment', 'payments', 'settlement', 'clearing', 'cross-border', 'remittance',
@@ -241,7 +242,8 @@ export function publisherRetryAt(headers, now = Date.now()) {
 // Evidence verification is recorded separately from the confidence gate so that an
 // unattempted fetch (NOT_ATTEMPTED) is never mistaken for a failed verification (FAILED).
 // Confidence is never changed by fetching an article; it only gates publication.
-async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval, evidence, reassess, supplementary }) {
+async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval,
+  evidence, reassess, supplementary, loadPdf }) {
   if (!source || source.source_status !== 'GREEN' || !source.official_url)
     return review('SOURCE_NOT_APPROVED');
   if (!candidate?.canonical_url || !isOfficialUrl(candidate.canonical_url, source.official_url))
@@ -323,10 +325,29 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   if (!isOfficialUrl(responseUrl, source.official_url))
     return reject('SOURCE_REDIRECT_DOMAIN_MISMATCH', { sourceHttpStatus: response.status });
   const contentType = response.headers?.get?.('content-type') || '';
-  if (!/text\/html|application\/xhtml\+xml/i.test(contentType))
+  const isHtml = /text\/html|application\/xhtml\+xml/i.test(contentType);
+  const isPdf = contentType.toLowerCase().includes('application/pdf') || (!isHtml && responseUrl.toLowerCase().endsWith('.pdf'));
+  if (!isPdf && !/text\/html|application\/xhtml\+xml/i.test(contentType))
     return review('UNSUPPORTED_SOURCE_CONTENT_TYPE', { sourceHttpStatus: response.status });
 
-  const html = await response.text();
+  let pdfEvidence = null;
+  let html;
+  if (isPdf) {
+    try {
+      pdfEvidence = await extractOfficialPdf(response, {
+        indexPublishedAt: candidate.published_at,
+        sourceUrl: candidate.canonical_url,
+        loadPdf
+      });
+      html = pdfEvidenceHtml(pdfEvidence, candidate.title);
+    } catch (error) {
+      const code = error instanceof Error && /^PDF_[A-Z_]+$/.test(error.message)
+        ? error.message : 'PDF_EXTRACTION_FAILED';
+      return review(code, { canonicalUrl: responseUrl, sourceHttpStatus: response.status });
+    }
+  } else {
+    html = await response.text();
+  }
   const sourceRetrievedAt = new Date(now()).toISOString();
   if (html.length > 2_000_000) return review('SOURCE_DOCUMENT_TOO_LARGE', { sourceHttpStatus: response.status });
   const canonical = canonicalUrl(html, responseUrl);
@@ -400,6 +421,15 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       canonical_verified: true,
       timestamp_verified: true,
       publication_precision: publicationDate.precision,
+      ...(pdfEvidence ? { pdf_evidence: {
+        original_url: pdfEvidence.originalUrl,
+        retrieved_url: pdfEvidence.retrievedUrl,
+        sha256: pdfEvidence.sha256,
+        publication_date: pdfEvidence.date.date,
+        date_page: pdfEvidence.date.page,
+        date_excerpt: pdfEvidence.date.excerpt,
+        pages: pdfEvidence.pageEvidence,
+      } } : {}),
       content_verified: true,
       relevance_verified: true,
       summary_grounded: true,
@@ -425,10 +455,11 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 }
 
 export async function validateCandidateSource({ candidate, source, fetchImpl = fetch,
-  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null, supplementary = false }) {
+  now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null,
+  supplementary = false, loadPdf }) {
   const evidence = { attempted: false, status: 'NOT_ATTEMPTED', reason: 'SOURCE_NOT_ELIGIBLE' };
   const result = await validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs,
-    editorialApproval, evidence, reassess, supplementary });
+    editorialApproval, evidence, reassess, supplementary, loadPdf });
   if (evidence.status === 'FAILED') evidence.reason = result.reasonCode;
   return { ...result, evidenceVerification: { ...evidence },
     validationPayload: { ...result.validationPayload, evidence_verification: { ...evidence } } };
