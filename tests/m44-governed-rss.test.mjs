@@ -284,3 +284,10 @@ test('supplementary publisher leads enforce direct adapter article paths and can
     assert.equal(supplementaryArticleUrl(f, { ...finextra, source_status: 'AMBER' }), null);
     assert.deepEqual([...groupSupplementaryDiscoveries([{ source_url: f }, { source_url: f + '?utm_source=rss' }, { source_url: d }], [finextra, dive]).get(finextra.source_id)], [f]);
 });
+
+test('legal settlement is not a stablecoin event and verification time is sourced', () => {
+ const rows = normalizeRepositoryRows({ now, announcements: [{id:'a',source_id:source.source_id,title:'Synapse Settlement Exposes a Blind Spot in FinTech Finance',summary_narration:'The settlement negotiations concluded with a proposed payment without admitting the allegations.',canonical_url:articleUrl,published_at:'2026-12-06T08:00:00Z',publication_status:'approved',ticker_eligible:true,topic_headers:['STABLECOINS_DIGITAL_ASSETS']}],sources:[source],topics:[{id:'t',announcement_id:'a'}],topicSources:[{topic_id:'t',source_id:source.source_id,canonical_url:articleUrl,verified_at:'2026-12-06T08:30:00Z'}]});
+ assert.equal(rows[0].category,'Regulatory Actions');
+ assert.equal(rows[0].topics.includes('STABLECOINS_DIGITAL_ASSETS'),false);
+ assert.equal(rows[0].sourceVerifiedAt,'2026-12-06T08:30:00.000Z');
+});
