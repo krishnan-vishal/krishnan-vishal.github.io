@@ -15,23 +15,48 @@ CREATE POLICY gpir_m31_raw_only ON public.intelligence_raw_ingestion
 -- Separate non-login quota authority; the ingestion role cannot reset the counter.
 CREATE ROLE gpir_m31_quota_owner NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT USAGE, CREATE ON SCHEMA gpir_m31_private TO gpir_m31_quota_owner;
+-- Governed policy: no API setter; administrator-only changes.
+-- Each lane has its own bounded counter and independent capacity.
+CREATE TABLE gpir_m31_private.raw_quota_policy (
+ lane text PRIMARY KEY CHECK (lane IN ('REALTIME','BACKFILL')),
+ records_per_minute integer NOT NULL CHECK (records_per_minute BETWEEN 0 AND 1200)
+);
+INSERT INTO gpir_m31_private.raw_quota_policy VALUES ('REALTIME',120),('BACKFILL',300);
+ALTER TABLE gpir_m31_private.raw_quota_policy OWNER TO gpir_m31_quota_owner;
+REVOKE ALL ON TABLE gpir_m31_private.raw_quota_policy FROM PUBLIC, anon, authenticated, service_role, gpir_agent_ingestor;
 CREATE TABLE gpir_m31_private.raw_quota (
- bucket boolean PRIMARY KEY CHECK (bucket),
+ lane text PRIMARY KEY REFERENCES gpir_m31_private.raw_quota_policy(lane),
  window_minute timestamptz NOT NULL,
- used integer NOT NULL CHECK (used BETWEEN 1 AND 120)
+ used integer NOT NULL CHECK (used BETWEEN 1 AND 1200)
 );
 ALTER TABLE gpir_m31_private.raw_quota OWNER TO gpir_m31_quota_owner;
 REVOKE ALL ON TABLE gpir_m31_private.raw_quota FROM PUBLIC, anon, authenticated, service_role, gpir_agent_ingestor;
+-- Derive lane from the trusted orchestrator's existing run record, not
+-- publisher evidence or agent-supplied metadata. No new run creation rights.
+GRANT USAGE ON SCHEMA public TO gpir_m31_quota_owner;
+GRANT SELECT (id,metadata,run_status) ON public.intelligence_ingestion_runs TO gpir_m31_quota_owner;
+CREATE POLICY gpir_m31_quota_read_running_run ON public.intelligence_ingestion_runs
+ FOR SELECT TO gpir_m31_quota_owner USING (run_status='RUNNING');
 CREATE FUNCTION gpir_m31_private.enforce_raw_quota() RETURNS trigger
  LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $quota$
-DECLARE v_minute timestamptz := date_trunc('minute',clock_timestamp()); v_used integer;
+DECLARE v_minute timestamptz := date_trunc('minute',clock_timestamp());
+ v_lane text; v_limit integer; v_used integer;
 BEGIN
- INSERT INTO gpir_m31_private.raw_quota AS q(bucket,window_minute,used)
- VALUES(true,v_minute,1)
- ON CONFLICT(bucket) DO UPDATE SET
+ SELECT CASE WHEN nullif(metadata->>'start_datetime','') IS NOT NULL
+ AND nullif(metadata->>'end_datetime','') IS NOT NULL
+ THEN 'BACKFILL' ELSE 'REALTIME' END INTO v_lane
+ FROM public.intelligence_ingestion_runs WHERE id=NEW.ingestion_run_id AND run_status='RUNNING';
+ IF v_lane IS NULL THEN RAISE EXCEPTION 'M31_ACTIVE_RUN_REQUIRED' USING ERRCODE='22023'; END IF;
+ -- Policy row lock orders owner changes with in-flight writes.
+ SELECT records_per_minute INTO v_limit FROM gpir_m31_private.raw_quota_policy
+ WHERE lane=v_lane FOR SHARE;
+ IF v_limit IS NULL OR v_limit=0 THEN RAISE EXCEPTION 'M31_RAW_QUOTA_DISABLED' USING ERRCODE='PT429'; END IF;
+ INSERT INTO gpir_m31_private.raw_quota AS q(lane,window_minute,used)
+ VALUES(v_lane,v_minute,1)
+ ON CONFLICT(lane) DO UPDATE SET
  window_minute=greatest(q.window_minute,excluded.window_minute),
  used=CASE WHEN q.window_minute<excluded.window_minute THEN 1 ELSE q.used+1 END
- WHERE q.window_minute<excluded.window_minute OR q.used<120
+ WHERE q.window_minute<excluded.window_minute OR q.used<v_limit
  RETURNING used INTO v_used;
  IF v_used IS NULL THEN RAISE EXCEPTION 'M31_RAW_QUOTA_EXCEEDED' USING ERRCODE='PT429'; END IF;
  RETURN NEW;
@@ -51,6 +76,7 @@ BEGIN
  OR p_record ? 'id' OR p_record ? 'rejection_reason'
  OR nullif(p_record->>'source_id','') IS NULL
  OR nullif(p_record->>'content_hash','') IS NULL
+ OR nullif(p_record->>'ingestion_run_id','') IS NULL
  THEN RAISE EXCEPTION 'M31_RAW_INPUT_REJECTED' USING ERRCODE='22023'; END IF;
  INSERT INTO public.intelligence_raw_ingestion
  (id,source_id,discovered_url,canonical_url,raw_title,raw_content,source_published_at,
