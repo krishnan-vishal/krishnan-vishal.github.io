@@ -279,3 +279,54 @@ deadline, consultation, migration or planned launch. Future is never a predictio
 Upstream failure records AMBER/RED/STALE health as appropriate, retries only within
 bounded controls, quarantines unsafe output and leaves the last-known-good reader,
 archive, Search GPIR and ASK GPIR corpus unchanged.
+
+## 2026-12-16 — M31 single-owner governed release and final acceptance
+
+Owner decision: no external collaborator or independent human reviewer is authorized.
+The owner accepts the single-owner governance exception for S09 in place of an
+independent human review requirement; these are not equivalent controls.
+Preserve active ruleset 27098113, mandatory PR, both required CI checks
+(Validate security and content integrity; GPIR protected browser experience),
+no configured bypass actors, non-fast-forward and deletion protection.
+Required approving reviews remain zero by design. Explicit owner authorization
+of the reviewed head before merge is procedural, not an independent GitHub
+approval. Never auto-merge or grant external access to satisfy this exception.
+Record exact head, CI, authorization, merge, production readback and reviewed
+rollback reference for every security release. Reopen on regression or owner
+policy change only.
+
+M31 acceptance register (scope-limited; evidence through 2026-12-16):
+- S01–S05: assessed Reader/publisher write denial, assessed table RLS,
+  MCP audit mutation restrictions and ingestion write isolation retained;
+  not a claim of every RLS policy or dedicated staging agent role.
+- S06: independent OAuth Reader health call at 09:39:19 UTC, audit success
+  09:39:20 UTC, 201 ms backend and 4.34 s end-to-end. Owner PowerShell
+  verification independently reported all three tools and 9/9 field parity.
+  PR #1060 merged 018f06cf051b22720082e587a196c6c393953628.
+- S07: four production publication RPC ACLs service-only and deterministic
+  gate verification retained; not a blanket publication correctness claim.
+- S08: independent Edge logs at 09:45 UTC show 30 HTTP 200 and one HTTP 429;
+  09:46 UTC shows HTTP 200 recovery. Owner PowerShell output confirms
+  Retry-After 60. Public bucket unchanged in before/after snapshots;
+  continuous public availability not separately probed.
+- S09: OWNER-APPROVED EXCEPTION; repository acceptance subject to reviewed
+  merge of this documentation. No collaborator or ruleset mutation.
+- S10: PR #1053 merged 64b64633a7b3e29198ef7bb19354159449a46296.
+  Run 49725834985 verified isolated-child credential test and editorial
+  workflow, but examined zero publications. Actual isolated inference
+  invocation receipt pending; no paid inference or redundant publication.
+- S11: PR #1054 audit retention and #1055 monitoring RPC deployed;
+  #1058 merged 3191c8d3b0fc456e094a7a339f0259d5cbd13992 relocates
+  monitor to existing active two-hour continuous-intelligence workflow;
+  legacy ticker remains disabled. Run 49725834985 job 153180758910
+  independently read back 28 unique eligible Payload secondary receipts,
+  28 attempted/verified, zero deferred, verified canary. Scheduled monitor
+  receipt and non-destructive recovery exercise remain pending.
+- S12: production continuity reconciliation pending, preserving separate
+  M44 source/GA growth assignment. Candidate counts are not rendered relay
+  counts; do not equate 28 eligible BCP editions with all 43 routes.
+
+No new scheduler, paid service, permissions, database schema, deployment
+or publication mechanism in this documentation release. Retain all completed
+controls; only missing evidence is actionable. Rollback via reviewed revert
+of the documentation commit; no production service rollback necessary.
