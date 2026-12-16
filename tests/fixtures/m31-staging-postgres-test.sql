@@ -10,7 +10,7 @@ BEGIN
   RAISE EXCEPTION 'PROCESSED override accepted';
  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN
-  PERFORM public.gpir_m31_stage_raw('{"source_id":"MISSING","content_hash":"bad"}'::jsonb);
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"MISSING","content_hash":"bad","ingestion_run_id":"11111111-1111-4111-8111-111111111111"}'::jsonb);
   RAISE EXCEPTION 'Unknown source accepted';
  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
  IF public.gpir_process_raw_record(current_setting('m31.fixture_id')::uuid)<>'PROCESSED' THEN RAISE EXCEPTION 'Processor handshake failed'; END IF;
@@ -43,36 +43,72 @@ DO $$ BEGIN
 END $$;
 SELECT 'M31 PostgreSQL scoped staging and denial checks PASS';
 
--- Keep quota tests rollback-only so prior preservation assertions remain unchanged.
+
+-- Rollback-only lane quota tests; preserve original row-count assertions.
 BEGIN;
-UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())+interval '1 minute',used=119;
+INSERT INTO gpir_m31_private.raw_quota(lane,window_minute,used)
+ VALUES ('BACKFILL',date_trunc('minute',clock_timestamp())+interval '1 minute',300)
+ ON CONFLICT(lane) DO UPDATE SET window_minute=excluded.window_minute,used=excluded.used;
+UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())+interval '1 minute',used=119 WHERE lane='REALTIME';
 SET LOCAL ROLE service_role;
-SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-final"}'::jsonb);
 DO $$ BEGIN
  BEGIN
-  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-excess"}'::jsonb);
-  RAISE EXCEPTION 'Quota exceeded without rejection';
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"backfill-exhausted","ingestion_run_id":"33333333-3333-4333-8333-333333333333"}'::jsonb);
+  RAISE EXCEPTION 'Backfill quota exceeded without rejection';
+ EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
+END $$;
+SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"realtime-reserved","ingestion_run_id":"11111111-1111-4111-8111-111111111111"}'::jsonb);
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"realtime-exhausted","ingestion_run_id":"11111111-1111-4111-8111-111111111111"}'::jsonb);
+  RAISE EXCEPTION 'Realtime quota exceeded without rejection';
  EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
 END $$;
 RESET ROLE;
 SET LOCAL ROLE gpir_agent_ingestor;
 DO $$ BEGIN
  BEGIN
-  INSERT INTO public.intelligence_raw_ingestion(source_id,content_hash) VALUES('M31-FIXTURE','direct-quota-bypass');
+  INSERT INTO public.intelligence_raw_ingestion(source_id,content_hash,ingestion_run_id) VALUES('M31-FIXTURE','direct-quota-bypass','11111111-1111-4111-8111-111111111111');
   RAISE EXCEPTION 'Direct insert bypassed quota';
  EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
  BEGIN
   UPDATE gpir_m31_private.raw_quota SET used=1;
   RAISE EXCEPTION 'Quota reset allowed';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+  UPDATE gpir_m31_private.raw_quota_policy SET records_per_minute=1200;
+  RAISE EXCEPTION 'Quota policy modification allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+  UPDATE public.intelligence_ingestion_runs SET metadata='{}'::jsonb;
+  RAISE EXCEPTION 'Run classification manipulation allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
-UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())-interval '1 minute',used=120;
+UPDATE gpir_m31_private.raw_quota_policy SET records_per_minute=600 WHERE lane='BACKFILL';
 SET LOCAL ROLE service_role;
-SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-recovery"}'::jsonb);
+SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"backfill-expanded","ingestion_run_id":"33333333-3333-4333-8333-333333333333"}'::jsonb);
+RESET ROLE;
+UPDATE gpir_m31_private.raw_quota_policy SET records_per_minute=0 WHERE lane='BACKFILL';
+SET LOCAL ROLE service_role;
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"backfill-paused","ingestion_run_id":"33333333-3333-4333-8333-333333333333"}'::jsonb);
+  RAISE EXCEPTION 'Disabled lane accepted insert';
+ EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
+ BEGIN
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"unknown-run","ingestion_run_id":"44444444-4444-4444-8444-444444444444"}'::jsonb);
+  RAISE EXCEPTION 'Unknown run accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END $$;
+RESET ROLE;
+UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())-interval '1 minute',used=120 WHERE lane='REALTIME';
+SET LOCAL ROLE service_role;
+SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"realtime-recovery","ingestion_run_id":"11111111-1111-4111-8111-111111111111"}'::jsonb);
 RESET ROLE;
 DO $$ BEGIN
- IF (SELECT used FROM gpir_m31_private.raw_quota WHERE bucket)<>1 THEN RAISE EXCEPTION 'Quota reset failed'; END IF;
+ IF (SELECT used FROM gpir_m31_private.raw_quota WHERE lane='REALTIME')<>1 THEN RAISE EXCEPTION 'Quota reset failed'; END IF;
+ IF (SELECT used FROM gpir_m31_private.raw_quota WHERE lane='BACKFILL')<>301 THEN RAISE EXCEPTION 'Backfill counter incorrect'; END IF;
 END $$;
 ROLLBACK;
-SELECT 'M31 scoped ingestion quota and recovery PASS';
+SELECT 'M31 independent quota lanes, protected capacity, governed escalation and recovery PASS';
