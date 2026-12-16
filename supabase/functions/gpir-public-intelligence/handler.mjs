@@ -125,7 +125,7 @@ export async function loadLiveRelayRows({ fetchImpl = fetch, config, now }) {
       topic_id: inFilter(topicIds), limit: '5000'
     })}`, headers),
     jsonFetch(fetchImpl, `${config.url}/rest/v1/gpir_intelligence_topic_sources?${new URLSearchParams({
-      select: 'topic_id,development_id,source_id,canonical_url,source_published_at',
+      select: 'topic_id,development_id,source_id,canonical_url,source_published_at,verified_at',
       topic_id: inFilter(topicIds), limit: '5000'
     })}`, headers)
   ]);
@@ -421,9 +421,20 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       .sort((a,b) => String(a.effective_date).localeCompare(String(b.effective_date)))
       .map(d => ({date:d.effective_date,eventType:d.event_type,summary:d.summary,outcomeStatus:d.outcome_status}));
     const live = !metadataOnly && row.ticker_eligible === true && isWithinLiveWindow(sourceInstant, now);
-    const categoryId = Array.isArray(row.topic_headers) && row.topic_headers[0]
-      ? row.topic_headers[0] : 'Payments';
-    const labels = { STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
+    const context = [title, summary, ...verifiedDevelopments.map(d => d.summary)].join(' ');
+    const legalSettlement = /\bsettlement\b/i.test(context) && /\b(?:allegations|lawsuit|litigation|court|bankruptcy|legal settlement|settlement negotiations)\b/i.test(context) &&
+      !/\b(?:stablecoins?|USDC|USDT|blockchain|tokeni[sz](?:ed|ation)|crypto(?:currency)?|digital assets?)\b/i.test(context);
+    const topicHeaders = (Array.isArray(row.topic_headers) ? row.topic_headers : [])
+      .filter(value => typeof value === 'string' && value.trim())
+      .filter(value => !legalSettlement || !/stablecoin|digital.asset|payment.infrastructure/i.test(value));
+    if (legalSettlement) topicHeaders.unshift('REGULATORY');
+    const categoryId = topicHeaders[0] || 'Payments';
+    // This is the recorded source verification time, not an invented retrieval clock.
+    const verifiedTimes = (byTopicSources.get(topic?.id) || [])
+      .filter(link => link.source_id === row.source_id && link.canonical_url === row.canonical_url)
+      .map(link => Date.parse(link.verified_at || '')).filter(time => Number.isFinite(time) && time <= now);
+    const sourceVerifiedAt = verifiedTimes.length ? new Date(Math.min(...verifiedTimes)).toISOString() : null;
+    const labels = { REGULATORY: 'Regulatory Actions', STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
     const category = labels[categoryId] || (/^[A-Z][A-Z_]+$/.test(categoryId) ? categoryId.toLowerCase().split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : categoryId);
     return [{
       id: row.id,
@@ -438,8 +449,8 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
         : summary,
       developments: verifiedDevelopments,
       category,
-      topics: Array.isArray(row.topic_headers) ? row.topic_headers.filter(value =>
-        typeof value === 'string' && value.trim()).slice(0, 12) : [],
+      topics: [...new Set(topicHeaders)].slice(0, 12),
+      sourceVerifiedAt,
       subcategory: null,
       country: typeof source.country === 'string' ? source.country : null,
       region: Array.isArray(source.region_tags) && source.region_tags[0]
@@ -542,7 +553,7 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
         select: 'id,topic_id,event_type,effective_date,summary,outcome_status', order: 'id.asc'
       }),
       referencesOnly ? [] : allRows('gpir_intelligence_topic_sources', {
-        select: 'topic_id,development_id,source_id,canonical_url,source_published_at',
+        select: 'topic_id,development_id,source_id,canonical_url,source_published_at,verified_at',
         order: 'topic_id.asc,development_id.asc,source_id.asc,canonical_url.asc'
       }),
       history && collection !== 'announcements' ? allRows('intelligence_raw_ingestion', {
