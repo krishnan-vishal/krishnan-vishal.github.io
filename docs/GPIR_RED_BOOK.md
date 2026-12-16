@@ -212,3 +212,7 @@ Production responses for the archive page and the PR #1027 lifecycle and PR #102
 PR #1045 branch `m44-aa-scout-forward-recovery` retains cleared AA-01 and the continuation at `b23ecc165b25ac27f93d17435b8305189cdad173`: bounded institution/jurisdiction/topic discovery, review-only AMBER qualification receipts, official-origin restrictions, pinned unpdf extraction with bounded page/date/hash evidence, and pre-validation publication identity checks. Existing trust gates, GREEN registry configurations and verified CMS/BCP editions must remain unchanged. No production deployment is authorized.
 
 Agent-reported local baseline: 147 passing Node/Python tests; focused continuation fixtures also reported passing. Actual unpdf Deno execution was not verified locally due to denied runtime installation. Security and Integrity run 49485793156 concluded action_required without jobs. Follow-up adds a real generated-PDF Deno fixture and narrowly scoped npm registry permission in existing CI; acceptance requires new head CI and subsequent authorized production readback. No CI success or deployment is claimed here.
+
+## 2026-12-16 — M31 owner-approved single-owner governance and protected controls
+
+Preserve S01–S08 within verified scope; S09 independent human review is an explicitly owner-approved governance exception, not an equivalent control. No external collaborator or bypass. See [M31 acceptance record](DEVELOPMENT_GOVERNANCE.md#2026-12-16--m31-single-owner-governed-release-and-final-acceptance). S10–S12 remain pending as specified there.
