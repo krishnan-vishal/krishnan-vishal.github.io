@@ -37,3 +37,5 @@ Node tests are adapter/wiring fixtures only, not live DB acceptance.
 Do not deploy SQL or Edge before owner-approved merge and full review.
 Rollback order: restore previous Edge revision first, then run reviewed
 SQL rollback; no row deletion. Use existing deployment procedure.
+
+Owner decision 2026-12-16: retain existing daily physical backups and secondary Payload BCP without paid PITR. Accepted cost exception only; recovery exercise remains pending. Existing G1 R07 PostgreSQL acceptance workflow now includes disposable-cluster M31 SQL regression and rollback tests. No production connection. Fixture processor is synthetic, not production implementation; actual runtime isolation and production acceptance remain pending. CI result pending on new head.
