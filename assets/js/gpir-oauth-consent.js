@@ -26,6 +26,14 @@
   const deny = document.getElementById('consent-deny');
   const say = message => { status.textContent = message; };
   const disable = () => { approve.disabled = true; deny.disabled = true; };
+  // Bound UI waits, never retry an approval whose server outcome is unknown.
+  function bounded(operation, stage, ms = 12000) {
+    let timer;
+    return Promise.race([
+      Promise.resolve().then(operation),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(stage + '_TIMEOUT')), ms); })
+    ]).finally(() => clearTimeout(timer));
+  }
   function redirectAllowed(value, registration) {
     try {
       const target = new URL(value), registered = new URL(registration.callback);
@@ -42,29 +50,36 @@
     }
     const id = ids[0], auth = window.GPIR_SUPABASE_CLIENT?.auth;
     if (!auth?.oauth) { say('Authorization service unavailable.'); return; }
-    const session = await auth.getSession();
-    if (session.error) { say('Unable to verify your session.'); return; }
+    const session = await bounded(() => auth.getSession(), 'SESSION');
+    if (session.error) {
+      // A browser session error is distinct from a connector refresh-token error.
+      say('Unable to verify your GPIR session. Sign in again, then reconnect the existing MCP app.'); return;
+    }
     if (!session.data?.session) {
       location.assign('/reader/sign-in/?returnTo=' + encodeURIComponent('/oauth/consent/?authorization_id=' + encodeURIComponent(id)));
       return;
     }
     async function checkIdentity(registration) {
-      const { data, error } = await auth.getSession();
+      const { data, error } = await bounded(() => auth.getSession(), 'IDENTITY_SESSION');
       const token = data?.session?.access_token;
       const projectUrl = window.GPIR_SUPABASE_PUBLIC_CONFIG?.url;
       if (error || !token || !projectUrl) return false;
       const response = await fetch(new URL(isReader(registration) ? '/functions/v1/gpir-mcp-parallel/consent-reader' : '/functions/v1/gpir-mcp/consent-owner', projectUrl), {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store',
-        redirect: 'error'
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000)
       });
       return response.ok && (await response.json()).code === (isReader(registration) ? 'READER_VERIFIED' : 'OWNER_VERIFIED');
     }
-    const {data,error} = await auth.oauth.getAuthorizationDetails(id);
+    const {data,error} = await bounded(() => auth.oauth.getAuthorizationDetails(id), 'DETAILS');
     // Supabase returns OAuthRedirect rather than consent details for an existing grant.
-    // Limit this branch to the exact registered PowerShell callback and Reader session.
+    // The redirect-only response omits client identity. Never infer owner
+    // authorization from the shared ChatGPT callback; require Reader verification.
+    // The authorization server binds the code to its registered client and PKCE.
     if (!error && data && typeof data.redirect_url === 'string' && !('authorization_id' in data)) {
-      if (!redirectAllowed(data.redirect_url, powershell) || !await checkIdentity(powershell)) {
+      const readerRegistration = [independent, codex, powershell].find(r => redirectAllowed(data.redirect_url, r));
+      if (!readerRegistration || !await checkIdentity(readerRegistration)) {
         say('Authorization request is not approved. No access has been granted.'); return;
       }
       const target = new URL(data.redirect_url);
@@ -75,7 +90,7 @@
       }
       const kicker = document.querySelector('.reader-auth-kicker');
       if (kicker) kicker.textContent = 'Reader authorization';
-      say('Existing PowerShell authorization verified. Returning to PowerShell.');
+      say('Existing Reader authorization verified. Returning to the registered application.');
       location.assign(target.href);
       return;
     }
@@ -96,17 +111,23 @@
     async function decide(allow) {
       if (busy) return;
       busy = true; disable();
+      say('Verifying your identity and completing authorization…');
       try {
         if (!await checkIdentity(registration)) throw new Error('OWNER_REQUIRED');
-        const result = allow ? await auth.oauth.approveAuthorization(id,{skipBrowserRedirect:true}) :
-          await auth.oauth.denyAuthorization(id,{skipBrowserRedirect:true});
+        const result = await bounded(() => allow ? auth.oauth.approveAuthorization(id,{skipBrowserRedirect:true}) :
+          auth.oauth.denyAuthorization(id,{skipBrowserRedirect:true}), 'DECISION');
         if (result.error || !redirectAllowed(result.data?.redirect_url, registration)) throw new Error('INVALID_REDIRECT');
-        location.assign(result.data.redirect_url);
-      } catch { say('Unable to complete authorization safely. Start a new request.'); }
+        const target = new URL(result.data.redirect_url);
+        if (allow && (target.searchParams.getAll('code').length !== 1 || !target.searchParams.get('code') ||
+            target.searchParams.getAll('state').length !== 1 || !target.searchParams.get('state') ||
+            target.searchParams.has('error'))) throw new Error('INVALID_REDIRECT');
+        say('Returning to the registered application…');
+        location.assign(target.href);
+      } catch { say('Authorization could not be confirmed. Do not retry this request. Return to the existing MCP app and start a fresh connection.'); }
     }
     approve.addEventListener('click', () => { void decide(true); });
     deny.addEventListener('click', () => { void decide(false); });
     approve.disabled = false; deny.disabled = false;
   }
-  start().catch(() => { disable(); say('Authorization service unavailable. No further action was taken.'); });
+  start().catch(() => { disable(); say('Authorization service unavailable or timed out. Return to the existing MCP app and start a fresh connection.'); });
 })();
