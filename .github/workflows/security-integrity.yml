@@ -27,6 +27,9 @@ jobs:
       - name: Verify governed Blogger relay before merge
         run: node --test tests/m44-blogger-relay.test.mjs tests/m44-visual-contract.test.mjs
 
+      - name: Verify M31 anomaly classification
+        run: node --test tests/m31-production-monitor.test.mjs
+
       - name: Validate structured content
         run: node scripts/validate-content.js
 
