@@ -147,8 +147,8 @@ export async function loadLiveRelayRows({ fetchImpl = fetch, config, now }) {
       topic_id: inFilter(topicIds), limit: '5000'
     })}`, headers)
   ]);
-  const retrievalEvidence = await loadRetrievalEvidence({ fetchImpl, config, headers, announcements,
-    signal: AbortSignal.timeout(5000) }).catch(() => []);
+  // The live relay never waits for supplementary audit enrichment.
+  const retrievalEvidence = [];
   return { announcements, sources, topics, developments, topicSources, retrievalEvidence,
     statisticalObservations: [], regulatoryDocuments: [] };
 }
@@ -600,7 +600,8 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
         publication_precision: 'eq.DATE_ONLY', order: 'publication_date.desc,id.asc'
       }) : []
     ]);
-  const retrievalEvidence = referencesOnly ? [] : await loadRetrievalEvidence({ fetchImpl, config, headers, announcements, signal }).catch(() => []);
+  // Keep core history independent of optional audit latency. Enrichment is deferred.
+  const retrievalEvidence = [];
   return { announcements, sources, topics, developments, topicSources, retrievalEvidence, statisticalObservations, regulatoryDocuments };
 }
 
