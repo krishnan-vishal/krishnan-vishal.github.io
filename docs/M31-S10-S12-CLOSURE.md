@@ -1,0 +1,39 @@
+# M31 S10–S12 consolidated corrective candidate
+
+Status: DRAFT / UNDEPLOYED. Preserve S01–S09 and all concurrent M44 work.
+This candidate implements the ordinary RAW database execution boundary:
+non-login role, column-scoped INSERT, RLS RAW-only policy, private function
+owned by that non-bypass role, service-only invoker RPC, fail-closed adapter
+and existing staging-ID/processor handshake. Technical history and BIS use
+PROCESSED statistical/technical references and retain their existing trusted
+deterministic paths. No source policy or GA/reader archive edits.
+
+Important limitation: the existing Edge orchestrator still holds service_role.
+The RPC narrows its staging operation, but is not a separate agent credential
+or process sandbox. Do not mark S10 complete or deploy this candidate before
+separately reviewing the actual untrusted-agent execution boundary, token
+binding/expiry and all direct write callers. No role granted to authenticator.
+The 512 KiB record cap is a proposed guard, not a measured rate quota; verify
+against real payload sizes before release.
+
+S11: daily physical backups confirmed by owner screenshot (latest
+2026-12-15 19:35:37 UTC); PITR disabled, paid add-on not authorized.
+Storage objects excluded. Existing 28/28 independent secondary Payload
+receipts and canary retained. Need scheduled monitor receipt, ingestion
+rate limit, comprehensive audit scope, non-destructive recovery evidence.
+No production restoration. Do not claim PITR or instant recovery.
+
+S12: verify actual restricted execution, failed unauthorized writes,
+deduplication and preserved reference paths, actual inference receipt,
+continuity and measured latency. GA outage diagnosis and source expansion
+belong to separate M44 assignment; no corrective edits here. Reader-facing
+methodology only after M31 acceptance. No added paid services/schedules.
+
+Release gate: PostgreSQL test in disposable environment, role ownership
+transfer and inherited ACL checks, successful RAW insert and exact returned
+UUID, rejection of processed state and unauthorized callers, no archive
+write, existing processor and reference-path regression, then owner review.
+Node tests are adapter/wiring fixtures only, not live DB acceptance.
+Do not deploy SQL or Edge before owner-approved merge and full review.
+Rollback order: restore previous Edge revision first, then run reviewed
+SQL rollback; no row deletion. Use existing deployment procedure.
