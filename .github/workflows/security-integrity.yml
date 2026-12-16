@@ -118,6 +118,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Verify M44 inference isolation before release
+        run: node --test tests/m44-inference-isolation.test.mjs
+
       - name: Install pinned browser test dependencies
         working-directory: tests/browser
         run: npm ci
