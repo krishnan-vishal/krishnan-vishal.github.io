@@ -2,6 +2,11 @@
 BEGIN;
 DROP FUNCTION public.gpir_m31_stage_raw(jsonb);
 DROP FUNCTION gpir_m31_private.insert_raw(jsonb);
+DROP TRIGGER m31_scoped_raw_quota ON public.intelligence_raw_ingestion;
+DROP FUNCTION gpir_m31_private.enforce_raw_quota();
+DROP TABLE gpir_m31_private.raw_quota;
+REVOKE USAGE ON SCHEMA gpir_m31_private FROM gpir_m31_quota_owner;
+DROP ROLE gpir_m31_quota_owner;
 DROP POLICY gpir_m31_raw_only ON public.intelligence_raw_ingestion;
 REVOKE INSERT (id, source_id, discovered_url, canonical_url, raw_title, raw_content,
  source_published_at, http_status, content_hash, metadata, ingestion_run_id)
