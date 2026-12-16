@@ -207,10 +207,15 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function evidenceSummary(sourceName, sentences) {
+export function evidenceSummary(sourceName, sentences, title = '') {
   // A standalone reader brief cannot rely on antecedents omitted by extraction.
   const independent = [...new Set(sentences)].filter(sentence =>
     !/^(?:it|they|he|she|this|that|these|those|the (?:two|three|four|five|former|latter|company|companies|firm|firms|group|organisation|organization|partnership|agreement|deal|move|initiative|announcement))\b/i.test(sentence));
+  // Prefer a source sentence that names the headline subject, not an orphaned
+  // reference to customers, costs or a negotiated agreement.
+  const subject = String(title).match(/^([A-Za-z][A-Za-z0-9-]{3,})\b/)?.[1];
+  const subjectIndex = subject ? independent.findIndex(sentence => sentence.toLowerCase().includes(subject.toLowerCase())) : -1;
+  if (subjectIndex > 0) independent.unshift(...independent.splice(subjectIndex, 1));
   const selected = [];
   let length = 0;
   for (const sentence of independent) {
@@ -394,7 +399,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
   const summarySentences = t3Profile ? [...new Set(sentences)].filter(sentence => PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, ''))) : [...new Set(sentences)];
-  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences);
+  const summary = evidenceSummary(source.source_name || source.source_id, summarySentences, candidate.title);
   if (!summary || summary.length < 120)
     return review('SUMMARY_GROUNDING_FAILED', { canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
