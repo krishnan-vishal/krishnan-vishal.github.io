@@ -23,7 +23,10 @@ async function database(env){
  const u=new URL(env.SUPABASE_URL)
  if(u.origin!=='https://qlnvhfapctcpzqyuhhth.supabase.co'||!env.SUPABASE_SERVICE_ROLE_KEY)throw Error('DB_CONFIGURATION')
  const key=env.SUPABASE_SERVICE_ROLE_KEY
- const r=await fetch(u.origin+'/rest/v1/rpc/gpir_m31_monitor_snapshot',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,...(key.startsWith('eyJ')?{authorization:'Bearer '+key}:{}),'content-type':'application/json'},body:'{}'})
+ const headers=new Headers({'content-type':'application/json'})
+ headers.set('apikey',key)
+ if(key.startsWith('eyJ'))headers.set('authorization','Bearer '+key)
+ const r=await fetch(u.origin+'/rest/v1/rpc/gpir_m31_monitor_snapshot',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers,body:'{}'})
  if(!r.ok)throw Error('DB_HTTP_'+r.status)
  return r.json()
 }
