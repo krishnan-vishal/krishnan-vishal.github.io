@@ -167,6 +167,23 @@ function due(run, now, live) {
     return now - started >= backoff;
 }
 
+// Operational routing is recalculated from actual acquisition receipts. It never
+// changes registry trust or publication eligibility. Unknown sources retain
+// an exploration lane; access restrictions and retry deadlines always win.
+export function sourceRoute(runs, now, hasLead = false) {
+    const recent = runs.filter(run => {
+        const at = Date.parse(run.started_at || '');
+        return Number.isFinite(at) && at <= now && now - at <= 7 * DAY &&
+            run.run_status === 'SUCCESS';
+    });
+    const productive = recent.filter(run => Number(run.records_candidate || 0) > 0);
+    if (hasLead || productive.some(run => now - Date.parse(run.started_at) <= DAY))
+        return { role: 'PRIMARY', interval: HALF_HOUR };
+    if (productive.length || recent.length < 3)
+        return { role: 'SECONDARY', interval: 2 * HALF_HOUR };
+    return { role: 'ROTATIONAL', interval: 8 * HALF_HOUR };
+}
+
 export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } = {}) {
     return async ({ config, apiKey }) => {
         if (!apiKey) return null;
@@ -213,7 +230,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 ? [{ ...source, historical: false }, { ...source, historical: true }]
                 : [{ ...source, historical: false }]);
         const checkpointReads = await Promise.allSettled(acquisitionModes.map(async ({ source_id: sourceId, historical }) => {
-            const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message',
+            const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message,records_candidate',
                 'metadata->>qualification_probe': 'is.null',
                 order: 'started_at.desc,id.desc', limit: historical ? '512' : '12' };
             if (HISTORY_SOURCES.includes(sourceId)) {
@@ -253,7 +270,15 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         } : null;
 
         const attempts = [];
-        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
+        const routes = new Map(checkpoints.filter(item => !item.historical && !TECHNICAL_SOURCES.includes(item.sourceId))
+            .map(item => [item.sourceId, sourceRoute(item.runs, time, supplementary.discoveries.has(item.sourceId))]));
+        const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => {
+            const live = !historical && !TECHNICAL_SOURCES.includes(sourceId);
+            if (!due(runs[0], time, live)) return false;
+            const last = Date.parse(runs[0]?.started_at || '');
+            return !live || runs[0]?.run_status !== 'SUCCESS' || !Number.isFinite(last) ||
+                time - last >= (routes.get(sourceId)?.interval || HALF_HOUR);
+        }).sort((left, right) =>
             Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
@@ -359,6 +384,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             qualificationEligible: amberSeeds.length,
             qualificationDue: dueQualification.length,
             supplementarySources: supplementary.discoveries.size,
+            sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
             attempts,
             unavailableSources,
             liveWatermarks: await Promise.all(liveWatermarkReads),
