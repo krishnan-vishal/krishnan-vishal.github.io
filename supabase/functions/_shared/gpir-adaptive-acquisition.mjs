@@ -230,19 +230,27 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const institutionalTarget = rotatingInstitutionalTarget(registry, time);
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
-        let qualification = null;
-        if (amberSeeds.length) {
-            const seed = amberSeeds[Math.floor(time / HALF_HOUR) % amberSeeds.length];
-            try {
-                const runs = await list('intelligence_ingestion_runs', {
-                    source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
-                    select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '12'
-                });
-                if (due(runs[0], time, false)) qualification = { sourceId: seed.source_id, window: {}, qualification: true };
-            } catch {
-                unavailableSources.push(seed.source_id);
+        // Inspect the eligible institutional cohort, not a single clock-selected
+        // seed. Never-attempted sources take precedence; cooling sources cannot
+        // waste the reserved qualification slot.
+        const qualificationChecks = await Promise.allSettled(amberSeeds.map(async seed => {
+            const runs = await list('intelligence_ingestion_runs', {
+                source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
+                select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '1'
+            });
+            return { seed, run: runs[0] };
+        }));
+        const dueQualification = qualificationChecks.flatMap((check, i) => {
+            if (check.status === 'rejected') {
+                unavailableSources.push(amberSeeds[i].source_id);
+                return [];
             }
-        }
+            return due(check.value.run, time, false) ? [check.value] : [];
+        }).sort((a,b) => (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
+            a.seed.source_id.localeCompare(b.seed.source_id));
+        const qualification = dueQualification.length ? {
+            sourceId: dueQualification[0].seed.source_id, window: {}, qualification: true
+        } : null;
 
         const attempts = [];
         const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => due(runs[0], time, !historical && !TECHNICAL_SOURCES.includes(sourceId))).sort((left, right) =>
@@ -347,7 +355,9 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         return {
             status: attempts.length ? 'ATTEMPTED' : 'NO_ATTEMPTS',
             eligibleSources: eligible.length,
-            dueSources: oldestFirst.length + Number(Boolean(qualification)),
+            dueSources: oldestFirst.length + dueQualification.length,
+            qualificationEligible: amberSeeds.length,
+            qualificationDue: dueQualification.length,
             supplementarySources: supplementary.discoveries.size,
             attempts,
             unavailableSources,
