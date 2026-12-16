@@ -301,3 +301,22 @@ test('retrieved time uses matching original publication audit, not verification 
  assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,canonical_url:articleUrl+'/wrong'}]})[0].retrievedAt,null);
  assert.equal(normalizeRepositoryRows({...base,retrievalEvidence:[{...receipt,retrieved_at:'2026-12-07T08:15:00Z'}]})[0].retrievedAt,null);
 });
+
+test('qualification selects an unattempted verified source rather than wasting the slot on cooldown', async () => {
+    const india = { source_id:'AMBER-RBI',source_name:'Reserve Bank of India',country:'India',source_status:'AMBER',trust_tier:'T1',official_url:'https://rbi.org.in' };
+    const second = {...india,source_id:'AMBER-RBI-SECOND'};
+    const sent=[];
+    const acquire=createAdaptiveAcquisition({now:()=>now,fetchImpl:async(input,init)=>{
+        const url=new URL(input),path=url.pathname.split('/').at(-1);
+        if(path==='source_registry')return Response.json([india,second]);
+        if(path==='gpir_alerts'||path==='intelligence_publication_audits')return Response.json([]);
+        if(path==='intelligence_ingestion_runs')return Response.json(url.searchParams.get('source_id')==='eq.AMBER-RBI'?[{run_status:'FAILED',started_at:'2026-12-05T09:00:00Z',error_message:'INDEX_FETCH_FAILED_HTTP_403'}]:[]);
+        assert.equal(path,'gpir-intelligence-fetch');
+        sent.push(JSON.parse(init.body));
+        return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+    }});
+    const receipt=await acquire({config,apiKey:'scheduler'});
+    assert.equal(receipt.qualificationDue,1);
+    assert.equal(receipt.qualificationEligible,2);
+    assert.deepEqual(sent,[{source_id:second.source_id,dry_run:true,qualification_probe:true}]);
+});
