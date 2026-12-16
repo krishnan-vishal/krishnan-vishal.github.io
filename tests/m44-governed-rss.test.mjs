@@ -320,3 +320,12 @@ test('qualification selects an unattempted verified source rather than wasting t
     assert.equal(receipt.qualificationEligible,2);
     assert.deepEqual(sent,[{source_id:second.source_id,dry_run:true,qualification_probe:true}]);
 });
+
+ test('dynamic source routing responds to actual feed productivity without changing source trust', async () => {
+ const {sourceRoute}=await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+ const runs=[1,2,3].map(h=>({started_at:new Date(now-h*3600000).toISOString(),run_status:'SUCCESS',records_candidate:0}));
+ assert.equal(sourceRoute(runs,now).role,'ROTATIONAL');
+ assert.equal(sourceRoute(runs,now,true).role,'PRIMARY');
+ assert.equal(sourceRoute([],now).role,'SECONDARY');
+ assert.equal(sourceRoute([{...runs[0],records_candidate:1},...runs.slice(1)],now).role,'PRIMARY');
+ });
