@@ -42,3 +42,37 @@ DO $$ BEGIN
  IF (SELECT count(*) FROM public.global_announcements)<>1 OR (SELECT count(*) FROM public.intelligence_raw_ingestion)<>1 THEN RAISE EXCEPTION 'Unexpected data changes'; END IF;
 END $$;
 SELECT 'M31 PostgreSQL scoped staging and denial checks PASS';
+
+-- Keep quota tests rollback-only so prior preservation assertions remain unchanged.
+BEGIN;
+UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())+interval '1 minute',used=119;
+SET LOCAL ROLE service_role;
+SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-final"}'::jsonb);
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-excess"}'::jsonb);
+  RAISE EXCEPTION 'Quota exceeded without rejection';
+ EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE gpir_agent_ingestor;
+DO $$ BEGIN
+ BEGIN
+  INSERT INTO public.intelligence_raw_ingestion(source_id,content_hash) VALUES('M31-FIXTURE','direct-quota-bypass');
+  RAISE EXCEPTION 'Direct insert bypassed quota';
+ EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL; END;
+ BEGIN
+  UPDATE gpir_m31_private.raw_quota SET used=1;
+  RAISE EXCEPTION 'Quota reset allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_timestamp())-interval '1 minute',used=120;
+SET LOCAL ROLE service_role;
+SELECT public.gpir_m31_stage_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"quota-recovery"}'::jsonb);
+RESET ROLE;
+DO $$ BEGIN
+ IF (SELECT used FROM gpir_m31_private.raw_quota WHERE bucket)<>1 THEN RAISE EXCEPTION 'Quota reset failed'; END IF;
+END $$;
+ROLLBACK;
+SELECT 'M31 scoped ingestion quota and recovery PASS';
