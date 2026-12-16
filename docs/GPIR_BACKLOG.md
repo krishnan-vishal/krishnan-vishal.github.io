@@ -1012,3 +1012,14 @@ Details: [consolidated report](M41-FULL-CUTOVER-REPORT.md).
 ## 2026-11-23 — Domain Experts and Global Leaders
 
 **IN PROGRESS.** Repository directory, private REVIEW importer and entitled reader projection in owner review. Pending isolated migration validation, live accessibility acceptance, private staging of the initial 13 candidates, individual evidence and publication clearance and successive discovery batches. See [release evidence and rollout](GPIR_DOMAIN_EXPERT_DIRECTORY.md).
+
+## M31 final closure — 2026-12-16
+
+| ID | Status | Remaining condition |
+| --- | --- | --- |
+| M31-S09 | IN PROGRESS | Owner-approved exception; reviewed documentation merge |
+| M31-S10 | ACTIONABLE | Existing isolated inference runtime receipt |
+| M31-S11 | ACTIONABLE | Scheduled monitor receipt and non-destructive recovery evidence; existing 28/28 BCP verified |
+| M31-S12 | ACTIONABLE | Final scoped continuity reconciliation; no duplicate M44 work |
+
+See [M31 acceptance record](DEVELOPMENT_GOVERNANCE.md#2026-12-16--m31-single-owner-governed-release-and-final-acceptance). S01–S08 retained; reopen only on evidenced regression.
