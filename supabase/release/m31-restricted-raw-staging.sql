@@ -1,0 +1,65 @@
+-- M31 release candidate. Apply only after owner authorization and regression CI.
+-- Dedicated non-login role is a database execution boundary, not a new external identity.
+BEGIN;
+SET LOCAL lock_timeout = '3s';
+CREATE ROLE gpir_agent_ingestor NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+CREATE SCHEMA gpir_m31_private;
+REVOKE ALL ON SCHEMA gpir_m31_private FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO gpir_agent_ingestor;
+GRANT USAGE, CREATE ON SCHEMA gpir_m31_private TO gpir_agent_ingestor;
+GRANT INSERT (id, source_id, discovered_url, canonical_url, raw_title, raw_content,
+ source_published_at, http_status, content_hash, metadata, ingestion_run_id)
+ ON public.intelligence_raw_ingestion TO gpir_agent_ingestor;
+CREATE POLICY gpir_m31_raw_only ON public.intelligence_raw_ingestion
+ FOR INSERT TO gpir_agent_ingestor WITH CHECK (ingestion_status = 'RAW' AND rejection_reason IS NULL);
+CREATE FUNCTION gpir_m31_private.insert_raw(p_record jsonb) RETURNS uuid
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
+DECLARE v_id uuid := gen_random_uuid();
+BEGIN
+ IF jsonb_typeof(p_record) IS DISTINCT FROM 'object'
+ OR octet_length(p_record::text) > 524288
+ OR coalesce(p_record->>'ingestion_status','RAW') <> 'RAW'
+ OR p_record ? 'id' OR p_record ? 'rejection_reason'
+ OR nullif(p_record->>'source_id','') IS NULL
+ OR nullif(p_record->>'content_hash','') IS NULL
+ THEN RAISE EXCEPTION 'M31_RAW_INPUT_REJECTED' USING ERRCODE='22023'; END IF;
+ INSERT INTO public.intelligence_raw_ingestion
+ (id,source_id,discovered_url,canonical_url,raw_title,raw_content,source_published_at,
+  http_status,content_hash,metadata,ingestion_run_id)
+ VALUES (v_id,p_record->>'source_id',p_record->>'discovered_url',p_record->>'canonical_url',
+ p_record->>'raw_title',p_record->>'raw_content',(p_record->>'source_published_at')::timestamptz,
+ (p_record->>'http_status')::integer,p_record->>'content_hash',
+ coalesce(p_record->'metadata','{}'::jsonb),(p_record->>'ingestion_run_id')::uuid);
+ RETURN v_id;
+END $body$;
+REVOKE ALL ON FUNCTION gpir_m31_private.insert_raw(jsonb) FROM PUBLIC, anon, authenticated;
+-- Migration administrator must be authorized to transfer ownership. Failure rolls back.
+ALTER FUNCTION gpir_m31_private.insert_raw(jsonb) OWNER TO gpir_agent_ingestor;
+REVOKE CREATE ON SCHEMA gpir_m31_private FROM gpir_agent_ingestor;
+GRANT USAGE ON SCHEMA gpir_m31_private TO service_role;
+GRANT EXECUTE ON FUNCTION gpir_m31_private.insert_raw(jsonb) TO service_role;
+CREATE FUNCTION public.gpir_m31_stage_raw(p_record jsonb) RETURNS uuid
+ LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$
+BEGIN
+ IF current_user <> 'service_role' THEN RAISE EXCEPTION 'M31_CALLER_DENIED' USING ERRCODE='42501'; END IF;
+ RETURN gpir_m31_private.insert_raw(p_record);
+END $body$;
+REVOKE ALL ON FUNCTION public.gpir_m31_stage_raw(jsonb) FROM PUBLIC, anon, authenticated, gpir_mcp_reader, gpir_editorial_publisher;
+GRANT EXECUTE ON FUNCTION public.gpir_m31_stage_raw(jsonb) TO service_role;
+DO $check$
+DECLARE t text; p text;
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gpir_agent_ingestor' AND (rolsuper OR rolbypassrls OR rolcanlogin OR rolinherit OR rolcreaterole OR rolcreatedb)) THEN RAISE EXCEPTION 'M31_ROLE_UNSAFE'; END IF;
+ IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.intelligence_raw_ingestion'::regclass) THEN RAISE EXCEPTION 'M31_RLS_REQUIRED'; END IF;
+ IF NOT has_column_privilege('gpir_agent_ingestor','public.intelligence_raw_ingestion','source_id','INSERT') OR has_column_privilege('gpir_agent_ingestor','public.intelligence_raw_ingestion','ingestion_status','INSERT') THEN RAISE EXCEPTION 'M31_COLUMN_SCOPE'; END IF;
+ FOREACH t IN ARRAY ARRAY['public.intelligence_raw_ingestion','public.intelligence_candidates','public.global_announcements'] LOOP
+  FOREACH p IN ARRAY ARRAY['SELECT','UPDATE','DELETE','TRUNCATE','TRIGGER','REFERENCES'] LOOP
+   IF has_table_privilege('gpir_agent_ingestor',t,p) THEN RAISE EXCEPTION 'M31_UNEXPECTED_GRANT % %',t,p; END IF;
+  END LOOP;
+  IF has_any_column_privilege('gpir_agent_ingestor',t,'UPDATE') OR has_any_column_privilege('gpir_agent_ingestor',t,'SELECT') THEN RAISE EXCEPTION 'M31_UNEXPECTED_COLUMN_GRANT %',t; END IF;
+  IF t <> 'public.intelligence_raw_ingestion' AND has_any_column_privilege('gpir_agent_ingestor',t,'INSERT') THEN RAISE EXCEPTION 'M31_UNEXPECTED_INSERT %',t; END IF;
+ END LOOP;
+ IF pg_has_role('service_role','gpir_agent_ingestor','MEMBER') THEN RAISE EXCEPTION 'M31_SERVICE_MEMBERSHIP_UNEXPECTED'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('gpir_process_raw_record','gpir_process_raw_ingestion') AND has_function_privilege('gpir_agent_ingestor',p.oid,'EXECUTE')) THEN RAISE EXCEPTION 'M31_PROCESSOR_PERMISSION'; END IF;
+END $check$;
+COMMIT;
