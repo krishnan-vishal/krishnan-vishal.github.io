@@ -42,6 +42,10 @@
     function classification(input) {
         const record = input && typeof input === "object" && !Array.isArray(input)
             ? input : { category: input };
+        const context = [record.title, record.headline, record.summary, record.narration].filter(Boolean).join(" ");
+        if (/\bsettlement\b/i.test(context) && /\b(?:allegations|lawsuit|litigation|court|bankruptcy|legal settlement|settlement negotiations)\b/i.test(context) &&
+            !/\b(?:stablecoins?|USDC|USDT|blockchain|tokeni[sz](?:ed|ation)|crypto(?:currency)?|digital assets?)\b/i.test(context))
+            return { template: "regulation", basis: "SUBSTANTIVE_CONTEXT" };
         const scores = Object.fromEntries(rules.map(([template]) => [template, 0]));
         const evidence = Object.fromEntries(rules.map(([template]) => [template, {}]));
 
