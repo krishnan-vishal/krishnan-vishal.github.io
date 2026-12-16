@@ -63,5 +63,24 @@ class InstitutionalDiscoveryTest(unittest.TestCase):
         self.assertIsNone(relay.original_google_article("https://news.google.com.evil.example/" + token))
 
 
+    def test_exact_title_alternative_requires_same_publisher(self):
+        row = {"headline": "New cross border payment service launches today",
+               "source_name": "[DEVELOPING] Publisher A"}
+        direct = {(relay.headline_identity(row["headline"]),
+                   relay.headline_identity(row["source_name"])): {"source_url": "https://publisher.example/news/story"}}
+        self.assertIsNotNone(relay.resolve_from_direct_feeds(row, direct))
+        self.assertIsNone(relay.resolve_from_direct_feeds(dict(row, source_name="[DEVELOPING] Publisher B"), direct))
+
+    def test_public_metadata_resolution_remains_discovery_only(self):
+        from unittest.mock import patch, MagicMock
+        response = MagicMock()
+        response.status_code = 200
+        response.iter_content.return_value = [b'<link rel="canonical" href="https://publisher.example/news/story">']
+        response.__enter__.return_value = response
+        with patch.object(relay.requests, "get", return_value=response, create=True):
+            self.assertEqual(relay.original_google_article("https://news.google.com/rss/articles/new-style"),
+                             "https://publisher.example/news/story")
+
+
 if __name__ == "__main__":
     unittest.main()

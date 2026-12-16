@@ -273,6 +273,30 @@ def original_google_article(url):
                           headers={"User-Agent": "GPIR-Alerts/1.0"}) as response:
             if response.status_code in (301, 302, 303, 307, 308):
                 return leaf(response.headers.get("Location", ""))
+            if response.status_code == 200:
+                # Some public article pages expose the original link as
+                # canonical or og:url metadata. Read bounded HTML only.
+                content = bytearray()
+                for chunk in response.iter_content(16384):
+                    content.extend(chunk)
+                    if len(content) >= 262144:
+                        break
+                from html.parser import HTMLParser
+                class PublisherMetadata(HTMLParser):
+                    def __init__(self):
+                        super().__init__()
+                        self.urls = []
+                    def handle_starttag(self, tag, attrs):
+                        values = dict(attrs)
+                        if tag == "link" and "canonical" in values.get("rel", "").lower().split():
+                            self.urls.append(values.get("href", ""))
+                        if tag == "meta" and values.get("property", "").lower() == "og:url":
+                            self.urls.append(values.get("content", ""))
+                parser = PublisherMetadata()
+                parser.feed(content.decode("utf-8", errors="replace"))
+                candidates = {candidate for value in parser.urls if (candidate := leaf(value))}
+                if len(candidates) == 1:
+                    return candidates.pop()
     except requests.RequestException:
         pass
     return None
@@ -288,7 +312,7 @@ def resolve_from_direct_feeds(row, direct):
     # A direct feed's original link is more useful than an intermediary URL.
     # Keep each publisher's own source name and date; never transplant the
     # aggregator timestamp onto a different publisher article.
-    return direct.get(key)
+    return direct.get((key, headline_identity(row["source_name"])))
 
 def resolve_discovery_batch(rows):
     # Preserve opaque leads on failure; resolved URLs remain discovery only.
@@ -298,7 +322,7 @@ def resolve_discovery_batch(rows):
     for row in rows:
         u = urlparse(row["source_url"])
         if u.hostname != "news.google.com" and u.scheme == "https" and u.path.strip("/"):
-            direct.setdefault(headline_identity(row["headline"]), row)
+            direct.setdefault((headline_identity(row["headline"]), headline_identity(row["source_name"])), row)
     matched = [row for row in opaque if resolve_from_direct_feeds(row, direct)]
     logging.info("Alternative direct-feed matches: %d/%d", len(matched), len(opaque))
     opaque = [row for row in opaque if not resolve_from_direct_feeds(row, direct)]
@@ -335,17 +359,37 @@ def publish_and_backup(state: RelayState):
                "Prefer": "resolution=ignore-duplicates,return=minimal"}
     rows = state["alerts"]
     # Include previously persisted opaque leads in the same bounded resolver.
-    backlog = requests.get(endpoint, headers=headers, params={
-        "select": "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at",
-        "source_url": "like.https://news.google.com/*",
-        "discovered_at": "gte."+ (datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),
-        "order": "discovered_at.asc,headline_hash.asc", "limit": "200",
-    }, timeout=(5, 15))
-    backlog.raise_for_status()
-    combined = list({r["headline_hash"]: r for r in backlog.json()+rows}.values())
+    # Read both opaque and original publisher leads, independently. A fixed
+    # oldest-200 slice starves later discoveries; rotate the bounded page.
+    # Existing direct leads provide exact-title alternatives even if their feed
+    # is unavailable in the current cycle.
+    cutoff = (datetime.now(timezone.utc)-timedelta(days=7)).isoformat()
+    fields = "headline_hash,region,category,matched_keywords,headline,summary,source_name,source_url,published_at"
+    slot = int(datetime.now(timezone.utc).timestamp()) // 1200
+    opaque_rows = []
+    direct_rows = []
+    for operator, target in [("like", opaque_rows), ("not.like", direct_rows)]:
+        params = {"select": fields,
+                  "source_url": operator+".https://news.google.com/*",
+                  "discovered_at": "gte."+cutoff,
+                  "order": "discovered_at.desc,headline_hash.asc", "limit": "200"}
+        read_headers = dict(headers, Prefer="count=exact")
+        response = requests.get(endpoint, headers=read_headers, params=params, timeout=(5, 15))
+        response.raise_for_status()
+        total = response.headers.get("Content-Range", "").rsplit("/", 1)[-1]
+        if total.isdigit() and int(total) > 200:
+            pages = (int(total)+199)//200
+            page = slot % pages
+            if page:
+                response = requests.get(endpoint, headers=headers,
+                    params=dict(params, offset=str(page*200)), timeout=(5, 15))
+                response.raise_for_status()
+        target.extend(response.json())
+    backlog_rows = opaque_rows + direct_rows
+    combined = list({r["headline_hash"]: r for r in backlog_rows+rows}.values())
     resolved = resolve_discovery_batch(combined)
     # Do not reinsert the previously persisted opaque backlog on every cycle.
-    backlog_keys = {r["headline_hash"] for r in backlog.json()}
+    backlog_keys = {r["headline_hash"] for r in backlog_rows}
     new_keys = {r["headline_hash"] for r in rows}
     rows = [r for r in resolved if r["headline_hash"] not in backlog_keys or r["headline_hash"] in new_keys]
     for offset in range(0, len(rows), 100):
