@@ -77,6 +77,24 @@ function inFilter(values) {
 // An empty relay needs only a recent eligibility probe. A non-empty relay also
 // needs predecessor announcements from the existing grouping horizon, so an
 // expired event cannot start a new window through later corroboration.
+// Select only public-facing provenance fields from terminal publication evidence.
+export async function loadRetrievalEvidence({ fetchImpl, config, headers, announcements, signal }) {
+  const ids = [...new Set(announcements.map(row => row.id))]
+    .filter(id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id));
+  const results = [];
+  for (let start = 0; start < ids.length; start += 100) {
+    const query = new URLSearchParams({
+      select: 'announcement_id,canonical_url,source_published_at,retrieved_at:validation_payload->>source_retrieved_at',
+      decision: 'eq.PUBLISHED', 'validation_payload->>source_verified': 'eq.true',
+      announcement_id: inFilter(ids.slice(start, start + 100)), limit: '1000'
+    });
+    const rows = await jsonFetch(fetchImpl, `${config.url}/rest/v1/intelligence_publication_audits?${query}`, headers, signal);
+    if (rows.length >= 1000) throw Error('RETRIEVAL_EVIDENCE_LIMIT');
+    results.push(...rows);
+  }
+  return results;
+}
+
 export async function loadLiveRelayRows({ fetchImpl = fetch, config, now }) {
   const headers = new Headers();
   headers.set('apikey', config.key);
@@ -129,7 +147,9 @@ export async function loadLiveRelayRows({ fetchImpl = fetch, config, now }) {
       topic_id: inFilter(topicIds), limit: '5000'
     })}`, headers)
   ]);
-  return { announcements, sources, topics, developments, topicSources,
+  const retrievalEvidence = await loadRetrievalEvidence({ fetchImpl, config, headers, announcements,
+    signal: AbortSignal.timeout(5000) }).catch(() => []);
+  return { announcements, sources, topics, developments, topicSources, retrievalEvidence,
     statisticalObservations: [], regulatoryDocuments: [] };
 }
 
@@ -377,8 +397,14 @@ export function normalizeRegulatoryReferences(rows, sources, now) {
 }
 
 export function normalizeRepositoryRows({ announcements, sources, topics = [], developments = [],
-  topicSources = [], statisticalObservations = [], regulatoryDocuments = [], now = Date.now(),
+  topicSources = [], retrievalEvidence = [], statisticalObservations = [], regulatoryDocuments = [], now = Date.now(),
   windowDays = PUBLIC_REPOSITORY_WINDOW_DAYS, allowArchiveMetadata = false, tickerProjection = false, includeUndatedArchive = false }) {
+  const byRetrievalAnnouncement = new Map();
+  for (const receipt of retrievalEvidence) {
+    const list = byRetrievalAnnouncement.get(receipt.announcement_id) || [];
+    list.push(receipt);
+    byRetrievalAnnouncement.set(receipt.announcement_id, list);
+  }
   const byAnnouncement = new Map(topics.map(t => [t.announcement_id,t]));
   const byTopicSources = new Map();
   const byTopicDevelopments = new Map();
@@ -434,6 +460,12 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       .filter(link => link.source_id === row.source_id && link.canonical_url === row.canonical_url)
       .map(link => Date.parse(link.verified_at || '')).filter(time => Number.isFinite(time) && time <= now);
     const sourceVerifiedAt = verifiedTimes.length ? new Date(Math.min(...verifiedTimes)).toISOString() : null;
+    const retrievalTimes = (byRetrievalAnnouncement.get(row.id) || [])
+      .filter(receipt => receipt.canonical_url === row.canonical_url &&
+        Date.parse(receipt.source_published_at || '') === publishedTime)
+      .map(receipt => Date.parse(receipt.retrieved_at || ''))
+      .filter(time => Number.isFinite(time) && time >= publishedTime && time <= now);
+    const retrievedAt = retrievalTimes.length ? new Date(Math.min(...retrievalTimes)).toISOString() : null;
     const labels = { REGULATORY: 'Regulatory Actions', STABLECOINS_DIGITAL_ASSETS: 'Stablecoins & Digital Assets', FRAUD_CYBER_TPRM: 'Fraud, Cybersecurity & Third-Party Risk', AI_AGENTIC_PAYMENTS: 'AI & Agentic Payments', PAYMENT_INFRASTRUCTURE: 'Payment Infrastructure', PAYMENTS: 'Payments', WALLETS: 'Wallets' };
     const category = labels[categoryId] || (/^[A-Z][A-Z_]+$/.test(categoryId) ? categoryId.toLowerCase().split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : categoryId);
     return [{
@@ -451,6 +483,7 @@ export function normalizeRepositoryRows({ announcements, sources, topics = [], d
       category,
       topics: [...new Set(topicHeaders)].slice(0, 12),
       sourceVerifiedAt,
+      retrievedAt,
       subcategory: null,
       country: typeof source.country === 'string' ? source.country : null,
       region: Array.isArray(source.region_tags) && source.region_tags[0]
@@ -567,7 +600,8 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
         publication_precision: 'eq.DATE_ONLY', order: 'publication_date.desc,id.asc'
       }) : []
     ]);
-  return { announcements, sources, topics, developments, topicSources, statisticalObservations, regulatoryDocuments };
+  const retrievalEvidence = referencesOnly ? [] : await loadRetrievalEvidence({ fetchImpl, config, headers, announcements, signal }).catch(() => []);
+  return { announcements, sources, topics, developments, topicSources, retrievalEvidence, statisticalObservations, regulatoryDocuments };
 }
 
 export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
