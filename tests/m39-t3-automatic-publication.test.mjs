@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluateEditorialEntry } from '../supabase/functions/_shared/gpir-contentful-editorial.mjs';
-import { AUTO_PUBLICATION_THRESHOLDS, CONTEXT_ASSESSMENT_VERSION, T3_AUTOMATIC_PUBLICATION, validateCandidateSource }
+import { AUTO_PUBLICATION_THRESHOLDS, CONTEXT_ASSESSMENT_VERSION, T3_AUTOMATIC_PUBLICATION, validateCandidateSource, articleContent, stripPublisherChrome }
   from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
 import { createRestPublicationRepository, processCandidate, processEditorialApprovals }
   from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
@@ -560,4 +560,22 @@ test('verified article retrieval receipt records actual fetch clock', async () =
   for (const fragment of fragments) assert.deepEqual(meaningfulSentences(fragment, 'Payments update'), []);
   const valid = '25 banks completed payment network certification before the new settlement service became operational.';
   assert.deepEqual(meaningfulSentences(valid, 'Payments update'), [valid]);
+});
+
+
+test('publisher social sharing and newsletter chrome never contributes to governed evidence or summaries', async () => {
+  const chrome = 'Share LinkedIn Facebook Twitter Copy Link Telegram Email Get the hottest Fintech Singapore News once a month in your Inbox';
+  const item = candidate();
+  const original = await run(item, store(), fetchPage(item));
+  const repository = store();
+  const result = await run(item, repository, fetchPage(item, { body: chrome + ' ' + FULL_BODY }));
+  assert.equal(result.decision, 'PUBLISHED');
+  assert.equal(result.summary, original.summary);
+  assert.equal(result.contentFingerprint, original.contentFingerprint);
+  assert.equal(articleContent(page(item, { body: chrome + ' ' + FULL_BODY }), true), FULL_BODY);
+  assert.doesNotMatch(result.summary, /Share LinkedIn|Copy Link|Get the hottest/i);
+  const thin = await run(item, store(), fetchPage(item, { body: (chrome + ' ').repeat(20) + 'Payment update.' }));
+  assert.equal(thin.decision, 'REVIEW');
+  const substantive = 'The bank launched recurring subscription payments for merchants using email payment links and Facebook commerce.';
+  assert.equal(stripPublisherChrome(substantive), substantive);
 });
