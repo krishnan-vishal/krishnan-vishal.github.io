@@ -1,3 +1,4 @@
+import { stageRawRecord } from "../_shared/gpir-m31-stage-raw.mjs";
 import { institutionalDiscoveryTarget, isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
 import { articleContent, publisherRetryAt, sourcePublicationDate } from "../_shared/gpir-intelligence-validation.mjs";
 // ============================================================
@@ -1871,21 +1872,8 @@ if (gate1Decision === "PASS") {
 
             let rawId = previousRaw?.id;
             if (!rawId) {
-              const { data: insertedRaw, error: insertError } =
-                await ctx.supabaseAdmin
-                  .from("intelligence_raw_ingestion")
-                  .insert({ ...rawRecord, ingestion_run_id: runId })
-                  .select("id")
-                  .single();
-
-              if (insertError || !insertedRaw) {
-                throw new Error(
-                  `RAW_INSERT_ERROR: ${insertError?.message || "no RAW id returned"}`,
-                );
-              }
-
+              rawId = await stageRawRecord(ctx.supabaseAdmin, { ...rawRecord, ingestion_run_id: runId });
               inserted++;
-              rawId = insertedRaw.id;
             }
             const { data: processorResult, error: processorError } =
               await ctx.supabaseAdmin.rpc("gpir_process_raw_record", { p_raw_id: rawId });
