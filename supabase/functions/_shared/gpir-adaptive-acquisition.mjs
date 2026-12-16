@@ -1,5 +1,5 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
-import { PAYMENTS_PUBLISHERS } from './gpir-payments-publishers.mjs';
+import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
 import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
 import { verifiedAmberInstitution } from './gpir-source-qualification.mjs';
 
@@ -65,6 +65,9 @@ export function supplementaryArticleUrl(value, source) {
     if (typeof value !== 'string' || value.length > 600 || source.source_status !== 'GREEN' ||
         source.source_id === DISCOVERY_SOURCE || TECHNICAL_SOURCES.includes(source.source_id) ||
         !isRegistrySourceUrl(value, source.official_url)) return null;
+    // Apply the same publisher-specific path and canonical URL policy to RSS leads,
+    // redirects and direct discovery. Never forward sponsored or non-article paths.
+    if (Object.hasOwn(PAYMENTS_PUBLISHERS, source.source_id)) return approvedArticleUrl(source.source_id, value);
     const url = new URL(value);
     if (url.hostname === 'news.google.com' || (!url.pathname.replace(/\//g, '') && !url.search)) return null;
     url.hash = '';

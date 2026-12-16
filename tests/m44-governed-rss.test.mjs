@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
+import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget, supplementaryArticleUrl, groupSupplementaryDiscoveries } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
 import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
 import { processCandidate } from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
 import { isWithinLiveWindow } from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
@@ -268,4 +268,19 @@ test('a due WordPress backfill starts with a distinct live publisher inside the 
     assert.equal(sent[1].supplementary_article_urls, undefined);
     assert.equal(sent.filter(item => item.source_id === historySource.source_id).length, 1);
     assert.equal(sent.length, 5);
+});
+
+
+test('supplementary publisher leads enforce direct adapter article paths and canonical deduplication', () => {
+    const finextra = { ...source, source_id: 'FINEXTRA-PAY-006', official_url: 'https://www.finextra.com/' };
+    const dive = { ...source, source_id: 'PAYMENTSDIVE-US-005', official_url: 'https://www.paymentsdive.com/' };
+    const f = finextra.official_url + 'newsarticle/48888/mesh-buys-aurex';
+    const d = dive.official_url + 'news/visa-fiserv-react-to-cyberthreats/877233/';
+    assert.equal(supplementaryArticleUrl(f + '?utm_source=rss#story', finextra), f);
+    assert.equal(supplementaryArticleUrl(d + '?utm_medium=rss', dive), d);
+    assert.equal(supplementaryArticleUrl(finextra.official_url + 'blogposting/33709/other', finextra), null);
+    assert.equal(supplementaryArticleUrl(dive.official_url + 'spons/advertisement/876875/', dive), null);
+    assert.equal(supplementaryArticleUrl(d, finextra), null);
+    assert.equal(supplementaryArticleUrl(f, { ...finextra, source_status: 'AMBER' }), null);
+    assert.deepEqual([...groupSupplementaryDiscoveries([{ source_url: f }, { source_url: f + '?utm_source=rss' }, { source_url: d }], [finextra, dive]).get(finextra.source_id)], [f]);
 });
