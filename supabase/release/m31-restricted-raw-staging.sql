@@ -12,6 +12,35 @@ GRANT INSERT (id, source_id, discovered_url, canonical_url, raw_title, raw_conte
  ON public.intelligence_raw_ingestion TO gpir_agent_ingestor;
 CREATE POLICY gpir_m31_raw_only ON public.intelligence_raw_ingestion
  FOR INSERT TO gpir_agent_ingestor WITH CHECK (ingestion_status = 'RAW' AND rejection_reason IS NULL);
+-- Separate non-login quota authority; the ingestion role cannot reset the counter.
+CREATE ROLE gpir_m31_quota_owner NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+GRANT USAGE, CREATE ON SCHEMA gpir_m31_private TO gpir_m31_quota_owner;
+CREATE TABLE gpir_m31_private.raw_quota (
+ bucket boolean PRIMARY KEY CHECK (bucket),
+ window_minute timestamptz NOT NULL,
+ used integer NOT NULL CHECK (used BETWEEN 1 AND 120)
+);
+ALTER TABLE gpir_m31_private.raw_quota OWNER TO gpir_m31_quota_owner;
+REVOKE ALL ON TABLE gpir_m31_private.raw_quota FROM PUBLIC, anon, authenticated, service_role, gpir_agent_ingestor;
+CREATE FUNCTION gpir_m31_private.enforce_raw_quota() RETURNS trigger
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $quota$
+DECLARE v_minute timestamptz := date_trunc('minute',clock_timestamp()); v_used integer;
+BEGIN
+ INSERT INTO gpir_m31_private.raw_quota AS q(bucket,window_minute,used)
+ VALUES(true,v_minute,1)
+ ON CONFLICT(bucket) DO UPDATE SET
+ window_minute=greatest(q.window_minute,excluded.window_minute),
+ used=CASE WHEN q.window_minute<excluded.window_minute THEN 1 ELSE q.used+1 END
+ WHERE q.window_minute<excluded.window_minute OR q.used<120
+ RETURNING used INTO v_used;
+ IF v_used IS NULL THEN RAISE EXCEPTION 'M31_RAW_QUOTA_EXCEEDED' USING ERRCODE='PT429'; END IF;
+ RETURN NEW;
+END $quota$;
+REVOKE ALL ON FUNCTION gpir_m31_private.enforce_raw_quota() FROM PUBLIC, anon, authenticated;
+ALTER FUNCTION gpir_m31_private.enforce_raw_quota() OWNER TO gpir_m31_quota_owner;
+REVOKE CREATE ON SCHEMA gpir_m31_private FROM gpir_m31_quota_owner;
+CREATE TRIGGER m31_scoped_raw_quota BEFORE INSERT ON public.intelligence_raw_ingestion
+ FOR EACH ROW WHEN (current_user = 'gpir_agent_ingestor') EXECUTE FUNCTION gpir_m31_private.enforce_raw_quota();
 CREATE FUNCTION gpir_m31_private.insert_raw(p_record jsonb) RETURNS uuid
  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
 DECLARE v_id uuid := gen_random_uuid();
