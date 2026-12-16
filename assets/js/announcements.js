@@ -294,7 +294,7 @@
                         <dt>Publication</dt><dd>${escapeHtml(record.source.publicationTitle)}</dd>
                         <dt>Published</dt><dd>${escapeHtml(formatPublicationDateTime(record))}</dd>
                         ${record.lastUpdated ? `<dt>Last Updated</dt><dd>${escapeHtml(formatDate(record.lastUpdated))}</dd>` : ""}
-                        <dt>Retrieved</dt><dd>${escapeHtml(formatDate(record.retrievedDate))}</dd>
+                        <dt>Retrieved</dt><dd>${escapeHtml(formatDate(record.retrievedDate))}</dd>${record.sourceVerifiedAt ? `<dt>Source verified</dt><dd>${escapeHtml(formatDate(record.sourceVerifiedAt))}</dd>` : ""}
                     </dl>
                     <a class="intel-source-link" href="${escapeHtml(record.source.url)}" target="_blank" rel="noopener noreferrer">Read Original Source →</a>
                 </div>
@@ -547,6 +547,7 @@
                 region: cleanText(item.region),
                 status: "GPIR_CLASSIFIED", contentStatus: Object.prototype.hasOwnProperty.call(CONTENT_STATUS_META, item.contentStatus) ? item.contentStatus : "CONTENT_UNDER_REVIEW",
                 retrievedDate: cleanText(item.retrievedDate || item.retrievedAt),
+                sourceVerifiedAt: cleanText(item.sourceVerifiedAt),
                 subCategory: cleanText(item.subcategory),
                 whyItMatters: cleanText(item.whyItMatters),
                 source: { name: sourceName, publicationTitle: sourceName, url: sourceUrl },
