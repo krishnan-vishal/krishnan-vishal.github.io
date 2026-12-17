@@ -26,6 +26,7 @@ import {
   buildBisDataUrl,
   buildBisReleaseCalendarUrl,
   discoverRegistryFeed,
+  registryPublicationPath,
   buildGdeltQueryUrl,
   matchGdeltPublisherSource,
   parseBisReleaseCalendarCsv,
@@ -240,7 +241,7 @@ function absoluteUrl(href: string, base: string): string | null {
        if (/application\/pdf/i.test(type)) { await response.body?.cancel(); continue; }
        const html = await readSupplementaryHtml(response);
        const items = discoverRegistryFeed(html,url,(u: string)=>isRegistrySourceUrl(u,official),MAX_DISCOVERED_LINKS)
-         ?? discoverLinks(html,url);
+         ?? discoverLinks(html,url,official);
        // Prefer declared feed and publication navigation over guessed paths.
        const links = html.match(/<(?:a|link)\b[^>]*>/gi) || [];
        for (const tag of links) {
@@ -308,7 +309,7 @@ function looksLikeUsefulPath(url: string): boolean {
   }
 }
 
-function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
+function discoverLinks(html: string, baseUrl: string, registryOrigin?: string | null): DiscoveredItem[] {
   const results: DiscoveredItem[] = [];
   const seen = new Set<string>();
 
@@ -326,7 +327,8 @@ function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
     const url = absoluteUrl(href, baseUrl);
     if (!url) continue;
 
-    if (!looksLikeUsefulPath(url)) continue;
+    if (registryOrigin && !isRegistrySourceUrl(url, registryOrigin)) continue;
+    if (!looksLikeUsefulPath(url) && !(registryOrigin && registryPublicationPath(url))) continue;
 
     const title = cleanText(rawTitle);
 
@@ -1373,7 +1375,7 @@ const source = sourceRows[0] as SourceRecord;
           : (registryGeneric || requestedSource === MAS_SOURCE_ID)
           ? discoverRegistryFeed(indexHtml, indexResponse.url || discoveryUrl,
             (url: string) => isRegistrySourceUrl(url, source.official_url), MAX_DISCOVERED_LINKS)
-            ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl)
+            ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl, source.official_url)
           : discoverLinks(indexHtml, indexResponse.url || discoveryUrl);
 
         let unmatchedPublisherSources = 0;
@@ -1664,11 +1666,18 @@ const source = sourceRows[0] as SourceRecord;
               ? extractRbaArticleBody(pageHtml)
               : null;
 
+            // Assess the actual verified AMBER leaf, not a teaser: the previous GREEN-only
+            // publisher matcher produced no article body in qualification probes.
+            const qualificationBody = qualificationProbe && verifiedInstitutionalPublisher &&
+              isRegistrySourceUrl(item.url, source.official_url) &&
+              isRegistrySourceUrl(pageResponse.url, source.official_url) &&
+              isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)
+              ? articleContent(pageHtml, source.trust_tier === 'T3').slice(0,12000) : null;
             const institutionalRawText=requestedSource===RBA_SOURCE_ID
               ? rbaArticleBody
               : pdfEvidence ? pdfEvidence.pages.map(page => `Page ${page.page}: ${page.text}`).join("\n").slice(0, 12000)
               : item.supplementary ? articleContent(pageHtml, true).slice(0, 12000) || publisherEvidence
-                : publisherEvidence || meta.description || null;
+                : qualificationBody || publisherEvidence || meta.description || null;
             if (item.supplementary && (!meta.title || (institutionalRawText?.length || 0) < 600)) {
               fetchErrors++;
               return;

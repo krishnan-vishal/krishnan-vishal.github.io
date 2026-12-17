@@ -594,3 +594,10 @@ test('qualification accelerates valid first-proof retry while respecting publish
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_403'},now),false);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_429',metadata:{retry_after:new Date(now+600_000).toISOString()}},now),false);
 });
+
+
+test('official company newsroom and press-release leaf paths are discoverable, not landing pages', async () => {
+ const {registryPublicationPath}=await import('../supabase/functions/_shared/gpir-public-source-adapters.mjs');
+ for (const url of ['https://www.nium.com/newsroom/apa-and-nium','https://www.nium.com/newsroom/kun-partners-with-nium','https://www.terrapay.com/media/airtelmoney-terrapay-xend-cross-border-payments-africa/','https://publisher.example/news-and-events/news-releases/news-release-details/payment-partnership','https://publisher.example/news/local-payment-methods/']) assert.equal(registryPublicationPath(url),true,url);
+ for (const url of ['https://www.nium.com/newsroom','https://www.nium.com/newsroom?page=5','https://www.terrapay.com/media/contact-us','https://www.adyen.com/press-and-media/newsroom','https://www.dbs.com/media/news-list.page','https://www.nium.com/newsroom/category/payments','http://www.nium.com/newsroom/apa-and-nium']) assert.equal(registryPublicationPath(url),false,url);
+});
