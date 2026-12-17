@@ -12,7 +12,7 @@ BEGIN
 END $$;
 RESET ROLE;
 SET SESSION AUTHORIZATION gpir_m31_stage_client;
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   PERFORM gpir_m31_private.insert_raw('{"source_id":"M31-FIXTURE","ingestion_status":"PROCESSED","content_hash":"bad"}'::jsonb);
   RAISE EXCEPTION 'PROCESSED override accepted';
@@ -25,12 +25,12 @@ DO $ BEGIN
  BEGIN PERFORM public.gpir_process_raw_record(current_setting('m31.fixture_id')::uuid); RAISE EXCEPTION 'Client processor allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN UPDATE public.global_announcements SET id=gen_random_uuid(); RAISE EXCEPTION 'Client archive UPDATE allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN INSERT INTO public.intelligence_raw_ingestion(source_id) VALUES('M31-FIXTURE'); RAISE EXCEPTION 'Client direct insert allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
 RESET SESSION AUTHORIZATION;
 SET ROLE service_role;
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN PERFORM gpir_m31_private.insert_raw('{}'); RAISE EXCEPTION 'Service staging credential bypass'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
 RESET ROLE;
 SET ROLE gpir_agent_ingestor;
 DO $$
@@ -122,7 +122,7 @@ UPDATE gpir_m31_private.raw_quota SET window_minute=date_trunc('minute',clock_ti
 SET LOCAL SESSION AUTHORIZATION gpir_m31_stage_client;
 SELECT gpir_m31_private.insert_raw('{"source_id":"M31-FIXTURE","ingestion_status":"RAW","content_hash":"realtime-recovery","ingestion_run_id":"11111111-1111-4111-8111-111111111111"}'::jsonb);
 RESET SESSION AUTHORIZATION;
-DO $ BEGIN
+DO $$ BEGIN
  IF (SELECT used FROM gpir_m31_private.raw_quota WHERE lane='REALTIME')<>1 THEN RAISE EXCEPTION 'Quota reset failed'; END IF;
  IF (SELECT used FROM gpir_m31_private.raw_quota WHERE lane='BACKFILL')<>301 THEN RAISE EXCEPTION 'Backfill counter incorrect'; END IF;
 END $$;
