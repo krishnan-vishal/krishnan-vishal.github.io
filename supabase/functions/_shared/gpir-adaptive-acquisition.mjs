@@ -246,6 +246,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             (row.source_status === 'GREEN' ||
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
             (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
+        const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
+            .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
         const rssRead = Promise.allSettled([
             list('gpir_alerts', { select: 'source_url', discovered_at: `gte.${iso(time - 7 * DAY)}`,
                 order: 'discovered_at.desc,headline_hash.asc', limit: '400' }),
@@ -254,6 +256,9 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         ]).then(reads => ({
             discoveries: groupSupplementaryDiscoveries(reads.flatMap(read =>
                 read.status === 'fulfilled' ? read.value : []), eligible),
+            // Transient mapping only: AMBER leads enter qualification dry-runs, not live acquisition.
+            qualificationDiscoveries: groupSupplementaryDiscoveries(reads.flatMap(read =>
+                read.status === 'fulfilled' ? read.value : []), amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
             available: reads.every(read => read.status === 'fulfilled')
         }));
         const acquisitionModes = eligible.flatMap(source =>
@@ -277,8 +282,6 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const supplementary = await rssRead;
         const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
         const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
-        const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
-            .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
         // Inspect the eligible institutional cohort, not a single clock-selected
         // seed. Never-attempted sources take precedence; cooling sources cannot
         // waste the reserved qualification slot.
@@ -421,7 +424,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 sourceHeaders.set('authorization', `Bearer ${apiKey}`);
                 const leads = result.mode === 'LIVE'
                     ? [...(supplementary.discoveries.get(sourceId) || [])].slice(0, 40)
-                    : [];
+                    : qualification ? [...(supplementary.qualificationDiscoveries.get(sourceId) || [])].slice(0, 2) : [];
                 const response = await fetchImpl(`${config.url}/functions/v1/gpir-intelligence-fetch`, {
                     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(remaining), headers: sourceHeaders,
                     body: JSON.stringify({ source_id: sourceId, dry_run: Boolean(qualification),
