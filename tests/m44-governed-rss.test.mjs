@@ -333,7 +333,7 @@ test('qualification selects an unattempted verified source rather than wasting t
 
 
 test('explicitly corroborated T3 payment operators qualify without changing trust or admitting discovery-only sources', async () => {
-    const { verifiedAmberInstitution, qualifiedActivation } = await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+    const { verifiedAmberInstitution, qualifiedActivation, qualificationEvidence } = await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
     const source = {source_id:'DIR-2b82a2a6b1f7a3931ee9041d289d3118', source_name:'Payments Canada',
         country:'Canada', source_status:'AMBER', trust_tier:'T3', category:'Statutory payment-system organisation',
         official_url:'https://payments.ca', feed_or_index_url:'https://www.payments.ca/insights/news-research'};
@@ -356,6 +356,9 @@ test('explicitly corroborated T3 payment operators qualify without changing trus
         }}]}});
     const first=run('one','article-one','a'),second=run('two','article-two','b');
     assert.equal(qualifiedActivation(source,[first],now),null);
+    assert.equal(qualificationEvidence(source,[first],now).length,1);
+    assert.equal(qualificationEvidence(source,[first,{...second,id:'one'}],now).length,1);
+    assert.equal(qualificationEvidence(source,[first,second],now).length,2);
     assert.equal(qualifiedActivation(source,[first,{...second,id:'one'}],now),null);
     const activation=qualifiedActivation(source,[first,second],now);
     assert.equal(activation.patch.source_status,'GREEN');
@@ -367,7 +370,7 @@ test('bounded activation checks rotate across all successful qualification sourc
     const seeds=['a','b','c','d','e'], seen=new Set();
     for(let i=0;i<5;i++) {
         const batch=activationBatch(seeds,i*600000);
-        assert.equal(batch.length,2);
+        assert.equal(batch.length,4);
         batch.forEach(x=>seen.add(x));
     }
     assert.equal(seen.size,5);
@@ -417,7 +420,9 @@ test('AA reserves commercial qualification on commercial topics and regulatory q
    return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
   }});
   await acquire({config,apiKey:'fixture'});
-  assert.deepEqual(sent,[{source_id:expected,dry_run:true,qualification_probe:true}]);
+  assert.equal(sent[0].source_id,expected);
+  assert.equal(sent.length,2);
+  assert.ok(sent.every(item => item.dry_run && item.qualification_probe));
  }
 });
 
@@ -578,4 +583,14 @@ test('P1 additional commercial cohort observes existing qualification and activa
   assert.equal(Boolean(verifiedAmberInstitution(row)),eligible,source_name);
   assert.equal(qualifiedActivation(row,[],now),null,source_name);
  }
+});
+
+
+test('qualification accelerates valid first-proof retry while respecting publisher cooldowns', async () => {
+ const {qualificationDue}=await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+ const run={run_status:'SUCCESS',started_at:new Date(now-600_000).toISOString(),metadata:{acquisition_dispositions:[{source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}]}};
+ assert.equal(qualificationDue(run,now),true);
+ assert.equal(qualificationDue({...run,metadata:{}},now),false);
+ assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_403'},now),false);
+ assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_429',metadata:{retry_after:new Date(now+600_000).toISOString()}},now),false);
 });

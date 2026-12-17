@@ -141,11 +141,11 @@ export async function qualifyAmberDocument({ source, url, title, publishedAt, as
 // A source activation requires independent institutional identity verification
 // plus two distinct dated documents from separate successful qualification runs.
 // This is source eligibility only: each article must still pass the publisher.
-export function qualifiedActivation(source, runs, now = Date.now(), registry) {
+export function qualificationEvidence(source, runs, now = Date.now(), registry) {
   const institution = verifiedAmberInstitution(source, registry);
-  if (!institution || /hyperswitch/i.test(source.source_id)) return null;
+  if (!institution || /hyperswitch/i.test(source.source_id)) return [];
   const index = source.feed_or_index_url;
-  if (approvedHost(index) !== institution.host) return null;
+  if (approvedHost(index) !== institution.host) return [];
   const urls = new Set(), hashes = new Set(), runIds = new Set();
   const evidence = [];
   for (const run of runs) {
@@ -170,6 +170,11 @@ export function qualifiedActivation(source, runs, now = Date.now(), registry) {
       break;
     }
   }
+  return evidence;
+}
+
+export function qualifiedActivation(source, runs, now = Date.now(), registry) {
+  const evidence = qualificationEvidence(source, runs, now, registry);
   if (evidence.length < 2) return null;
   return { evidence: evidence.slice(0,2), patch: {
     source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
