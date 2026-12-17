@@ -1479,7 +1479,7 @@ const source = sourceRows[0] as SourceRecord;
               redirect: registryGeneric ? "error" : "follow",
             };
             let pageResponse = item.supplementary
-              ? await fetchSupplementaryArticle(item.url, articleSource, pageOptions)
+              ? await fetchSupplementaryArticle(item.url, qualificationProbe ? leadSource : articleSource, pageOptions)
               : requestedSource === GDELT_SOURCE_ID
               ? await fetchGdeltArticle(item.url, articleSource, pageOptions)
               : sameOriginInstitutionalUrl
@@ -1597,7 +1597,7 @@ const source = sourceRows[0] as SourceRecord;
               meta.canonicalUrl = collapseOfficialPathSlashes(meta.canonicalUrl || pageResponse.url, "www.ecb.europa.eu");
             }
             if (registryGeneric && !isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)) { fetchErrors++; return; }
-            if (item.supplementary && !supplementaryArticleUrl(meta.canonicalUrl || pageResponse.url, articleSource)) {
+            if (item.supplementary && !supplementaryArticleUrl(meta.canonicalUrl || pageResponse.url, qualificationProbe ? leadSource : articleSource)) {
               fetchErrors++;
               return;
             }
@@ -1832,7 +1832,7 @@ if (gate1Decision === "PASS") {
             if (amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
                 gate1Decision === "PASS" && gate2Decision === "CANDIDATE" &&
                 !priorProofUrls.has(rawRecord.canonical_url) &&
-                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, source) || '')) {
+                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
               const qualificationDate = sourcePublicationDate(pageHtml)?.value || null;
               // Missing dates are still withheld but consume no second-fetch budget.
               if (qualificationDate || !qualificationProbe) qualificationBudget--;
