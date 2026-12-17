@@ -219,7 +219,13 @@
       "country": "Global",
       "tier": 2,
       "sourceType": "Payment Network",
-      "lastVerifiedDate": "2026-08-14"
+      "lastVerifiedDate": "2026-12-17",
+      "region": "Global",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1141391/000114139126000021/ma-20260427.htm",
+      "officialAnnouncementUrl": "https://www.mastercard.com/global/en/news-and-trends/press.html"
     },
     {
       "id": "fatf",
@@ -2823,6 +2829,57 @@
       "t3QualificationEligible": true,
       "verificationUrl": "https://media-assets.afreximbank.com/2026/06/Afreximbank_Corporate_Profile_2026_ENGLISH_Final_preview.pdf",
       "officialAnnouncementUrl": "https://papss.com/media/"
+    },
+    {
+      "id": "western-union-commercial",
+      "organization": "The Western Union Company",
+      "officialDomains": [
+        "westernunion.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1365135/000119312526061340/wu-20251231.htm",
+      "officialAnnouncementUrl": "https://www.westernunion.com/global/en/corporate/newsroom.html"
+    },
+    {
+      "id": "remitly-commercial",
+      "organization": "Remitly Global, Inc",
+      "officialDomains": [
+        "ir.remitly.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1782170/000162828026009038/rely-20251231.htm",
+      "officialAnnouncementUrl": "https://ir.remitly.com/news-and-events/news-releases"
+    },
+    {
+      "id": "visa-commercial",
+      "organization": "Visa Inc.",
+      "officialDomains": [
+        "corporate.visa.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Card Network",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm",
+      "officialAnnouncementUrl": "https://corporate.visa.com/en/sites/visa-perspectives/newsroom.html"
     }
   ]
 }
