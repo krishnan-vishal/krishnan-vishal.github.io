@@ -420,3 +420,162 @@ test('AA reserves commercial qualification on commercial topics and regulatory q
   assert.deepEqual(sent,[{source_id:expected,dry_run:true,qualification_probe:true}]);
  }
 });
+
+
+test('P1 additional commercial cohort observes existing qualification and activation gates', async () => {
+ const {verifiedAmberInstitution,qualifiedActivation}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const cohort=[
+  [
+    "Thunes",
+    "Global",
+    "Payment Service Provider",
+    "https://www.thunes.com",
+    true
+  ],
+  [
+    "TerraPay",
+    "Global",
+    "Payment Service Provider",
+    "https://www.terrapay.com",
+    true
+  ],
+  [
+    "Nium",
+    "Global",
+    "Payment Service Provider",
+    "https://www.nium.com",
+    true
+  ],
+  [
+    "dLocal",
+    "Uruguay",
+    "Payment Service Provider",
+    "https://www.dlocal.com",
+    true
+  ],
+  [
+    "EBANX",
+    "Brazil",
+    "Payment Service Provider",
+    "https://business.ebanx.com",
+    false
+  ],
+  [
+    "Payoneer Global Inc.",
+    "United States",
+    "Payment Service Provider",
+    "https://www.payoneer.com",
+    true
+  ],
+  [
+    "Wise",
+    "Global",
+    "Money Transfer Operator",
+    "https://newsroom.wise.com",
+    true
+  ],
+  [
+    "MoneyGram",
+    "United States",
+    "Money Transfer Operator",
+    "https://corporate.moneygram.com",
+    false
+  ],
+  [
+    "DBS Bank",
+    "Singapore",
+    "Commercial Bank",
+    "https://www.dbs.com",
+    false
+  ],
+  [
+    "Standard Chartered",
+    "United Kingdom",
+    "Commercial Bank",
+    "https://www.sc.com",
+    false
+  ],
+  [
+    "J.P. Morgan Payments",
+    "United States",
+    "Commercial Bank",
+    "https://www.jpmorgan.com",
+    false
+  ],
+  [
+    "Revolut",
+    "Global",
+    "Digital Bank / Neobank",
+    "https://www.revolut.com",
+    false
+  ],
+  [
+    "Adyen",
+    "Netherlands",
+    "Payment Service Provider",
+    "https://www.adyen.com",
+    false
+  ],
+  [
+    "Checkout.com",
+    "United Kingdom",
+    "Payment Service Provider",
+    "https://www.checkout.com",
+    false
+  ],
+  [
+    "Stripe",
+    "Global",
+    "Payment Service Provider",
+    "https://stripe.com",
+    false
+  ],
+  [
+    "PPRO",
+    "Global",
+    "Payment Service Provider",
+    "https://www.ppro.com",
+    true
+  ],
+  [
+    "Boku",
+    "Global",
+    "Payment Service Provider",
+    "https://investors.boku.com",
+    false
+  ],
+  [
+    "ComplyAdvantage",
+    "Global",
+    "AML / Compliance Technology",
+    "https://complyadvantage.com",
+    false
+  ],
+  [
+    "Sumsub",
+    "Global",
+    "AML / Compliance Technology",
+    "https://sumsub.com",
+    false
+  ],
+  [
+    "fscom",
+    "United Kingdom",
+    "Licensing / Compliance Consultancy",
+    "https://fscom.co",
+    false
+  ],
+  [
+    "PaymentGenes",
+    "Netherlands",
+    "Payments Consultancy",
+    "https://www.paymentgenes.com",
+    false
+  ]
+];
+ for(const [source_name,country,category,official_url,eligible] of cohort) {
+  const row={source_id:'fixture-p1',source_name,country,category,official_url,trust_tier:'T3',source_status:'AMBER'};
+  assert.equal(Boolean(verifiedAmberInstitution(row)),eligible,source_name);
+  assert.equal(qualifiedActivation(row,[],now),null,source_name);
+ }
+});
