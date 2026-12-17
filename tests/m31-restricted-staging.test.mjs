@@ -31,3 +31,9 @@ test('scoped URL rejects privileged users, wrong projects and query overrides',(
  for(const v of [undefined,good.replace('gpir_m31_stage_client','postgres'),good.replace('qlnvhfapctcpzqyuhhth','aaaaaaaaaaaaaaaaaaaa'),good+'?sslmode=disable'])
   assert.throws(()=>scopedStagingUrl(v,p),/M31_SCOPED_CREDENTIAL_REQUIRED/);
 });
+
+test('runtime uses text binding before JSONB cast to avoid a double-encoded JSON string',()=>{
+ const source=readFileSync(new URL('../supabase/functions/gpir-intelligence-fetch/index.ts',import.meta.url),'utf8');
+ assert.ok(source.includes('gpir_m31_private.insert_raw(${JSON.stringify(record)}::text::jsonb)'));
+ assert.ok(!source.includes('gpir_m31_private.insert_raw(${JSON.stringify(record)}::jsonb)'));
+});
