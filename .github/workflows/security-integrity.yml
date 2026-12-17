@@ -30,6 +30,9 @@ jobs:
       - name: Verify M31 anomaly classification
         run: node --test tests/m31-production-monitor.test.mjs
 
+      - name: Verify M31 restricted RAW staging adapter
+        run: node --test tests/m31-restricted-staging.test.mjs
+
       - name: Verify M31 OAuth consent recovery
         run: node --test tests/m31-oauth-consent-recovery.test.mjs
 
