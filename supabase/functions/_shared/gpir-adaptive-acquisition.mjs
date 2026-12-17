@@ -289,6 +289,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             });
             return { seed, run: runs[0] };
         }));
+        const regulatory = seed => /central bank|regulator|regulatory|monetary authority|AML \/ FIU/i.test(seed.category || '');
         const dueQualification = qualificationChecks.flatMap((check, i) => {
             if (check.status === 'rejected') {
                 unavailableSources.push(amberSeeds[i].source_id);
@@ -296,13 +297,17 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             }
             return qualificationDue(check.value.run, time) ? [check.value] : [];
         }).sort((a,b) => {
-            const regulatory = seed => /central bank|regulator|regulatory|monetary authority|AML \/ FIU/i.test(seed.category || '');
-            return Number(regulatory(b.seed) === regulatoryCycle) - Number(regulatory(a.seed) === regulatoryCycle) ||
+            // Commercial acquisition retains the first slot even during a regulatory event cycle.
+            return Number(regulatory(a.seed)) - Number(regulatory(b.seed)) ||
                 Number(hasQualificationProof(b.run)) - Number(hasQualificationProof(a.run)) ||
                 (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
                 a.seed.source_id.localeCompare(b.seed.source_id);
         });
-        const qualifications = dueQualification.slice(0, 2).map(({ seed }) => ({
+        const commercial = dueQualification.filter(item => !regulatory(item.seed));
+        const institutional = dueQualification.filter(item => regulatory(item.seed));
+        const selectedQualification = regulatoryCycle && commercial.length && institutional.length
+            ? [commercial[0], institutional[0]] : [...commercial, ...institutional].slice(0, 2);
+        const qualifications = selectedQualification.map(({ seed }) => ({
             sourceId: seed.source_id, window: {}, qualification: true
         }));
 
