@@ -406,10 +406,10 @@ test('first-party commercial MTOs and card networks need explicit independent id
     }
 });
 
-test('AA reserves commercial qualification on commercial topics and regulatory qualification on regulatory topics', async () => {
+test('AA reserves the first qualification slot for commercial sources and retains regulatory event coverage', async () => {
  const bank={source_id:'CB-TEST',source_name:'Reserve Bank of India',country:'India',category:'Central Bank',source_status:'AMBER',trust_tier:'T1',official_url:'https://rbi.org.in'};
  const mto={source_id:'COMM-REMITLY-026',source_name:'Remitly Global, Inc',country:'United States',category:'Money Transfer Operator',source_status:'AMBER',trust_tier:'T3',official_url:'https://ir.remitly.com'};
- for (const [time,expected] of [[0,bank.source_id],[2*1800000,mto.source_id]]) {
+ for (const [time,expected] of [[0,mto.source_id],[2*1800000,mto.source_id]]) {
   const sent=[];
   const acquire=createAdaptiveAcquisition({now:()=>time,fetchImpl:async(input,init)=>{
    const path=new URL(input).pathname.split('/').at(-1);
@@ -598,6 +598,24 @@ test('qualification accelerates valid first-proof retry while respecting publish
 
 test('official company newsroom and press-release leaf paths are discoverable, not landing pages', async () => {
  const {registryPublicationPath}=await import('../supabase/functions/_shared/gpir-public-source-adapters.mjs');
- for (const url of ['https://www.nium.com/newsroom/apa-and-nium','https://www.nium.com/newsroom/kun-partners-with-nium','https://www.terrapay.com/media/airtelmoney-terrapay-xend-cross-border-payments-africa/','https://publisher.example/news-and-events/news-releases/news-release-details/payment-partnership','https://publisher.example/news/local-payment-methods/']) assert.equal(registryPublicationPath(url),true,url);
- for (const url of ['https://www.nium.com/newsroom','https://www.nium.com/newsroom?page=5','https://www.terrapay.com/media/contact-us','https://www.adyen.com/press-and-media/newsroom','https://www.dbs.com/media/news-list.page','https://www.nium.com/newsroom/category/payments','http://www.nium.com/newsroom/apa-and-nium']) assert.equal(registryPublicationPath(url),false,url);
+ for (const url of ['https://www.nium.com/newsroom/apa-and-nium','https://www.nium.com/newsroom/kun-partners-with-nium','https://www.terrapay.com/media/airtelmoney-terrapay-xend-cross-border-payments-africa/','https://publisher.example/news-and-events/news-releases/news-release-details/payment-partnership','https://publisher.example/news/local-payment-methods/','https://newsroom.wise.com/en-UKI/277780-wise-platform-brings-its-international-payments-technology-to-national-bank-of-canada/']) assert.equal(registryPublicationPath(url),true,url);
+ for (const url of ['https://www.nium.com/newsroom','https://www.nium.com/newsroom?page=5','https://www.terrapay.com/media/contact-us','https://www.adyen.com/press-and-media/newsroom','https://www.dbs.com/media/news-list.page','https://www.nium.com/newsroom/category/payments','http://www.nium.com/newsroom/apa-and-nium','https://newsroom.wise.com/en-UKI/releases/','https://newsroom.wise.com/en-UKI/1234-about']) assert.equal(registryPublicationPath(url),false,url);
+});
+
+test('AA forwards verified AMBER direct RSS leads for qualification only', async () => {
+ const wise={source_id:'COMM-WISE-026',source_name:'Wise',country:'Global',source_status:'AMBER',category:'Money Transfer Operator',trust_tier:'T3',official_url:'https://newsroom.wise.com'};
+ const verifiedUrl='https://newsroom.wise.com/en-UKI/277780-wise-platform-brings-its-international-payments-technology-to-national-bank-of-canada/';
+ const sent=[];
+ const acquire=createAdaptiveAcquisition({now:()=>now,fetchImpl:async(input,init)=>{
+   const path=new URL(input).pathname.split('/').at(-1);
+   if(path==='source_registry')return Response.json([wise]);
+   if(path==='gpir_alerts')return Response.json([{source_url:verifiedUrl},{source_url:'https://unverified.example/news/other'}]);
+   if(path==='intelligence_ingestion_runs'||path==='intelligence_publication_audits')return Response.json([]);
+   assert.equal(path,'gpir-intelligence-fetch');
+   sent.push(JSON.parse(init.body));
+   return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+ }});
+ await acquire({config,apiKey:'fixture'});
+ assert.deepEqual(sent,[{source_id:wise.source_id,dry_run:true,qualification_probe:true,supplementary_article_urls:[verifiedUrl]}]);
+ assert.equal(wise.source_status,'AMBER');
 });
