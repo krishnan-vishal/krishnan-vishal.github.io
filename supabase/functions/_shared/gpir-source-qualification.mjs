@@ -41,20 +41,30 @@ async function boundedHtml(response) {
 
 export function verifiedAmberInstitution(source, registry = trustedSources.registry) {
   const host = approvedHost(source?.official_url);
-  if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2'].includes(source.trust_tier) ||
+  if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2', 'T3'].includes(source.trust_tier) ||
       typeof source.source_id !== 'string' || !host || !identity(source.source_name) || !identity(source.country))
     return null;
+  const tier3 = source.trust_tier === 'T3';
+  // T3 remains T3. Explicitly corroborated first-party commercial publishers
+  // are eligible for proof of acquisition, never for automatic trust elevation.
+  const operator = /^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '');
+  const commercial = /^(Money Transfer Operator|Payment Service Provider|Electronic Money Institution|Card Network|Payment Network)$/i.test(source.category || '');
+  if (tier3 && !operator && !commercial) return null;
   const typePattern = source.trust_tier === 'T1'
     ? /central bank|regulator|regulatory|monetary authority/i
     : source.trust_tier === 'T1.5'
       ? /payment infrastructure|operator|payment association|clearing|settlement|financial market infrastructure|scheme/i
-      : /payment network|operator|payment infrastructure|banking|marketplace|exchange|financial market/i;
+      : /payment network|operator|payment infrastructure|banking|marketplace|exchange|financial market|payment service provider|electronic money institution|card network/i;
   const tierAllowed = source.trust_tier === 'T1'
     ? item => item.tier === 1
     : source.trust_tier === 'T1.5'
       ? item => item.tier === 1 || item.tier === 2
       : item => item.tier === 1 || item.tier === 2;
   const matches = registry.filter(item => item.sourceTrustStatus === 'VERIFIED_OFFICIAL' && tierAllowed(item) &&
+    (!tier3 || (item.t3QualificationEligible === true && approvedHost(item.verificationUrl) &&
+      approvedHost(item.verificationUrl) !== host && (operator
+        ? /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || '')
+        : commercial && identity(item.sourceType) === identity(source.category)))) &&
     typePattern.test(item.sourceType || '') &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&
@@ -131,11 +141,11 @@ export async function qualifyAmberDocument({ source, url, title, publishedAt, as
 // A source activation requires independent institutional identity verification
 // plus two distinct dated documents from separate successful qualification runs.
 // This is source eligibility only: each article must still pass the publisher.
-export function qualifiedActivation(source, runs, now = Date.now(), registry) {
+export function qualificationEvidence(source, runs, now = Date.now(), registry) {
   const institution = verifiedAmberInstitution(source, registry);
-  if (!institution || /hyperswitch/i.test(source.source_id)) return null;
+  if (!institution || /hyperswitch/i.test(source.source_id)) return [];
   const index = source.feed_or_index_url;
-  if (approvedHost(index) !== institution.host) return null;
+  if (approvedHost(index) !== institution.host) return [];
   const urls = new Set(), hashes = new Set(), runIds = new Set();
   const evidence = [];
   for (const run of runs) {
@@ -160,6 +170,11 @@ export function qualifiedActivation(source, runs, now = Date.now(), registry) {
       break;
     }
   }
+  return evidence;
+}
+
+export function qualifiedActivation(source, runs, now = Date.now(), registry) {
+  const evidence = qualificationEvidence(source, runs, now, registry);
   if (evidence.length < 2) return null;
   return { evidence: evidence.slice(0,2), patch: {
     source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
