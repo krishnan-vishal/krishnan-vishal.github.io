@@ -412,6 +412,9 @@ export function registryPublicationPath(value) {
         if (sections.has(leaf) || /^(?:index|home|all|archive|news|events|contact(?:-us)?|about(?:-us)?|search|categories|category|tags|tag|resources|news-list|press-kit|media-kit|page|rss|feed)(?:[.][a-z]+)?$/.test(leaf) || /^\d{4}$/.test(leaf)) return false;
         if (parts.some(p => /^(?:category|categories|tag|tags|search|page)$/.test(p))) return false;
         // A descriptive article slug, not a generic landing or a query-only filter.
+        // Localised newsroom platforms use /en-GB/123456-descriptive-article-slug.
+        // The numeric release ID plus a multiword slug is deliberately narrow.
+        if (parts.length === 2 && /^[a-z]{2}-[a-z]{2,3}$/.test(parts[0]) && /^\d{4,}-[a-z0-9]+(?:-[a-z0-9]+){2,}$/i.test(leaf)) return true;
         return parts.slice(0,-1).some(p => sections.has(p)) &&
             (/[-_]/.test(leaf) || /\.(?:html|pdf|aspx|page)$/.test(leaf) || parts.length >= 3);
     } catch { return false; }
