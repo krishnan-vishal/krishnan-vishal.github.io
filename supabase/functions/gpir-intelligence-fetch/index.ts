@@ -758,7 +758,8 @@ async function restrictedRawInsert(record: Record<string, unknown>): Promise<str
     stagingDb = postgres(url, { prepare: false, max: 1, idle_timeout: 10,
       connect_timeout: 5, ssl: { rejectUnauthorized: true } });
   }
-  const result = await stagingDb`select gpir_m31_private.insert_raw(${JSON.stringify(record)}::jsonb) as id`;
+  // Bind serialized JSON as TEXT first; server-inferred JSONB parameters can double-encode a string.
+  const result = await stagingDb`select gpir_m31_private.insert_raw(${JSON.stringify(record)}::text::jsonb) as id`;
   return result[0]?.id;
 }
 
