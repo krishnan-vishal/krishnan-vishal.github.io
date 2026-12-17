@@ -41,9 +41,12 @@ async function boundedHtml(response) {
 
 export function verifiedAmberInstitution(source, registry = trustedSources.registry) {
   const host = approvedHost(source?.official_url);
-  if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2'].includes(source.trust_tier) ||
+  if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2', 'T3'].includes(source.trust_tier) ||
       typeof source.source_id !== 'string' || !host || !identity(source.source_name) || !identity(source.country))
     return null;
+  const tier3 = source.trust_tier === 'T3';
+  // T3 remains T3; only individually corroborated primary payment operators qualify.
+  if (tier3 && !/^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '')) return null;
   const typePattern = source.trust_tier === 'T1'
     ? /central bank|regulator|regulatory|monetary authority/i
     : source.trust_tier === 'T1.5'
@@ -55,6 +58,8 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
       ? item => item.tier === 1 || item.tier === 2
       : item => item.tier === 1 || item.tier === 2;
   const matches = registry.filter(item => item.sourceTrustStatus === 'VERIFIED_OFFICIAL' && tierAllowed(item) &&
+    (!tier3 || (item.t3QualificationEligible === true && approvedHost(item.verificationUrl) &&
+      approvedHost(item.verificationUrl) !== host && /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || ''))) &&
     typePattern.test(item.sourceType || '') &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&
