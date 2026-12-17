@@ -219,7 +219,13 @@
       "country": "Global",
       "tier": 2,
       "sourceType": "Payment Network",
-      "lastVerifiedDate": "2026-08-14"
+      "lastVerifiedDate": "2026-12-17",
+      "region": "Global",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1141391/000114139126000021/ma-20260427.htm",
+      "officialAnnouncementUrl": "https://www.mastercard.com/global/en/news-and-trends/press.html"
     },
     {
       "id": "fatf",
@@ -2823,6 +2829,176 @@
       "t3QualificationEligible": true,
       "verificationUrl": "https://media-assets.afreximbank.com/2026/06/Afreximbank_Corporate_Profile_2026_ENGLISH_Final_preview.pdf",
       "officialAnnouncementUrl": "https://papss.com/media/"
+    },
+    {
+      "id": "western-union-commercial",
+      "organization": "The Western Union Company",
+      "officialDomains": [
+        "westernunion.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1365135/000119312526061340/wu-20251231.htm",
+      "officialAnnouncementUrl": "https://www.westernunion.com/global/en/corporate/newsroom.html"
+    },
+    {
+      "id": "remitly-commercial",
+      "organization": "Remitly Global, Inc",
+      "officialDomains": [
+        "ir.remitly.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1782170/000162828026009038/rely-20251231.htm",
+      "officialAnnouncementUrl": "https://ir.remitly.com/news-and-events/news-releases"
+    },
+    {
+      "id": "visa-commercial",
+      "organization": "Visa Inc.",
+      "officialDomains": [
+        "corporate.visa.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Card Network",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm",
+      "officialAnnouncementUrl": "https://corporate.visa.com/en/sites/visa-perspectives/newsroom.html"
+    },
+    {
+      "id": "thunes-commercial",
+      "organization": "Thunes",
+      "officialDomains": [
+        "thunes.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.jpmorgan.com/payments/newsroom/cross-border-payments-thunes-expansion",
+      "officialAnnouncementUrl": "https://www.thunes.com/newsroom/"
+    },
+    {
+      "id": "terrapay-commercial",
+      "organization": "TerraPay",
+      "officialDomains": [
+        "terrapay.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.mastercard.com/news/eemea/en/newsroom/press-releases/en/2025-1/december/mastercard-collaborates-with-terrapay-to-unlock-acceptance-for-digital-wallet-users-globally/",
+      "officialAnnouncementUrl": "https://www.terrapay.com/newsroom/"
+    },
+    {
+      "id": "nium-commercial",
+      "organization": "Nium",
+      "officialDomains": [
+        "nium.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://relayfi.com/hc/en-us/articles/50681982805007-international-wire-document-requests/",
+      "officialAnnouncementUrl": "https://www.nium.com/newsroom"
+    },
+    {
+      "id": "dlocal-commercial",
+      "organization": "dLocal",
+      "officialDomains": [
+        "dlocal.com"
+      ],
+      "country": "Uruguay",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "LATAM / Caribbean",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://investor.aciworldwide.com/news-releases/news-release-details/aci-worldwide-and-dlocal-bring-latin-americas-leading-local",
+      "officialAnnouncementUrl": "https://www.dlocal.com/press-releases/"
+    },
+    {
+      "id": "payoneer-commercial",
+      "organization": "Payoneer Global Inc.",
+      "officialDomains": [
+        "payoneer.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/1845815/000110465926020487/payo-20251231x10k.htm",
+      "officialAnnouncementUrl": "https://www.payoneer.com/newsroom/"
+    },
+    {
+      "id": "wise-commercial",
+      "organization": "Wise",
+      "officialDomains": [
+        "newsroom.wise.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.sec.gov/Archives/edgar/data/2099039/000119312526282911/d17323d20f.htm",
+      "officialAnnouncementUrl": "https://newsroom.wise.com/releases/"
+    },
+    {
+      "id": "ppro-commercial",
+      "organization": "PPRO",
+      "officialDomains": [
+        "ppro.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-17",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.paypal.com/ie/legalhub/paypal/third-parties-list",
+      "officialAnnouncementUrl": "https://www.ppro.com/news/"
     }
   ]
 }

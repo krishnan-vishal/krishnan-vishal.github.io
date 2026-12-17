@@ -45,13 +45,16 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
       typeof source.source_id !== 'string' || !host || !identity(source.source_name) || !identity(source.country))
     return null;
   const tier3 = source.trust_tier === 'T3';
-  // T3 remains T3; only individually corroborated primary payment operators qualify.
-  if (tier3 && !/^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '')) return null;
+  // T3 remains T3. Explicitly corroborated first-party commercial publishers
+  // are eligible for proof of acquisition, never for automatic trust elevation.
+  const operator = /^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '');
+  const commercial = /^(Money Transfer Operator|Payment Service Provider|Electronic Money Institution|Card Network|Payment Network)$/i.test(source.category || '');
+  if (tier3 && !operator && !commercial) return null;
   const typePattern = source.trust_tier === 'T1'
     ? /central bank|regulator|regulatory|monetary authority/i
     : source.trust_tier === 'T1.5'
       ? /payment infrastructure|operator|payment association|clearing|settlement|financial market infrastructure|scheme/i
-      : /payment network|operator|payment infrastructure|banking|marketplace|exchange|financial market/i;
+      : /payment network|operator|payment infrastructure|banking|marketplace|exchange|financial market|payment service provider|electronic money institution|card network/i;
   const tierAllowed = source.trust_tier === 'T1'
     ? item => item.tier === 1
     : source.trust_tier === 'T1.5'
@@ -59,7 +62,9 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
       : item => item.tier === 1 || item.tier === 2;
   const matches = registry.filter(item => item.sourceTrustStatus === 'VERIFIED_OFFICIAL' && tierAllowed(item) &&
     (!tier3 || (item.t3QualificationEligible === true && approvedHost(item.verificationUrl) &&
-      approvedHost(item.verificationUrl) !== host && /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || ''))) &&
+      approvedHost(item.verificationUrl) !== host && (operator
+        ? /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || '')
+        : commercial && identity(item.sourceType) === identity(source.category)))) &&
     typePattern.test(item.sourceType || '') &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&

@@ -59,6 +59,16 @@ export function rotatingInstitutionalTarget(registry, time) {
     return targets[Math.floor(slot / TOPIC_TAXONOMY.length) % targets.length];
 }
 
+// Regulatory targeting is reserved for topics with a regulatory mandate.
+// Commercial topics use worldwide discovery without an institutional domain constraint.
+export function isRegulatoryTopic(topic) {
+    return ['regulatory', 'licences', 'aml', 'payments-licensing', 'fintech-licensing'].includes(topic);
+}
+
+export function acquisitionDiscoveryTarget(registry, time) {
+    return isRegulatoryTopic(rotatingGdeltTopic(time)) ? rotatingInstitutionalTarget(registry, time) : null;
+}
+
 // Only actual article URLs on an unambiguous, acquisition-enabled registry
 // identity are forwarded. Neither the RSS label nor its clock is read.
 export function supplementaryArticleUrl(value, source) {
@@ -252,7 +262,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
         const supplementary = await rssRead;
-        const institutionalTarget = rotatingInstitutionalTarget(registry, time);
+        const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
+        const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
         // Inspect the eligible institutional cohort, not a single clock-selected
@@ -271,8 +282,12 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 return [];
             }
             return due(check.value.run, time, false) ? [check.value] : [];
-        }).sort((a,b) => (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
-            a.seed.source_id.localeCompare(b.seed.source_id));
+        }).sort((a,b) => {
+            const regulatory = seed => /central bank|regulator|regulatory|monetary authority|AML \/ FIU/i.test(seed.category || '');
+            return Number(regulatory(b.seed) === regulatoryCycle) - Number(regulatory(a.seed) === regulatoryCycle) ||
+                (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
+                a.seed.source_id.localeCompare(b.seed.source_id);
+        });
         const qualification = dueQualification.length ? {
             sourceId: dueQualification[0].seed.source_id, window: {}, qualification: true
         } : null;

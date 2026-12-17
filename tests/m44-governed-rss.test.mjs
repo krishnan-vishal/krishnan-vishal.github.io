@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createAdaptiveAcquisition, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget, supplementaryArticleUrl, groupSupplementaryDiscoveries } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
+import { createAdaptiveAcquisition, acquisitionDiscoveryTarget, isRegulatoryTopic, institutionalDiscoveryTarget, nextHistoryWindow, rotatingInstitutionalTarget, supplementaryArticleUrl, groupSupplementaryDiscoveries } from '../supabase/functions/_shared/gpir-adaptive-acquisition.mjs';
 import { TOPIC_TAXONOMY } from '../supabase/functions/_shared/gpir-topic-intelligence.mjs';
 import { processCandidate } from '../supabase/functions/gpir-intelligence-publish/handler.mjs';
 import { isWithinLiveWindow } from '../supabase/functions/_shared/gpir-intelligence-validation.mjs';
@@ -43,7 +43,8 @@ test('acquisition sends only a verified target identity to the existing GDELT fe
     } });
     await acquire({ config, apiKey: 'fixture' });
     const request = sent.find(item => item.source_id === gdelt.source_id);
-    assert.equal(request.gdelt_publisher_source_id, bank.source_id);
+    assert.equal(request.gdelt_publisher_source_id, acquisitionDiscoveryTarget([bank], now)?.sourceId);
+    assert.equal(request.gdelt_publisher_source_id, undefined);
     assert.ok(TOPIC_TAXONOMY.some(topic => topic.id === request.gdelt_topic));
 });
 
@@ -371,4 +372,210 @@ test('bounded activation checks rotate across all successful qualification sourc
     }
     assert.equal(seen.size,5);
     assert.deepEqual(activationBatch(['a'],0),['a']);
+});
+
+test('commercial topics retain worldwide discovery and regulatory topics retain official event discovery', () => {
+    const bank = { source_id:'CB-1', source_status:'GREEN', trust_tier:'T1', country:'India', category:'Central Bank', official_url:'https://rbi.org.in' };
+    for (let i=0;i<TOPIC_TAXONOMY.length;i++) {
+        const topic=TOPIC_TAXONOMY[i].id;
+        assert.equal(acquisitionDiscoveryTarget([bank], i*1800000)?.sourceId,
+            isRegulatoryTopic(topic) ? bank.source_id : undefined);
+    }
+    for (const topic of ['cross-border','remittances','cards-money-movements','deals','payment-gateways'])
+        assert.equal(isRegulatoryTopic(topic),false);
+    for (const topic of ['regulatory','licences','aml'])
+        assert.equal(isRegulatoryTopic(topic),true);
+});
+
+test('first-party commercial MTOs and card networks need explicit independent identity evidence', async () => {
+    const { verifiedAmberInstitution, qualifiedActivation } = await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+    for(const [source_name, category, official_url, country] of [
+        ['The Western Union Company','Money Transfer Operator','https://westernunion.com','United States'],
+        ['Remitly Global, Inc','Money Transfer Operator','https://ir.remitly.com','United States'],
+        ['Visa Inc.','Card Network','https://corporate.visa.com','United States'],
+        ['Mastercard','Payment Network','https://mastercard.com','Global']
+    ]) {
+        const row={source_id:'fixture-commercial',source_name,category,official_url,country,source_status:'AMBER',trust_tier:'T3'};
+        assert.ok(verifiedAmberInstitution(row));
+        assert.equal(verifiedAmberInstitution({...row,official_url:'https://unverified.example'}),null);
+        assert.equal(verifiedAmberInstitution({...row,category:'Bank directory — classification pending'}),null);
+        assert.equal(qualifiedActivation(row,[],now),null);
+    }
+});
+
+test('AA reserves commercial qualification on commercial topics and regulatory qualification on regulatory topics', async () => {
+ const bank={source_id:'CB-TEST',source_name:'Reserve Bank of India',country:'India',category:'Central Bank',source_status:'AMBER',trust_tier:'T1',official_url:'https://rbi.org.in'};
+ const mto={source_id:'COMM-REMITLY-026',source_name:'Remitly Global, Inc',country:'United States',category:'Money Transfer Operator',source_status:'AMBER',trust_tier:'T3',official_url:'https://ir.remitly.com'};
+ for (const [time,expected] of [[0,bank.source_id],[2*1800000,mto.source_id]]) {
+  const sent=[];
+  const acquire=createAdaptiveAcquisition({now:()=>time,fetchImpl:async(input,init)=>{
+   const path=new URL(input).pathname.split('/').at(-1);
+   if(path==='source_registry')return Response.json([bank,mto]);
+   if(path==='gpir_alerts'||path==='intelligence_ingestion_runs'||path==='intelligence_publication_audits')return Response.json([]);
+   assert.equal(path,'gpir-intelligence-fetch');
+   sent.push(JSON.parse(init.body));
+   return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+  }});
+  await acquire({config,apiKey:'fixture'});
+  assert.deepEqual(sent,[{source_id:expected,dry_run:true,qualification_probe:true}]);
+ }
+});
+
+
+test('P1 additional commercial cohort observes existing qualification and activation gates', async () => {
+ const {verifiedAmberInstitution,qualifiedActivation}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const cohort=[
+  [
+    "Thunes",
+    "Global",
+    "Payment Service Provider",
+    "https://www.thunes.com",
+    true
+  ],
+  [
+    "TerraPay",
+    "Global",
+    "Payment Service Provider",
+    "https://www.terrapay.com",
+    true
+  ],
+  [
+    "Nium",
+    "Global",
+    "Payment Service Provider",
+    "https://www.nium.com",
+    true
+  ],
+  [
+    "dLocal",
+    "Uruguay",
+    "Payment Service Provider",
+    "https://www.dlocal.com",
+    true
+  ],
+  [
+    "EBANX",
+    "Brazil",
+    "Payment Service Provider",
+    "https://business.ebanx.com",
+    false
+  ],
+  [
+    "Payoneer Global Inc.",
+    "United States",
+    "Payment Service Provider",
+    "https://www.payoneer.com",
+    true
+  ],
+  [
+    "Wise",
+    "Global",
+    "Money Transfer Operator",
+    "https://newsroom.wise.com",
+    true
+  ],
+  [
+    "MoneyGram",
+    "United States",
+    "Money Transfer Operator",
+    "https://corporate.moneygram.com",
+    false
+  ],
+  [
+    "DBS Bank",
+    "Singapore",
+    "Commercial Bank",
+    "https://www.dbs.com",
+    false
+  ],
+  [
+    "Standard Chartered",
+    "United Kingdom",
+    "Commercial Bank",
+    "https://www.sc.com",
+    false
+  ],
+  [
+    "J.P. Morgan Payments",
+    "United States",
+    "Commercial Bank",
+    "https://www.jpmorgan.com",
+    false
+  ],
+  [
+    "Revolut",
+    "Global",
+    "Digital Bank / Neobank",
+    "https://www.revolut.com",
+    false
+  ],
+  [
+    "Adyen",
+    "Netherlands",
+    "Payment Service Provider",
+    "https://www.adyen.com",
+    false
+  ],
+  [
+    "Checkout.com",
+    "United Kingdom",
+    "Payment Service Provider",
+    "https://www.checkout.com",
+    false
+  ],
+  [
+    "Stripe",
+    "Global",
+    "Payment Service Provider",
+    "https://stripe.com",
+    false
+  ],
+  [
+    "PPRO",
+    "Global",
+    "Payment Service Provider",
+    "https://www.ppro.com",
+    true
+  ],
+  [
+    "Boku",
+    "Global",
+    "Payment Service Provider",
+    "https://investors.boku.com",
+    false
+  ],
+  [
+    "ComplyAdvantage",
+    "Global",
+    "AML / Compliance Technology",
+    "https://complyadvantage.com",
+    false
+  ],
+  [
+    "Sumsub",
+    "Global",
+    "AML / Compliance Technology",
+    "https://sumsub.com",
+    false
+  ],
+  [
+    "fscom",
+    "United Kingdom",
+    "Licensing / Compliance Consultancy",
+    "https://fscom.co",
+    false
+  ],
+  [
+    "PaymentGenes",
+    "Netherlands",
+    "Payments Consultancy",
+    "https://www.paymentgenes.com",
+    false
+  ]
+];
+ for(const [source_name,country,category,official_url,eligible] of cohort) {
+  const row={source_id:'fixture-p1',source_name,country,category,official_url,trust_tier:'T3',source_status:'AMBER'};
+  assert.equal(Boolean(verifiedAmberInstitution(row)),eligible,source_name);
+  assert.equal(qualifiedActivation(row,[],now),null,source_name);
+ }
 });
