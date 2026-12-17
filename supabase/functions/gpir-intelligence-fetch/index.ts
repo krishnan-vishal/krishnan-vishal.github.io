@@ -1,4 +1,5 @@
-import { stageRawRecord } from "../_shared/gpir-m31-stage-raw.mjs";
+import postgres from "npm:postgres@3.4.7";
+import { stageRawRecord, scopedStagingUrl } from "../_shared/gpir-m31-stage-raw.mjs";
 import { institutionalDiscoveryTarget, isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
 import { articleContent, publisherRetryAt, sourcePublicationDate } from "../_shared/gpir-intelligence-validation.mjs";
 // ============================================================
@@ -746,6 +747,19 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(hash))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+// Trusted coordinator retains its existing service client for run bookkeeping and
+// deterministic processing only. RAW staging uses a distinct authenticated login.
+let stagingDb: ReturnType<typeof postgres> | undefined;
+async function restrictedRawInsert(record: Record<string, unknown>): Promise<string> {
+  if (!stagingDb) {
+    const url = scopedStagingUrl(Deno.env.get("GPIR_M31_STAGE_DB_URL"), Deno.env.get("SUPABASE_URL"));
+    stagingDb = postgres(url, { prepare: false, max: 1, idle_timeout: 10,
+      connect_timeout: 5, ssl: { rejectUnauthorized: true } });
+  }
+  const result = await stagingDb`select gpir_m31_private.insert_raw(${JSON.stringify(record)}::jsonb) as id`;
+  return result[0]?.id;
 }
 
 export default {
@@ -1872,7 +1886,7 @@ if (gate1Decision === "PASS") {
 
             let rawId = previousRaw?.id;
             if (!rawId) {
-              rawId = await stageRawRecord(ctx.supabaseAdmin, { ...rawRecord, ingestion_run_id: runId });
+              rawId = await stageRawRecord(restrictedRawInsert, { ...rawRecord, ingestion_run_id: runId });
               inserted++;
             }
             const { data: processorResult, error: processorError } =

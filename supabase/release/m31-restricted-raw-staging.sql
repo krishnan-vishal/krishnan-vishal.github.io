@@ -1,8 +1,9 @@
 -- M31 release candidate. Apply only after owner authorization and regression CI.
--- Dedicated non-login role is a database execution boundary, not a new external identity.
+-- Dedicated non-login INSERT owner and separate expiring, RPC-only connection identity.
 BEGIN;
 SET LOCAL lock_timeout = '3s';
 CREATE ROLE gpir_agent_ingestor NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+CREATE ROLE gpir_m31_stage_client NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 8 PASSWORD NULL;
 CREATE SCHEMA gpir_m31_private;
 REVOKE ALL ON SCHEMA gpir_m31_private FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO gpir_agent_ingestor;
@@ -70,6 +71,11 @@ CREATE FUNCTION gpir_m31_private.insert_raw(p_record jsonb) RETURNS uuid
  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $body$
 DECLARE v_id uuid := gen_random_uuid();
 BEGIN
+ -- Scope the credential to this operation, including already pooled sessions.
+ IF session_user <> 'gpir_m31_stage_client' OR NOT EXISTS (
+ SELECT 1 FROM pg_catalog.pg_roles WHERE rolname=session_user AND rolcanlogin
+ AND rolvaliduntil IS NOT NULL AND rolvaliduntil > clock_timestamp()) THEN
+ RAISE EXCEPTION 'M31_STAGE_CREDENTIAL_DENIED' USING ERRCODE='42501'; END IF;
  IF jsonb_typeof(p_record) IS DISTINCT FROM 'object'
  OR octet_length(p_record::text) > 524288
  OR coalesce(p_record->>'ingestion_status','RAW') <> 'RAW'
@@ -87,20 +93,14 @@ BEGIN
  coalesce(p_record->'metadata','{}'::jsonb),(p_record->>'ingestion_run_id')::uuid);
  RETURN v_id;
 END $body$;
-REVOKE ALL ON FUNCTION gpir_m31_private.insert_raw(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION gpir_m31_private.insert_raw(jsonb) FROM PUBLIC, anon, authenticated, service_role, gpir_mcp_reader, gpir_editorial_publisher;
 -- Migration administrator must be authorized to transfer ownership. Failure rolls back.
 ALTER FUNCTION gpir_m31_private.insert_raw(jsonb) OWNER TO gpir_agent_ingestor;
 REVOKE CREATE ON SCHEMA gpir_m31_private FROM gpir_agent_ingestor;
-GRANT USAGE ON SCHEMA gpir_m31_private TO service_role;
-GRANT EXECUTE ON FUNCTION gpir_m31_private.insert_raw(jsonb) TO service_role;
-CREATE FUNCTION public.gpir_m31_stage_raw(p_record jsonb) RETURNS uuid
- LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$
-BEGIN
- IF current_user <> 'service_role' THEN RAISE EXCEPTION 'M31_CALLER_DENIED' USING ERRCODE='42501'; END IF;
- RETURN gpir_m31_private.insert_raw(p_record);
-END $body$;
-REVOKE ALL ON FUNCTION public.gpir_m31_stage_raw(jsonb) FROM PUBLIC, anon, authenticated, gpir_mcp_reader, gpir_editorial_publisher;
-GRANT EXECUTE ON FUNCTION public.gpir_m31_stage_raw(jsonb) TO service_role;
+-- Only the separately provisioned DB login can invoke the private staging operation.
+-- No public Data API route, authenticator membership, or service-role fallback.
+GRANT USAGE ON SCHEMA gpir_m31_private TO gpir_m31_stage_client;
+GRANT EXECUTE ON FUNCTION gpir_m31_private.insert_raw(jsonb) TO gpir_m31_stage_client;
 DO $check$
 DECLARE t text; p text;
 BEGIN
@@ -114,6 +114,15 @@ BEGIN
   IF has_any_column_privilege('gpir_agent_ingestor',t,'UPDATE') OR has_any_column_privilege('gpir_agent_ingestor',t,'SELECT') THEN RAISE EXCEPTION 'M31_UNEXPECTED_COLUMN_GRANT %',t; END IF;
   IF t <> 'public.intelligence_raw_ingestion' AND has_any_column_privilege('gpir_agent_ingestor',t,'INSERT') THEN RAISE EXCEPTION 'M31_UNEXPECTED_INSERT %',t; END IF;
  END LOOP;
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gpir_m31_stage_client' AND (rolsuper OR rolbypassrls OR rolcanlogin OR rolinherit OR rolcreaterole OR rolcreatedb OR rolreplication)) THEN RAISE EXCEPTION 'M31_CLIENT_ROLE_UNSAFE'; END IF;
+ IF pg_has_role('gpir_m31_stage_client','gpir_agent_ingestor','MEMBER') OR pg_has_role('gpir_m31_stage_client','service_role','MEMBER') THEN RAISE EXCEPTION 'M31_CLIENT_MEMBERSHIP'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname IN ('public','auth','storage','gpir_m31_private') AND c.relkind IN ('r','p','v','m','f')
+ AND (has_table_privilege('gpir_m31_stage_client',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+ OR has_any_column_privilege('gpir_m31_stage_client',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))) THEN
+ RAISE EXCEPTION 'M31_CLIENT_DIRECT_TABLE_ACCESS'; END IF;
+ IF has_function_privilege('service_role','gpir_m31_private.insert_raw(jsonb)','EXECUTE') OR
+ has_function_privilege('gpir_mcp_reader','gpir_m31_private.insert_raw(jsonb)','EXECUTE') THEN RAISE EXCEPTION 'M31_CLIENT_API_ACL'; END IF;
  IF pg_has_role('service_role','gpir_agent_ingestor','MEMBER') THEN RAISE EXCEPTION 'M31_SERVICE_MEMBERSHIP_UNEXPECTED'; END IF;
  IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('gpir_process_raw_record','gpir_process_raw_ingestion') AND has_function_privilege('gpir_agent_ingestor',p.oid,'EXECUTE')) THEN RAISE EXCEPTION 'M31_PROCESSOR_PERMISSION'; END IF;
 END $check$;

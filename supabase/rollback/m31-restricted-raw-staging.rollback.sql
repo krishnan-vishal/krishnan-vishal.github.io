@@ -1,6 +1,6 @@
 -- Run only after restoring previous acquisition Edge revision and owner approval.
 BEGIN;
-DROP FUNCTION public.gpir_m31_stage_raw(jsonb);
+REVOKE USAGE ON SCHEMA gpir_m31_private FROM gpir_m31_stage_client;
 DROP FUNCTION gpir_m31_private.insert_raw(jsonb);
 DROP TRIGGER m31_scoped_raw_quota ON public.intelligence_raw_ingestion;
 DROP FUNCTION gpir_m31_private.enforce_raw_quota();
@@ -16,7 +16,8 @@ REVOKE INSERT (id, source_id, discovered_url, canonical_url, raw_title, raw_cont
  source_published_at, http_status, content_hash, metadata, ingestion_run_id)
  ON public.intelligence_raw_ingestion FROM gpir_agent_ingestor;
 REVOKE USAGE ON SCHEMA public FROM gpir_agent_ingestor;
-REVOKE USAGE ON SCHEMA gpir_m31_private FROM gpir_agent_ingestor, service_role;
+REVOKE USAGE ON SCHEMA gpir_m31_private FROM gpir_agent_ingestor;
+DROP ROLE gpir_m31_stage_client;
 DROP SCHEMA gpir_m31_private;
 DROP ROLE gpir_agent_ingestor;
 COMMIT;
