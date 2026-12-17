@@ -26,6 +26,7 @@ import {
   buildBisDataUrl,
   buildBisReleaseCalendarUrl,
   discoverRegistryFeed,
+  registryPublicationPath,
   buildGdeltQueryUrl,
   matchGdeltPublisherSource,
   parseBisReleaseCalendarCsv,
@@ -240,7 +241,7 @@ function absoluteUrl(href: string, base: string): string | null {
        if (/application\/pdf/i.test(type)) { await response.body?.cancel(); continue; }
        const html = await readSupplementaryHtml(response);
        const items = discoverRegistryFeed(html,url,(u: string)=>isRegistrySourceUrl(u,official),MAX_DISCOVERED_LINKS)
-         ?? discoverLinks(html,url);
+         ?? discoverLinks(html,url,official);
        // Prefer declared feed and publication navigation over guessed paths.
        const links = html.match(/<(?:a|link)\b[^>]*>/gi) || [];
        for (const tag of links) {
@@ -308,7 +309,7 @@ function looksLikeUsefulPath(url: string): boolean {
   }
 }
 
-function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
+function discoverLinks(html: string, baseUrl: string, registryOrigin?: string | null): DiscoveredItem[] {
   const results: DiscoveredItem[] = [];
   const seen = new Set<string>();
 
@@ -326,7 +327,8 @@ function discoverLinks(html: string, baseUrl: string): DiscoveredItem[] {
     const url = absoluteUrl(href, baseUrl);
     if (!url) continue;
 
-    if (!looksLikeUsefulPath(url)) continue;
+    if (registryOrigin && !isRegistrySourceUrl(url, registryOrigin)) continue;
+    if (!looksLikeUsefulPath(url) && !(registryOrigin && registryPublicationPath(url))) continue;
 
     const title = cleanText(rawTitle);
 
@@ -923,10 +925,13 @@ const source = sourceRows[0] as SourceRecord;
           });
           return Response.json({ ok: true, mode: dryRun ? "SFA_DATE_PLAN" : "SFA_DATE_RECOVERY", results });
         }
+        // A corroborated AMBER source may receive same-origin leads only in a
+        // qualification dry-run; its persisted registry status remains AMBER.
+        const leadSource = qualificationProbe ? proposedSource : source;
         const supplementary: DiscoveredItem[] = requestedSource === BIS_SOURCE_ID ||
           !Array.isArray(payload.supplementary_article_urls) ? [] :
           [...new Set(payload.supplementary_article_urls.slice(0, MAX_DISCOVERED_LINKS)
-            .map((url) => supplementaryArticleUrl(url, source)))]
+            .map((url) => supplementaryArticleUrl(url, leadSource)))]
             .flatMap((url) => url ? [{ url, title: "", supplementary: true }] : []);
         if (requestedSource === GDELT_SOURCE_ID && source.parser_profile !== "gdelt-doc-discovery") throw new Error("GDELT_PARSER_PROFILE_MISMATCH");
         if (requestedSource === BIS_SOURCE_ID && source.parser_profile !== "bis-sdmx-csv-v2") throw new Error("BIS_PARSER_PROFILE_MISMATCH");
@@ -1373,7 +1378,7 @@ const source = sourceRows[0] as SourceRecord;
           : (registryGeneric || requestedSource === MAS_SOURCE_ID)
           ? discoverRegistryFeed(indexHtml, indexResponse.url || discoveryUrl,
             (url: string) => isRegistrySourceUrl(url, source.official_url), MAX_DISCOVERED_LINKS)
-            ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl)
+            ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl, source.official_url)
           : discoverLinks(indexHtml, indexResponse.url || discoveryUrl);
 
         let unmatchedPublisherSources = 0;
@@ -1395,7 +1400,7 @@ const source = sourceRows[0] as SourceRecord;
             routedDiscoveries.push({ ...item, publisherSource });
           }
         }
-        const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, source)));
+        const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
         const supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
         routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
 
@@ -1429,11 +1434,11 @@ const source = sourceRows[0] as SourceRecord;
           if (proofError) throw new Error(`QUALIFICATION_PROOF_LOOKUP_FAILED: ${proofError.message}`);
           for (const proof of qualificationEvidence(source, proofRuns || [], Date.now())) {
             priorProofUrls.add(proof.canonicalUrl);
-            const normalized = supplementaryArticleUrl(proof.canonicalUrl, source);
+            const normalized = supplementaryArticleUrl(proof.canonicalUrl, leadSource);
             if (normalized) priorProofUrls.add(normalized);
           }
           for (const item of routedDiscoveries) {
-            const normalized = supplementaryArticleUrl(item.url, source);
+            const normalized = supplementaryArticleUrl(item.url, leadSource);
             if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
           }
         }
@@ -1474,7 +1479,7 @@ const source = sourceRows[0] as SourceRecord;
               redirect: registryGeneric ? "error" : "follow",
             };
             let pageResponse = item.supplementary
-              ? await fetchSupplementaryArticle(item.url, articleSource, pageOptions)
+              ? await fetchSupplementaryArticle(item.url, qualificationProbe ? leadSource : articleSource, pageOptions)
               : requestedSource === GDELT_SOURCE_ID
               ? await fetchGdeltArticle(item.url, articleSource, pageOptions)
               : sameOriginInstitutionalUrl
@@ -1592,7 +1597,7 @@ const source = sourceRows[0] as SourceRecord;
               meta.canonicalUrl = collapseOfficialPathSlashes(meta.canonicalUrl || pageResponse.url, "www.ecb.europa.eu");
             }
             if (registryGeneric && !isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)) { fetchErrors++; return; }
-            if (item.supplementary && !supplementaryArticleUrl(meta.canonicalUrl || pageResponse.url, articleSource)) {
+            if (item.supplementary && !supplementaryArticleUrl(meta.canonicalUrl || pageResponse.url, qualificationProbe ? leadSource : articleSource)) {
               fetchErrors++;
               return;
             }
@@ -1664,11 +1669,18 @@ const source = sourceRows[0] as SourceRecord;
               ? extractRbaArticleBody(pageHtml)
               : null;
 
+            // Assess the actual verified AMBER leaf, not a teaser: the previous GREEN-only
+            // publisher matcher produced no article body in qualification probes.
+            const qualificationBody = qualificationProbe && verifiedInstitutionalPublisher &&
+              isRegistrySourceUrl(item.url, source.official_url) &&
+              isRegistrySourceUrl(pageResponse.url, source.official_url) &&
+              isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, source.official_url)
+              ? articleContent(pageHtml, source.trust_tier === 'T3').slice(0,12000) : null;
             const institutionalRawText=requestedSource===RBA_SOURCE_ID
               ? rbaArticleBody
               : pdfEvidence ? pdfEvidence.pages.map(page => `Page ${page.page}: ${page.text}`).join("\n").slice(0, 12000)
               : item.supplementary ? articleContent(pageHtml, true).slice(0, 12000) || publisherEvidence
-                : publisherEvidence || meta.description || null;
+                : qualificationBody || publisherEvidence || meta.description || null;
             if (item.supplementary && (!meta.title || (institutionalRawText?.length || 0) < 600)) {
               fetchErrors++;
               return;
@@ -1820,7 +1832,7 @@ if (gate1Decision === "PASS") {
             if (amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
                 gate1Decision === "PASS" && gate2Decision === "CANDIDATE" &&
                 !priorProofUrls.has(rawRecord.canonical_url) &&
-                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, source) || '')) {
+                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
               const qualificationDate = sourcePublicationDate(pageHtml)?.value || null;
               // Missing dates are still withheld but consume no second-fetch budget.
               if (qualificationDate || !qualificationProbe) qualificationBudget--;
