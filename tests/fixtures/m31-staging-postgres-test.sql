@@ -128,7 +128,8 @@ DO $$ BEGIN
 END $$;
 ROLLBACK;
 SELECT 'M31 independent quota lanes, protected capacity, governed escalation and recovery PASS';
-\nALTER ROLE gpir_m31_stage_client VALID UNTIL '2000-01-01';
+
+ALTER ROLE gpir_m31_stage_client VALID UNTIL '2000-01-01';
 SET SESSION AUTHORIZATION gpir_m31_stage_client;
 DO $$ BEGIN
  BEGIN PERFORM gpir_m31_private.insert_raw('{}'); RAISE EXCEPTION 'Expired credential accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
