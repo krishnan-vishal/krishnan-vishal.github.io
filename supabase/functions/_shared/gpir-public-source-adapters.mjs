@@ -398,3 +398,21 @@ export function discoverRegistryFeed(xml, baseUrl, approveUrl, limit) {
     }
     return records;
 }
+
+// Official corporate announcement leaf paths are discovery hints, never evidence.
+// Scope expansion is limited to already verified registry origins by the caller.
+export function registryPublicationPath(value) {
+    try {
+        const u = new URL(value);
+        if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
+        const parts = u.pathname.toLowerCase().split('/').filter(Boolean);
+        if (parts.length < 2) return false;
+        const leaf = parts.at(-1);
+        const sections = new Set(['news','newsroom','media','press','press-releases','press-release','news-releases','news-release','news-and-events','press-and-media','press-room','media-releases','media-release','releases','blog','blogs','insights','announcements']);
+        if (sections.has(leaf) || /^(?:index|home|all|archive|news|events|contact(?:-us)?|about(?:-us)?|search|categories|category|tags|tag|resources|news-list|press-kit|media-kit|page|rss|feed)(?:[.][a-z]+)?$/.test(leaf) || /^\d{4}$/.test(leaf)) return false;
+        if (parts.some(p => /^(?:category|categories|tag|tags|search|page)$/.test(p))) return false;
+        // A descriptive article slug, not a generic landing or a query-only filter.
+        return parts.slice(0,-1).some(p => sections.has(p)) &&
+            (/[-_]/.test(leaf) || /\.(?:html|pdf|aspx|page)$/.test(leaf) || parts.length >= 3);
+    } catch { return false; }
+}
