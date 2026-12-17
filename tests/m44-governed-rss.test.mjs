@@ -329,3 +329,46 @@ test('qualification selects an unattempted verified source rather than wasting t
  assert.equal(sourceRoute([],now).role,'SECONDARY');
  assert.equal(sourceRoute([{...runs[0],records_candidate:1},...runs.slice(1)],now).role,'PRIMARY');
  });
+
+
+test('explicitly corroborated T3 payment operators qualify without changing trust or admitting discovery-only sources', async () => {
+    const { verifiedAmberInstitution, qualifiedActivation } = await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+    const source = {source_id:'DIR-2b82a2a6b1f7a3931ee9041d289d3118', source_name:'Payments Canada',
+        country:'Canada', source_status:'AMBER', trust_tier:'T3', category:'Statutory payment-system organisation',
+        official_url:'https://payments.ca', feed_or_index_url:'https://www.payments.ca/insights/news-research'};
+    const institution = verifiedAmberInstitution(source);
+    assert.ok(institution);
+    assert.ok(verifiedAmberInstitution({...source,source_id:'PAPSS',source_name:'Pan-African Payment and Settlement System (PAPSS)',country:'Global',category:'Regional payment-system operator',official_url:'https://papss.com'}));
+    assert.ok(verifiedAmberInstitution({...source,source_id:'AFAQ',source_name:'Gulf Payments Company - AFAQ',country:'Global',category:'Regional payment-system operator',official_url:'https://gulf-payments.com'}));
+    assert.equal(verifiedAmberInstitution({...source, category:'Bank directory — classification pending'}), null);
+    assert.equal(verifiedAmberInstitution({...source, official_url:'https://other.example'}), null);
+    const registry = [{id:'test',organization:'Payments Canada',country:'Canada',tier:2,
+        sourceType:'Payment Infrastructure / Operator',officialDomains:['payments.ca'],sourceTrustStatus:'VERIFIED_OFFICIAL'}];
+    assert.equal(verifiedAmberInstitution(source,registry),null);
+    assert.equal(verifiedAmberInstitution(source,[{...registry[0],t3QualificationEligible:true,verificationUrl:'https://payments.ca/about'}]),null);
+    assert.equal(verifiedAmberInstitution(source,[{...registry[0],t3QualificationEligible:true,verificationUrl:'https://regulator.example',sourceTrustStatus:'DISCOVERY_ONLY'}]),null);
+    const stamp = new Date(now-3600000).toISOString();
+    const run = (id,slug,hash) => ({id,source_id:source.source_id,run_status:'SUCCESS',completed_at:stamp,
+        metadata:{qualification_probe:true,acquisition_dispositions:[{source_qualification:{
+            status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false,institution,
+            canonicalUrl:'https://payments.ca/'+slug,publishedAt:stamp,contentFingerprint:hash.repeat(64),evidenceExcerpt:'x'.repeat(140)
+        }}]}});
+    const first=run('one','article-one','a'),second=run('two','article-two','b');
+    assert.equal(qualifiedActivation(source,[first],now),null);
+    assert.equal(qualifiedActivation(source,[first,{...second,id:'one'}],now),null);
+    const activation=qualifiedActivation(source,[first,second],now);
+    assert.equal(activation.patch.source_status,'GREEN');
+    assert.equal(Object.hasOwn(activation.patch,'trust_tier'),false);
+    assert.equal(activation.evidence.length,2);
+});
+test('bounded activation checks rotate across all successful qualification sources', async () => {
+    const { activationBatch } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const seeds=['a','b','c','d','e'], seen=new Set();
+    for(let i=0;i<5;i++) {
+        const batch=activationBatch(seeds,i*600000);
+        assert.equal(batch.length,2);
+        batch.forEach(x=>seen.add(x));
+    }
+    assert.equal(seen.size,5);
+    assert.deepEqual(activationBatch(['a'],0),['a']);
+});

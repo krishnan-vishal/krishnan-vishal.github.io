@@ -184,6 +184,14 @@ export function sourceRoute(runs, now, hasLead = false) {
     return { role: 'ROTATIONAL', interval: 8 * HALF_HOUR };
 }
 
+// Rotate bounded activation checks across every eligible successful source.
+// Insufficient evidence must not monopolize the first two slots.
+export function activationBatch(seeds, time) {
+    if (seeds.length <= 2) return seeds;
+    const start = (Math.floor(time / 600_000) * 2) % seeds.length;
+    return [seeds[start], seeds[(start + 1) % seeds.length]];
+}
+
 export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } = {}) {
     return async ({ config, apiKey }) => {
         if (!apiKey) return null;
@@ -276,7 +284,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const activationSeed = qualificationChecks.flatMap(check => check.status === 'fulfilled' &&
             check.value.run?.run_status === 'SUCCESS' ? [check.value.seed] : [])
             .sort((a,b) => a.source_id.localeCompare(b.source_id));
-        for (const seed of activationSeed.slice(0,2)) {
+        for (const seed of activationBatch(activationSeed, time)) {
             if (now() >= deadline - 15000) break;
             try {
                 const runs = await list('intelligence_ingestion_runs', {
