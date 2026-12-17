@@ -37,7 +37,7 @@ import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
-import { qualifyAmberDocument, verifiedAmberInstitution } from "../_shared/gpir-source-qualification.mjs";
+import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence } from "../_shared/gpir-source-qualification.mjs";
 import { extractOfficialPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
@@ -1417,6 +1417,26 @@ const source = sourceRows[0] as SourceRecord;
             for (const row of knownRows || []) knownUrls.add((row as { discovered_url: string }).discovered_url);
           }
         }
+        // Qualification dry runs do not insert raw records. Exclude previously proven documents using only persisted, valid proof receipts.
+        const priorProofUrls = new Set<string>();
+        if (qualificationProbe) {
+          const { data: proofRuns, error: proofError } = await ctx.supabaseAdmin
+            .from('intelligence_ingestion_runs')
+            .select('id,source_id,completed_at,run_status,metadata')
+            .eq('source_id', source.source_id).eq('run_status','SUCCESS')
+            .eq('metadata->>qualification_probe','true')
+            .order('completed_at', {ascending:false}).limit(12);
+          if (proofError) throw new Error(`QUALIFICATION_PROOF_LOOKUP_FAILED: ${proofError.message}`);
+          for (const proof of qualificationEvidence(source, proofRuns || [], Date.now())) {
+            priorProofUrls.add(proof.canonicalUrl);
+            const normalized = supplementaryArticleUrl(proof.canonicalUrl, source);
+            if (normalized) priorProofUrls.add(normalized);
+          }
+          for (const item of routedDiscoveries) {
+            const normalized = supplementaryArticleUrl(item.url, source);
+            if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
+          }
+        }
         const unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
         const selectedLeads = selectUnseenItems(supplementaryOnly, knownUrls, 2) as DiscoveredItem[];
         const selected = [...selectedLeads, ...selectUnseenItems(
@@ -1427,7 +1447,7 @@ const source = sourceRows[0] as SourceRecord;
 
         const preview: unknown[] = [];
         let deferredPdfCount = 0;
-        let qualificationBudget = 1;
+        let qualificationBudget = qualificationProbe ? 2 : 1;
         // ----------------------------------------------------
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
@@ -1798,13 +1818,18 @@ if (gate1Decision === "PASS") {
 
             let qualification = null;
             if (amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
-                gate1Decision === "PASS" && gate2Decision === "CANDIDATE") {
-              qualificationBudget--;
+                gate1Decision === "PASS" && gate2Decision === "CANDIDATE" &&
+                !priorProofUrls.has(rawRecord.canonical_url) &&
+                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, source) || '')) {
+              const qualificationDate = sourcePublicationDate(pageHtml)?.value || null;
+              // Missing dates are still withheld but consume no second-fetch budget.
+              if (qualificationDate || !qualificationProbe) qualificationBudget--;
               qualification = await qualifyAmberDocument({
                 source, url: rawRecord.canonical_url, title: rawRecord.raw_title,
-                publishedAt: sourcePublicationDate(pageHtml)?.value || null,
+                publishedAt: qualificationDate,
                 assessment: gate2Assessment, gate1Reason,
               });
+              if (qualification.status === 'EVIDENCE_READY_FOR_GOVERNED_REVIEW') qualificationBudget = 0;
               if (qualificationProbe && "restriction" in qualification && qualification.restriction) {
                 publisherRestriction = qualification.restriction.status;
                 publisherRetryAfter = qualification.restriction.retryAfter || null;
