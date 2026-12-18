@@ -1,6 +1,6 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
-import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
+import { classifyTopicIds, TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
 import { verifiedAmberInstitution, qualificationEvidence, qualifiedActivation } from './gpir-source-qualification.mjs';
 
 const DAY = 86_400_000;
@@ -216,6 +216,61 @@ export function qualificationDue(run, time, persistedProof = false) {
     return due(run, time, false, proof ? 600_000 : 2 * HALF_HOUR);
 }
 
+// GA leads drive search selection before publisher lookup. A title collision
+// is a candidate for review only, never source or timestamp evidence.
+export function screenGlobalAlerts(alerts, originals, time) {
+    const titleKey = value => typeof value === 'string'
+        ? value.slice(0, 500).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() : '';
+    const documents = new Map();
+    for (const row of originals) {
+        const key = titleKey(row.raw_title);
+        if (key.length < 24 || row.http_status !== 200 || !isRegistrySourceUrl(row.canonical_url, row.canonical_url)) continue;
+        if (!documents.has(key)) documents.set(key, new Set());
+        documents.get(key).add(row.canonical_url);
+    }
+    const regional = new Map();
+    const seen = new Set(), topics = new Set(), leads = [], matches = new Set();
+    let opaque = 0, classified = 0, matched = 0;
+    for (const row of alerts) {
+        if (typeof row?.source_url !== 'string' || !isRegistrySourceUrl(row.source_url, row.source_url)) continue;
+        const url = new URL(row.source_url);
+        url.hash = '';
+        if (seen.has(url.href)) continue;
+        seen.add(url.href);
+        const ids = classifyTopicIds({ title: row.headline, summary: row.summary, category: row.category,
+            keywords: Array.isArray(row.matched_keywords) ? row.matched_keywords.slice(0, 40) : [] });
+        if (ids.length) {
+            classified++;
+            const region = typeof row.region === 'string' && /^[A-Z ]{2,30}$/.test(row.region) ? row.region : 'GLOBAL';
+            if (!regional.has(region)) regional.set(region, new Set());
+            for (const id of ids) regional.get(region).add(id);
+        }
+        for (const id of ids) topics.add(id);
+        const related = documents.get(titleKey(row.headline));
+        if (related) {
+            matched++;
+            for (const value of related) matches.add(value);
+        }
+        if (url.hostname === 'news.google.com') opaque++;
+        else leads.push({ source_url: url.href });
+    }
+    const ordered = TOPIC_TAXONOMY.map(topic => topic.id).filter(id => topics.has(id));
+    const slot = Math.floor(time / HALF_HOUR);
+    // Retain full taxonomy sweeps and reserved institutional event windows.
+    const scheduled = rotatingGdeltTopic(time);
+    const useAlert = ordered.length && !isRegulatoryTopic(scheduled) &&
+        (slot + Math.floor(slot / TOPIC_TAXONOMY.length)) % 3 !== 0;
+    // Give each observed region a turn regardless of its volume. Region and
+    // headline text never become query parameters.
+    const regions = [...regional.keys()].sort();
+    const region = useAlert ? regions[slot % regions.length] : null;
+    const choices = ordered.filter(id => region && regional.get(region).has(id));
+    const topic = useAlert ? choices[Math.floor(slot / regions.length) % choices.length] : scheduled;
+    return { leads, topic, receipt: { screened: seen.size, opaque, classified, titleMatches: matched,
+        distinctMatchingDocuments: matches.size, topics: ordered, regionCount: regions.length, searchTopic: topic,
+        searchBasis: useAlert ? 'GA' : 'TAXONOMY' } };
+}
+
 export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } = {}) {
     return async ({ config, apiKey }) => {
         if (!apiKey) return null;
@@ -235,11 +290,27 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             return rows;
         }
 
+        // Always read the current GA head and rotate through the seven-day
+        // backlog by stable URL digest, independent of publisher eligibility.
+        const alertFields = 'source_url,headline,summary,category,matched_keywords,region';
+        const recent = { select: alertFields, discovered_at: 'gte.' + iso(time - 7 * DAY),
+            order: 'discovered_at.desc,headline_hash.asc' };
+        const shard = (Math.floor(time / 600_000) % 16).toString(16);
+        const globalRead = Promise.allSettled([
+            list('gpir_alerts', { ...recent, limit: '200' }),
+            list('gpir_alerts', { ...recent, headline_hash: 'like.' + shard + '*', limit: '1000' }),
+            list('intelligence_raw_ingestion', { select: 'raw_title,canonical_url,http_status',
+                discovered_at: recent.discovered_at, http_status: 'eq.200',
+                order: 'discovered_at.desc,id.asc', limit: '1000' }),
+            list('gpir_alerts', { ...recent, source_url: 'not.like.https://news.google.com/*', limit: '400' }),
+            list('gpir_alerts', { select: alertFields, discovered_at: 'is.null',
+                published_at: 'gte.' + iso(time - 7 * DAY), order: 'published_at.desc,headline_hash.asc', limit: '100' })
+        ]);
         const fields = 'source_id,source_name,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url,trust_tier,country,category';
         const [registry, amberRead, proofRead] = await Promise.all([
             list('source_registry', { select: fields,
                 or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
-                feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000' }),
+                feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000' }).catch(() => null),
             list('source_registry', { select: fields, source_status: 'eq.AMBER', order: 'source_id.asc', limit: '1000' })
                 .then(rows => ({ rows, available: true }), () => ({ rows: [], available: false })),
             // Query only persisted successful evidence receipts. Empty successful
@@ -253,6 +324,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 order: 'completed_at.desc,id.desc', limit:'512'
             }).then(rows => ({ rows, available: true }), () => ({ rows: [], available: false }))
         ]);
+        const globalResults = await globalRead;
+        const rowsAt = i => globalResults[i].status === 'fulfilled' ? globalResults[i].value : [];
+        const ga = screenGlobalAlerts([...rowsAt(1), ...rowsAt(0), ...rowsAt(3), ...rowsAt(4)], rowsAt(2), time);
+        const globalAlerts = { ...ga.receipt, shard, shardFull: rowsAt(1).length === 1000,
+                intakeAvailable: globalResults.slice(0, 2).every(read => read.status === 'fulfilled'),
+                comparisonAvailable: globalResults[2].status === 'fulfilled' };
+        if (!registry) return { status: 'REGISTRY_UNAVAILABLE', globalAlerts, attempts: [], activations: [] };
         const eligible = registry.filter(row =>
             (row.source_status === 'GREEN' ||
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
@@ -300,19 +378,6 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                     activations.push({sourceId:seed.source_id,status:'ACTIVATED',evidence:activation.evidence});
             } catch { activations.push({sourceId:seed.source_id,status:'UNCONFIRMED'}); }
         }));
-        const rssRead = Promise.allSettled([
-            list('gpir_alerts', { select: 'source_url', discovered_at: `gte.${iso(time - 7 * DAY)}`,
-                order: 'discovered_at.desc,headline_hash.asc', limit: '400' }),
-            list('gpir_alerts', { select: 'source_url', discovered_at: 'is.null',
-                published_at: `gte.${iso(time - 7 * DAY)}`, order: 'published_at.desc,headline_hash.asc', limit: '100' })
-        ]).then(reads => ({
-            discoveries: groupSupplementaryDiscoveries(reads.flatMap(read =>
-                read.status === 'fulfilled' ? read.value : []), eligible),
-            // Transient mapping only: AMBER leads enter qualification dry-runs, not live acquisition.
-            qualificationDiscoveries: groupSupplementaryDiscoveries(reads.flatMap(read =>
-                read.status === 'fulfilled' ? read.value : []), amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
-            available: reads.every(read => read.status === 'fulfilled')
-        }));
         const acquisitionModes = eligible.flatMap(source =>
             HISTORY_SOURCES.includes(source.source_id)
                 ? [{ ...source, historical: false }, { ...source, historical: true }]
@@ -331,7 +396,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const checkpoints = checkpointReads.flatMap(item => item.status === 'fulfilled' ? [item.value] : []);
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
-        const supplementary = await rssRead;
+        const supplementary = {
+            discoveries: groupSupplementaryDiscoveries(ga.leads, eligible),
+            // This mapping admits only qualification dry runs, never live AMBER acquisition.
+            qualificationDiscoveries: groupSupplementaryDiscoveries(ga.leads,
+                amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
+            available: globalResults.slice(3).every(read => read.status === 'fulfilled')
+        };
         const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
         const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
         // Inspect the eligible institutional cohort, not a single clock-selected
@@ -390,9 +461,10 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         });
         const live = scheduled.filter(item => !item.window.start_datetime && !item.window.start_date);
         const archive = scheduled.filter(item => item.window.start_datetime || item.window.start_date);
-        const leadSource = live.find(item => supplementary.discoveries.has(item.sourceId));
-        // Reserve one existing live slot for direct, governed RSS leads so the
-        // widened source roster cannot starve an alternative to GDELT.
+        const direct = live.find(item => supplementary.discoveries.has(item.sourceId));
+        const search = ga.receipt.searchBasis === 'GA' && live.find(item => item.sourceId === DISCOVERY_SOURCE);
+        const leadSource = search && (!direct || Math.floor(time / HALF_HOUR) % 2) ? search : direct;
+        // Share the first live slot between direct originals and GA-driven global search.
         const rankedLive = leadSource ? [leadSource, ...live.filter(item => item !== leadSource)] : live;
         // Start the due historical lane in the first pair. A live request for
         // the same publisher would compete for its acquisition lease.
@@ -447,7 +519,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                     body: JSON.stringify({ source_id: sourceId, dry_run: Boolean(qualification),
                         ...(qualification ? { qualification_probe: true } : {}),
                         ...(sourceId === DISCOVERY_SOURCE ? {
-                            gdelt_topic: rotatingGdeltTopic(time),
+                            gdelt_topic: ga.topic,
                             ...(institutionalTarget ? { gdelt_publisher_source_id: institutionalTarget.sourceId } : {})
                         } : {}),
                         ...(leads.length ? { supplementary_article_urls: leads } : {}),
@@ -494,6 +566,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             activations,
             qualificationProofRead: proofRead.available ? 'AVAILABLE' : 'UNAVAILABLE',
             activationReady: activationReady.size,
+            globalAlerts,
             supplementarySources: supplementary.discoveries.size,
             sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
             attempts,

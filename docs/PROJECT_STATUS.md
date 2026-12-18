@@ -2042,3 +2042,13 @@ unverified. See the master project log for tests and production readback.
 ## 2026-12-18 P1 acquisition checkpoint
 
 [Read-only reconciliation](p1-aa-reconciliation.md) covers 140 AMBER rows at #1074. Candidate retry ordering uses existing receipts to prefer unseen articles within each lane. All 153 M44 tests passed locally with the stored LF workflow. Keep source trust, publisher delays, activation and GA gates unchanged. CI, deployment, endpoint validation, promotions and publication growth remain pending. Recovery through reviewed revert to 149df837 behavior.
+
+## 2026-12-18 P1 worldwide alert discovery
+
+The owner supersedes any mandatory 500+ publisher target and any requirement to turn AMBER sources GREEN before discovery or initial validation. GA alerts drive AA topic screening. Registry qualification continues independently. Measure progress by distinct relevant discoveries, verified originals, publication receipts and repository growth.
+
+Candidate based on 5e18b3db (#1074–1076 preserved). Read-only production baseline showed fetch v118, publish v73, 3,292 seven-day alerts including 2,906 Google News URLs. Largest observed digest partition was 228. Screens the latest alerts, direct feeds and one of 16 digest partitions per ten-minute slot. A full rotation takes 160 minutes with uninterrupted scheduling. Monitor globalAlerts.shardFull at the 1,000-row cap and intakeAvailable for degraded reads. Missing slots, non-HTTPS links and unresolvable leads preclude a guarantee of complete coverage.
+
+AA rotates observed regions and approved topics for GDELT follow-up while preserving institutional windows and taxonomy sweeps. A title overlap against recent successful HTTP responses supplies diagnostic counts only. Unknown URLs remain discovery leads. Original retrieval, source verification, corroboration, publication thresholds, timestamps, history and security controls remain authoritative. No new services or schema changes.
+
+Local syntax and 272 Node tests passed using stored workflow LF content. Production release, per-alert corroboration, GA publication receipts and incremental repository growth remain unverified. Recover through reviewed revert to #1076 scheduler behavior.

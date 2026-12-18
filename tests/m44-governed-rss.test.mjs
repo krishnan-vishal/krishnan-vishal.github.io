@@ -60,7 +60,7 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
                     official_url: 'https://unapproved.example', feed_or_index_url: 'https://unapproved.example/rss' }]);
             case 'gpir_alerts':
                 if (rssUnavailable) return new Response('', { status: 503 });
-                assert.equal(url.searchParams.get('select'), 'source_url');
+                assert.equal(url.searchParams.get('select'), 'source_url,headline,summary,category,matched_keywords,region');
                 return Response.json([
                     { source_url: articleUrl, source_name: '[VALIDATED] Untrusted label' },
                     { source_url: articleUrl + '#duplicate' },
@@ -739,4 +739,98 @@ test('P1 undated PDF extraction is permitted only for qualification; publication
  assert.equal(proof.date,null);
  assert.equal(proof.sha256.length,64);
  assert.ok(!pdfEvidenceHtml(proof,'Payments research').includes('article:published_time'));
+});
+
+test('GA screens worldwide leads before identity matching and never treats title matches as proof', async () => {
+    const { screenGlobalAlerts } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const headline = 'New cross-border settlement service opens in Ghana';
+    const rows = [
+        { headline, source_url: 'https://news.google.com/rss/articles/opaque' },
+        { headline, source_url: 'https://regional.example/story' },
+        { headline, source_url: 'https://regional.example/story#dup' },
+        { headline, source_url: 'https://user@regional.example/story' },
+        { headline, source_url: 'http://127.0.0.1/admin' }
+    ];
+    const originals = [{ raw_title: headline, http_status: 200, canonical_url: articleUrl },
+        { raw_title: headline, http_status: 403, canonical_url: origin + '/denied' }];
+    const { receipt, leads } = screenGlobalAlerts(rows, originals, now);
+    assert.equal(receipt.screened, 2);
+    assert.equal(receipt.opaque, 1);
+    assert.equal(receipt.titleMatches, 2);
+    assert.equal(receipt.distinctMatchingDocuments, 1);
+    assert.ok(receipt.topics.includes('cross-border'));
+    assert.deepEqual(leads, [{ source_url: 'https://regional.example/story' }]);
+    assert.equal(groupSupplementaryDiscoveries(leads, [source]).size, 0);
+    assert.equal(JSON.stringify(receipt).includes(headline), false);
+});
+
+test('GA drives approved GDELT searches without any GREEN publisher and covers every digest prefix', async () => {
+    const sent = [], shards = new Set();
+    let time = now;
+    const acquire = createAdaptiveAcquisition({ now: () => time, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        switch (url.pathname.split('/').at(-1)) {
+            case 'gpir_alerts':
+                if (url.searchParams.has('headline_hash')) shards.add(url.searchParams.get('headline_hash'));
+                return Response.json([{ source_url: 'https://news.google.com/rss/articles/opaque',
+                    headline: 'Remittances rise in Kenya', matched_keywords: ['Remittances'] }]);
+            case 'source_registry':
+                return Response.json([{ source_id: 'GDELT-GLOBAL-001', source_status: 'AMBER',
+                    parser_profile: 'gdelt-doc-discovery', feed_or_index_url: 'https://api.gdeltproject.org/api/v2/doc/doc' }]);
+            case 'gpir-intelligence-fetch':
+                sent.push(JSON.parse(init.body));
+                return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
+            case 'intelligence_raw_ingestion':
+                return new Response('', { status: 503 });
+            default: return Response.json([]);
+        }
+    } });
+    let driven = 0;
+    for (let i = 0; i < 32; i++, time += 600_000) {
+        const result = await acquire({ config, apiKey: 'fixture' });
+        assert.equal(result.globalAlerts.screened, 1);
+        assert.equal(result.globalAlerts.comparisonAvailable, false);
+        assert.equal(result.qualificationEligible, 0);
+        if (result.globalAlerts.searchBasis === 'GA') {
+            driven++;
+            assert.equal(sent.at(-1).gdelt_topic, 'remittances');
+        }
+    }
+    assert.ok(driven > 0);
+    assert.equal(shards.size, 16);
+    assert.ok(sent.every(item => item.source_id === 'GDELT-GLOBAL-001' && !item.supplementary_article_urls));
+});
+
+test('GA rotation preserves institutional slots and includes lower-volume regions', async () => {
+    const { screenGlobalAlerts } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const alerts = Array.from({length: 40}, (_, i) => ({
+        headline: 'Stablecoins', region: 'EUROPE', source_url: origin + '/article/' + i
+    }));
+    alerts.push({headline: 'Remittances', region: 'AFRICA', source_url: origin + '/africa'});
+    const driven = new Set(), scheduled = new Set();
+    for (let slot = 0; slot < 3 * TOPIC_TAXONOMY.length; slot++) {
+        const {topic, receipt} = screenGlobalAlerts(alerts, [], slot * 1_800_000);
+        const baseline = TOPIC_TAXONOMY[slot % TOPIC_TAXONOMY.length].id;
+        if (isRegulatoryTopic(baseline)) assert.equal(topic, baseline);
+        (receipt.searchBasis === 'GA' ? driven : scheduled).add(topic);
+    }
+    assert.deepEqual(driven, new Set(['stablecoins', 'remittances']));
+    assert.equal(scheduled.size, TOPIC_TAXONOMY.length);
+});
+
+test('GA screens even during a registry outage and fails closed for acquisition', async () => {
+    const calls = [];
+    const acquire = createAdaptiveAcquisition({ now: () => now, fetchImpl: async (input, init) => {
+        calls.push(init.method || 'GET');
+        const path = new URL(input).pathname;
+        if (path.endsWith('/source_registry')) return new Response('', {status: 503});
+        if (path.endsWith('/gpir_alerts')) return Response.json([{headline: 'Remittances', source_url: articleUrl}]);
+        return Response.json([]);
+    } });
+    const result = await acquire({ config, apiKey: 'fixture' });
+    assert.equal(result.status, 'REGISTRY_UNAVAILABLE');
+    assert.equal(result.globalAlerts.screened, 1);
+    assert.deepEqual(result.attempts, []);
+    assert.deepEqual(result.activations, []);
+    assert.ok(calls.every(method => method === 'GET'));
 });
