@@ -60,7 +60,20 @@ BEGIN
 END $install$;
 -- Monitor relative to the existing asynchronous snapshot, without exposing ledger data.
 CREATE FUNCTION gpir_m31_audit.violations() RETURNS integer LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $check$
- WITH targets AS (SELECT to_regclass(unnest(ARRAY['public.intelligence_raw_ingestion','public.intelligence_candidates','public.global_announcements','public.source_registry','public.intelligence_ingestion_runs','public.intelligence_canonical_handoffs','public.intelligence_rejection_log','public.intelligence_source_run_claims','public.mcp_audit_logs','public.intelligence_publication_audits','gpir_m31_private.raw_quota_policy'])) AS oid),
+ -- Catalog-only resolution: do not grant the monitor USAGE on the private quota schema.
+ -- LEFT JOIN keeps absent targets visible so missing coverage still fails closed.
+ WITH targets AS (
+  SELECT c.oid FROM (VALUES
+   ('public','intelligence_raw_ingestion'),('public','intelligence_candidates'),
+   ('public','global_announcements'),('public','source_registry'),
+   ('public','intelligence_ingestion_runs'),('public','intelligence_canonical_handoffs'),
+   ('public','intelligence_rejection_log'),('public','intelligence_source_run_claims'),
+   ('public','mcp_audit_logs'),('public','intelligence_publication_audits'),
+   ('gpir_m31_private','raw_quota_policy')
+  ) AS expected(schema_name,table_name)
+  LEFT JOIN pg_namespace n ON n.nspname=expected.schema_name
+  LEFT JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=expected.table_name AND c.relkind IN ('r','p')
+ ),
  roles AS (SELECT oid,rolname FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role','gpir_agent_ingestor','gpir_m31_stage_client','gpir_mcp_reader','gpir_editorial_publisher','gpir_m31_audit_writer')),
  ledger AS (SELECT to_regclass('gpir_m31_audit.mutation_log') oid)
  SELECT ((SELECT count(*) FROM targets t WHERE (SELECT count(*) FROM pg_trigger WHERE tgrelid=t.oid AND tgname IN ('m31_audit_rows','m31_audit_truncate') AND tgenabled='A' AND tgfoid='gpir_m31_audit.capture()'::regprocedure)<>2)
