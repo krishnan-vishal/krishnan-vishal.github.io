@@ -281,9 +281,68 @@ export function parseBisReleaseCalendarCsv(csv, options = {}) {
   return Object.freeze(dates);
 }
 
-/** @param {{start?: string, end?: string, maxRecords?: number, domain?: string}} options */
+// Search translated worldwide GDELT coverage using bounded literal event anchors.
+// Every result is still a discovery lead; no source or timestamp is verified here.
+const EVENT_TYPES = Object.freeze({
+  funding: /\b(rais\w*|funding|financ\w*|investment|capital round|financiación|financiamento|financement|finanzierung)\b/iu,
+  regulatory: /\b(rule\w*|regulat\w*|prudential|regla\w*|règlement|vorschrift)\b/iu,
+  partnership: /\b(partner\w*|collaborat\w*|agreement|integrat\w*|team\w* up|uses? .{1,80} infrastructure|allianc\w*|acuerdo|alianza|parceria|partenariat|kooperation)\b/iu,
+  licence: /\b(licen[cs]\w*|authori[sz]\w*|permit|approval|licencia|licença|agrément|zulassung)\b/iu,
+  acquisition: /\b(acquir\w*|acquisit\w*|merger|takeover|compra|adquisición|aquisição|fusion|übernahme)\b/iu,
+  launch: /\b(launch\w*|introduc\w*|rollout|deploy\w*|lanzamiento|lançamento|lancement|einführung)\b/iu,
+  expansion: /\b(expand\w*|extension|extend\w*|expansión|expansão|erweiterung)\b/iu
+});
+
+export function eventTypeLabels(text) {
+  return Object.entries(EVENT_TYPES).filter(([, pattern]) => pattern.test(String(text || ''))).map(([type]) => type);
+}
+
+// An event match is a screening result, never proof of independent authorship.
+export function samePaymentEvent(left, right) {
+  const normalize = word => word.toLowerCase().replace(/^(\d+)m$/, '$1');
+  const a = eventSearchAnchors(left).map(normalize);
+  const b = new Set(eventSearchAnchors(right).map(normalize));
+  const labels = eventTypeLabels(left);
+  return a.filter(word => b.has(word)).length >= 2 && labels.some(label => eventTypeLabels(right).includes(label));
+}
+
+// Conservative corroboration screening. Newswire attribution, copied prose,
+// insufficient evidence and shared ownership stay in the review lane.
+export function independentEventEvidence(left, right) {
+  if (!samePaymentEvent(left.title, right.title) || left.host === right.host || left.sourceId === right.sourceId) return false;
+  const a = String(left.content || '').normalize('NFKC').toLowerCase();
+  const b = String(right.content || '').normalize('NFKC').toLowerCase();
+  if (a.length < 600 || b.length < 600 || /(?:pr newswire|prnewswire|business wire|globenewswire|syndicated|press release provided by|communiqué de presse|comunicado de prensa)/iu.test(a + ' ' + b)) return false;
+  const shingles = value => {
+    const words = value.match(/[\p{L}\p{N}]+/gu) || [];
+    return new Set(words.slice(0, -5).map((_, index) => words.slice(index, index + 6).join(' ')));
+  };
+  const first = shingles(a), second = shingles(b);
+  const common = [...first].filter(value => second.has(value)).length;
+  if (!first.size || !second.size || common / Math.min(first.size, second.size) > 0.12) return false;
+  // An official authority's own decision is primary independent evidence.
+  // Commercial reporting needs a positive original-reporting signal. A generic
+  // rewrite or a second publisher's copy of a joint release remains a lead.
+  const authority = right.trustTier === 'T1' && /central bank|regulat|monetary authority/i.test(right.category || '') &&
+    eventTypeLabels(right.title).some(type => ['licence', 'regulatory'].includes(type));
+  const reporting = /(?:told (?:us|our reporter|this publication)|in an interview with|we (?:interviewed|contacted|confirmed)|confirmed via email|exclusive interview)/i.test(b);
+  if (!authority && !reporting) return false;
+  const material = value => new Set(value.match(/\b\d+(?:[.,]\d+)?\s*(?:%|million|billion|trillion|milliards?|millones?|milhões?|countries|markets|jurisdictions)\b/giu) || []);
+  const facts = material(a);
+  const sharedFact = [...material(b)].some(fact => facts.has(fact));
+  return sharedFact || authority;
+}
+
+const EVENT_STOP_WORDS = new Set('a an the and with for from to in on by of as at new global digital payment payments banking bank fintech financial services service announces announced launch launches launched expands expand expanding partner partners partnership collaboration acquires acquisition license licence licensing receives secures gets wins enables announces report says cross border money transfer wallet wallets network platform strategic collaboration reach integrates international acceptance unlock users uses use gives give raises raised reports funding round expansion infrastructure businesses single access point rails million billion rule rules clarifies scope'.split(' '));
+export function eventSearchAnchors(headline) {
+  const words = String(headline || '').normalize('NFKC').match(/[\p{L}\p{N}][\p{L}\p{N}.-]{1,39}/gu) || [];
+  const names = words.filter(word => /[\p{Lu}\p{N}]/u.test(word) && !EVENT_STOP_WORDS.has(word.toLowerCase()));
+  return [...new Set(names.map(word => word.replace(/[.-]+$/g, '')).filter(word => word.length > 1))].slice(0, 4);
+}
+
+/** @param {{start?: string, end?: string, maxRecords?: number, domain?: string, eventAnchors?: string[]}} options */
 export function buildGdeltQueryUrl(topic, options = {}) {
-  const { start, end, maxRecords = 20, domain } = options;
+  const { start, end, maxRecords = 20, domain, eventAnchors } = options;
   if (!Object.hasOwn(GDELT_TOPICS, topic)) throw new Error('UNAPPROVED_GDELT_TOPIC');
   if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 50)
     throw new Error('INVALID_MAX_RECORDS');
@@ -291,7 +350,12 @@ export function buildGdeltQueryUrl(topic, options = {}) {
       domain.length > 253 || domain.includes('..') || /(?:^|\.)(?:localhost|local|internal|test|invalid)$/i.test(domain)))
     throw new Error('INVALID_GDELT_DOMAIN');
   const url = new URL(GDELT_ENDPOINT);
-  url.searchParams.set('query', domain ? `(${GDELT_TOPICS[topic]}) domain:${domain.toLowerCase()}` : GDELT_TOPICS[topic]);
+  if (eventAnchors && (domain || !Array.isArray(eventAnchors) || eventAnchors.length < 2 || eventAnchors.length > 4 ||
+      eventAnchors.some(anchor => typeof anchor !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}.-]{1,39}$/u.test(anchor))))
+    throw new Error('INVALID_GDELT_EVENT_ANCHORS');
+  const query = eventAnchors ? eventAnchors.slice(0, 2).map(anchor => /^\d+$/.test(anchor)
+    ? `("${anchor}" OR "${anchor}M")` : JSON.stringify(anchor)).join(' ') : GDELT_TOPICS[topic];
+  url.searchParams.set('query', domain ? `(${query}) domain:${domain.toLowerCase()}` : query);
   url.searchParams.set('mode', 'artlist');
   url.searchParams.set('format', 'json');
   url.searchParams.set('sort', 'datedesc');

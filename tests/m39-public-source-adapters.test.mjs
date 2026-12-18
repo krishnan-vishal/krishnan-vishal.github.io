@@ -49,3 +49,24 @@ assert.equal(candidates[0].discovery.language, 'English');
 assert.equal(candidates[0].discovery.sourceCountry, 'India');
 assert.equal(candidates[0].url, 'https://centralbank.example/notice');
 console.log('Public source adapter checks PASS; GDELT remains discovery-only until original-source validation');
+
+// Today's independent coverage searches may change wording and language, but
+// only literal event tokens can enter the provider query grammar.
+const eventUrl = new URL(buildGdeltQueryUrl('wallets', { eventAnchors: ['Visa', 'Thunes'] }));
+assert.equal(eventUrl.searchParams.get('query'), '"Visa" "Thunes"');
+assert.throws(() => buildGdeltQueryUrl('wallets', { eventAnchors: ['Visa', 'OR domain:evil.test'] }), /INVALID_GDELT_EVENT_ANCHORS/);
+
+const { samePaymentEvent, eventSearchAnchors } = await import('../supabase/functions/_shared/gpir-public-source-adapters.mjs');
+// Real coverage, independently retrieved from Visa and TechCrunch on 2022-10-19.
+assert.equal(samePaymentEvent('Visa and Thunes partner to expand digital wallet reach', 'Thunes integrates with Visa Direct digital payments network'), true);
+assert.equal(samePaymentEvent('Visa and Thunes partner to expand digital wallet reach', 'Thunes acquires Visa'), false);
+assert.deepEqual(eventSearchAnchors('Thunes integrates with Visa Direct digital payments network').slice(0, 2), ['Thunes', 'Visa']);
+
+const { independentEventEvidence } = await import('../supabase/functions/_shared/gpir-public-source-adapters.mjs');
+assert.equal(independentEventEvidence({title:'Visa and Thunes partner on wallets',host:'visa.com',sourceId:'visa',content:'Business Wire '.repeat(100)}, {title:'Thunes and Visa collaborate on wallets',host:'news.example',sourceId:'other',content:'Business Wire '.repeat(100)}),false);
+
+// Actual GA report and separately reported follow-up, published 16–17 Dec 2026.
+// https://www.pymnts.com/startups/2026/coinflow-raises-42-million-dollars-give-businesses-a-single-access-point-global-payment-rails/
+// https://www.paymentsdive.com/news/coinflow-raises-42m-for-expansion/886178/
+assert.equal(samePaymentEvent('Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails', 'Coinflow raises $42M for expansion'), true);
+assert.deepEqual(eventSearchAnchors('MoneyGram Uses Crossmint Infrastructure to Deliver Remittances in USDC').slice(0,2), ['MoneyGram','Crossmint']);

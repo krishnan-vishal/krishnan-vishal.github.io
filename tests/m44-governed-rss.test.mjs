@@ -60,7 +60,7 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
                     official_url: 'https://unapproved.example', feed_or_index_url: 'https://unapproved.example/rss' }]);
             case 'gpir_alerts':
                 if (rssUnavailable) return new Response('', { status: 503 });
-                assert.equal(url.searchParams.get('select'), 'source_url');
+                assert.equal(url.searchParams.get('select'), 'source_url,headline,summary,category,matched_keywords,region,headline_hash,source_name,published_at');
                 return Response.json([
                     { source_url: articleUrl, source_name: '[VALIDATED] Untrusted label' },
                     { source_url: articleUrl + '#duplicate' },
@@ -739,4 +739,178 @@ test('P1 undated PDF extraction is permitted only for qualification; publication
  assert.equal(proof.date,null);
  assert.equal(proof.sha256.length,64);
  assert.ok(!pdfEvidenceHtml(proof,'Payments research').includes('article:published_time'));
+});
+
+test('GA screens worldwide leads before identity matching and never treats title matches as proof', async () => {
+    const { screenGlobalAlerts } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const headline = 'New cross-border settlement service opens in Ghana';
+    const rows = [
+        { headline, source_url: 'https://news.google.com/rss/articles/opaque' },
+        { headline, source_url: 'https://regional.example/story' },
+        { headline, source_url: 'https://regional.example/story#dup' },
+        { headline, source_url: 'https://user@regional.example/story' },
+        { headline, source_url: 'http://127.0.0.1/admin' }
+    ];
+    const originals = [{ raw_title: headline, http_status: 200, canonical_url: articleUrl },
+        { raw_title: headline, http_status: 403, canonical_url: origin + '/denied' }];
+    const { receipt, leads } = screenGlobalAlerts(rows, originals, now);
+    assert.equal(receipt.screened, 2);
+    assert.equal(receipt.opaque, 1);
+    assert.equal(receipt.titleMatches, 2);
+    assert.equal(receipt.distinctMatchingDocuments, 1);
+    assert.ok(receipt.topics.includes('cross-border'));
+    assert.deepEqual(leads, [{ source_url: 'https://regional.example/story' }]);
+    assert.equal(groupSupplementaryDiscoveries(leads, [source]).size, 0);
+    assert.equal(JSON.stringify(receipt).includes(headline), false);
+});
+
+test('GA drives approved GDELT searches without any GREEN publisher and covers every digest prefix', async () => {
+    const sent = [], shards = new Set();
+    let time = now;
+    const acquire = createAdaptiveAcquisition({ now: () => time, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        switch (url.pathname.split('/').at(-1)) {
+            case 'gpir_alerts':
+                if (url.searchParams.has('headline_hash')) shards.add(url.searchParams.get('headline_hash'));
+                return Response.json([{ source_url: 'https://news.google.com/rss/articles/opaque',
+                    headline: 'Remittances rise in Kenya', matched_keywords: ['Remittances'] }]);
+            case 'source_registry':
+                return Response.json([{ source_id: 'GDELT-GLOBAL-001', source_status: 'AMBER',
+                    parser_profile: 'gdelt-doc-discovery', feed_or_index_url: 'https://api.gdeltproject.org/api/v2/doc/doc' }]);
+            case 'gpir-intelligence-fetch':
+                sent.push(JSON.parse(init.body));
+                return Response.json({ ok: true, statistics: { raw_records_inserted: 0 } });
+            case 'intelligence_raw_ingestion':
+                return new Response('', { status: 503 });
+            default: return Response.json([]);
+        }
+    } });
+    let driven = 0;
+    for (let i = 0; i < 32; i++, time += 600_000) {
+        const result = await acquire({ config, apiKey: 'fixture' });
+        assert.equal(result.globalAlerts.screened, 1);
+        assert.equal(result.globalAlerts.comparisonAvailable, false);
+        assert.equal(result.qualificationEligible, 0);
+        if (result.globalAlerts.searchBasis === 'GA') {
+            driven++;
+            assert.equal(sent.at(-1).gdelt_topic, 'remittances');
+        }
+    }
+    assert.ok(driven > 0);
+    assert.equal(shards.size, 16);
+    assert.ok(sent.every(item => item.source_id === 'GDELT-GLOBAL-001' && !item.supplementary_article_urls));
+});
+
+test('GA rotation preserves institutional slots and includes lower-volume regions', async () => {
+    const { screenGlobalAlerts } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const alerts = Array.from({length: 40}, (_, i) => ({
+        headline: 'Stablecoins', region: 'EUROPE', source_url: origin + '/article/' + i
+    }));
+    alerts.push({headline: 'Remittances', region: 'AFRICA', source_url: origin + '/africa'});
+    const driven = new Set(), scheduled = new Set();
+    for (let slot = 0; slot < 3 * TOPIC_TAXONOMY.length; slot++) {
+        const {topic, receipt} = screenGlobalAlerts(alerts, [], slot * 1_800_000);
+        const baseline = TOPIC_TAXONOMY[slot % TOPIC_TAXONOMY.length].id;
+        if (isRegulatoryTopic(baseline)) assert.equal(topic, baseline);
+        (receipt.searchBasis === 'GA' ? driven : scheduled).add(topic);
+    }
+    assert.deepEqual(driven, new Set(['stablecoins', 'remittances']));
+    assert.equal(scheduled.size, TOPIC_TAXONOMY.length);
+});
+
+test('GA screens even during a registry outage and fails closed for acquisition', async () => {
+    const calls = [];
+    const acquire = createAdaptiveAcquisition({ now: () => now, fetchImpl: async (input, init) => {
+        calls.push(init.method || 'GET');
+        const path = new URL(input).pathname;
+        if (path.endsWith('/source_registry')) return new Response('', {status: 503});
+        if (path.endsWith('/gpir_alerts')) return Response.json([{headline: 'Remittances', source_url: articleUrl}]);
+        return Response.json([]);
+    } });
+    const result = await acquire({ config, apiKey: 'fixture' });
+    assert.equal(result.status, 'REGISTRY_UNAVAILABLE');
+    assert.equal(result.globalAlerts.screened, 1);
+    assert.deepEqual(result.attempts, []);
+    assert.deepEqual(result.activations, []);
+    assert.ok(calls.every(method => method === 'GET'));
+});
+
+test('GA resolves an opaque alert and links independently audited regional coverage without granting trust', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const headline = 'Ghana launches instant payments settlement network for banks';
+    const date = new Date(now - 3600000).toISOString();
+    const regional = {...source, source_id: 'REGIONAL', source_name: 'Regional Daily', official_url: 'https://regional.example'};
+    const alert = {headline, source_name: '[DEVELOPING] Payments Authority', published_at: date,
+        source_url: 'https://news.google.com/rss/articles/opaque', headline_hash: 'a'.repeat(64)};
+    const doc = {id:'1', raw_title: headline + ' | Payments Authority', source_id:source.source_id,
+        canonical_url:articleUrl, source_published_at:date, http_status:200};
+    const local = {...doc, id:'2', raw_title:headline, source_id:regional.source_id,
+        canonical_url:regional.official_url + '/article'};
+    const audit = raw => ({decision:'PUBLISHED', announcement_id:'ga-'+raw.id, canonical_url:raw.canonical_url,
+        candidate:{raw_ingestion_id:raw.id, source_id:raw.source_id, canonical_url:raw.canonical_url},
+        source_published_at:date, validation_payload:{source_verified:true,timestamp_verified:true}});
+    const resolve = (alerts, docs, audits) => resolveAlertEvidence(alerts, docs, audits, [source, regional], now);
+    const result = resolve([alert,alert], [doc,local], [audit(doc),audit(local)]);
+    assert.equal(result.receipt.opaqueResolved,1);
+    assert.deepEqual(result.receipt.links[0].supportingIds,[]);
+    assert.deepEqual(result.receipt.links[0].reviewIds,['ga-2']);
+    assert.deepEqual(result.leads,[]);
+    const unverified = {...audit(local), validation_payload:{source_verified:true}};
+    assert.equal(resolve([alert],[doc,local],[audit(doc),unverified]).receipt.crossPublisherMatches,0);
+    assert.equal(resolve([alert],[doc,{...doc,id:'3',canonical_url:articleUrl+'/different'}],[]).receipt.resolved,0);
+    assert.equal(resolve([{...alert,published_at:'2020-01-01'}],[doc],[]).receipt.resolved,0);
+    assert.equal(resolve([{...alert,source_name:'Other'}],[doc],[]).receipt.resolved,0);
+    const direct = {...alert,source_url:articleUrl,headline_hash:'b'.repeat(64)};
+    const first = resolve([alert,direct],[],[]);
+    assert.deepEqual(first.leads,[{source_url:articleUrl}]);
+    assert.equal(first.receipt.resolved,0);
+    assert.equal(resolve([alert,{...direct,source_url:'https://unknown.example/news'}],[],[]).leads.length,0);
+});
+
+test('actual GA Coinflow alert schedules a dated event-specific worldwide discovery without GREEN membership', async () => {
+    const time = Date.parse('2026-12-18T10:00:00Z');
+    const alert = { headline: 'Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails',
+        headline_hash: 'faa5cfd939d96ca4f111b3ef435502ef82720b03fa1bf15ad3d330ae5ca28888',
+        published_at: '2026-12-16T17:46:41Z', source_url: 'https://news.google.com/rss/articles/opaque',
+        source_name: '[DEVELOPING] PYMNTS.com', category: 'Payments' };
+    let clock = time;
+    const sent = [];
+    const acquire = createAdaptiveAcquisition({ now: () => clock, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        switch (url.pathname.split('/').at(-1)) {
+            case 'gpir_alerts': return Response.json([alert]);
+            case 'source_registry': return Response.json([{ source_id: 'GDELT-GLOBAL-001', source_status: 'AMBER',
+                parser_profile: 'gdelt-doc-discovery', feed_or_index_url: 'https://api.gdeltproject.org/api/v2/doc/doc' }]);
+            case 'gpir-intelligence-fetch':
+                sent.push(JSON.parse(init.body));
+                return Response.json({ ok: true, statistics: { links_discovered: 2, unmatched_publisher_sources: 2, raw_records_inserted: 0 } });
+            default: return Response.json([]);
+        }
+    } });
+    for (let i = 0; i < 6; i++, clock += 1800000) await acquire({ config, apiKey: 'fixture' });
+    const request = sent.find(item => item.gdelt_event_alert_hash === alert.headline_hash);
+    assert.ok(request);
+    assert.deepEqual(request.gdelt_event_anchors.slice(0,2), ['Coinflow','42']);
+    assert.equal(request.start_datetime, '20261215174641');
+    assert.ok(!request.gdelt_publisher_source_id);
+});
+
+test('production Coinflow alert matches Payments Dive direct GA lead before broad source routing', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const date = '2026-12-16T17:40:45Z';
+    const headline = 'Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails';
+    const originalUrl = 'https://www.pymnts.com/startups/2026/coinflow-raises-42-million-dollars-give-businesses-a-single-access-point-for-global-payment-rails/';
+    const secondaryUrl = 'https://www.paymentsdive.com/news/coinflow-raises-42m-for-expansion/886178/';
+    const original = { headline, headline_hash:'faa5cfd939d96ca4f111b3ef435502ef82720b03fa1bf15ad3d330ae5ca28888',
+        source_name:'[DEVELOPING] PYMNTS.com', source_url:'https://news.google.com/rss/articles/opaque', published_at:date };
+    const secondary = { headline:'Coinflow raises $42M for expansion', headline_hash:'3f92f8c2dc22c5f85dfc4e1c8e16b6895f0cb67fcdf1508a2d35318c8171de2b',
+        source_name:'[DEVELOPING] Payments Dive', source_url:secondaryUrl, published_at:'2026-12-17T16:18:58Z' };
+    const registry = [{ ...source, source_id:'PYMNTS-GLOBAL-004', source_name:'PYMNTS.com', official_url:'https://www.pymnts.com' },
+        { ...source, source_id:'PAYMENTSDIVE-US-005', source_name:'Payments Dive', official_url:'https://www.paymentsdive.com' }];
+    const raw = { id:'cbd69527-3c1d-4e7a-961e-3348210bcb13', source_id:registry[0].source_id,
+        raw_title:headline, canonical_url:originalUrl, source_published_at:date, http_status:200 };
+    const result = resolveAlertEvidence([original,secondary], [raw], [], registry, Date.parse('2026-12-18T10:30:00Z'));
+    assert.deepEqual(result.eventLeads, [{source_url:secondaryUrl, originalAlertHash:original.headline_hash, secondaryAlertHash:secondary.headline_hash}]);
+    assert.equal(result.receipt.crossPublisherMatches,0);
+    assert.equal(groupSupplementaryDiscoveries(result.eventLeads, registry).get(registry[1].source_id).has(secondaryUrl),true);
 });
