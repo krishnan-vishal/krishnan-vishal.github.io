@@ -38,7 +38,7 @@ import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
-import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence } from "../_shared/gpir-source-qualification.mjs";
+import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries } from "../_shared/gpir-source-qualification.mjs";
 import { extractOfficialPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
@@ -1401,7 +1401,7 @@ const source = sourceRows[0] as SourceRecord;
           }
         }
         const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
-        const supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
+        let supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
         routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
 
         // Already-ingested article URLs are skipped before the page-fetch cap so new items
@@ -1432,6 +1432,10 @@ const source = sourceRows[0] as SourceRecord;
             .eq('metadata->>qualification_probe','true')
             .order('completed_at', {ascending:false}).limit(12);
           if (proofError) throw new Error(`QUALIFICATION_PROOF_LOOKUP_FAILED: ${proofError.message}`);
+          const normalize = (url: string) => supplementaryArticleUrl(url, leadSource) || url;
+          const rankingTime = Date.now();
+          routedDiscoveries = rankQualificationRetries(routedDiscoveries, proofRuns || [], source.source_id, rankingTime, normalize);
+          supplementaryOnly = rankQualificationRetries(supplementaryOnly, proofRuns || [], source.source_id, rankingTime, normalize);
           for (const proof of qualificationEvidence(source, proofRuns || [], Date.now())) {
             priorProofUrls.add(proof.canonicalUrl);
             const normalized = supplementaryArticleUrl(proof.canonicalUrl, leadSource);
@@ -1849,6 +1853,7 @@ if (gate1Decision === "PASS") {
               }
             }
             preview.push({
+              ...(qualificationProbe ? { discovery_url: item.url } : {}),
               title:
                 rawRecord.raw_title,
 
