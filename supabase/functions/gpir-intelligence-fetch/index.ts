@@ -38,8 +38,8 @@ import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
-import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence } from "../_shared/gpir-source-qualification.mjs";
-import { extractOfficialPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
+import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -799,6 +799,8 @@ export default {
           source_id?: string;
           dry_run?: boolean;
           gdelt_topic?: string;
+          gdelt_event_anchors?: string[];
+          gdelt_event_alert_hash?: string;
           gdelt_publisher_source_id?: string;
           qualification_probe?: boolean;
           start_datetime?: string;
@@ -1231,6 +1233,9 @@ const source = sourceRows[0] as SourceRecord;
             ? canonicalMasDiscoveryUrl(indexUrl) : indexUrl);
 
         const gdeltTopic = String(payload.gdelt_topic || "cross-border-payments");
+        const eventAlertHash = payload.gdelt_event_alert_hash;
+        if (payload.gdelt_event_anchors && (requestedSource !== GDELT_SOURCE_ID || !/^[a-f0-9]{64}$/.test(eventAlertHash || "")))
+          throw new Error("INVALID_GDELT_EVENT_ALERT");
         let gdeltDomain: string | undefined;
         if (requestedSource === GDELT_SOURCE_ID && payload.gdelt_publisher_source_id) {
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(payload.gdelt_publisher_source_id))
@@ -1256,6 +1261,7 @@ const source = sourceRows[0] as SourceRecord;
             end: payload.end_datetime,
             maxRecords: Math.max(1, Math.min(50, Number(payload.max_records) || 20)),
             domain: gdeltDomain,
+            eventAnchors: payload.gdelt_event_anchors,
           })
           : requestedSource === TEST_SOURCE_ID
           ? SFA_NEWS_INDEX
@@ -1384,12 +1390,22 @@ const source = sourceRows[0] as SourceRecord;
         let unmatchedPublisherSources = 0;
         let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
-          const { data: approvedSources, error: approvedSourceError } = await ctx.supabaseAdmin
-            .from("source_registry")
-            .select("source_id,source_name,official_url,feed_or_index_url,acquisition_method,parser_profile,source_status")
-            .eq("source_status", "GREEN")
-            .limit(1000);
-          if (approvedSourceError) throw new Error(`GDELT_PUBLISHER_REGISTRY_ERROR: ${approvedSourceError.message}`);
+          const approvedSources: SourceRecord[] = [];
+          let after: string | null = null;
+          while (true) {
+            let registryPage = ctx.supabaseAdmin.from("source_registry")
+              .select("source_id,source_name,official_url,feed_or_index_url,acquisition_method,parser_profile,source_status")
+              .eq("source_status", "GREEN").order("source_id", { ascending: true }).limit(1000);
+            if (after) registryPage = registryPage.gt("source_id", after);
+            const { data, error } = await registryPage;
+            if (error) throw new Error(`GDELT_PUBLISHER_REGISTRY_ERROR: ${error.message}`);
+            const page = (data || []) as SourceRecord[];
+            approvedSources.push(...page);
+            if (page.length < 1000) break;
+            const next = page[page.length - 1].source_id;
+            if (!next || next === after) throw new Error("GDELT_REGISTRY_PAGINATION_INVALID");
+            after = next;
+          }
           routedDiscoveries = [];
           for (const item of discovered) {
             const publisherSource = matchGdeltPublisherSource(item.url, approvedSources || []) as SourceRecord | null;
@@ -1401,7 +1417,7 @@ const source = sourceRows[0] as SourceRecord;
           }
         }
         const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
-        const supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
+        let supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
         routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
 
         // Already-ingested article URLs are skipped before the page-fetch cap so new items
@@ -1432,6 +1448,10 @@ const source = sourceRows[0] as SourceRecord;
             .eq('metadata->>qualification_probe','true')
             .order('completed_at', {ascending:false}).limit(12);
           if (proofError) throw new Error(`QUALIFICATION_PROOF_LOOKUP_FAILED: ${proofError.message}`);
+          const normalize = (url: string) => supplementaryArticleUrl(url, leadSource) || url;
+          const rankingTime = Date.now();
+          routedDiscoveries = rankQualificationRetries(routedDiscoveries, proofRuns || [], source.source_id, rankingTime, normalize);
+          supplementaryOnly = rankQualificationRetries(supplementaryOnly, proofRuns || [], source.source_id, rankingTime, normalize);
           for (const proof of qualificationEvidence(source, proofRuns || [], Date.now())) {
             priorProofUrls.add(proof.canonicalUrl);
             const normalized = supplementaryArticleUrl(proof.canonicalUrl, leadSource);
@@ -1453,14 +1473,16 @@ const source = sourceRows[0] as SourceRecord;
         const preview: unknown[] = [];
         let deferredPdfCount = 0;
         let qualificationBudget = qualificationProbe ? 2 : 1;
+        let attemptedPages = 0;
         // ----------------------------------------------------
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
 
-        for (let batchStart = 0; batchStart < selected.length && !publisherRestriction;) {
+        for (let batchStart = 0; batchStart < selected.length && !publisherRestriction && (!qualificationProbe || qualificationBudget > 0);) {
           const batchSize = qualificationProbe || selected[batchStart].supplementary ? 1 : PAGE_FETCH_CONCURRENCY;
           const batch = selected.slice(batchStart, batchStart + batchSize);
           batchStart += batch.length;
+          attemptedPages += batch.length;
           await Promise.all(batch.map(async (item) => {
           const articleSource = item.publisherSource || source;
           try {
@@ -1536,14 +1558,14 @@ const source = sourceRows[0] as SourceRecord;
                 }
               }
             }
-            let pdfEvidence: Awaited<ReturnType<typeof extractOfficialPdf>> | null = null;
+            let pdfEvidence: Awaited<ReturnType<typeof extractQualificationPdf>> | null = null;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
             if (isPdf && verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
-                requestedSource !== GDELT_SOURCE_ID && item.indexPublishedAt) {
+                requestedSource !== GDELT_SOURCE_ID && (item.indexPublishedAt || (qualificationProbe && dryRun))) {
               try {
-                pdfEvidence = await extractOfficialPdf(pageResponse, {
+                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf : extractOfficialPdf)(pageResponse, {
                   indexPublishedAt: item.indexPublishedAt,
                   sourceUrl: item.url,
                 });
@@ -1734,9 +1756,9 @@ const source = sourceRows[0] as SourceRecord;
                   original_url: pdfEvidence.originalUrl,
                   retrieved_url: pdfEvidence.retrievedUrl,
                   sha256: pdfEvidence.sha256,
-                  publication_date: pdfEvidence.date.date,
-                  date_page: pdfEvidence.date.page,
-                  date_excerpt: pdfEvidence.date.excerpt,
+                  publication_date: pdfEvidence.date?.date || null,
+                  date_page: pdfEvidence.date?.page || null,
+                  date_excerpt: pdfEvidence.date?.excerpt || null,
                   pages: pdfEvidence.pageEvidence,
                 } } : {}),
                 dry_run:
@@ -1747,6 +1769,7 @@ const source = sourceRows[0] as SourceRecord;
                 source_verification_required:
                   item.supplementary === true || requestedSource === GDELT_SOURCE_ID,
                 discovery_source_id: requestedSource === GDELT_SOURCE_ID ? GDELT_SOURCE_ID : null,
+                ...(requestedSource === GDELT_SOURCE_ID && eventAlertHash && payload.gdelt_event_anchors ? { discovery_event_alert_hash: eventAlertHash } : {}),
                 publisher_source_id: articleSource.source_id,
                 // RAW remains discovery-only; this additional provenance
                 // cannot authorize any downstream editorial claim or ticker.
@@ -1829,7 +1852,17 @@ if (gate1Decision === "PASS") {
 }
 
             let qualification = null;
-            if (amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
+            if (qualificationProbe && dryRun && amberValidation && qualificationBudget > 0 &&
+                gate1Decision === "PASS" &&
+                !priorProofUrls.has(rawRecord.canonical_url) &&
+                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
+              qualification = await qualifyAcquiredSourceDocument({
+                source, discoveredUrl: item.url, retrievedUrl: pageResponse.url,
+                url: rawRecord.canonical_url, title: rawRecord.raw_title, html: pageHtml,
+                httpStatus: pageResponse.status, assessment: gate2Assessment, gate1Reason, pdfEvidence,
+              });
+              if (qualification.status === 'EVIDENCE_READY_FOR_GOVERNED_REVIEW') qualificationBudget = 0;
+            } else if (!qualificationProbe && amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
                 gate1Decision === "PASS" && gate2Decision === "CANDIDATE" &&
                 !priorProofUrls.has(rawRecord.canonical_url) &&
                 !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
@@ -1849,6 +1882,7 @@ if (gate1Decision === "PASS") {
               }
             }
             preview.push({
+              ...(qualificationProbe ? { discovery_url: item.url } : {}),
               title:
                 rawRecord.raw_title,
 
@@ -1890,9 +1924,9 @@ if (gate1Decision === "PASS") {
                     original_url: pdfEvidence.originalUrl,
                     retrieved_url: pdfEvidence.retrievedUrl,
                     sha256: pdfEvidence.sha256,
-                    publication_date: pdfEvidence.date.date,
-                    date_page: pdfEvidence.date.page,
-                    date_excerpt: pdfEvidence.date.excerpt,
+                    publication_date: pdfEvidence.date?.date || null,
+                    date_page: pdfEvidence.date?.page || null,
+                    date_excerpt: pdfEvidence.date?.excerpt || null,
                     pages: pdfEvidence.pageEvidence,
                   } } : {}),
                 database_written:
@@ -1973,8 +2007,13 @@ if (gate1Decision === "PASS") {
                 ...(paymentsHistoryWindow ? { window_truncated: windowTruncated } : {}),
                 ...(publisherRetryAfter ? { retry_after: publisherRetryAfter } : {}),
                 links_discovered: routedDiscoveries.length,
-                unseen_remaining: Math.max(0, unseenDiscoveryCount - selected.length),
-                fetched_count: selected.length - fetchErrors, raw_inserted_count: inserted,
+                ...(requestedSource === GDELT_SOURCE_ID && eventAlertHash && payload.gdelt_event_anchors ? {
+                  event_alert_hash: eventAlertHash,
+                  event_search_leads: discovered.map(item => ({ url: item.url, title: item.title, discovery: item.discovery })),
+                  unmatched_publisher_sources: unmatchedPublisherSources,
+                } : {}),
+                unseen_remaining: Math.max(0, unseenDiscoveryCount - attemptedPages),
+                fetched_count: attemptedPages - fetchErrors, raw_inserted_count: inserted,
                 pdf_deferred_count: deferredPdfCount,
                 acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
@@ -2022,7 +2061,7 @@ if (gate1Decision === "PASS") {
             pages_selected:
               selected.length,
             unseen_remaining:
-              Math.max(0, unseenDiscoveryCount - selected.length),
+              Math.max(0, unseenDiscoveryCount - attemptedPages),
             ...(paymentsHistoryWindow ? { window_truncated: windowTruncated } : {}),
             raw_records_inserted:
               inserted,

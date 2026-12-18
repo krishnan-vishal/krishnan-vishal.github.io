@@ -1,6 +1,7 @@
 import trustedSources from '../../../assets/data/trusted-sources.json' with { type: 'json' };
-import { publisherRetryAt, validateCandidateSource } from './gpir-intelligence-validation.mjs';
+import { articleContent, canonicalUrl, cleanText, hasSubstantivePaymentsContext, meaningfulSentences, sourcePublicationDate, publisherRetryAt, validateCandidateSource } from './gpir-intelligence-validation.mjs';
 import { extractOfficialPdf, pdfEvidenceHtml } from './gpir-pdf-evidence.mjs';
+import { registryPublicationPath } from './gpir-public-source-adapters.mjs';
 
 function identity(value) {
   return String(value || '').normalize('NFKC').toLowerCase()
@@ -138,8 +139,58 @@ export async function qualifyAmberDocument({ source, url, title, publishedAt, as
     confidence: Number(assessment.score) };
 }
 
+// Source acquisition proof is distinct from publication approval. Only the
+// governed fetch path calls this with a directly retrieved official document.
+export async function qualifyAcquiredSourceDocument({source, discoveredUrl, retrievedUrl, url,
+  title, html, httpStatus, assessment, gate1Reason, pdfEvidence = null, registry, now = Date.now}) {
+  const institution = verifiedAmberInstitution(source, registry);
+  const withheld = reason => ({status:'WITHHELD', reason, publicationEligible:false});
+  if (!institution || approvedHost(source.feed_or_index_url) !== institution.host)
+    return withheld('INSTITUTION_NOT_INDEPENDENTLY_VERIFIED');
+  if (gate1Reason) return withheld('STRUCTURAL_GATE_REJECTED');
+  if (httpStatus !== 200 || typeof html !== 'string' || html.length > 2_000_000 ||
+      ![discoveredUrl, retrievedUrl, url].every(value => approvedHost(value) === institution.host))
+    return withheld('PRIMARY_ORIGIN_OR_RESPONSE_INVALID');
+  const key = value => {
+    const u = new URL(value); u.hash = ''; u.hostname = approvedHost(value);
+    u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+    for (const param of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(param)) u.searchParams.delete(param);
+    u.searchParams.sort(); return u.href;
+  };
+  const explicit = canonicalUrl(html, retrievedUrl, true);
+  if ((explicit && (approvedHost(explicit) !== institution.host || key(explicit) !== key(url))) ||
+      key(retrievedUrl) !== key(url) || key(url) === key(source.feed_or_index_url) ||
+      key(url) === key(source.official_url))
+    return withheld('CANONICAL_LEAF_NOT_VERIFIED');
+  const articleMarkup = [...html.matchAll(/<article\b/gi)].length === 1 || /"@type"\s*:\s*"(?:NewsArticle|Article|BlogPosting)"/i.test(html);
+  if (!registryPublicationPath(url) && !(explicit && articleMarkup) && !pdfEvidence)
+    return withheld('DOCUMENT_LEAF_NOT_VERIFIED');
+  if (!title || cleanText(title).length < 15) return withheld('DOCUMENT_TITLE_MISSING');
+  const primary = articleContent(html, true);
+  const body = primary || (/<main\b/i.test(html) && /<h1\b/i.test(html) ? articleContent(html) : '');
+  const sentences = [...new Set(meaningfulSentences(body, title))];
+  const candidate = assessment?.decision === 'CANDIDATE' && Number.isFinite(Number(assessment?.score));
+  if (body.length < 400 || sentences.length < 2 || (!candidate && !hasSubstantivePaymentsContext(title, sentences)))
+    return withheld('INSUFFICIENT_SOURCE_ACQUISITION_EVIDENCE');
+  const excerpt = sentences.slice(0, 3).join(' ').slice(0, 1000);
+  if (excerpt.length < 120) return withheld('INSUFFICIENT_SOURCE_ACQUISITION_EVIDENCE');
+  const normalized = body.toLowerCase().replace(/\s+/g,' ').trim();
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+  const fingerprint = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2,'0')).join('');
+  const date = sourcePublicationDate(html)?.value || null;
+  const time = now();
+  return {status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW', publicationEligible:false,
+    proofType:'SOURCE_ACQUISITION_V1', institution, canonicalUrl:key(url),
+    retrievedAt:new Date(time).toISOString(),
+    publishedAt:date && Date.parse(date) <= time ? date : null,
+    contentFingerprint:fingerprint, evidenceExcerpt:excerpt,
+    confidence:candidate ? Number(assessment.score) : null,
+    ...(pdfEvidence ? {pdfEvidence:{originalUrl:pdfEvidence.originalUrl,retrievedUrl:pdfEvidence.retrievedUrl,
+      sha256:pdfEvidence.sha256,date:pdfEvidence.date,pages:pdfEvidence.pageEvidence}} : {})};
+}
+
 // A source activation requires independent institutional identity verification
-// plus two distinct dated documents from separate successful qualification runs.
+// plus two distinct verified documents from separate successful qualification runs.
 // This is source eligibility only: each article must still pass the publisher.
 export function qualificationEvidence(source, runs, now = Date.now(), registry) {
   const institution = verifiedAmberInstitution(source, registry);
@@ -156,12 +207,17 @@ export function qualificationEvidence(source, runs, now = Date.now(), registry) 
     for (const item of run.metadata.acquisition_dispositions || []) {
       const q = item.source_qualification;
       const published = Date.parse(q?.publishedAt || '');
+      const retrieved = Date.parse(q?.retrievedAt || '');
+      const sourceProof = q?.proofType === 'SOURCE_ACQUISITION_V1';
+      const validDate = sourceProof ? Number.isFinite(retrieved) && retrieved <= completed && retrieved >= completed - 15 * 60000 &&
+        (q.publishedAt === null || (Number.isFinite(published) && published <= retrieved))
+        : Number.isFinite(published) && published <= completed;
       if (q?.status !== 'EVIDENCE_READY_FOR_GOVERNED_REVIEW' ||
           q.publicationEligible !== false || q.institution?.sourceId !== source.source_id ||
           q.institution?.host !== institution.host ||
           !institution.registryIds.some(id => q.institution?.registryIds?.includes(id)) ||
           approvedHost(q.canonicalUrl) !== institution.host || q.canonicalUrl === index ||
-          !Number.isFinite(published) || published > completed ||
+          !validDate ||
           !/^[a-f0-9]{64}$/i.test(q.contentFingerprint || '') ||
           typeof q.evidenceExcerpt !== 'string' || q.evidenceExcerpt.length < 120 ||
           urls.has(q.canonicalUrl) || hashes.has(q.contentFingerprint)) continue;
@@ -179,4 +235,26 @@ export function qualifiedActivation(source, runs, now = Date.now(), registry) {
   return { evidence: evidence.slice(0,2), patch: {
     source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
   }};
+}
+
+// Scheduling only. Keep all candidates eligible for eventual retries.
+export function rankQualificationRetries(items, runs, sourceId, now, normalize) {
+  const recent = new Map();
+  for (const run of runs) {
+    const at = Date.parse(run.completed_at);
+    if (run.source_id !== sourceId || run.run_status !== 'SUCCESS' ||
+        run.metadata?.qualification_probe !== true || !Number.isFinite(at) ||
+        at > now || now - at >= 86400000) continue;
+    const receipts = run.metadata.acquisition_dispositions;
+    if (!Array.isArray(receipts)) continue;
+    for (const receipt of receipts.slice(0, 10)) {
+      for (const url of [receipt?.discovery_url, receipt?.canonical_url]) {
+        if (typeof url !== 'string') continue;
+        const key = normalize(url);
+        if (key) recent.set(key, Math.max(at, recent.get(key) || 0));
+      }
+    }
+  }
+  const priority = item => recent.get(normalize(item.url)) || 0;
+  return [...items].sort((a, b) => priority(a) - priority(b));
 }
