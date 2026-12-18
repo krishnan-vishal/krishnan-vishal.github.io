@@ -36,21 +36,25 @@ jobs:
       - name: Verify M43 archival regression
         run: |
           node scripts/m43/m43-drive-archive.cjs --self-test
-          node --test scripts/m43/m43-stream-archive.test.cjs scripts/m43/m43-production-archive.test.cjs
-      - name: Retrieve latest successful existing BCP receipt
+          node --test scripts/m43/m43-stream-archive.test.cjs scripts/m43/m43-production-archive.test.cjs scripts/m43/m43-payload-bcp.test.cjs
+      - name: Retrieve latest existing Payload BCP receipt
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/m40-contentful-editorial-draft-handoff.yml/runs?branch=main&event=schedule&status=success&per_page=20" --jq '.workflow_runs[0].id')
-          test "$run_id" != null && test -n "$run_id"
-          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false and (.name | startswith("bcp-verified-")))] | sort_by(.created_at) | last | .name')
-          test "$artifact" != null && test -n "$artifact"
           mkdir -m 700 "$RUNNER_TEMP/m43-bcp-receipt"
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$RUNNER_TEMP/m43-bcp-receipt"
-          test -f "$RUNNER_TEMP/m43-bcp-receipt/m41-bcp-recovery.json"
-          echo "GPIR_BCP_RECEIPT=$RUNNER_TEMP/m43-bcp-receipt/m41-bcp-recovery.json" >> "$GITHUB_ENV"
+          for run_id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/m44-dashboard-editorial.yml/runs?branch=main&status=completed&per_page=10" --jq '.workflow_runs[].id'); do
+            job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "payload-bcp-reconciliation" and .conclusion != "skipped")] | first // empty')
+            test -n "$job" || continue
+            test "$(jq -r .conclusion <<< "$job")" = success
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gpir-payload-bcp-receipts --dir "$RUNNER_TEMP/m43-bcp-receipt"
+            checked_at=$(jq -r .completed_at <<< "$job")
+            jq --arg checked_at "$checked_at" --arg run_id "$run_id" '. + {checked_at: $checked_at, source_run_id: $run_id}' "$RUNNER_TEMP/m43-bcp-receipt/gpir-payload-bcp-receipts.json" > "$RUNNER_TEMP/m43-bcp-receipt/verified.json"
+            break
+          done
+          test -s "$RUNNER_TEMP/m43-bcp-receipt/verified.json"
+          echo "GPIR_BCP_RECEIPT=$RUNNER_TEMP/m43-bcp-receipt/verified.json" >> "$GITHUB_ENV"
       - name: Export existing sources, archive and independently recover
         id: verified
         env:
@@ -62,9 +66,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          CONTENTFUL_SPACE_ID: ${{ vars.CONTENTFUL_SPACE_ID }}
-          CONTENTFUL_ENVIRONMENT: ${{ vars.CONTENTFUL_ENVIRONMENT }}
-          CONTENTFUL_MANAGEMENT_TOKEN: ${{ secrets.CONTENTFUL_MANAGEMENT_TOKEN }}
+          GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL || secrets.PAYLOAD_PUBLIC_SERVER_URL }}
           PAYLOAD_RELEASE_API_KEY: ${{ secrets.PAYLOAD_RELEASE_API_KEY }}
           GPIR_RELEASE_SIGNING_SECRET: ${{ secrets.GPIR_RELEASE_SIGNING_SECRET }}
