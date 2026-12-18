@@ -61,7 +61,10 @@ function publicationDate(pages, indexPublishedAt) {
   return null;
 }
 
-export async function extractOfficialPdf(response, { indexPublishedAt, sourceUrl, loadPdf, qualificationOnly = false } = {}) {
+/** @param {Response} response
+ * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>, qualificationOnly?: boolean}} [options]
+ */
+async function extractPdfEvidence(response, { indexPublishedAt, sourceUrl, loadPdf, qualificationOnly = false } = {}) {
   const deadline = Date.now() + TIMEOUT_MS;
   const resolvedUrl = new URL(response.url);
   const originalUrl = new URL(sourceUrl || response.url);
@@ -104,6 +107,24 @@ export async function extractOfficialPdf(response, { indexPublishedAt, sourceUrl
   } finally {
     await pdf.loadingTask.destroy();
   }
+}
+
+/** Existing publication API always Returns corroborated dates.
+ * @param {Response} response
+ * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>}} [options]
+ */
+export async function extractOfficialPdf(response, options = {}) {
+  const evidence = await extractPdfEvidence(response, {...options, qualificationOnly:false});
+  if (!evidence.date) throw new Error('PDF_DATE_UNCORROBORATED');
+  return {...evidence, date:evidence.date};
+}
+
+/** Only for non-publication source qualification dry runs.
+ * @param {Response} response
+ * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>}} [options]
+ */
+export async function extractQualificationPdf(response, options = {}) {
+  return extractPdfEvidence(response, {...options, qualificationOnly:true});
 }
 
 export function pdfEvidenceHtml(evidence, title) {
