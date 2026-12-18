@@ -48,7 +48,7 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
   // T3 remains T3. Explicitly corroborated first-party commercial publishers
   // are eligible for proof of acquisition, never for automatic trust elevation.
   const operator = /^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '');
-  const commercial = /^(Money Transfer Operator|Payment Service Provider|Electronic Money Institution|Card Network|Payment Network)$/i.test(source.category || '');
+  const commercial = /^(Money Transfer Operator|Payment Service Provider|Electronic Money Institution|Card Network|Payment Network|Commercial Bank|Digital Bank \/ Neobank|AML \/ Compliance Technology|Licensing \/ Compliance Consultancy|Payments Consultancy)$/i.test(source.category || '');
   if (tier3 && !operator && !commercial) return null;
   const typePattern = source.trust_tier === 'T1'
     ? /central bank|regulator|regulatory|monetary authority/i
@@ -65,7 +65,7 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
       approvedHost(item.verificationUrl) !== host && (operator
         ? /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || '')
         : commercial && identity(item.sourceType) === identity(source.category)))) &&
-    typePattern.test(item.sourceType || '') &&
+    (typePattern.test(item.sourceType || '') || (tier3 && commercial && identity(item.sourceType) === identity(source.category))) &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&
     Array.isArray(item.officialDomains) && item.officialDomains.some(domain =>

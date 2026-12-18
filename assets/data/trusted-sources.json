@@ -2999,6 +2999,244 @@
       "t3QualificationEligible": true,
       "verificationUrl": "https://www.paypal.com/ie/legalhub/paypal/third-parties-list",
       "officialAnnouncementUrl": "https://www.ppro.com/news/"
+    },
+    {
+      "id": "adyen-commercial",
+      "organization": "Adyen",
+      "officialDomains": [
+        "adyen.com"
+      ],
+      "country": "Netherlands",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.dnb.nl/en/public-register/information-detail/?registerCode=WFTKF&relationNumber=F0001",
+      "officialAnnouncementUrl": "https://www.adyen.com/press-and-media/newsroom"
+    },
+    {
+      "id": "boku-commercial",
+      "organization": "Boku",
+      "officialDomains": [
+        "investors.boku.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://data.fca.org.uk/artefacts/NSM/RNS/55b2f3cd-4f87-4708-88ae-d52f002980c3.html",
+      "officialAnnouncementUrl": "https://investors.boku.com/news/"
+    },
+    {
+      "id": "checkout-commercial",
+      "organization": "Checkout.com",
+      "officialDomains": [
+        "checkout.com"
+      ],
+      "country": "United Kingdom",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://register.fca.org.uk/s/firm?id=001b000003wQVBeAAO",
+      "officialAnnouncementUrl": "https://www.checkout.com/newsroom"
+    },
+    {
+      "id": "ebanx-commercial",
+      "organization": "EBANX",
+      "officialDomains": [
+        "business.ebanx.com"
+      ],
+      "country": "Brazil",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "LATAM / Caribbean",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.mastercard.com/content/dam/mccom/lac/br/participantes-arranjo-mastercard/pdf/17042026-lista-de-participantes-do-arranjo-mastercard-brasil.pdf",
+      "officialAnnouncementUrl": "https://business.ebanx.com/en/press-room/press-releases"
+    },
+    {
+      "id": "stripe-commercial",
+      "organization": "Stripe",
+      "officialDomains": [
+        "stripe.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Payment Service Provider",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://eservices.mas.gov.sg/fid/institution/detail/219107-STRIPE-PAYMENTS-SINGAPORE-PTE-LTD",
+      "officialAnnouncementUrl": "https://stripe.com/newsroom/news"
+    },
+    {
+      "id": "moneygram-commercial",
+      "organization": "MoneyGram",
+      "officialDomains": [
+        "corporate.moneygram.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Money Transfer Operator",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://corporate.visa.com/content/dam/VCOM/global/run-your-business/documents/visa-b2b-visa-direct-moneygram-case-study-visa-ada.pdf",
+      "officialAnnouncementUrl": "https://corporate.moneygram.com/news"
+    },
+    {
+      "id": "dbs-commercial",
+      "organization": "DBS Bank",
+      "officialDomains": [
+        "dbs.com"
+      ],
+      "country": "Singapore",
+      "tier": 2,
+      "sourceType": "Commercial Bank",
+      "region": "APAC",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://eservices.mas.gov.sg/fid/institution/detail/166-DBS-BANK-LTD",
+      "officialAnnouncementUrl": "https://www.dbs.com/media/news-list.page"
+    },
+    {
+      "id": "jpm-payments-commercial",
+      "organization": "J.P. Morgan Payments",
+      "officialDomains": [
+        "jpmorgan.com"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Commercial Bank",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://occ.gov/topics/charters-and-licensing/financial-institution-lists/national-by-name.pdf",
+      "officialAnnouncementUrl": "https://www.jpmorgan.com/payments/newsroom"
+    },
+    {
+      "id": "standard-chartered-commercial",
+      "organization": "Standard Chartered",
+      "officialDomains": [
+        "sc.com"
+      ],
+      "country": "United Kingdom",
+      "tier": 2,
+      "sourceType": "Commercial Bank",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://eservices.mas.gov.sg/fid/institution/detail/2623-STANDARD-CHARTERED-BANK-SINGAPORE-LIMITED",
+      "officialAnnouncementUrl": "https://www.sc.com/en/media/press-releases/"
+    },
+    {
+      "id": "revolut-commercial",
+      "organization": "Revolut",
+      "officialDomains": [
+        "revolut.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Digital Bank / Neobank",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.lb.lt/en/sfi-financial-market-participants/revolut-bank-uab",
+      "officialAnnouncementUrl": "https://www.revolut.com/news/"
+    },
+    {
+      "id": "complyadvantage-commercial",
+      "organization": "ComplyAdvantage",
+      "officialDomains": [
+        "complyadvantage.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "AML / Compliance Technology",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://ecosystem.mambu.com/connectors/complyadvantage-wise/",
+      "officialAnnouncementUrl": "https://complyadvantage.com/press-media/"
+    },
+    {
+      "id": "sumsub-commercial",
+      "organization": "Sumsub",
+      "officialDomains": [
+        "sumsub.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "AML / Compliance Technology",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://engagepartners.mastercard.com/English/directory/partner/2444925/sumsub",
+      "officialAnnouncementUrl": "https://sumsub.com/newsroom/news/"
+    },
+    {
+      "id": "fscom-commercial",
+      "organization": "fscom",
+      "officialDomains": [
+        "fscom.co"
+      ],
+      "country": "United Kingdom",
+      "tier": 2,
+      "sourceType": "Licensing / Compliance Consultancy",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://find-and-update.company-information.service.gov.uk/company/NI609239",
+      "officialAnnouncementUrl": "https://fscom.co/insights/"
+    },
+    {
+      "id": "paymentgenes-commercial",
+      "organization": "PaymentGenes",
+      "officialDomains": [
+        "paymentgenes.com"
+      ],
+      "country": "Netherlands",
+      "tier": 2,
+      "sourceType": "Payments Consultancy",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-18",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.mastercard.com/gb/en/business/services/mastercard-partner-advantage-program/find-a-partner/paymentgenes-consultancy.html",
+      "officialAnnouncementUrl": "https://www.paymentgenes.com/blog"
     }
   ]
 }

@@ -421,7 +421,8 @@ test('AA reserves the first qualification slot for commercial sources and retain
   }});
   await acquire({config,apiKey:'fixture'});
   assert.equal(sent[0].source_id,expected);
-  assert.equal(sent.length,2);
+  const {rotatingGdeltTopic}=await import('../supabase/functions/_shared/gpir-public-source-adapters.mjs');
+  assert.equal(sent.length,isRegulatoryTopic(rotatingGdeltTopic(time)) ? 2 : 1);
   assert.ok(sent.every(item => item.dry_run && item.qualification_probe));
  }
 });
@@ -463,7 +464,7 @@ test('P1 additional commercial cohort observes existing qualification and activa
     "Brazil",
     "Payment Service Provider",
     "https://business.ebanx.com",
-    false
+    true
   ],
   [
     "Payoneer Global Inc.",
@@ -484,56 +485,56 @@ test('P1 additional commercial cohort observes existing qualification and activa
     "United States",
     "Money Transfer Operator",
     "https://corporate.moneygram.com",
-    false
+    true
   ],
   [
     "DBS Bank",
     "Singapore",
     "Commercial Bank",
     "https://www.dbs.com",
-    false
+    true
   ],
   [
     "Standard Chartered",
     "United Kingdom",
     "Commercial Bank",
     "https://www.sc.com",
-    false
+    true
   ],
   [
     "J.P. Morgan Payments",
     "United States",
     "Commercial Bank",
     "https://www.jpmorgan.com",
-    false
+    true
   ],
   [
     "Revolut",
     "Global",
     "Digital Bank / Neobank",
     "https://www.revolut.com",
-    false
+    true
   ],
   [
     "Adyen",
     "Netherlands",
     "Payment Service Provider",
     "https://www.adyen.com",
-    false
+    true
   ],
   [
     "Checkout.com",
     "United Kingdom",
     "Payment Service Provider",
     "https://www.checkout.com",
-    false
+    true
   ],
   [
     "Stripe",
     "Global",
     "Payment Service Provider",
     "https://stripe.com",
-    false
+    true
   ],
   [
     "PPRO",
@@ -547,35 +548,35 @@ test('P1 additional commercial cohort observes existing qualification and activa
     "Global",
     "Payment Service Provider",
     "https://investors.boku.com",
-    false
+    true
   ],
   [
     "ComplyAdvantage",
     "Global",
     "AML / Compliance Technology",
     "https://complyadvantage.com",
-    false
+    true
   ],
   [
     "Sumsub",
     "Global",
     "AML / Compliance Technology",
     "https://sumsub.com",
-    false
+    true
   ],
   [
     "fscom",
     "United Kingdom",
     "Licensing / Compliance Consultancy",
     "https://fscom.co",
-    false
+    true
   ],
   [
     "PaymentGenes",
     "Netherlands",
     "Payments Consultancy",
     "https://www.paymentgenes.com",
-    false
+    true
   ]
 ];
  for(const [source_name,country,category,official_url,eligible] of cohort) {
@@ -591,6 +592,7 @@ test('qualification accelerates valid first-proof retry while respecting publish
  const run={run_status:'SUCCESS',started_at:new Date(now-600_000).toISOString(),metadata:{acquisition_dispositions:[{source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}]}};
  assert.equal(qualificationDue(run,now),true);
  assert.equal(qualificationDue({...run,metadata:{}},now),false);
+ assert.equal(qualificationDue({...run,metadata:{}},now,true),true);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_403'},now),false);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_429',metadata:{retry_after:new Date(now+600_000).toISOString()}},now),false);
 });
@@ -618,4 +620,65 @@ test('AA forwards verified AMBER direct RSS leads for qualification only', async
  await acquire({config,apiKey:'fixture'});
  assert.deepEqual(sent,[{source_id:wise.source_id,dry_run:true,qualification_probe:true,supplementary_article_urls:[verifiedUrl]}]);
  assert.equal(wise.source_status,'AMBER');
+});
+
+test('P1 batch serves up to eight independently verified commercial sources per cycle without granting publication rights', async () => {
+ const {verifiedAmberInstitution,qualifiedActivation}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const seeds=[
+  ['Adyen','Netherlands','Payment Service Provider','https://www.adyen.com'],
+  ['Stripe','Global','Payment Service Provider','https://stripe.com'],
+  ['DBS Bank','Singapore','Commercial Bank','https://www.dbs.com'],
+  ['Revolut','Global','Digital Bank / Neobank','https://www.revolut.com'],
+  ['Sumsub','Global','AML / Compliance Technology','https://sumsub.com'],
+  ['PaymentGenes','Netherlands','Payments Consultancy','https://www.paymentgenes.com']
+ ].map(([source_name,country,category,official_url],i)=>({source_id:'BATCH-'+i,source_name,country,category,official_url,source_status:'AMBER',trust_tier:'T3'}));
+ const sent=[]; let active=0,peak=0;
+ const acquire=createAdaptiveAcquisition({now:()=>now,fetchImpl:async(input,init)=>{
+   const path=new URL(input).pathname.split('/').at(-1);
+   if(path==='source_registry')return Response.json(seeds);
+   if(path==='gpir_alerts'||path==='intelligence_ingestion_runs'||path==='intelligence_publication_audits')return Response.json([]);
+   sent.push(JSON.parse(init.body)); active++; peak=Math.max(active,peak);
+   await new Promise(resolve=>setTimeout(resolve,1));active--;
+   return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+ }});
+ const receipt=await acquire({config,apiKey:'fixture'});
+ assert.equal(receipt.qualificationEligible,6); assert.equal(sent.length,6);assert.equal(peak,6);
+ assert.ok(sent.every(item=>item.dry_run===true && item.qualification_probe===true));
+ for(const seed of seeds){assert.ok(verifiedAmberInstitution(seed));assert.equal(qualifiedActivation(seed,[],now),null);assert.equal(verifiedAmberInstitution({...seed,category:'Bank directory — classification pending'}),null);}
+});
+
+test('AA promotes two persisted proofs before slow checkpoints, not merely latest successful probes', async () => {
+ const {verifiedAmberInstitution}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const seed={source_id:'COMM-STRIPE-026',source_name:'Stripe',country:'Global',category:'Payment Service Provider',
+  official_url:'https://stripe.com',feed_or_index_url:'https://stripe.com/newsroom/news',source_status:'AMBER',
+  trust_tier:'T3',acquisition_method:'C',parser_profile:'standard-html'};
+ const institution=verifiedAmberInstitution(seed), stamp=new Date(now-3600000).toISOString();
+ const run=(id,slug,hash)=>({id,source_id:seed.source_id,completed_at:stamp,run_status:'SUCCESS',
+  metadata:{qualification_probe:true,acquisition_dispositions:[{source_qualification:{
+    status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false,institution,canonicalUrl:'https://stripe.com/blog/'+slug,
+    publishedAt:stamp,contentFingerprint:hash.repeat(64),evidenceExcerpt:'x'.repeat(140)
+  }}]}});
+ const other={...seed,source_id:'NO-PROOF'};
+ let clock=now; const patches=[],sent=[];
+ const acquire=createAdaptiveAcquisition({now:()=>clock,fetchImpl:async(input,init)=>{
+  const url=new URL(input),path=url.pathname.split('/').at(-1);
+  if(path==='source_registry' && init.method==='PATCH'){
+   assert.equal(url.searchParams.get('source_status'),'eq.AMBER');assert.equal(url.searchParams.get('trust_tier'),'eq.T3');
+   assert.equal(url.searchParams.get('category'),'eq.Payment Service Provider');
+   patches.push(JSON.parse(init.body));
+   return Response.json([{source_id:seed.source_id,source_status:'GREEN'}]);
+  }
+  if(path==='source_registry')return Response.json([seed,other]);
+  if(path==='intelligence_ingestion_runs' && url.searchParams.get('metadata')?.startsWith('cs.'))
+   return Response.json([run('one','one','a'),run('two','two','b')]);
+  if(path==='intelligence_ingestion_runs'){clock=now+16000;return Response.json([]);}
+  if(path==='gpir_alerts'||path==='intelligence_publication_audits')return Response.json([]);
+  sent.push(JSON.parse(init.body));return Response.json({ok:true,statistics:{raw_records_inserted:0},preview:[]});
+ }});
+ const result=await acquire({config,apiKey:'fixture'});
+ assert.deepEqual(patches,[{source_status:'GREEN',acquisition_method:'A',parser_profile:'standard-html'}]);
+ assert.equal(result.activationReady,1);
+ assert.equal(result.activations[0].sourceId,seed.source_id);
+ assert.equal(result.activations[0].evidence.length,2);
+ assert.ok(sent.every(r=>r.source_id!==seed.source_id)); // no redundant dry-run after promotion
 });
