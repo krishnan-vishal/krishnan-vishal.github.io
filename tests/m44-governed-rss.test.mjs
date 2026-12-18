@@ -60,7 +60,7 @@ test('scheduled acquisition forwards approved RSS URLs once and respects publish
                     official_url: 'https://unapproved.example', feed_or_index_url: 'https://unapproved.example/rss' }]);
             case 'gpir_alerts':
                 if (rssUnavailable) return new Response('', { status: 503 });
-                assert.equal(url.searchParams.get('select'), 'source_url,headline,summary,category,matched_keywords,region');
+                assert.equal(url.searchParams.get('select'), 'source_url,headline,summary,category,matched_keywords,region,headline_hash,source_name,published_at');
                 return Response.json([
                     { source_url: articleUrl, source_name: '[VALIDATED] Untrusted label' },
                     { source_url: articleUrl + '#duplicate' },
@@ -833,4 +833,35 @@ test('GA screens even during a registry outage and fails closed for acquisition'
     assert.deepEqual(result.attempts, []);
     assert.deepEqual(result.activations, []);
     assert.ok(calls.every(method => method === 'GET'));
+});
+
+test('GA resolves an opaque alert and links independently audited regional coverage without granting trust', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const headline = 'Ghana launches instant payments settlement network for banks';
+    const date = new Date(now - 3600000).toISOString();
+    const regional = {...source, source_id: 'REGIONAL', source_name: 'Regional Daily', official_url: 'https://regional.example'};
+    const alert = {headline, source_name: '[DEVELOPING] Payments Authority', published_at: date,
+        source_url: 'https://news.google.com/rss/articles/opaque', headline_hash: 'a'.repeat(64)};
+    const doc = {id:'1', raw_title: headline + ' | Payments Authority', source_id:source.source_id,
+        canonical_url:articleUrl, source_published_at:date, http_status:200};
+    const local = {...doc, id:'2', raw_title:headline, source_id:regional.source_id,
+        canonical_url:regional.official_url + '/article'};
+    const audit = raw => ({decision:'PUBLISHED', announcement_id:'ga-'+raw.id, canonical_url:raw.canonical_url,
+        candidate:{raw_ingestion_id:raw.id, source_id:raw.source_id, canonical_url:raw.canonical_url},
+        source_published_at:date, validation_payload:{source_verified:true,timestamp_verified:true}});
+    const resolve = (alerts, docs, audits) => resolveAlertEvidence(alerts, docs, audits, [source, regional], now);
+    const result = resolve([alert,alert], [doc,local], [audit(doc),audit(local)]);
+    assert.equal(result.receipt.opaqueResolved,1);
+    assert.deepEqual(result.receipt.links[0].supportingIds,['ga-2']);
+    assert.deepEqual(result.leads,[]);
+    const unverified = {...audit(local), validation_payload:{source_verified:true}};
+    assert.equal(resolve([alert],[doc,local],[audit(doc),unverified]).receipt.crossPublisherMatches,0);
+    assert.equal(resolve([alert],[doc,{...doc,id:'3',canonical_url:articleUrl+'/different'}],[]).receipt.resolved,0);
+    assert.equal(resolve([{...alert,published_at:'2020-01-01'}],[doc],[]).receipt.resolved,0);
+    assert.equal(resolve([{...alert,source_name:'Other'}],[doc],[]).receipt.resolved,0);
+    const direct = {...alert,source_url:articleUrl,headline_hash:'b'.repeat(64)};
+    const first = resolve([alert,direct],[],[]);
+    assert.deepEqual(first.leads,[{source_url:articleUrl}]);
+    assert.equal(first.receipt.resolved,0);
+    assert.equal(resolve([alert,{...direct,source_url:'https://unknown.example/news'}],[],[]).leads.length,0);
 });

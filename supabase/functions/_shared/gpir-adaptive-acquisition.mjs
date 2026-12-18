@@ -1,6 +1,6 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
-import { classifyTopicIds, TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
+import { groupRelayItems, classifyTopicIds, TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
 import { verifiedAmberInstitution, qualificationEvidence, qualifiedActivation } from './gpir-source-qualification.mjs';
 
 const DAY = 86_400_000;
@@ -216,6 +216,101 @@ export function qualificationDue(run, time, persistedProof = false) {
     return due(run, time, false, proof ? 600_000 : 2 * HALF_HOUR);
 }
 
+// Resolve intermediary links against independently retrieved documents. No
+// alert-supplied identity, URL or date can authorize a fetch or publication.
+export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
+    const key = value => String(value || '').normalize('NFKC').toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const publisher = value => key(value).replaceAll(' ', '');
+    const registry = new Map(sources.filter(s => s.source_status === 'GREEN').map(s => [s.source_id, s]));
+    const verified = new Map();
+    for (const audit of audits) {
+        const candidate = audit.candidate;
+        if (!candidate || !audit.announcement_id || audit.decision !== 'PUBLISHED' ||
+            audit.validation_payload?.source_verified !== true || audit.validation_payload?.timestamp_verified !== true ||
+            candidate.canonical_url !== audit.canonical_url) continue;
+        verified.set(candidate.raw_ingestion_id, audit);
+    }
+    const byTitle = new Map(), byUrl = new Map(), published = [];
+    for (const doc of originals) {
+        const source = registry.get(doc.source_id);
+        const stamp = Date.parse(doc.source_published_at);
+        if (!source || doc.http_status !== 200 || !doc.id || !Number.isFinite(stamp) || stamp > time ||
+            !supplementaryArticleUrl(doc.canonical_url, source)) continue;
+        const host = new URL(doc.canonical_url).hostname.replace(/^www\./, '');
+        const labels = new Set([publisher(source.source_name), publisher(host)]);
+        if (source.source_id === 'FINTECHNEWS-SG-008' && host === 'fintechnews.sg') labels.add('fintechsingapore');
+        const title = String(doc.raw_title || '').replace(/\s+[|–—-]\s+([^|–—]+)$/, (suffix, name) =>
+            labels.has(publisher(name)) ? '' : suffix);
+        const normalized = key(title);
+        if (normalized.length < 24) continue;
+        const audit = verified.get(doc.id);
+        const announcement = audit?.candidate.source_id === source.source_id &&
+            audit.canonical_url === doc.canonical_url && Date.parse(audit.source_published_at) === stamp
+            ? audit.announcement_id : null;
+        const item = { id: doc.id, title, publishedAt: doc.source_published_at, stamp, host, labels,
+            sourceId: source.source_id, url: doc.canonical_url, announcement };
+        if (!byTitle.has(normalized)) byTitle.set(normalized, []);
+        byTitle.get(normalized).push(item);
+        byUrl.set(item.url, item);
+        if (announcement) published.push(item);
+    }
+    const groups = groupRelayItems(published);
+    // Direct regional feeds can supply an original before the first article
+    // fetch. Queue the original for normal AA validation, never as proof.
+    const feed = new Map();
+    const feedKey = alert => publisher(String(alert.source_name || '').replace(/^\[DEVELOPING\]\s*/i, '')) + ':' + key(alert.headline);
+    for (const alert of alerts) {
+        if (!alert.source_name || key(alert.headline).length < 24 || !isRegistrySourceUrl(alert.source_url, alert.source_url) ||
+            new URL(alert.source_url).hostname === 'news.google.com') continue;
+        const identity = feedKey(alert);
+        if (!feed.has(identity)) feed.set(identity, []);
+        feed.get(identity).push(alert);
+    }
+    const resolved = new Map(), leads = new Set(), alternatives = new Set();
+    for (const alert of alerts) {
+        if (!/^[a-f0-9]{64}$/.test(alert.headline_hash || '') || resolved.has(alert.headline_hash) ||
+            !isRegistrySourceUrl(alert.source_url, alert.source_url)) continue;
+        const url = new URL(alert.source_url);
+        url.hash = '';
+        const opaque = url.hostname === 'news.google.com';
+        let item = byUrl.get(url.href);
+        if (opaque) {
+            const label = publisher(String(alert.source_name || '').replace(/^\[DEVELOPING\]\s*/i, ''));
+            const matches = (byTitle.get(key(alert.headline)) || []).filter(doc =>
+                label && doc.labels.has(label) && Math.abs(doc.stamp - Date.parse(alert.published_at)) <= DAY);
+            if (!matches.length && label) {
+                const urls = new Set();
+                for (const direct of feed.get(feedKey(alert)) || []) {
+                    if (!(Math.abs(Date.parse(direct.published_at) - Date.parse(alert.published_at)) <= DAY)) continue;
+                    const approved = [...registry.values()].map(source => supplementaryArticleUrl(direct.source_url, source)).filter(Boolean);
+                    if (approved.length === 1) urls.add(approved[0]);
+                }
+                if (urls.size === 1) alternatives.add([...urls][0]);
+            }
+            if (new Set(matches.map(doc => doc.url)).size !== 1) continue;
+            item = matches[0];
+        }
+        if (!item) continue;
+        if (opaque && !item.announcement) leads.add(item.url);
+        const group = item.announcement && groups.find(g => g.memberIds.includes(item.id));
+        const supporting = group ? published.filter(other => group.memberIds.includes(other.id) &&
+            other.host !== item.host && other.sourceId !== item.sourceId &&
+            other.announcement !== item.announcement && Math.abs(other.stamp - item.stamp) <= 2 * DAY) : [];
+        resolved.set(alert.headline_hash, { alertHash: alert.headline_hash, rawId: item.id, opaque,
+            announcementId: item.announcement, supportingIds: [...new Set(supporting.map(doc => doc.announcement))] });
+    }
+    const links = [...resolved.values()];
+    return { leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
+        pendingOriginals: alternatives.size,
+        resolved: links.length, opaqueResolved: links.filter(link => link.opaque).length,
+        publishedOriginals: new Set(links.map(link => link.announcementId).filter(Boolean)).size,
+        crossPublisherMatches: links.filter(link => link.supportingIds.length).length,
+        links: links.sort((a,b) => b.supportingIds.length - a.supportingIds.length ||
+            Number(b.opaque) - Number(a.opaque)).slice(0, 20)
+    } };
+}
+
 // GA leads drive search selection before publisher lookup. A title collision
 // is a candidate for review only, never source or timestamp evidence.
 export function screenGlobalAlerts(alerts, originals, time) {
@@ -292,19 +387,25 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
 
         // Always read the current GA head and rotate through the seven-day
         // backlog by stable URL digest, independent of publisher eligibility.
-        const alertFields = 'source_url,headline,summary,category,matched_keywords,region';
+        const alertFields = 'source_url,headline,summary,category,matched_keywords,region,headline_hash,source_name,published_at';
         const recent = { select: alertFields, discovered_at: 'gte.' + iso(time - 7 * DAY),
             order: 'discovered_at.desc,headline_hash.asc' };
         const shard = (Math.floor(time / 600_000) % 16).toString(16);
         const globalRead = Promise.allSettled([
             list('gpir_alerts', { ...recent, limit: '200' }),
             list('gpir_alerts', { ...recent, headline_hash: 'like.' + shard + '*', limit: '1000' }),
-            list('intelligence_raw_ingestion', { select: 'raw_title,canonical_url,http_status',
+            list('intelligence_raw_ingestion', { select: 'id,source_id,source_published_at,raw_title,canonical_url,http_status',
                 discovered_at: recent.discovered_at, http_status: 'eq.200',
                 order: 'discovered_at.desc,id.asc', limit: '1000' }),
             list('gpir_alerts', { ...recent, source_url: 'not.like.https://news.google.com/*', limit: '400' }),
             list('gpir_alerts', { select: alertFields, discovered_at: 'is.null',
-                published_at: 'gte.' + iso(time - 7 * DAY), order: 'published_at.desc,headline_hash.asc', limit: '100' })
+                published_at: 'gte.' + iso(time - 7 * DAY), order: 'published_at.desc,headline_hash.asc', limit: '100' }),
+            list('intelligence_publication_audits', {
+                select: 'candidate:intelligence_candidates!inner(source_id,raw_ingestion_id,canonical_url),announcement_id,canonical_url,decision,source_published_at,validation_payload',
+                decision: 'eq.PUBLISHED', completed_at: recent.discovered_at,
+                'validation_payload->>source_verified': 'eq.true', 'validation_payload->>timestamp_verified': 'eq.true',
+                order: 'completed_at.desc,candidate_id.asc', limit: '500'
+            })
         ]);
         const fields = 'source_id,source_name,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url,trust_tier,country,category';
         const [registry, amberRead, proofRead] = await Promise.all([
@@ -326,7 +427,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         ]);
         const globalResults = await globalRead;
         const rowsAt = i => globalResults[i].status === 'fulfilled' ? globalResults[i].value : [];
-        const ga = screenGlobalAlerts([...rowsAt(1), ...rowsAt(0), ...rowsAt(3), ...rowsAt(4)], rowsAt(2), time);
+        const alerts = [...rowsAt(1), ...rowsAt(0), ...rowsAt(3), ...rowsAt(4)];
+        const ga = screenGlobalAlerts(alerts, rowsAt(2), time);
         const globalAlerts = { ...ga.receipt, shard, shardFull: rowsAt(1).length === 1000,
                 intakeAvailable: globalResults.slice(0, 2).every(read => read.status === 'fulfilled'),
                 comparisonAvailable: globalResults[2].status === 'fulfilled' };
@@ -335,6 +437,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             (row.source_status === 'GREEN' ||
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
             (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
+        const evidence = resolveAlertEvidence(alerts, rowsAt(2), rowsAt(5), eligible, time);
+        const prioritized = [...evidence.leads, ...ga.leads];
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
         // Promote evidence-ready sources before checkpoint reads consume the
@@ -397,11 +501,11 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
         const supplementary = {
-            discoveries: groupSupplementaryDiscoveries(ga.leads, eligible),
+            discoveries: groupSupplementaryDiscoveries(prioritized, eligible),
             // This mapping admits only qualification dry runs, never live AMBER acquisition.
             qualificationDiscoveries: groupSupplementaryDiscoveries(ga.leads,
                 amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
-            available: globalResults.slice(3).every(read => read.status === 'fulfilled')
+            available: globalResults.slice(3, 5).every(read => read.status === 'fulfilled')
         };
         const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
         const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
@@ -567,6 +671,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             qualificationProofRead: proofRead.available ? 'AVAILABLE' : 'UNAVAILABLE',
             activationReady: activationReady.size,
             globalAlerts,
+            alertEvidence: { ...evidence.receipt, auditAvailable: globalResults[5].status === 'fulfilled' },
             supplementarySources: supplementary.discoveries.size,
             sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
             attempts,
