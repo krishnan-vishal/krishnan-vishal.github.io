@@ -7,6 +7,8 @@ on:
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
+      - 'supabase/release/m31-immutable-audit.sql'
+      - 'tests/fixtures/m31-audit-*.sql'
       - 'supabase/rollback/m31-restricted-raw-staging.rollback.sql'
       - 'tests/fixtures/m31-staging-postgres-*.sql'
       - '.github/workflows/g1-r07-postgres-acceptance.yml'
@@ -66,5 +68,10 @@ jobs:
           ROLLBACK;
           SQL
           unset fixture_pw
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-audit-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/release/m31-immutable-audit.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-audit-test.sql
+          # This disposable cluster is removed; verify staging rollback independently after detaching the audit quota-policy trigger.
+          psql -X -v ON_ERROR_STOP=1 -c "DROP TRIGGER m31_audit_rows ON gpir_m31_private.raw_quota_policy; DROP TRIGGER m31_audit_truncate ON gpir_m31_private.raw_quota_policy;"
           psql -X -v ON_ERROR_STOP=1 -f supabase/rollback/m31-restricted-raw-staging.rollback.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-staging-postgres-rollback-test.sql
