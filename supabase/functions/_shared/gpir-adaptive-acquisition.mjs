@@ -1,10 +1,11 @@
 import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
 import { TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
-import { verifiedAmberInstitution, qualifiedActivation } from './gpir-source-qualification.mjs';
+import { verifiedAmberInstitution, qualificationEvidence, qualifiedActivation } from './gpir-source-qualification.mjs';
 
 const DAY = 86_400_000;
 const HALF_HOUR = 1_800_000;
+const QUALIFICATION_WIDTH = 8;
 const HISTORY_FLOOR = Date.parse('2021-11-19T00:00:00Z');
 const DISCOVERY_SOURCE = 'GDELT-GLOBAL-001';
 const LIVE_SOURCES = [
@@ -208,8 +209,8 @@ function hasQualificationProof(run) {
         item.source_qualification?.publicationEligible === false);
 }
 
-export function qualificationDue(run, time) {
-    const proof = hasQualificationProof(run);
+export function qualificationDue(run, time, persistedProof = false) {
+    const proof = persistedProof || hasQualificationProof(run);
     // Successful first proof can seek a different document next cycle.
     // Empty probes rotate hourly; all failure and publisher restriction backoffs remain unchanged.
     return due(run, time, false, proof ? 600_000 : 2 * HALF_HOUR);
@@ -235,12 +236,22 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         }
 
         const fields = 'source_id,source_name,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url,trust_tier,country,category';
-        const [registry, amberRead] = await Promise.all([
+        const [registry, amberRead, proofRead] = await Promise.all([
             list('source_registry', { select: fields,
                 or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
                 feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000' }),
             list('source_registry', { select: fields, source_status: 'eq.AMBER', order: 'source_id.asc', limit: '1000' })
-                .then(rows => ({ rows, available: true }), () => ({ rows: [], available: false }))
+                .then(rows => ({ rows, available: true }), () => ({ rows: [], available: false })),
+            // Query only persisted successful evidence receipts. Empty successful
+            // runs cannot obscure prior proofs or consume promotion slots.
+            list('intelligence_ingestion_runs', {
+                select: 'id,source_id,completed_at,run_status,metadata',
+                run_status: 'eq.SUCCESS', completed_at: 'gte.' + iso(time - 30 * DAY),
+                metadata: 'cs.' + JSON.stringify({qualification_probe:true, acquisition_dispositions:[
+                    {source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}
+                ]}),
+                order: 'completed_at.desc,id.desc', limit:'512'
+            }).then(rows => ({ rows, available: true }), () => ({ rows: [], available: false }))
         ]);
         const eligible = registry.filter(row =>
             (row.source_status === 'GREEN' ||
@@ -248,6 +259,47 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
+        // Promote evidence-ready sources before checkpoint reads consume the
+        // cycle deadline. The same validator and compare-and-set remain authoritative.
+        const activations = [];
+        const proofBySource = new Map();
+        for (const row of proofRead.rows) {
+            if (!proofBySource.has(row.source_id)) proofBySource.set(row.source_id, []);
+            proofBySource.get(row.source_id).push(row);
+        }
+        const activationReady = new Map();
+        const proofReady = new Set();
+        for (const seed of amberSeeds) {
+            if (qualificationEvidence(seed, proofBySource.get(seed.source_id) || [], time).length) proofReady.add(seed.source_id);
+            const activation = qualifiedActivation(seed, proofBySource.get(seed.source_id) || [], time);
+            if (activation && !PROFILES.has(seed.source_id) && isRegistrySourceUrl(seed.feed_or_index_url, seed.official_url))
+                activationReady.set(seed.source_id, activation);
+        }
+        await Promise.all(activationBatch(amberSeeds.filter(seed => activationReady.has(seed.source_id)), time).map(async seed => {
+            if (now() >= deadline - 10000) return;
+            try {
+                const activation = activationReady.get(seed.source_id);
+                // Never activate special adapters through the generic pathway.
+                if (PROFILES.has(seed.source_id) || !isRegistrySourceUrl(seed.feed_or_index_url, seed.official_url)) return;
+                const filters = new URLSearchParams({ source_id: `eq.${seed.source_id}`,
+                    source_status: 'eq.AMBER', official_url: `eq.${seed.official_url}`,
+                    feed_or_index_url: `eq.${seed.feed_or_index_url}`, source_name: `eq.${seed.source_name}`,
+                    country: `eq.${seed.country}`, category: `eq.${seed.category}`, trust_tier: `eq.${seed.trust_tier}`,
+                    acquisition_method: `eq.${seed.acquisition_method}`, parser_profile: `eq.${seed.parser_profile}`,
+                    select: 'source_id,source_status' });
+                const activationHeaders = new Headers(headers);
+                activationHeaders.set('content-type', 'application/json');
+                activationHeaders.set('prefer', 'return=representation');
+                const response = await fetchImpl(`${config.url}/rest/v1/source_registry?${filters}`, {
+                    method:'PATCH', headers: activationHeaders,
+                    redirect:'error', signal:AbortSignal.timeout(4000), body:JSON.stringify(activation.patch)
+                });
+                if (!response.ok) throw Error('SOURCE_ACTIVATION_FAILED');
+                const rows = await response.json();
+                if (rows.length === 1 && rows[0].source_id === seed.source_id && rows[0].source_status === 'GREEN')
+                    activations.push({sourceId:seed.source_id,status:'ACTIVATED',evidence:activation.evidence});
+            } catch { activations.push({sourceId:seed.source_id,status:'UNCONFIRMED'}); }
+        }));
         const rssRead = Promise.allSettled([
             list('gpir_alerts', { select: 'source_url', discovered_at: `gte.${iso(time - 7 * DAY)}`,
                 order: 'discovered_at.desc,headline_hash.asc', limit: '400' }),
@@ -285,7 +337,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         // Inspect the eligible institutional cohort, not a single clock-selected
         // seed. Never-attempted sources take precedence; cooling sources cannot
         // waste the reserved qualification slot.
-        const qualificationChecks = await Promise.allSettled(amberSeeds.map(async seed => {
+        const pendingSeeds = amberSeeds.filter(seed => !activationReady.has(seed.source_id));
+        const qualificationChecks = await Promise.allSettled(pendingSeeds.map(async seed => {
             const runs = await list('intelligence_ingestion_runs', {
                 source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
                 select: 'started_at,run_status,metadata,error_message', order: 'started_at.desc,id.desc', limit: '1'
@@ -295,65 +348,27 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const regulatory = seed => /central bank|regulator|regulatory|monetary authority|AML \/ FIU/i.test(seed.category || '');
         const dueQualification = qualificationChecks.flatMap((check, i) => {
             if (check.status === 'rejected') {
-                unavailableSources.push(amberSeeds[i].source_id);
+                unavailableSources.push(pendingSeeds[i].source_id);
                 return [];
             }
-            return qualificationDue(check.value.run, time) ? [check.value] : [];
+            return qualificationDue(check.value.run, time, proofReady.has(check.value.seed.source_id)) ? [check.value] : [];
         }).sort((a,b) => {
             // Commercial acquisition retains the first slot even during a regulatory event cycle.
             return Number(regulatory(a.seed)) - Number(regulatory(b.seed)) ||
-                Number(hasQualificationProof(b.run)) - Number(hasQualificationProof(a.run)) ||
+                Number(proofReady.has(b.seed.source_id) || hasQualificationProof(b.run)) - Number(proofReady.has(a.seed.source_id) || hasQualificationProof(a.run)) ||
                 (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
                 a.seed.source_id.localeCompare(b.seed.source_id);
         });
         const commercial = dueQualification.filter(item => !regulatory(item.seed));
         const institutional = dueQualification.filter(item => regulatory(item.seed));
-        // Four commercial-first qualification slots, with at most one regulatory
+        // Eight bounded commercial-first qualification slots, with at most one regulatory
         // source on regulatory event cycles. Preserve independent publisher backoffs.
         const selectedQualification = regulatoryCycle && institutional.length
-            ? [...commercial.slice(0, 3), institutional[0]] : commercial.slice(0, 4);
+            ? [...commercial.slice(0, QUALIFICATION_WIDTH - 1), institutional[0]] : commercial.slice(0, QUALIFICATION_WIDTH);
         const qualifications = selectedQualification.map(({ seed }) => ({
             sourceId: seed.source_id, window: {}, qualification: true
         }));
 
-        // Activate only after persisted independent qualification evidence.
-        // Compare-and-set protects owner changes, and the existing acquisition
-        // lease and publication validator remain authoritative on the next run.
-        const activations = [];
-        const activationSeed = qualificationChecks.flatMap(check => check.status === 'fulfilled' &&
-            check.value.run?.run_status === 'SUCCESS' ? [check.value.seed] : [])
-            .sort((a,b) => a.source_id.localeCompare(b.source_id));
-        await Promise.all(activationBatch(activationSeed, time).map(async seed => {
-            if (now() >= deadline - 15000) return;
-            try {
-                const runs = await list('intelligence_ingestion_runs', {
-                    source_id: `eq.${seed.source_id}`, 'metadata->>qualification_probe': 'eq.true',
-                    run_status: 'eq.SUCCESS', select: 'id,source_id,completed_at,run_status,metadata',
-                    order: 'completed_at.desc,id.desc', limit: '12'
-                });
-                const activation = qualifiedActivation(seed, runs, time);
-                if (!activation) return;
-                // Never activate special adapters through the generic pathway.
-                if (PROFILES.has(seed.source_id) || !isRegistrySourceUrl(seed.feed_or_index_url, seed.official_url)) return;
-                const filters = new URLSearchParams({ source_id: `eq.${seed.source_id}`,
-                    source_status: 'eq.AMBER', official_url: `eq.${seed.official_url}`,
-                    feed_or_index_url: `eq.${seed.feed_or_index_url}`, source_name: `eq.${seed.source_name}`,
-                    country: `eq.${seed.country}`, trust_tier: `eq.${seed.trust_tier}`,
-                    acquisition_method: `eq.${seed.acquisition_method}`, parser_profile: `eq.${seed.parser_profile}`,
-                    select: 'source_id,source_status' });
-                const activationHeaders = new Headers(headers);
-                activationHeaders.set('content-type', 'application/json');
-                activationHeaders.set('prefer', 'return=representation');
-                const response = await fetchImpl(`${config.url}/rest/v1/source_registry?${filters}`, {
-                    method:'PATCH', headers: activationHeaders,
-                    redirect:'error', signal:AbortSignal.timeout(4000), body:JSON.stringify(activation.patch)
-                });
-                if (!response.ok) throw Error('SOURCE_ACTIVATION_FAILED');
-                const rows = await response.json();
-                if (rows.length === 1 && rows[0].source_id === seed.source_id && rows[0].source_status === 'GREEN')
-                    activations.push({sourceId:seed.source_id,status:'ACTIVATED',evidence:activation.evidence});
-            } catch { activations.push({sourceId:seed.source_id,status:'UNCONFIRMED'}); }
-        }));
         const attempts = [];
         const routes = new Map(checkpoints.filter(item => !item.historical && !TECHNICAL_SOURCES.includes(item.sourceId))
             .map(item => [item.sourceId, sourceRoute(item.runs, time, supplementary.discoveries.has(item.sourceId))]));
@@ -367,7 +382,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
-        // Preserve live/history lanes; up to four qualification requests in one bounded wave.
+        // Preserve live/history lanes; up to eight qualification requests in one bounded wave.
         const scheduled = oldestFirst.flatMap(({ sourceId, runs, historical }) => {
             const window = historical ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
@@ -462,7 +477,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             const remaining = Math.min(10_000, deadline - now());
             if (remaining < 1_000) break;
             const qualification = Boolean(queue[offset].qualification);
-            const width = qualification ? 4 : 2;
+            const width = qualification ? QUALIFICATION_WIDTH : 2;
             let end = offset + 1;
             while (end < queue.length && end - offset < width &&
                 Boolean(queue[end].qualification) === qualification) end++;
@@ -477,6 +492,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             qualificationEligible: amberSeeds.length,
             qualificationDue: dueQualification.length,
             activations,
+            qualificationProofRead: proofRead.available ? 'AVAILABLE' : 'UNAVAILABLE',
+            activationReady: activationReady.size,
             supplementarySources: supplementary.discoveries.size,
             sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
             attempts,
