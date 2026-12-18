@@ -38,8 +38,8 @@ import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
-import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries } from "../_shared/gpir-source-qualification.mjs";
-import { extractOfficialPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
+import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -1457,14 +1457,16 @@ const source = sourceRows[0] as SourceRecord;
         const preview: unknown[] = [];
         let deferredPdfCount = 0;
         let qualificationBudget = qualificationProbe ? 2 : 1;
+        let attemptedPages = 0;
         // ----------------------------------------------------
         // 6. Fetch selected individual pages
         // ----------------------------------------------------
 
-        for (let batchStart = 0; batchStart < selected.length && !publisherRestriction;) {
+        for (let batchStart = 0; batchStart < selected.length && !publisherRestriction && (!qualificationProbe || qualificationBudget > 0);) {
           const batchSize = qualificationProbe || selected[batchStart].supplementary ? 1 : PAGE_FETCH_CONCURRENCY;
           const batch = selected.slice(batchStart, batchStart + batchSize);
           batchStart += batch.length;
+          attemptedPages += batch.length;
           await Promise.all(batch.map(async (item) => {
           const articleSource = item.publisherSource || source;
           try {
@@ -1540,14 +1542,14 @@ const source = sourceRows[0] as SourceRecord;
                 }
               }
             }
-            let pdfEvidence: Awaited<ReturnType<typeof extractOfficialPdf>> | null = null;
+            let pdfEvidence: Awaited<ReturnType<typeof extractQualificationPdf>> | null = null;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
             if (isPdf && verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
-                requestedSource !== GDELT_SOURCE_ID && item.indexPublishedAt) {
+                requestedSource !== GDELT_SOURCE_ID && (item.indexPublishedAt || (qualificationProbe && dryRun))) {
               try {
-                pdfEvidence = await extractOfficialPdf(pageResponse, {
+                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf : extractOfficialPdf)(pageResponse, {
                   indexPublishedAt: item.indexPublishedAt,
                   sourceUrl: item.url,
                 });
@@ -1738,9 +1740,9 @@ const source = sourceRows[0] as SourceRecord;
                   original_url: pdfEvidence.originalUrl,
                   retrieved_url: pdfEvidence.retrievedUrl,
                   sha256: pdfEvidence.sha256,
-                  publication_date: pdfEvidence.date.date,
-                  date_page: pdfEvidence.date.page,
-                  date_excerpt: pdfEvidence.date.excerpt,
+                  publication_date: pdfEvidence.date?.date || null,
+                  date_page: pdfEvidence.date?.page || null,
+                  date_excerpt: pdfEvidence.date?.excerpt || null,
                   pages: pdfEvidence.pageEvidence,
                 } } : {}),
                 dry_run:
@@ -1833,7 +1835,17 @@ if (gate1Decision === "PASS") {
 }
 
             let qualification = null;
-            if (amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
+            if (qualificationProbe && dryRun && amberValidation && qualificationBudget > 0 &&
+                gate1Decision === "PASS" &&
+                !priorProofUrls.has(rawRecord.canonical_url) &&
+                !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
+              qualification = await qualifyAcquiredSourceDocument({
+                source, discoveredUrl: item.url, retrievedUrl: pageResponse.url,
+                url: rawRecord.canonical_url, title: rawRecord.raw_title, html: pageHtml,
+                httpStatus: pageResponse.status, assessment: gate2Assessment, gate1Reason, pdfEvidence,
+              });
+              if (qualification.status === 'EVIDENCE_READY_FOR_GOVERNED_REVIEW') qualificationBudget = 0;
+            } else if (!qualificationProbe && amberValidation && qualificationBudget > 0 && verifiedAmberInstitution(source) &&
                 gate1Decision === "PASS" && gate2Decision === "CANDIDATE" &&
                 !priorProofUrls.has(rawRecord.canonical_url) &&
                 !priorProofUrls.has(supplementaryArticleUrl(rawRecord.canonical_url, leadSource) || '')) {
@@ -1895,9 +1907,9 @@ if (gate1Decision === "PASS") {
                     original_url: pdfEvidence.originalUrl,
                     retrieved_url: pdfEvidence.retrievedUrl,
                     sha256: pdfEvidence.sha256,
-                    publication_date: pdfEvidence.date.date,
-                    date_page: pdfEvidence.date.page,
-                    date_excerpt: pdfEvidence.date.excerpt,
+                    publication_date: pdfEvidence.date?.date || null,
+                    date_page: pdfEvidence.date?.page || null,
+                    date_excerpt: pdfEvidence.date?.excerpt || null,
                     pages: pdfEvidence.pageEvidence,
                   } } : {}),
                 database_written:
@@ -1978,8 +1990,8 @@ if (gate1Decision === "PASS") {
                 ...(paymentsHistoryWindow ? { window_truncated: windowTruncated } : {}),
                 ...(publisherRetryAfter ? { retry_after: publisherRetryAfter } : {}),
                 links_discovered: routedDiscoveries.length,
-                unseen_remaining: Math.max(0, unseenDiscoveryCount - selected.length),
-                fetched_count: selected.length - fetchErrors, raw_inserted_count: inserted,
+                unseen_remaining: Math.max(0, unseenDiscoveryCount - attemptedPages),
+                fetched_count: attemptedPages - fetchErrors, raw_inserted_count: inserted,
                 pdf_deferred_count: deferredPdfCount,
                 acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
@@ -2027,7 +2039,7 @@ if (gate1Decision === "PASS") {
             pages_selected:
               selected.length,
             unseen_remaining:
-              Math.max(0, unseenDiscoveryCount - selected.length),
+              Math.max(0, unseenDiscoveryCount - attemptedPages),
             ...(paymentsHistoryWindow ? { window_truncated: windowTruncated } : {}),
             raw_records_inserted:
               inserted,
