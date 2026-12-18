@@ -852,7 +852,8 @@ test('GA resolves an opaque alert and links independently audited regional cover
     const resolve = (alerts, docs, audits) => resolveAlertEvidence(alerts, docs, audits, [source, regional], now);
     const result = resolve([alert,alert], [doc,local], [audit(doc),audit(local)]);
     assert.equal(result.receipt.opaqueResolved,1);
-    assert.deepEqual(result.receipt.links[0].supportingIds,['ga-2']);
+    assert.deepEqual(result.receipt.links[0].supportingIds,[]);
+    assert.deepEqual(result.receipt.links[0].reviewIds,['ga-2']);
     assert.deepEqual(result.leads,[]);
     const unverified = {...audit(local), validation_payload:{source_verified:true}};
     assert.equal(resolve([alert],[doc,local],[audit(doc),unverified]).receipt.crossPublisherMatches,0);
@@ -864,4 +865,52 @@ test('GA resolves an opaque alert and links independently audited regional cover
     assert.deepEqual(first.leads,[{source_url:articleUrl}]);
     assert.equal(first.receipt.resolved,0);
     assert.equal(resolve([alert,{...direct,source_url:'https://unknown.example/news'}],[],[]).leads.length,0);
+});
+
+test('actual GA Coinflow alert schedules a dated event-specific worldwide discovery without GREEN membership', async () => {
+    const time = Date.parse('2026-12-18T10:00:00Z');
+    const alert = { headline: 'Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails',
+        headline_hash: 'faa5cfd939d96ca4f111b3ef435502ef82720b03fa1bf15ad3d330ae5ca28888',
+        published_at: '2026-12-16T17:46:41Z', source_url: 'https://news.google.com/rss/articles/opaque',
+        source_name: '[DEVELOPING] PYMNTS.com', category: 'Payments' };
+    let clock = time;
+    const sent = [];
+    const acquire = createAdaptiveAcquisition({ now: () => clock, fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        switch (url.pathname.split('/').at(-1)) {
+            case 'gpir_alerts': return Response.json([alert]);
+            case 'source_registry': return Response.json([{ source_id: 'GDELT-GLOBAL-001', source_status: 'AMBER',
+                parser_profile: 'gdelt-doc-discovery', feed_or_index_url: 'https://api.gdeltproject.org/api/v2/doc/doc' }]);
+            case 'gpir-intelligence-fetch':
+                sent.push(JSON.parse(init.body));
+                return Response.json({ ok: true, statistics: { links_discovered: 2, unmatched_publisher_sources: 2, raw_records_inserted: 0 } });
+            default: return Response.json([]);
+        }
+    } });
+    for (let i = 0; i < 6; i++, clock += 1800000) await acquire({ config, apiKey: 'fixture' });
+    const request = sent.find(item => item.gdelt_event_alert_hash === alert.headline_hash);
+    assert.ok(request);
+    assert.deepEqual(request.gdelt_event_anchors.slice(0,2), ['Coinflow','42']);
+    assert.equal(request.start_datetime, '20261215174641');
+    assert.ok(!request.gdelt_publisher_source_id);
+});
+
+test('production Coinflow alert matches Payments Dive direct GA lead before broad source routing', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const date = '2026-12-16T17:40:45Z';
+    const headline = 'Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails';
+    const originalUrl = 'https://www.pymnts.com/startups/2026/coinflow-raises-42-million-dollars-give-businesses-a-single-access-point-for-global-payment-rails/';
+    const secondaryUrl = 'https://www.paymentsdive.com/news/coinflow-raises-42m-for-expansion/886178/';
+    const original = { headline, headline_hash:'faa5cfd939d96ca4f111b3ef435502ef82720b03fa1bf15ad3d330ae5ca28888',
+        source_name:'[DEVELOPING] PYMNTS.com', source_url:'https://news.google.com/rss/articles/opaque', published_at:date };
+    const secondary = { headline:'Coinflow raises $42M for expansion', headline_hash:'3f92f8c2dc22c5f85dfc4e1c8e16b6895f0cb67fcdf1508a2d35318c8171de2b',
+        source_name:'[DEVELOPING] Payments Dive', source_url:secondaryUrl, published_at:'2026-12-17T16:18:58Z' };
+    const registry = [{ ...source, source_id:'PYMNTS-GLOBAL-004', source_name:'PYMNTS.com', official_url:'https://www.pymnts.com' },
+        { ...source, source_id:'PAYMENTSDIVE-US-005', source_name:'Payments Dive', official_url:'https://www.paymentsdive.com' }];
+    const raw = { id:'cbd69527-3c1d-4e7a-961e-3348210bcb13', source_id:registry[0].source_id,
+        raw_title:headline, canonical_url:originalUrl, source_published_at:date, http_status:200 };
+    const result = resolveAlertEvidence([original,secondary], [raw], [], registry, Date.parse('2026-12-18T10:30:00Z'));
+    assert.deepEqual(result.eventLeads, [{source_url:secondaryUrl, originalAlertHash:original.headline_hash, secondaryAlertHash:secondary.headline_hash}]);
+    assert.equal(result.receipt.crossPublisherMatches,0);
+    assert.equal(groupSupplementaryDiscoveries(result.eventLeads, registry).get(registry[1].source_id).has(secondaryUrl),true);
 });

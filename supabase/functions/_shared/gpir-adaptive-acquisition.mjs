@@ -1,4 +1,4 @@
-import { rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
+import { eventSearchAnchors, eventTypeLabels, samePaymentEvent, independentEventEvidence, rotatingGdeltTopic } from './gpir-public-source-adapters.mjs';
 import { PAYMENTS_PUBLISHERS, approvedArticleUrl } from './gpir-payments-publishers.mjs';
 import { groupRelayItems, classifyTopicIds, TOPIC_TAXONOMY } from './gpir-topic-intelligence.mjs';
 import { verifiedAmberInstitution, qualificationEvidence, qualifiedActivation } from './gpir-source-qualification.mjs';
@@ -249,7 +249,7 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
             audit.canonical_url === doc.canonical_url && Date.parse(audit.source_published_at) === stamp
             ? audit.announcement_id : null;
         const item = { id: doc.id, title, publishedAt: doc.source_published_at, stamp, host, labels,
-            sourceId: source.source_id, url: doc.canonical_url, announcement };
+            sourceId: source.source_id, url: doc.canonical_url, announcement, trustTier: source.trust_tier, category: source.category };
         if (!byTitle.has(normalized)) byTitle.set(normalized, []);
         byTitle.get(normalized).push(item);
         byUrl.set(item.url, item);
@@ -258,7 +258,7 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
     const groups = groupRelayItems(published);
     // Direct regional feeds can supply an original before the first article
     // fetch. Queue the original for normal AA validation, never as proof.
-    const feed = new Map();
+    const feed = new Map(), directAlerts = new Map();
     const feedKey = alert => publisher(String(alert.source_name || '').replace(/^\[DEVELOPING\]\s*/i, '')) + ':' + key(alert.headline);
     for (const alert of alerts) {
         if (!alert.source_name || key(alert.headline).length < 24 || !isRegistrySourceUrl(alert.source_url, alert.source_url) ||
@@ -266,8 +266,9 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
         const identity = feedKey(alert);
         if (!feed.has(identity)) feed.set(identity, []);
         feed.get(identity).push(alert);
+        directAlerts.set(alert.source_url, alert);
     }
-    const resolved = new Map(), leads = new Set(), alternatives = new Set();
+    const resolved = new Map(), leads = new Set(), alternatives = new Set(), searchEvents = new Map(), eventLeads = new Map();
     for (const alert of alerts) {
         if (!/^[a-f0-9]{64}$/.test(alert.headline_hash || '') || resolved.has(alert.headline_hash) ||
             !isRegistrySourceUrl(alert.source_url, alert.source_url)) continue;
@@ -275,6 +276,13 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
         url.hash = '';
         const opaque = url.hostname === 'news.google.com';
         let item = byUrl.get(url.href);
+        // Search event leads regardless of registry membership or original resolution.
+        const alertStamp = Date.parse(alert.published_at);
+        const alertAnchors = eventSearchAnchors(alert.headline);
+        if (Number.isFinite(alertStamp) && alertStamp <= time && alertStamp >= time - 7 * DAY &&
+            alertAnchors.length >= 2 && eventTypeLabels(alert.headline).length &&
+            classifyTopicIds({ title: alert.headline, summary: alert.summary, category: alert.category }).length)
+            searchEvents.set(alert.headline_hash, { alertHash: alert.headline_hash, anchors: alertAnchors, stamp: alertStamp, resolved: false });
         if (opaque) {
             const label = publisher(String(alert.source_name || '').replace(/^\[DEVELOPING\]\s*/i, ''));
             const matches = (byTitle.get(key(alert.headline)) || []).filter(doc =>
@@ -293,20 +301,32 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
         }
         if (!item) continue;
         if (opaque && !item.announcement) leads.add(item.url);
+        const anchors = eventSearchAnchors(item.title);
+        if (anchors.length >= 2 && eventTypeLabels(item.title).length) searchEvents.set(alert.headline_hash, { alertHash: alert.headline_hash, anchors, stamp: item.stamp, resolved: true });
+        for (const direct of directAlerts.values()) {
+            const directUrl = new URL(direct.source_url);
+            if (directUrl.hostname.replace(/^www\./, '') === item.host || byUrl.has(directUrl.href) ||
+                !(Math.abs(Date.parse(direct.published_at) - item.stamp) <= 4 * DAY) ||
+                !samePaymentEvent(item.title, direct.headline)) continue;
+            if (!eventLeads.has(direct.source_url)) eventLeads.set(direct.source_url, {
+                source_url: direct.source_url, originalAlertHash: alert.headline_hash, secondaryAlertHash: direct.headline_hash });
+        }
         const group = item.announcement && groups.find(g => g.memberIds.includes(item.id));
-        const supporting = group ? published.filter(other => group.memberIds.includes(other.id) &&
+        const supporting = published.filter(other => (group?.memberIds.includes(other.id) || samePaymentEvent(item.title, other.title)) &&
             other.host !== item.host && other.sourceId !== item.sourceId &&
-            other.announcement !== item.announcement && Math.abs(other.stamp - item.stamp) <= 2 * DAY) : [];
+            other.announcement !== item.announcement && Math.abs(other.stamp - item.stamp) <= 4 * DAY);
         resolved.set(alert.headline_hash, { alertHash: alert.headline_hash, rawId: item.id, opaque,
-            announcementId: item.announcement, supportingIds: [...new Set(supporting.map(doc => doc.announcement))] });
+            announcementId: item.announcement, supportingIds: [], reviewIds: [...new Set(supporting.map(doc => doc.announcement))] });
     }
     const links = [...resolved.values()];
-    return { leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
+    return { searchEvents: [...searchEvents.values()], eventLeads: [...eventLeads.values()], published, leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
         pendingOriginals: alternatives.size,
+        directEventLeads: eventLeads.size,
         resolved: links.length, opaqueResolved: links.filter(link => link.opaque).length,
         publishedOriginals: new Set(links.map(link => link.announcementId).filter(Boolean)).size,
         crossPublisherMatches: links.filter(link => link.supportingIds.length).length,
-        links: links.sort((a,b) => b.supportingIds.length - a.supportingIds.length ||
+        crossPublisherReviewMatches: links.filter(link => link.reviewIds.length).length,
+        links: links.sort((a,b) => b.reviewIds.length - a.reviewIds.length ||
             Number(b.opaque) - Number(a.opaque)).slice(0, 20)
     } };
 }
@@ -385,6 +405,21 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             return rows;
         }
 
+        async function listRegistry(filters) {
+            const rows = [];
+            let after = null;
+            while (now() < deadline) {
+                const page = await list('source_registry', { ...filters, order: 'source_id.asc', limit: '1000',
+                    ...(after ? { source_id: 'gt.' + after } : {}) });
+                rows.push(...page);
+                if (page.length < 1000) return rows;
+                const next = page.at(-1)?.source_id;
+                if (!next || next === after) throw Error('REGISTRY_PAGINATION_INVALID');
+                after = next;
+            }
+            throw Error('REGISTRY_PAGINATION_DEADLINE');
+        }
+
         // Always read the current GA head and rotate through the seven-day
         // backlog by stable URL digest, independent of publisher eligibility.
         const alertFields = 'source_url,headline,summary,category,matched_keywords,region,headline_hash,source_name,published_at';
@@ -409,10 +444,10 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         ]);
         const fields = 'source_id,source_name,parser_profile,source_status,acquisition_method,official_url,feed_or_index_url,trust_tier,country,category';
         const [registry, amberRead, proofRead] = await Promise.all([
-            list('source_registry', { select: fields,
+            listRegistry({ select: fields,
                 or: '(source_status.eq.GREEN,and(source_id.eq.GDELT-GLOBAL-001,source_status.eq.AMBER))',
-                feed_or_index_url: 'not.is.null', order: 'source_id.asc', limit: '1000' }).catch(() => null),
-            list('source_registry', { select: fields, source_status: 'eq.AMBER', order: 'source_id.asc', limit: '1000' })
+                feed_or_index_url: 'not.is.null' }).catch(() => null),
+            listRegistry({ select: fields, source_status: 'eq.AMBER' })
                 .then(rows => ({ rows, available: true }), () => ({ rows: [], available: false })),
             // Query only persisted successful evidence receipts. Empty successful
             // runs cannot obscure prior proofs or consume promotion slots.
@@ -438,7 +473,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
              (row.source_id === DISCOVERY_SOURCE && row.source_status === 'AMBER')) &&
             (PROFILES.has(row.source_id) ? PROFILES.get(row.source_id) === row.parser_profile : isRegistryGenericSource(row)));
         const evidence = resolveAlertEvidence(alerts, rowsAt(2), rowsAt(5), eligible, time);
-        const prioritized = [...evidence.leads, ...ga.leads];
+
         const amberSeeds = amberRead.rows.filter(row => verifiedAmberInstitution(row))
             .sort((a, b) => a.country.localeCompare(b.country) || a.source_id.localeCompare(b.source_id));
         // Promote evidence-ready sources before checkpoint reads consume the
@@ -486,6 +521,9 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             HISTORY_SOURCES.includes(source.source_id)
                 ? [{ ...source, historical: false }, { ...source, historical: true }]
                 : [{ ...source, historical: false }]);
+        const eventRunsRead = list('intelligence_ingestion_runs', { select: 'metadata,completed_at', source_id: 'eq.' + DISCOVERY_SOURCE,
+            'metadata->>event_alert_hash': 'not.is.null', completed_at: recent.discovered_at,
+            order: 'completed_at.desc,id.desc', limit: '12' }).catch(() => []);
         const checkpointReads = await Promise.allSettled(acquisitionModes.map(async ({ source_id: sourceId, historical }) => {
             const filter = { source_id: `eq.${sourceId}`, select: 'started_at,run_status,metadata,error_message,records_candidate',
                 'metadata->>qualification_probe': 'is.null',
@@ -497,18 +535,49 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             return { sourceId, runs, historical };
         }));
 
+        const eventRuns = await eventRunsRead;
+        const searched = eventRuns.flatMap(run => Array.isArray(run.metadata?.event_search_leads)
+            ? run.metadata.event_search_leads.map(row => ({ source_url: row.url })) : []);
+        const prioritized = [...evidence.eventLeads, ...evidence.leads, ...searched, ...ga.leads];
         const checkpoints = checkpointReads.flatMap(item => item.status === 'fulfilled' ? [item.value] : []);
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
+        // Retrieve bounded original evidence only for shortlisted audited pairs.
+        const pairs = evidence.receipt.links.flatMap(link => link.reviewIds.map(id => ({ link, id }))).slice(0, 10);
+        if (pairs.length && now() < deadline - 10000) {
+            const rawIds = [...new Set(pairs.flatMap(({ link, id }) => [link.rawId,
+                evidence.published.find(item => item.announcement === id)?.id]).filter(id => /^[a-f0-9-]{36}$/i.test(id)))];
+            if (rawIds.length) {
+                const docs = await list('intelligence_raw_ingestion', { select: 'id,raw_content', id: 'in.(' + rawIds.join(',') + ')', http_status: 'eq.200', limit: '20' }).catch(() => []);
+                const bodies = new Map(docs.map(doc => [doc.id, doc.raw_content]));
+                for (const { link, id } of pairs) {
+                    const left = evidence.published.find(item => item.id === link.rawId);
+                    const right = evidence.published.find(item => item.announcement === id);
+                    if (left && right && independentEventEvidence({ ...left, content: bodies.get(left.id) }, { ...right, content: bodies.get(right.id) }))
+                        link.supportingIds.push(id);
+                }
+                evidence.receipt.crossPublisherMatches = evidence.receipt.links.filter(link => link.supportingIds.length).length;
+            }
+        }
         const supplementary = {
+            eventDiscoveries: groupSupplementaryDiscoveries(evidence.eventLeads, eligible),
             discoveries: groupSupplementaryDiscoveries(prioritized, eligible),
             // This mapping admits only qualification dry runs, never live AMBER acquisition.
-            qualificationDiscoveries: groupSupplementaryDiscoveries(ga.leads,
+            qualificationDiscoveries: groupSupplementaryDiscoveries([...evidence.eventLeads, ...searched, ...ga.leads],
                 amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
             available: globalResults.slice(3, 5).every(read => read.status === 'fulfilled')
         };
         const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
         const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
+        const previousSearch = new Map();
+        for (const run of eventRuns) if (!previousSearch.has(run.metadata?.event_alert_hash))
+            previousSearch.set(run.metadata?.event_alert_hash, Date.parse(run.completed_at) || time);
+        const eventCandidates = evidence.searchEvents.filter(event => event.stamp >= time - 7 * DAY)
+            .filter(event => !previousSearch.has(event.alertHash))
+            .sort((a, b) => Number(b.resolved) - Number(a.resolved) || a.alertHash.localeCompare(b.alertHash));
+        const event = !institutionalTarget && !regulatoryCycle && Math.floor(time / HALF_HOUR) % 3 !== 0 && eventCandidates.length
+            ? eventCandidates[Math.floor(time / HALF_HOUR) % eventCandidates.length] : null;
+        const gdeltStamp = stamp => iso(stamp).replace(/[-:T]/g, '').slice(0, 14);
         // Inspect the eligible institutional cohort, not a single clock-selected
         // seed. Never-attempted sources take precedence; cooling sources cannot
         // waste the reserved qualification slot.
@@ -565,9 +634,10 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         });
         const live = scheduled.filter(item => !item.window.start_datetime && !item.window.start_date);
         const archive = scheduled.filter(item => item.window.start_datetime || item.window.start_date);
-        const direct = live.find(item => supplementary.discoveries.has(item.sourceId));
-        const search = ga.receipt.searchBasis === 'GA' && live.find(item => item.sourceId === DISCOVERY_SOURCE);
-        const leadSource = search && (!direct || Math.floor(time / HALF_HOUR) % 2) ? search : direct;
+        const eventDirect = live.find(item => supplementary.eventDiscoveries.has(item.sourceId));
+        const direct = eventDirect || live.find(item => supplementary.discoveries.has(item.sourceId));
+        const search = (event || ga.receipt.searchBasis === 'GA') && live.find(item => item.sourceId === DISCOVERY_SOURCE);
+        const leadSource = eventDirect || (search && (!direct || Math.floor(time / HALF_HOUR) % 2) ? search : direct);
         // Share the first live slot between direct originals and GA-driven global search.
         const rankedLive = leadSource ? [leadSource, ...live.filter(item => item !== leadSource)] : live;
         // Start the due historical lane in the first pair. A live request for
@@ -624,6 +694,9 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                         ...(qualification ? { qualification_probe: true } : {}),
                         ...(sourceId === DISCOVERY_SOURCE ? {
                             gdelt_topic: ga.topic,
+                            ...(event ? { gdelt_event_anchors: event.anchors, gdelt_event_alert_hash: event.alertHash,
+                                start_datetime: gdeltStamp(event.stamp - DAY),
+                                end_datetime: gdeltStamp(Math.min(time, event.stamp + 4 * DAY)) } : {}),
                             ...(institutionalTarget ? { gdelt_publisher_source_id: institutionalTarget.sourceId } : {})
                         } : {}),
                         ...(leads.length ? { supplementary_article_urls: leads } : {}),
@@ -635,6 +708,12 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                     : payload.mode === 'SKIPPED_OVERLAP' ? 'ALREADY_RUNNING' : !stats ? 'UNVERIFIED' : 'ACQUIRED';
                 if (result.status === 'ACQUIRED') {
                     result.inserted = stats.raw_records_inserted;
+                    if (supplementary.eventDiscoveries.has(sourceId)) result.eventLinkedLeads = supplementary.eventDiscoveries.get(sourceId).size;
+                    if (sourceId === DISCOVERY_SOURCE) {
+                        result.eventAlertHash = event?.alertHash || null;
+                        result.discovered = stats.links_discovered;
+                        result.unmatchedPublisherSources = stats.unmatched_publisher_sources;
+                    }
                     result.unseenRemaining = stats.unseen_remaining;
                     if (qualification) {
                         result.status = (payload.preview || []).some(item =>
