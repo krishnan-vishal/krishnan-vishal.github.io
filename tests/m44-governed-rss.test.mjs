@@ -682,3 +682,20 @@ test('AA promotes two persisted proofs before slow checkpoints, not merely lates
  assert.equal(result.activations[0].evidence.length,2);
  assert.ok(sent.every(r=>r.source_id!==seed.source_id)); // no redundant dry-run after promotion
 });
+
+test('P1 probes rotate unseen articles first and retry oldest observations without losing candidates', async () => {
+    const { rankQualificationRetries } = await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+    const now = Date.parse('2026-12-18T00:00:00Z');
+    const items = ['a','b','c','d','e'].map(url => ({url}));
+    const receipt = (url, age) => ({
+        source_id: 'A', run_status: 'SUCCESS', completed_at: new Date(now-age).toISOString(),
+        metadata: {qualification_probe: true, acquisition_dispositions: [{canonical_url: url}]}
+    });
+    const runs = [receipt('a', 100), receipt('a', 500), receipt('b', 300), receipt('c', 86400000),
+        {...receipt('d', 50), source_id: 'B'}, {...receipt('e', 50), run_status: 'FAILED'}];
+    runs[0].metadata.acquisition_dispositions[0].discovery_url = 'e?ref=home';
+    const ranked = rankQualificationRetries(items, runs, 'A', now, url => url.split('?')[0]);
+    assert.deepEqual(ranked.map(item => item.url), ['c','d','b','a','e']);
+    assert.equal(items[0].url, 'a');
+    assert.deepEqual(rankQualificationRetries(items, runs, 'A', now+86400000, String), items);
+});

@@ -2038,3 +2038,7 @@ reassess canonical approved records, and the reader uses matching M40
 pagination and publication precision. The three publisher-verified dates
 await the owner-operated recovery workflow. Thirty-six dates remain
 unverified. See the master project log for tests and production readback.
+
+## 2026-12-18 P1 acquisition checkpoint
+
+[Read-only reconciliation](p1-aa-reconciliation.md) covers 140 AMBER rows at #1074. Candidate retry ordering uses existing receipts to prefer unseen articles within each lane. All 153 M44 tests passed locally with the stored LF workflow. Keep source trust, publisher delays, activation and GA gates unchanged. CI, deployment, endpoint validation, promotions and publication growth remain pending. Recovery through reviewed revert to 149df837 behavior.

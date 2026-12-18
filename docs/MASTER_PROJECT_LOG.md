@@ -3875,3 +3875,7 @@ lookup remains the rollback reference.
 ## 2026-12-16 — M31 consolidated security closure checkpoint
 
 Owner approved exclusive single-owner governance (S09 exception). S01–S08 accepted within verified scope. S10–S12 evidence gaps remain open. Ruleset readback confirmed zero mandatory reviewer approvals, two mandatory CI checks and no bypass actors. Existing BCP receipt 28/28 independently reconciled. See [M31 acceptance record](DEVELOPMENT_GOVERNANCE.md#2026-12-16--m31-single-owner-governed-release-and-final-acceptance). Documentation-only candidate; CI and merge pending.
+
+## 2026-12-18 P1 acquisition checkpoint
+
+[Read-only reconciliation](p1-aa-reconciliation.md) covers 140 AMBER rows at #1074. Candidate retry ordering uses existing receipts to prefer unseen articles within each lane. All 153 M44 tests passed locally with the stored LF workflow. Keep source trust, publisher delays, activation and GA gates unchanged. CI, deployment, endpoint validation, promotions and publication growth remain pending. Recovery through reviewed revert to 149df837 behavior.

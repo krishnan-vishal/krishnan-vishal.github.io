@@ -180,3 +180,25 @@ export function qualifiedActivation(source, runs, now = Date.now(), registry) {
     source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
   }};
 }
+
+// Scheduling only. Keep all candidates eligible for eventual retries.
+export function rankQualificationRetries(items, runs, sourceId, now, normalize) {
+  const recent = new Map();
+  for (const run of runs) {
+    const at = Date.parse(run.completed_at);
+    if (run.source_id !== sourceId || run.run_status !== 'SUCCESS' ||
+        run.metadata?.qualification_probe !== true || !Number.isFinite(at) ||
+        at > now || now - at >= 86400000) continue;
+    const receipts = run.metadata.acquisition_dispositions;
+    if (!Array.isArray(receipts)) continue;
+    for (const receipt of receipts.slice(0, 10)) {
+      for (const url of [receipt?.discovery_url, receipt?.canonical_url]) {
+        if (typeof url !== 'string') continue;
+        const key = normalize(url);
+        if (key) recent.set(key, Math.max(at, recent.get(key) || 0));
+      }
+    }
+  }
+  const priority = item => recent.get(normalize(item.url)) || 0;
+  return [...items].sort((a, b) => priority(a) - priority(b));
+}

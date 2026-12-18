@@ -216,3 +216,7 @@ Agent-reported local baseline: 147 passing Node/Python tests; focused continuati
 ## 2026-12-16 — M31 owner-approved single-owner governance and protected controls
 
 Preserve S01–S08 within verified scope; S09 independent human review is an explicitly owner-approved governance exception, not an equivalent control. No external collaborator or bypass. See [M31 acceptance record](DEVELOPMENT_GOVERNANCE.md#2026-12-16--m31-single-owner-governed-release-and-final-acceptance). S10–S12 remain pending as specified there.
+
+## 2026-12-18 P1 acquisition checkpoint
+
+[Read-only reconciliation](p1-aa-reconciliation.md) covers 140 AMBER rows at #1074. Candidate retry ordering uses existing receipts to prefer unseen articles within each lane. All 153 M44 tests passed locally with the stored LF workflow. Keep source trust, publisher delays, activation and GA gates unchanged. CI, deployment, endpoint validation, promotions and publication growth remain pending. Recovery through reviewed revert to 149df837 behavior.
