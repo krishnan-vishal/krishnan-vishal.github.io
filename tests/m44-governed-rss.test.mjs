@@ -730,12 +730,12 @@ test('P1 acquisition qualification accepts independently verified undated publis
 });
 
 test('P1 undated PDF extraction is permitted only for qualification; publication still requires corroborated date', async () => {
- const {extractOfficialPdf,pdfEvidenceHtml}=await import('../supabase/functions/_shared/gpir-pdf-evidence.mjs');
+ const {extractOfficialPdf,extractQualificationPdf,pdfEvidenceHtml}=await import('../supabase/functions/_shared/gpir-pdf-evidence.mjs');
  const url='https://stripe.com/newsroom/news/payments-research.pdf';
  const response=()=>{const r=new Response('%PDF-1.4 fixture',{headers:{'content-type':'application/pdf'}});Object.defineProperty(r,'url',{value:url});return r;};
  const loadPdf=async()=>({getDocumentProxy:async()=>({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:'This official research describes how cross-border payments and settlement operations are expanding for international merchants.'}]})}),loadingTask:{destroy:async()=>{}}})});
  await assert.rejects(extractOfficialPdf(response(),{sourceUrl:url,loadPdf}),/PDF_DATE_UNCORROBORATED/);
- const proof=await extractOfficialPdf(response(),{sourceUrl:url,loadPdf,qualificationOnly:true});
+ const proof=await extractQualificationPdf(response(),{sourceUrl:url,loadPdf});
  assert.equal(proof.date,null);
  assert.equal(proof.sha256.length,64);
  assert.ok(!pdfEvidenceHtml(proof,'Payments research').includes('article:published_time'));
