@@ -308,8 +308,10 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         });
         const commercial = dueQualification.filter(item => !regulatory(item.seed));
         const institutional = dueQualification.filter(item => regulatory(item.seed));
-        const selectedQualification = regulatoryCycle && commercial.length && institutional.length
-            ? [commercial[0], institutional[0]] : [...commercial, ...institutional].slice(0, 2);
+        // Four commercial-first qualification slots, with at most one regulatory
+        // source on regulatory event cycles. Preserve independent publisher backoffs.
+        const selectedQualification = regulatoryCycle && institutional.length
+            ? [...commercial.slice(0, 3), institutional[0]] : commercial.slice(0, 4);
         const qualifications = selectedQualification.map(({ seed }) => ({
             sourceId: seed.source_id, window: {}, qualification: true
         }));
@@ -365,7 +367,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             Number(!right.historical && !TECHNICAL_SOURCES.includes(right.sourceId)) - Number(!left.historical && !TECHNICAL_SOURCES.includes(left.sourceId)) ||
             (Date.parse(left.runs[0]?.started_at) || 0) - (Date.parse(right.runs[0]?.started_at) || 0) ||
             [...PROFILES.keys()].indexOf(left.sourceId) - [...PROFILES.keys()].indexOf(right.sourceId));
-        // At most two concurrent requests, five total, within the existing deadline.
+        // Preserve live/history lanes; up to four qualification requests in one bounded wave.
         const scheduled = oldestFirst.flatMap(({ sourceId, runs, historical }) => {
             const window = historical ? nextHistoryWindow(runs, time)
                 : TECHNICAL_SOURCES.includes(sourceId) ? technicalWindow(runs, time) : {};
@@ -388,7 +390,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             if (!activations.some(item => item.sourceId === qualification.sourceId && item.status === 'ACTIVATED') && !queue.some(item => item.sourceId === qualification.sourceId)) queue.push(qualification);
         }
         for (const item of [...rankedLive, ...archive]) {
-            if (queue.length >= 5) break;
+            if (queue.length >= Math.max(5, 2 + qualifications.length)) break;
             if (!queue.some(queued => queued.sourceId === item.sourceId)) queue.push(item);
         }
         const liveWatermarkReads = queue.filter(item => !item.qualification && !item.window.start_datetime && !item.window.start_date &&
@@ -456,11 +458,17 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             }
             return result;
         }
-        for (let offset = 0; offset < queue.length; offset += 2) {
+        for (let offset = 0; offset < queue.length;) {
             const remaining = Math.min(10_000, deadline - now());
             if (remaining < 1_000) break;
-            attempts.push(...await Promise.all(queue.slice(offset, offset + 2)
+            const qualification = Boolean(queue[offset].qualification);
+            const width = qualification ? 4 : 2;
+            let end = offset + 1;
+            while (end < queue.length && end - offset < width &&
+                Boolean(queue[end].qualification) === qualification) end++;
+            attempts.push(...await Promise.all(queue.slice(offset, end)
                 .map(item => acquire(item, remaining))));
+            offset = end;
         }
         return {
             status: attempts.length ? 'ATTEMPTED' : 'NO_ATTEMPTS',
