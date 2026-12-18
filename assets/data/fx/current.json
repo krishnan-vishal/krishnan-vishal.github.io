@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "publicationDate": "2026-12-18",
-  "generatedAt": "2026-12-18T12:32:00.099Z",
+  "generatedAt": "2026-12-18T17:52:22.668Z",
   "status": "current",
   "dataStatus": "OK",
   "refreshIntervalMinutes": 30,
@@ -455,7 +455,7 @@
     "providerType": "reference",
     "timestamp": "2026-12-18T00:02:31.000Z",
     "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-    "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+    "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
     "validationStatus": "VALIDATED",
     "previousBusinessDate": "2026-12-17",
     "previousBusinessRates": {
@@ -658,7 +658,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -701,7 +701,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -744,7 +744,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -787,7 +787,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -830,7 +830,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -873,7 +873,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -916,7 +916,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -959,7 +959,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1002,7 +1002,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1041,7 +1041,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1080,7 +1080,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1114,7 +1114,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1148,7 +1148,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1182,7 +1182,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1216,7 +1216,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1250,7 +1250,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1284,7 +1284,7 @@
       "direction": "unchanged",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1318,7 +1318,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1352,7 +1352,7 @@
       "direction": "unchanged",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1386,7 +1386,7 @@
       "direction": "unchanged",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1420,7 +1420,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1454,7 +1454,7 @@
       "direction": "unchanged",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1488,7 +1488,7 @@
       "direction": "unchanged",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1531,7 +1531,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1570,7 +1570,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1609,7 +1609,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1643,7 +1643,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1677,7 +1677,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1711,7 +1711,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1745,7 +1745,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1779,7 +1779,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1813,7 +1813,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1847,7 +1847,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1881,7 +1881,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1915,7 +1915,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1949,7 +1949,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -1983,7 +1983,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2017,7 +2017,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2051,7 +2051,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2085,7 +2085,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2119,7 +2119,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2153,7 +2153,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2187,7 +2187,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2221,7 +2221,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2255,7 +2255,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2289,7 +2289,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2323,7 +2323,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2357,7 +2357,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2400,7 +2400,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2443,7 +2443,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2486,7 +2486,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2529,7 +2529,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2572,7 +2572,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2615,7 +2615,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2658,7 +2658,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2701,7 +2701,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2744,7 +2744,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2787,7 +2787,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2830,7 +2830,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2873,7 +2873,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2916,7 +2916,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -2959,7 +2959,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3002,7 +3002,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3045,7 +3045,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3088,7 +3088,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3131,7 +3131,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3174,7 +3174,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3217,7 +3217,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3260,7 +3260,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3303,7 +3303,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3346,7 +3346,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3389,7 +3389,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3432,7 +3432,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3475,7 +3475,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3518,7 +3518,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3561,7 +3561,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3604,7 +3604,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3647,7 +3647,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3690,7 +3690,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3733,7 +3733,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3776,7 +3776,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3819,7 +3819,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3862,7 +3862,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3905,7 +3905,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3948,7 +3948,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -3991,7 +3991,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4034,7 +4034,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4077,7 +4077,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4120,7 +4120,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4163,7 +4163,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4206,7 +4206,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4249,7 +4249,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4292,7 +4292,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4335,7 +4335,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4378,7 +4378,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4421,7 +4421,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4464,7 +4464,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4507,7 +4507,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4550,7 +4550,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4593,7 +4593,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4636,7 +4636,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4679,7 +4679,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4722,7 +4722,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4765,7 +4765,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4808,7 +4808,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4851,7 +4851,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4894,7 +4894,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4937,7 +4937,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -4980,7 +4980,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5023,7 +5023,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5066,7 +5066,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5109,7 +5109,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5152,7 +5152,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5195,7 +5195,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5238,7 +5238,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5281,7 +5281,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5324,7 +5324,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5367,7 +5367,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5410,7 +5410,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5453,7 +5453,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5496,7 +5496,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5539,7 +5539,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5582,7 +5582,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5625,7 +5625,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5668,7 +5668,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5711,7 +5711,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5754,7 +5754,7 @@
       "direction": "up",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5797,7 +5797,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5840,7 +5840,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5883,7 +5883,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5926,7 +5926,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -5969,7 +5969,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -6012,7 +6012,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     },
@@ -6055,7 +6055,7 @@
       "direction": "down",
       "dataStatus": "REFERENCE",
       "providerRetrievedAt": "2026-12-18T00:02:31.000Z",
-      "gpirRetrievedAt": "2026-12-18T12:32:00.099Z",
+      "gpirRetrievedAt": "2026-12-18T17:52:22.668Z",
       "validationStatus": "VALIDATED",
       "anomalies": []
     }
