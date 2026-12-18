@@ -118,18 +118,18 @@ async function exportNativePostgres(env){
  await writePrivate(manifestFile,JSON.stringify(source));
  return {source:'supabase_postgresql',file:out,status:'POSTGRESQL_LOGICAL_DUMP',sourceManifest:source,manifestFile};
 }
-async function exportPayloadSecondary(env){
- need(env,['GPIR_BCP_RECEIPT','GPIR_BCP_READ_SECRET']);
+async function exportPayloadBcpReceipt(env){
+ need(env,['GPIR_BCP_RECEIPT']);
  const receipt=JSON.parse(await fsp.readFile(env.GPIR_BCP_RECEIPT,'utf8'));
- const {recoverPayloadSecondary}=require('./m43-payload-bcp.cjs');
- const recovered=await recoverPayloadSecondary(receipt,env);
- const file=path.join(target,'payload-secondary-bcp.json');
- await writePrivate(file,JSON.stringify(recovered));
- return {file,status:'PAYLOAD_SECONDARY_RECOVERY_VERIFIED',records:recovered.records.length};
+ const {packageVerifiedReceipt}=require('./m43-payload-bcp.cjs');
+ const evidence=packageVerifiedReceipt(receipt);
+ const file=path.join(target,'payload-secondary-bcp-receipt.json');
+ await writePrivate(file,JSON.stringify(evidence));
+ return {file,status:'EXISTING_PAYLOAD_BCP_RECEIPT_ARCHIVED',receiptCount:receipt.verified};
 }
 async function exportPayload(env){
  const required=['PAYLOAD_PUBLIC_SERVER_URL','PAYLOAD_RELEASE_API_KEY','GPIR_RELEASE_SIGNING_SECRET','GPIR_PAYLOAD_SITE_SNAPSHOT'];
- if(required.some(n=>!env[n]))return {status:'DIRECT_PAYLOAD_EXPORT_UNAVAILABLE_BCP_ONLY'};
+ if(required.some(n=>!env[n]))return {status:'DIRECT_PAYLOAD_EXPORT_UNAVAILABLE_BCP_RECEIPT_ONLY'};
  const {client}=require('../m41/payload-site.cjs');
  const {canonical,sha256}=require('../m41/site-content.cjs');
  const source=await client(env);const dir=path.join(target,'payload');await mk(dir);
@@ -235,7 +235,7 @@ async function main(){
  exports.push({source:'supabase_data',...await exportSupabase(env)});
  const postgres=await exportNativePostgres(env);
  if(postgres){exports.push({source:'postgres_reconciliation_manifest',file:postgres.manifestFile,status:'SOURCE_SNAPSHOT_FINGERPRINT'});exports.push(postgres);}
- exports.push({source:'payload_secondary_bcp',...await exportPayloadSecondary(env)});
+ exports.push({source:'payload_secondary_bcp_receipt',...await exportPayloadBcpReceipt(env)});
  const payload=await exportPayload(env);
  if(payload.file)exports.push({source:'payload_direct',...payload});
  const verified=[];let recoveredSourceManifest=null;
@@ -249,7 +249,7 @@ async function main(){
    item.source==='supabase_postgresql'?(recoveredSourceManifest||(()=>{throw Error('Recovered PostgreSQL manifest required')})()):false;
   const recovery=await verifyDriveSnapshot(snap,expected,load,mode);
   if(item.source==='postgres_reconciliation_manifest')recoveredSourceManifest=recovery.recoveredManifest;
-  verified.push({source:item.source,status:item.status,bytes:snap.bytes,chunks:snap.chunks,sha256:expected,manifestSha256:snap.manifestSha256,manifestIdentity:snap.manifestIdentity,recovery:recovery.status,...(Number.isSafeInteger(item.records)?{records:item.records}:{}),...(recovery.database?{database:recovery.database}:{})});
+  verified.push({source:item.source,status:item.status,bytes:snap.bytes,chunks:snap.chunks,sha256:expected,manifestSha256:snap.manifestSha256,manifestIdentity:snap.manifestIdentity,recovery:recovery.status,...(Number.isSafeInteger(item.records)?{records:item.records}:{}),...(Number.isSafeInteger(item.receiptCount)?{receiptCount:item.receiptCount}:{}),...(recovery.database?{database:recovery.database}:{})});
  }
  const fullDatabase=postgres?'ISOLATED_RESTORE_PARTIAL_RECONCILIATION_VERIFIED':'NOT_FULL_DATABASE_BACKUP';
  const report={format:'GPIR-M43.4B-RECEIPT-v1',runId:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,commit:env.GITHUB_SHA,verifiedAt:new Date().toISOString(),
