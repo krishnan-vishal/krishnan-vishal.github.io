@@ -26,7 +26,7 @@ jobs:
       - name: Encryption and tamper rejection
         run: node scripts/m43/m43-drive-archive.cjs --self-test
       - name: Streaming and synthetic recovery
-        run: node --test scripts/m43/m43-stream-archive.test.cjs scripts/m43/m43-production-archive.test.cjs
+        run: node --test scripts/m43/m43-stream-archive.test.cjs scripts/m43/m43-production-archive.test.cjs scripts/m43/m43-payload-bcp.test.cjs
 
       - name: PostgreSQL 17 snapshot and isolated restore
         shell: bash
