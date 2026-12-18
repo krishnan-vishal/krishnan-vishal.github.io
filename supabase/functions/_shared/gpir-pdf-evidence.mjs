@@ -61,7 +61,7 @@ function publicationDate(pages, indexPublishedAt) {
   return null;
 }
 
-export async function extractOfficialPdf(response, { indexPublishedAt, sourceUrl, loadPdf } = {}) {
+export async function extractOfficialPdf(response, { indexPublishedAt, sourceUrl, loadPdf, qualificationOnly = false } = {}) {
   const deadline = Date.now() + TIMEOUT_MS;
   const resolvedUrl = new URL(response.url);
   const originalUrl = new URL(sourceUrl || response.url);
@@ -92,7 +92,7 @@ export async function extractOfficialPdf(response, { indexPublishedAt, sourceUrl
     }
     if (!pages.some(page => page.text.length >= 60)) throw new Error('PDF_UNREADABLE');
     const date = publicationDate(pages, indexPublishedAt);
-    if (!date) throw new Error('PDF_DATE_UNCORROBORATED');
+    if (!date && !qualificationOnly) throw new Error('PDF_DATE_UNCORROBORATED');
     return {
       originalUrl: originalUrl.href,
       retrievedUrl: resolvedUrl.href,
@@ -112,7 +112,7 @@ export function pdfEvidenceHtml(evidence, title) {
   })[character]);
   return `<html><head><title>${escape(title)}</title>` +
     `<link rel="canonical" href="${escape(evidence.retrievedUrl)}">` +
-    `<meta property="article:published_time" content="${escape(evidence.date.date)}"></head>` +
+    (evidence.date ? `<meta property="article:published_time" content="${escape(evidence.date.date)}">` : '') + '</head>' +
     `<body><article>${evidence.pages.map(page =>
       `<section data-pdf-page="${page.page}">${escape(page.text)}</section>`).join(' ')}</article></body></html>`;
 }
