@@ -699,3 +699,44 @@ test('P1 probes rotate unseen articles first and retry oldest observations witho
     assert.equal(items[0].url, 'a');
     assert.deepEqual(rankQualificationRetries(items, runs, 'A', now+86400000, String), items);
 });
+
+test('P1 acquisition qualification accepts independently verified undated publisher content without authorizing publication', async () => {
+ const {qualifyAcquiredSourceDocument,qualifiedActivation}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const {validateCandidateSource}=await import('../supabase/functions/_shared/gpir-intelligence-validation.mjs');
+ const source={source_id:'COMM-STRIPE-026',source_name:'Stripe',country:'Global',category:'Payment Service Provider',
+  official_url:'https://stripe.com',feed_or_index_url:'https://stripe.com/newsroom/news',source_status:'AMBER',
+  trust_tier:'T3',acquisition_method:'C',parser_profile:'standard-html'};
+ const date=Date.parse('2026-12-18T00:00:00Z');
+ const title='Stripe expands cross-border payment settlement';
+ const body='Stripe is expanding its network of cross-border payment partners to provide merchants with more reliable access to international settlements. Merchants can receive settlement transfers through eligible partner institutions and reduce reconciliation delays across their international payment operations. The payment platform provides additional tools for businesses to manage their treasury transactions across multiple currencies. The new settlement routing capabilities support businesses operating across multiple markets with transparent transaction reporting and new reconciliation tools.';
+ const fixture=(slug,htmlBody=body)=>{const url='https://stripe.com/newsroom/news/'+slug;return {source,discoveredUrl:url,retrievedUrl:url,url,title,html:'<html><head><link rel="canonical" href="'+url+'"></head><body><article><h1>'+title+'</h1><p>'+htmlBody+'</p></article></body></html>',httpStatus:200,assessment:{decision:'CANDIDATE',score:60},now:()=>date};};
+ const first=await qualifyAcquiredSourceDocument(fixture('expands-settlement'));
+ const second=await qualifyAcquiredSourceDocument(fixture('improves-payments',body.replaceAll('merchants','businesses')+' The payment network is expanding to additional markets in the next quarter and will provide transaction support for local partners.'));
+ assert.equal(first.status,'EVIDENCE_READY_FOR_GOVERNED_REVIEW');
+ assert.equal(first.publishedAt,null); assert.equal(first.publicationEligible,false);
+ assert.equal(second.status,'EVIDENCE_READY_FOR_GOVERNED_REVIEW');
+ assert.equal((await qualifyAcquiredSourceDocument({...fixture('expands-settlement'),retrievedUrl:'https://other.example/news/a'})).status,'WITHHELD');
+ assert.equal((await qualifyAcquiredSourceDocument({...fixture('expands-settlement'),gate1Reason:'NAVIGATION'})).status,'WITHHELD');
+ assert.equal((await qualifyAcquiredSourceDocument(fixture('expands-settlement','Short teaser'))).status,'WITHHELD');
+ const run=(id,proof)=>({id,source_id:source.source_id,completed_at:new Date(date+2000).toISOString(),run_status:'SUCCESS',metadata:{qualification_probe:true,acquisition_dispositions:[{source_qualification:proof}]}});
+ const one=run('a',first),two=run('b',second);
+ assert.equal(qualifiedActivation(source,[one],date+3000),null);
+ assert.equal(qualifiedActivation(source,[one,run('b',first)],date+3000),null);
+ assert.equal(qualifiedActivation(source,[one,{...two,id:'a'}],date+3000),null);
+ assert.equal(qualifiedActivation(source,[one,run('b',{...second,publicationEligible:true})],date+3000),null);
+ assert.equal(qualifiedActivation(source,[one,run('b',{...second,retrievedAt:new Date(date-3600000).toISOString()})],date+3000),null);
+ assert.equal(qualifiedActivation(source,[one,two],date+3000)?.patch.source_status,'GREEN');
+ assert.equal((await validateCandidateSource({source:{...source,source_status:'GREEN'},candidate:{canonical_url:first.canonicalUrl,title,published_at:null,confidence_score:100},now:()=>date,fetchImpl:async()=>new Response(fixture('expands-settlement').html,{headers:{'content-type':'text/html'}})})).decision==='PUBLISHED',false);
+});
+
+test('P1 undated PDF extraction is permitted only for qualification; publication still requires corroborated date', async () => {
+ const {extractOfficialPdf,pdfEvidenceHtml}=await import('../supabase/functions/_shared/gpir-pdf-evidence.mjs');
+ const url='https://stripe.com/newsroom/news/payments-research.pdf';
+ const response=()=>{const r=new Response('%PDF-1.4 fixture',{headers:{'content-type':'application/pdf'}});Object.defineProperty(r,'url',{value:url});return r;};
+ const loadPdf=async()=>({getDocumentProxy:async()=>({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:'This official research describes how cross-border payments and settlement operations are expanding for international merchants.'}]})}),loadingTask:{destroy:async()=>{}}})});
+ await assert.rejects(extractOfficialPdf(response(),{sourceUrl:url,loadPdf}),/PDF_DATE_UNCORROBORATED/);
+ const proof=await extractOfficialPdf(response(),{sourceUrl:url,loadPdf,qualificationOnly:true});
+ assert.equal(proof.date,null);
+ assert.equal(proof.sha256.length,64);
+ assert.ok(!pdfEvidenceHtml(proof,'Payments research').includes('article:published_time'));
+});
