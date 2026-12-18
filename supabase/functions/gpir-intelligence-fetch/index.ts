@@ -39,7 +39,7 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
-import { extractOfficialPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
+import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -1542,16 +1542,15 @@ const source = sourceRows[0] as SourceRecord;
                 }
               }
             }
-            let pdfEvidence: Awaited<ReturnType<typeof extractOfficialPdf>> | null = null;
+            let pdfEvidence: Awaited<ReturnType<typeof extractQualificationPdf>> | null = null;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
             if (isPdf && verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
                 requestedSource !== GDELT_SOURCE_ID && (item.indexPublishedAt || (qualificationProbe && dryRun))) {
               try {
-                pdfEvidence = await extractOfficialPdf(pageResponse, {
+                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf : extractOfficialPdf)(pageResponse, {
                   indexPublishedAt: item.indexPublishedAt,
-                  qualificationOnly: qualificationProbe && dryRun,
                   sourceUrl: item.url,
                 });
                 pageHtml = pdfEvidenceHtml(pdfEvidence, item.title);
