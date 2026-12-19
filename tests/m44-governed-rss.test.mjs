@@ -914,3 +914,70 @@ test('production Coinflow alert matches Payments Dive direct GA lead before broa
     assert.equal(result.receipt.crossPublisherMatches,0);
     assert.equal(groupSupplementaryDiscoveries(result.eventLeads, registry).get(registry[1].source_id).has(secondaryUrl),true);
 });
+
+test('GA direct evidence leads are routed before original resolution without counting as corroboration', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const time = Date.parse('2026-12-18T10:30:00Z');
+    const original = { headline:'Coinflow Raises $42 Million to Give Businesses a Single Access Point for Global Payment Rails',
+        headline_hash:'a'.repeat(64), source_name:'[DEVELOPING] PYMNTS.com',
+        source_url:'https://news.google.com/rss/articles/opaque', published_at:'2026-12-16T17:40:45Z', category:'Payments' };
+    const secondary = { headline:'Coinflow raises $42M for expansion', headline_hash:'b'.repeat(64),
+        source_name:'[DEVELOPING] Payments Dive', source_url:'https://www.paymentsdive.com/news/coinflow-raises-42m-for-expansion/886178/',
+        published_at:'2026-12-17T16:18:58Z' };
+    const publisher = {...source, source_id:'PAYMENTSDIVE-US-005', source_name:'Payments Dive',official_url:'https://www.paymentsdive.com'};
+    const result = resolveAlertEvidence([original,secondary], [], [], [publisher], time);
+    assert.deepEqual(result.eventLeads, [{source_url:secondary.source_url, originalAlertHash:original.headline_hash, secondaryAlertHash:secondary.headline_hash}]);
+    assert.equal(result.receipt.crossPublisherMatches,0);
+    assert.equal(result.receipt.resolved,0);
+    assert.equal(resolveAlertEvidence([original,secondary], [], [], [{...publisher,source_status:'AMBER'}], time).eventLeads.length,0);
+    assert.equal(resolveAlertEvidence([original,{...secondary,source_name:original.source_name}], [], [], [publisher], time).eventLeads.length,0);
+});
+
+test('opaque publisher hints use exact, unambiguous registered identities and never forward intermediary URLs', async () => {
+    const { opaquePublisherHints } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const alert = {headline:'Payments Authority launches instant payments', source_name:'[DEVELOPING] Payments Authority',
+        source_url:'https://news.google.com/rss/articles/opaque', headline_hash:'a'.repeat(64),
+        category:'Payments', published_at:new Date(now-3600000).toISOString()};
+    assert.deepEqual([...opaquePublisherHints([alert], [source], new Set(), now).keys()], [source.source_id]);
+    assert.equal(opaquePublisherHints([alert],[source,{...source,source_id:'SECOND'}],new Set(),now).size,0);
+    assert.equal(opaquePublisherHints([alert],[source],new Set([alert.headline_hash]),now).size,0);
+    assert.equal(opaquePublisherHints([{...alert,published_at:new Date(now-2*86400000).toISOString()}],[source],new Set(),now).size,0);
+    assert.equal(opaquePublisherHints([{...alert,source_url:'https://unknown.example/article'}],[source],new Set(),now).size,0);
+});
+
+test('GA prioritizes an eligible known publisher feed during GDELT cooling, without bypassing its own cooldown', async () => {
+    const gdelt = {source_id:'GDELT-GLOBAL-001',source_status:'AMBER',parser_profile:'gdelt-doc-discovery',
+        feed_or_index_url:'https://api.gdeltproject.org/api/v2/doc/doc'};
+    const ordinary = {...source,source_id:'AAA',source_name:'Other Authority',official_url:'https://other.example',
+        feed_or_index_url:'https://other.example/rss'};
+    const alert = {headline:'Payments Authority launches instant payments', source_name:'[DEVELOPING] Payments Authority',
+        source_url:'https://news.google.com/rss/articles/opaque',headline_hash:'a'.repeat(64),category:'Payments',
+        published_at:new Date(now-3600000).toISOString()};
+    let cooldown = false;
+    const requests = [];
+    const acquire = createAdaptiveAcquisition({now:()=>now,fetchImpl:async(input,init)=>{
+        const u = new URL(input);
+        switch(u.pathname.split('/').at(-1)){
+            case 'source_registry': return Response.json(u.searchParams.get('source_status')==='eq.AMBER' ? [] : [ordinary,source,gdelt]);
+            case 'gpir_alerts': return Response.json([alert]);
+            case 'intelligence_ingestion_runs': {
+                const id = u.searchParams.get('source_id');
+                return Response.json(id==='eq.GDELT-GLOBAL-001' || (cooldown && id==='eq.APPROVED')
+                    ? [{run_status:'FAILED',started_at:new Date(now-600000).toISOString(),error_message:'INDEX_FETCH_FAILED_HTTP_429'}] : []);
+            }
+            case 'gpir-intelligence-fetch':
+                requests.push(JSON.parse(init.body));
+                return Response.json({ok:true,statistics:{raw_records_inserted:0}});
+            default:return Response.json([]);
+        }
+    }});
+    const output = await acquire({config,apiKey:'fixture'});
+    assert.equal(output.globalAlerts.opaquePublisherHintSources,1);
+    assert.equal(requests[0].source_id,source.source_id);
+    assert.ok(!requests[0].supplementary_article_urls);
+    assert.ok(!requests.some(r=>r.source_id===gdelt.source_id));
+    cooldown = true;
+    requests.length = 0;
+    await acquire({config,apiKey:'fixture'});
+    assert.ok(!requests.some(r=>r.source_id===source.source_id));
+});
