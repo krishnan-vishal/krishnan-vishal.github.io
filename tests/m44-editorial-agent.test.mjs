@@ -801,15 +801,26 @@ test('completed editions release their slot until approved evidence changes', as
  assert.deepEqual(changed.eligible,[complete])
 })
 
-test('early withholding checks discovery URLs against the approved archive without model usage', async()=>{
+test('early withholding falls back to exact citations in the approved image without drafting', async()=>{
  const url='https://www.bis.org/stablecoin-remittance'
  let exactLookups=0
- const fetchImpl=async (input,options)=>{
+ let citationReads=0
+ const fetchImpl=async (input,options={})=>{
   const request=new URL(input)
   const respond=(body)=>new Response(JSON.stringify(body))
   if(request.pathname==='/api/release/m44-editorial'){
    assert.equal(JSON.parse(options.body).action,'candidates')
    return respond({status:'CANDIDATES',publications:[p]})
+  }
+  if(request.hostname==='www.googleapis.com'){
+   assert.equal(request.pathname,'/drive/v3/files/'+p.sourceFileId)
+   return new Response(source,{headers:{'content-type':'image/jpeg'}})
+  }
+  if(request.hostname==='generativelanguage.googleapis.com'){
+   const prompt=JSON.parse(options.body).contents[0].parts[0].text
+   assert.match(prompt,/Transcribe only COMPLETE HTTPS source-publication URLs/)
+   citationReads++
+   return respond({candidates:[{content:{parts:[{text:JSON.stringify({urls:[]})}]}}]})
   }
   if(request.pathname.endsWith('/source_registry'))return respond([
    {source_id:'BIS-001',source_name:'BIS',source_status:'GREEN',trust_tier:'T1'}
@@ -835,6 +846,7 @@ test('early withholding checks discovery URLs against the approved archive witho
   GPIR_CORE_SUPABASE_URL:'https://fixture.supabase.co',GPIR_CORE_SUPABASE_SECRET_KEY:'fixture'
  },fetchImpl)
  assert.equal(exactLookups,1)
+ assert.equal(citationReads,1)
  assert.equal(result.examined,0)
  assert.equal(result.receipts[0].reason,'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED')
  assert.equal(result.receipts[0].evidenceDiscovery.potentialSources,1)
