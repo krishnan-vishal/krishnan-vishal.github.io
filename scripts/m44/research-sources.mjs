@@ -110,7 +110,13 @@ export function editorialLookupTerms(topics) {
   const terms = [];
   for (const topic of topics) {
     const aliases = COUNTRY_RESEARCH_ALIASES[topic] || [];
-    const candidates = [topic, ...aliases];
+    // Retrieval terms do not constitute evidence. The AI/payment governance
+    // subject still requires all three components in the independently
+    // approved article text, not a literal match or a generic AI headline.
+    const subjectAliases = topic === 'AI regulation'
+      ? ['AI governance','artificial intelligence','agentic AI','agentic payments','AI agents','AI payments']
+      : [];
+    const candidates = [topic, ...aliases, ...subjectAliases];
     for (const value of candidates) {
       const term = String(value).trim();
       if (!/^[A-Za-z][A-Za-z -]{1,60}$/.test(term)) continue;
@@ -140,6 +146,7 @@ export function researchTopics(publication) {
   // Scope-bound subjects do not inherit generic news search from their slug.
   if (publication.publicationId === 'VK-GPIR-P-000000000086-9') return ['fraud']
   if (publication.publicationId === 'VK-GPIR-P-000000000083-6') return ['government payment']
+  if (publication.publicationId === 'VK-GPIR-P-000000000088-5') return ['AI regulation']
   for (const [pattern, term] of [
     // Approved legacy editions spell the term as Stable Coin / Stable_Coin.
     [/stable[\s_-]*coins?|stbl|usdc|usdt/, 'stablecoin'],
@@ -177,6 +184,10 @@ export function matchingEditorialSubject(text,topics) {
   if(topics.includes('government payment'))
     return /\b(?:government.to.government|g2g|intergovernmental|sovereign|public.sector|government treasury|government payment|public treasury)\b/i.test(value)
       && /\b(?:payment|money|transfer|settlement|fund|treasury)\w*/i.test(value)
+  if(topics.includes('AI regulation'))
+    return /\b(?:artificial intelligence|ai|agentic ai|ai agents?|agentic payments?)\b/i.test(value)
+      && /\b(?:regulat(?:ion|ions|ory)|governance|compliance|oversight|standards?|liability|supervision)\b/i.test(value)
+      && /\b(?:payments?|money movement|remittances?|money transfers?|cross.border payments?|payment rails?)\b/i.test(value)
   if(topics.includes('BLOOM')) return /\bbloom\b/i.test(value)
   return true
 }
@@ -203,6 +214,7 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     const inwardSubject=regional && topics.includes('remittance')
     const remittanceTopic=/\b(?:remittances?|money transfers?|person.to.person|p2p|c2c|migrant transfers?)\b/i.test(text)
     const hit = inwardSubject ? remittanceTopic :
+      topics.includes('AI regulation') ? matchingEditorialSubject(text,topics) :
       topics.some(topic => text.includes(topic.toLowerCase()))
     if (!matchingEditorialSubject(text,topics)) return false
     if (!anchored || !hit || seen.has(article.canonical_url)) return false
@@ -210,7 +222,11 @@ export function verifiedResearchCandidates(articles, registry, topics) {
     return true
   }).sort((a,b) => {
     const tier = t => ({T1:0,'T1.5':1,T2:2,T3:3})[sources.get(t.source_id).trust_tier]
-    return tier(a)-tier(b) || String(b.published_at).localeCompare(String(a.published_at))
+    // Prefer directly named governance/regulatory analysis before generic
+    // AI payment stories that happen to mention compliance in their body.
+    const aiFocus = article => /\b(?:governance|regulation|regulatory|standards?|liability|oversight|supervision)\b/i.test(article.title || '') ? 1 : 0
+    return tier(a)-tier(b) || (topics.includes('AI regulation') ? aiFocus(b)-aiFocus(a) : 0) ||
+      String(b.published_at).localeCompare(String(a.published_at))
   }).reduce((selection, article) => {
     // Prefer separate source institutions before additional stories from the
     // same outlet, preserving independent publisher diversity.

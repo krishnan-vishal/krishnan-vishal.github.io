@@ -364,3 +364,33 @@ test('country lookup recovers approved institutions displaced by commercial cove
   assert.equal(scoped[0].get('source_id'),'in.(CB-JPN-TEST)')
   assert.deepEqual(found.map(item=>item.publisher),['Bank of Japan'])
 })
+
+test('approved AI money movement dashboard retrieves synonymous governed evidence without expanding the topic', async()=>{
+ const p={publicationId:'VK-GPIR-P-000000000088-5',title:'AI& regulation Poweing the future of Global Money Movement',
+   canonicalUrl:'https://fintechoisis.com/ai-regulation-poweing-the-future-of-global-money-movement-v1-14-07-2026/'}
+ assert.deepEqual(researchTopics(p),['AI regulation'])
+ const pool=[
+  {...records[0],title:'AI Governance for payments',summary_narration:'Independently reported standards govern artificial intelligence in payment routing, authentication and monitoring.',
+   canonical_url:'https://www.pymnts.com/ai-governance'},
+  {...records[1],title:'Standards for agentic AI payments',summary_narration:'A central bank describes regulatory oversight, consent and authorization standards for the use of AI in payment networks.',
+   canonical_url:'https://www.bis.org/agentic-payments'},
+  {...records[0],title:'AI and payments growth',summary_narration:'Artificial intelligence may speed retail payments as shoppers increasingly choose connected mobile devices and digital checkout.',
+   canonical_url:'https://www.pymnts.com/ai-shopping'},
+  {...records[1],title:'AI governance in healthcare',summary_narration:'A framework for artificial intelligence supervision in hospitals and clinical decision support sets standards for patient privacy.',
+   canonical_url:'https://www.bis.org/health-ai'},
+  {...records[2],title:'AI regulation of payments',summary_narration:'Claimed AI payments governance guidance from an unapproved publisher must remain outside governed editorial evidence.',
+   canonical_url:'https://example.org/ai-payments'}
+ ];
+ assert.equal(verifiedResearchCandidates(pool,registry,researchTopics(p)).length,2)
+ const calls=[]
+ const rows=await retrieveGPIRResearch(p,{GPIR_CORE_SUPABASE_URL:'https://fixture.supabase.co',
+   GPIR_CORE_SUPABASE_SECRET_KEY:'test-key'},async url=>{
+    calls.push(String(url))
+    return Response.json(String(url).includes('source_registry?')?registry:pool)
+ });
+ assert.equal(rows.length,2)
+ assert.ok(rows.every(row=>row.evidenceKind==='VERIFIED_RESEARCH'&&hash(row.excerpt)===row.sourceSha256))
+ assert.ok(calls.some(url=>decodeURIComponent(url).includes('AI+governance')))
+ assert.ok(calls.some(url=>decodeURIComponent(url).includes('agentic+AI')))
+ assert.ok(calls.filter(url=>url.includes('global_announcements?')).every(url=>url.includes('publication_status=eq.approved')))
+});
