@@ -127,8 +127,9 @@
         if(!lifecycle) return [];
         // Static announcements are historical intelligence, not a live-feed
         // fallback. Only the read-only public endpoint can populate this row.
-        return publishedRecords().filter(record => record.gpirPublicFeed && tickerTier(record) && tickerTier(record) !== "HISTORICAL")
-            .sort((left, right) => Date.parse(right.sourcePublicationTimestamp) - Date.parse(left.sourcePublicationTimestamp));
+        return lifecycle.prioritizeRelay(publishedRecords()
+            .filter(record => record.gpirPublicFeed && tickerTier(record) && tickerTier(record) !== "HISTORICAL")
+            .map(record => ({ ...record, publishedAt: record.sourcePublicationTimestamp })));
     }
 
     function tickerTier(record){

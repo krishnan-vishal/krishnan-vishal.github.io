@@ -826,7 +826,7 @@ function renderLive(root, liveRecords, state, now) {
     return 0;
   }
   ribbon.dataset.state = 'ready';
-  target.innerHTML = matches.slice(0, 4).map(record => `<a href="?alert=${encodeURIComponent(record.id)}" data-smart-alert-id="${escapeHtml(record.id)}">${escapeHtml(globalThis.GPIRAnnouncementLifecycle.TICKER_LABELS[tickerTier(record, now)])} · ${escapeHtml(record.title)}</a>`).join(' · ');
+  target.innerHTML = globalThis.GPIRAnnouncementLifecycle.prioritizeRelay(matches, now).map(record => `<a href="?alert=${encodeURIComponent(record.id)}" data-smart-alert-id="${escapeHtml(record.id)}">${escapeHtml(globalThis.GPIRAnnouncementLifecycle.TICKER_LABELS[tickerTier(record, now)])} · ${escapeHtml(record.title)}</a>`).join(' · ');
   return matches.length;
 }
 

@@ -68,3 +68,21 @@ insert into public.gpir_fintech_source_catalog (id,record) select b.base_id + ro
 ('{"name":"Sumsub","sets":["P1 commercial acquisition"],"site":"https://sumsub.com","target":"https://sumsub.com/newsroom/news/","trust":"T3","regions":["Global"],"summary":"Direct publisher; independent corroboration pending.","approved":false,"category":"AML / KYC aggregator"}'::jsonb),
 ('{"name":"fscom","sets":["P1 commercial acquisition"],"site":"https://fscom.co","target":"https://fscom.co/insights/","trust":"T3","regions":["SEPA & UK"],"summary":"Direct publisher; independent corroboration pending.","approved":false,"category":"Licensing consultant"}'::jsonb),
 ('{"name":"PaymentGenes","sets":["P1 commercial acquisition"],"site":"https://www.paymentgenes.com","target":"https://www.paymentgenes.com/blog","trust":"T3","regions":["SEPA"],"summary":"Direct publisher; independent corroboration pending.","approved":false,"category":"Partnership / payments consultant"}'::jsonb)) x(record) cross join (select coalesce(max(id),0) base_id from public.gpir_fintech_source_catalog) b where not exists (select 1 from public.gpir_fintech_source_catalog c where lower(c.record->>'name')=lower(x.record->>'name') or split_part(regexp_replace(lower(c.record->>'site'),'^https?://(www[.])?',''), '/',1)=split_part(regexp_replace(lower(x.record->>'site'),'^https?://(www[.])?',''), '/',1)) on conflict (id) do nothing;
+
+-- 2026-12-19: P1 GA industry association and research publisher discovery.
+-- Candidate identity only. The public newsletter is a lead, not independent
+-- corroboration of the original; neither identity is approved for auto-publication.
+insert into public.source_registry
+(source_id,source_name,country_iso3,country,region_tags,category,trust_tier,official_url,acquisition_method,feed_or_index_url,parser_profile,source_status)
+select v.source_id,v.source_name,v.country_iso3,v.country,array[v.region],v.category,'T3',v.official_url,'C',v.index_url,'standard-html','AMBER'
+from (values
+ ('COMM-MSBA-026','Money Services Business Association','USA','United States','Global','Industry Association','https://www.msbassociation.org/','https://www.msbassociation.org/news'),
+ ('RES-RATHAGLOBAL-026','Ratha Global','XGL','Global','Global','Research / Advisory','https://www.rathaglobal.com/','https://www.rathaglobal.com/')
+) as v(source_id,source_name,country_iso3,country,region,category,official_url,index_url)
+where not exists (
+ select 1 from public.source_registry s
+ where lower(s.source_name)=lower(v.source_name)
+ or split_part(regexp_replace(lower(s.official_url),'^https?://(www[.])?',''), '/',1)
+    =split_part(regexp_replace(lower(v.official_url),'^https?://(www[.])?',''), '/',1)
+)
+on conflict (source_id) do nothing;

@@ -981,3 +981,17 @@ test('GA prioritizes an eligible known publisher feed during GDELT cooling, with
     await acquire({config,apiKey:'fixture'});
     assert.ok(!requests.some(r=>r.source_id===source.source_id));
 });
+
+test('GA evidence review backlog includes every resolved alert beyond the twenty-link receipt sample', async () => {
+    const { resolveAlertEvidence } = await import('../supabase/functions/_shared/gpir-adaptive-acquisition.mjs');
+    const date = new Date(now - 3600000).toISOString();
+    const alerts = Array.from({length:35},(_,i)=>({headline:'Ghana instant payments launch '+String(i),
+        source_name:'Payments Authority', published_at:date, source_url:articleUrl+'/'+i,
+        headline_hash:i.toString(16).padStart(64,'0')}));
+    const docs=alerts.map((a,i)=>({id:String(i),raw_title:a.headline,source_id:source.source_id,
+        canonical_url:a.source_url,source_published_at:date,http_status:200}));
+    const result=resolveAlertEvidence(alerts,docs,[],[source],now);
+    assert.equal(result.receipt.resolved,35);
+    assert.equal(result.reviewLinks.length,35);
+    assert.equal(result.receipt.links.length,20);
+});
