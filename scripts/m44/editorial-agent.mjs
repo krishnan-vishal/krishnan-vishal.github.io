@@ -572,16 +572,31 @@ export async function run(env = process.env, fetchImpl = fetch) {
     'BCP_CONFIGURATION_PENDING', 'BCP_MODEL_UNAVAILABLE', 'BCP_REDIRECT_REFUSED'])
   let deferDirectBcp = false
   const referenceReconciliation={attempted:0,eligible:0,withheld:0}
-  // Reconcile acquisition hints against the approved archive before calling a
-  // model. The next bounded pass checks again as independent approvals change.
+  const imageCache=new Map()
+  // Reconcile existing acquisition hints first. If they do not provide two
+  // approved publishers, consult citations visible in the exact SHA-verified
+  // approved dashboard. These URLs remain hints: only exact approved GREEN
+  // archive records proceed to the unchanged Payload source and claim checks.
   for(const {publication:p,existing} of preflight.missing.slice(0,Math.max(0,max-eligible.length))){
     referenceReconciliation.attempted++
     try {
       const {lookupUrls, ...discovery}=await discoverM44EvidenceInventory(p,env,fetchImpl)
-      const matched=await retrieveDashboardCitedResearch(p,lookupUrls,env,fetchImpl)
-      const combined=[...existing,...matched].filter((v,i,all)=>
+      let matched=await retrieveDashboardCitedResearch(p,lookupUrls,env,fetchImpl)
+      let combined=[...existing,...matched].filter((v,i,all)=>
         all.findIndex(x=>x.id===v.id)===i).slice(0,6)
-      const institutions=new Set(combined.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      let institutions=new Set(combined.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      if(institutions.size<2){
+        const image=await fetchApprovedImage(p,driveToken,fetchImpl,
+          {optimize:env.GPIR_M44_IMAGE_OPTIMIZE==='true'})
+        imageCache.set(p.publicationId,image)
+        const citationUrls=await extractApprovedDashboardCitationUrls(p,image,vision)
+        const cited=citationUrls.length
+          ? await retrieveDashboardCitedResearch(p,citationUrls,env,fetchImpl) : []
+        matched=[...matched,...cited]
+        combined=[...existing,...matched].filter((v,i,all)=>
+          all.findIndex(x=>x.id===v.id)===i).slice(0,6)
+        institutions=new Set(combined.map(e=>String(e.id||'').split(':')[1]).filter(Boolean))
+      }
       if(institutions.size<2){
         referenceReconciliation.withheld++
         receipts.push({publicationId:p.publicationId,status:'WITHHELD',
@@ -606,7 +621,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
-      const image = await fetchApprovedImage(p, driveToken, fetchImpl,
+      const image = imageCache.get(p.publicationId) || await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
       let draft = await vision(image, firstPrompt(p, research))
       ;({draft} = await ensureStructuredClaims({
