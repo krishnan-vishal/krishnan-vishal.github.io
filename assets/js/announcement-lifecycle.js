@@ -28,10 +28,30 @@
         const age = (now - Date.parse(timestamp)) / 3600000;
         return Number.isFinite(age) && age >= 0 ? RELAY_TIERS.find(hours => age <= hours) ?? null : null;
     }
+    // Preserve the approved urgency order within each freshness class. A
+    // priority arrival moves to the front; it never changes an item's age.
+    const RELAY_CATEGORY_PRIORITY = Object.freeze([
+        "Payment Suspension", "Regulatory", "AML / CFT", "Payment Infrastructure",
+        "Cross-Border Payments", "Open Banking", "Digital Banking", "M&A",
+        "Licensing", "Payments", "FinTech"
+    ]);
+    function relayCategoryPriority(item){
+        const label = String(item.category || "").toLowerCase();
+        const normalized = label === "regulatory actions" ? "regulatory" :
+            ["aml", "aml cft", "aml/cft"].includes(label) ? "aml / cft" : label;
+        const rank = RELAY_CATEGORY_PRIORITY.findIndex(category =>
+            category.toLowerCase() === normalized);
+        return rank < 0 ? RELAY_CATEGORY_PRIORITY.length : rank;
+    }
     function prioritizeRelay(items, now = Date.now()){
+        const freshnessRank = item => item.freshnessTierHours <= 12 ? 0 : item.freshnessTierHours <= 48 ? 1 : 2;
         return items.map(item => ({...item, freshnessTierHours:relayTier(item.publishedAt,now)}))
             .filter(item => item.freshnessTierHours !== null)
-            .sort((a,b) => a.freshnessTierHours-b.freshnessTierHours || Date.parse(b.publishedAt)-Date.parse(a.publishedAt));
+            .sort((a,b) => freshnessRank(a)-freshnessRank(b) ||
+                relayCategoryPriority(a)-relayCategoryPriority(b) ||
+                a.freshnessTierHours-b.freshnessTierHours ||
+                Date.parse(b.publishedAt)-Date.parse(a.publishedAt) ||
+                String(a.id || "").localeCompare(String(b.id || "")));
     }
 
     function publicationInstant(record){

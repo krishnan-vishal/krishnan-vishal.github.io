@@ -891,5 +891,26 @@
     ],
     "p1_discovery": true,
     "p1_editorial_focus": true
+  },
+  "Google News GLOBAL MSBA industry news": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=site%3Amsbassociation.org+%28payments+OR+remittances+OR+licensing+OR+AML+OR+money+transmission%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ]
+  },
+  "Google News GLOBAL RathaGlobal research": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%28site%3Arathaglobal.com+OR+%22Dilip+Ratha%22%29+%28remittances+OR+%22diaspora+finance%22+OR+%22diaspora+bonds%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ]
+  },
+  "Google News GLOBAL RathaGlobal report discovery": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%22Remittances+and+Diaspora+Finance+in+a+Fractured+World%22&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ]
   }
 }

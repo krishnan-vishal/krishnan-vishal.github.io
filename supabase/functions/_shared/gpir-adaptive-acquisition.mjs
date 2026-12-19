@@ -337,16 +337,16 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
         resolved.set(alert.headline_hash, { alertHash: alert.headline_hash, rawId: item.id, opaque,
             announcementId: item.announcement, supportingIds: [], reviewIds: [...new Set(supporting.map(doc => doc.announcement))] });
     }
-    const links = [...resolved.values()];
-    return { resolvedHashes: new Set(resolved.keys()), searchEvents: [...searchEvents.values()], eventLeads: [...eventLeads.values()], published, leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
+    const links = [...resolved.values()].sort((a,b) => b.reviewIds.length - a.reviewIds.length ||
+        Number(b.opaque) - Number(a.opaque) || a.alertHash.localeCompare(b.alertHash));
+    return { reviewLinks: links, resolvedHashes: new Set(resolved.keys()), searchEvents: [...searchEvents.values()], eventLeads: [...eventLeads.values()], published, leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
         pendingOriginals: alternatives.size,
         directEventLeads: eventLeads.size,
         resolved: links.length, opaqueResolved: links.filter(link => link.opaque).length,
         publishedOriginals: new Set(links.map(link => link.announcementId).filter(Boolean)).size,
         crossPublisherMatches: links.filter(link => link.supportingIds.length).length,
         crossPublisherReviewMatches: links.filter(link => link.reviewIds.length).length,
-        links: links.sort((a,b) => b.reviewIds.length - a.reviewIds.length ||
-            Number(b.opaque) - Number(a.opaque)).slice(0, 20)
+        links: links.slice(0, 20)
     } };
 }
 
@@ -598,7 +598,13 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const unavailableSources = acquisitionModes.filter((_, index) => checkpointReads[index].status === 'rejected')
             .map(row => row.source_id);
         // Retrieve bounded original evidence only for shortlisted audited pairs.
-        const pairs = evidence.receipt.links.flatMap(link => link.reviewIds.map(id => ({ link, id }))).slice(0, 10);
+        const allPairs = evidence.reviewLinks.flatMap(link => link.reviewIds.map(id => ({ link, id })));
+        const start = allPairs.length ? (Math.floor(time / 600_000) * 10) % allPairs.length : 0;
+        const pairs = [...allPairs.slice(start), ...allPairs.slice(0, start)].slice(0, 10);
+        evidence.receipt.reviewPairBacklog = allPairs.length;
+        // Report exactly the selected review batch, including links beyond the
+        // former first-20 diagnostic sample. Selection never grants approval.
+        if (pairs.length) evidence.receipt.links = [...new Set(pairs.map(pair => pair.link))];
         if (pairs.length && now() < deadline - 10000) {
             const rawIds = [...new Set(pairs.flatMap(({ link, id }) => [link.rawId,
                 evidence.published.find(item => item.announcement === id)?.id]).filter(id => /^[a-f0-9-]{36}$/i.test(id)))];
