@@ -268,6 +268,11 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
         feed.get(identity).push(alert);
         directAlerts.set(alert.source_url, alert);
     }
+    // Bounded direct lead pool prioritized by original source timestamp. The
+    // registry URL checks run once per lead, not once per alert-pair comparison.
+    const directCandidates = [...directAlerts.values()].filter(direct =>
+        [...registry.values()].filter(source => supplementaryArticleUrl(direct.source_url, source)).length === 1
+    ).sort((a,b) => Date.parse(b.published_at) - Date.parse(a.published_at)).slice(0, 80);
     const resolved = new Map(), leads = new Set(), alternatives = new Set(), searchEvents = new Map(), eventLeads = new Map();
     for (const alert of alerts) {
         if (!/^[a-f0-9]{64}$/.test(alert.headline_hash || '') || resolved.has(alert.headline_hash) ||
@@ -285,6 +290,20 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
             searchEvents.set(alert.headline_hash, { alertHash: alert.headline_hash, anchors: alertAnchors, stamp: alertStamp, resolved: false });
         if (opaque) {
             const label = publisher(String(alert.source_name || '').replace(/^\[DEVELOPING\]\s*/i, ''));
+            // GA already contains direct regional leads for some opaque alerts.
+            // Look for same-event secondary URLs even before the original is acquired.
+            // Only the existing eligible publisher URL policy can route a fetch.
+            if (searchEvents.has(alert.headline_hash) && label) {
+                for (const direct of directCandidates) {
+                    const directUrl = new URL(direct.source_url);
+                    const directLabel = publisher(String(direct.source_name || '').replace(/^\[DEVELOPING\]\s*/i, ''));
+                    if (!directLabel || directLabel === label || byUrl.has(directUrl.href) ||
+                        !(Math.abs(Date.parse(direct.published_at) - alertStamp) <= 4 * DAY) ||
+                        !samePaymentEvent(alert.headline, direct.headline)) continue;
+                    if (!eventLeads.has(direct.source_url)) eventLeads.set(direct.source_url, {
+                        source_url: direct.source_url, originalAlertHash: alert.headline_hash, secondaryAlertHash: direct.headline_hash });
+                }
+            }
             const matches = (byTitle.get(key(alert.headline)) || []).filter(doc =>
                 label && doc.labels.has(label) && Math.abs(doc.stamp - Date.parse(alert.published_at)) <= DAY);
             if (!matches.length && label) {
@@ -319,7 +338,7 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
             announcementId: item.announcement, supportingIds: [], reviewIds: [...new Set(supporting.map(doc => doc.announcement))] });
     }
     const links = [...resolved.values()];
-    return { searchEvents: [...searchEvents.values()], eventLeads: [...eventLeads.values()], published, leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
+    return { resolvedHashes: new Set(resolved.keys()), searchEvents: [...searchEvents.values()], eventLeads: [...eventLeads.values()], published, leads: [...new Set([...alternatives, ...leads])].map(source_url => ({ source_url })), receipt: {
         pendingOriginals: alternatives.size,
         directEventLeads: eventLeads.size,
         resolved: links.length, opaqueResolved: links.filter(link => link.opaque).length,
@@ -333,6 +352,42 @@ export function resolveAlertEvidence(alerts, originals, audits, sources, time) {
 
 // GA leads drive search selection before publisher lookup. A title collision
 // is a candidate for review only, never source or timestamp evidence.
+// An exact, unambiguous publisher identity in a recent opaque GA alert
+// may prioritize the already registered feed. It cannot grant trust, pass a
+// URL through the host boundary, or change the source's publication authority.
+export function opaquePublisherHints(alerts, sources, resolvedHashes, time) {
+    const identity = value => String(value || '').normalize('NFKC').toLowerCase()
+        .replace(/^\[developing\]\s*/i, '').replace(/[^\p{L}\p{N}]+/gu, '');
+    const identities = new Map();
+    for (const source of sources) {
+        if (!source.source_id || !source.source_name || !source.official_url) continue;
+        if (source.source_id === DISCOVERY_SOURCE || TECHNICAL_SOURCES.includes(source.source_id)) continue;
+        const labels = new Set([identity(source.source_name)]);
+        try { labels.add(identity(new URL(source.official_url).hostname.replace(/^www\./, ''))); } catch { continue; }
+        for (const label of labels) {
+            if (!label) continue;
+            if (!identities.has(label)) identities.set(label, new Set());
+            identities.get(label).add(source.source_id);
+        }
+    }
+    const hints = new Map();
+    for (const alert of alerts) {
+        if (resolvedHashes.has(alert.headline_hash) || !/^[a-f0-9]{64}$/.test(alert.headline_hash || '')) continue;
+        let url;
+        try { url = new URL(alert.source_url); } catch { continue; }
+        if (url.protocol !== 'https:' || url.hostname !== 'news.google.com') continue;
+        const stamp = Date.parse(alert.published_at);
+        if (!Number.isFinite(stamp) || stamp > time || stamp < time - DAY ||
+            !classifyTopicIds({ title: alert.headline, summary: alert.summary, category: alert.category,
+                keywords: Array.isArray(alert.matched_keywords) ? alert.matched_keywords.slice(0,40) : [] }).length) continue;
+        const ids = identities.get(identity(alert.source_name));
+        if (!ids || ids.size !== 1) continue;
+        const id = [...ids][0];
+        hints.set(id, Math.max(hints.get(id) || 0, stamp));
+    }
+    return hints;
+}
+
 export function screenGlobalAlerts(alerts, originals, time) {
     const titleKey = value => typeof value === 'string'
         ? value.slice(0, 500).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() : '';
@@ -567,6 +622,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
                 amberSeeds.map(seed => ({ ...seed, source_status: 'GREEN' }))),
             available: globalResults.slice(3, 5).every(read => read.status === 'fulfilled')
         };
+        const publisherHints = opaquePublisherHints(alerts, [...eligible, ...amberSeeds], evidence.resolvedHashes, time);
         const institutionalTarget = acquisitionDiscoveryTarget(registry, time);
         const regulatoryCycle = isRegulatoryTopic(rotatingGdeltTopic(time));
         const previousSearch = new Map();
@@ -600,6 +656,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             // Commercial acquisition retains the first slot even during a regulatory event cycle.
             return Number(regulatory(a.seed)) - Number(regulatory(b.seed)) ||
                 Number(proofReady.has(b.seed.source_id) || hasQualificationProof(b.run)) - Number(proofReady.has(a.seed.source_id) || hasQualificationProof(a.run)) ||
+                Number(publisherHints.has(b.seed.source_id)) - Number(publisherHints.has(a.seed.source_id)) ||
                 (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
                 a.seed.source_id.localeCompare(b.seed.source_id);
         });
@@ -615,7 +672,8 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
 
         const attempts = [];
         const routes = new Map(checkpoints.filter(item => !item.historical && !TECHNICAL_SOURCES.includes(item.sourceId))
-            .map(item => [item.sourceId, sourceRoute(item.runs, time, supplementary.discoveries.has(item.sourceId))]));
+            .map(item => [item.sourceId, sourceRoute(item.runs, time,
+                supplementary.discoveries.has(item.sourceId) || publisherHints.has(item.sourceId))]));
         const oldestFirst = checkpoints.filter(({ sourceId, runs, historical }) => {
             const live = !historical && !TECHNICAL_SOURCES.includes(sourceId);
             if (!due(runs[0], time, live)) return false;
@@ -637,7 +695,14 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         const eventDirect = live.find(item => supplementary.eventDiscoveries.has(item.sourceId));
         const direct = eventDirect || live.find(item => supplementary.discoveries.has(item.sourceId));
         const search = (event || ga.receipt.searchBasis === 'GA') && live.find(item => item.sourceId === DISCOVERY_SOURCE);
-        const leadSource = eventDirect || (search && (!direct || Math.floor(time / HALF_HOUR) % 2) ? search : direct);
+        const hinted = live.filter(item => publisherHints.has(item.sourceId))
+            .sort((a,b) => publisherHints.get(b.sourceId) - publisherHints.get(a.sourceId))[0];
+        // If global search is cooling down, use the known publisher feed instead.
+        // On ordinary cycles preserve the existing direct/global-search rotation.
+        const localLead = direct && hinted
+            ? (Math.floor(time / 600_000) % 2 ? hinted : direct) : direct || hinted;
+        const leadSource = eventDirect || (search && (!localLead || Math.floor(time / HALF_HOUR) % 2)
+            ? search : localLead);
         // Share the first live slot between direct originals and GA-driven global search.
         const rankedLive = leadSource ? [leadSource, ...live.filter(item => item !== leadSource)] : live;
         // Start the due historical lane in the first pair. A live request for
@@ -749,7 +814,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
             activations,
             qualificationProofRead: proofRead.available ? 'AVAILABLE' : 'UNAVAILABLE',
             activationReady: activationReady.size,
-            globalAlerts,
+            globalAlerts: { ...globalAlerts, opaquePublisherHintSources: publisherHints.size },
             alertEvidence: { ...evidence.receipt, auditAvailable: globalResults[5].status === 'fulfilled' },
             supplementarySources: supplementary.discoveries.size,
             sourceRoutes: [...routes].map(([sourceId, route]) => ({ sourceId, ...route })),
