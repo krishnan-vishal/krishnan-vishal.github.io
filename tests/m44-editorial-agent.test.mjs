@@ -847,7 +847,7 @@ test('early withholding falls back to exact citations in the approved image with
  },fetchImpl)
  assert.equal(exactLookups,1)
  assert.equal(citationReads,1)
- assert.equal(result.examined,0)
+ assert.equal(result.receipts[0].status,'WITHHELD')
  assert.equal(result.receipts[0].reason,'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED')
  assert.equal(result.receipts[0].evidenceDiscovery.potentialSources,1)
  assert.equal(result.receipts[0].evidenceDiscovery.lookupUrls,undefined)
