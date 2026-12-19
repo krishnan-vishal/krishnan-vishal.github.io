@@ -105,7 +105,8 @@ def fetch_one(name, config):
 
 def institutional_discovery_sources(sources, registry, slot):
     topics = sorted((name, config) for name, config in sources.items()
-                    if name.startswith("Google News GLOBAL P1 ") and config.get("p1_discovery"))
+                    if name.startswith("Google News GLOBAL P1 ") and config.get("p1_discovery")
+                    and not config.get("p1_editorial_focus"))
     targets = set()
     for source in registry:
         if (source.get("sourceTrustStatus") != "VERIFIED_OFFICIAL"
@@ -136,34 +137,55 @@ def institutional_discovery_sources(sources, registry, slot):
                          jurisdiction=country)))
     return selected
 
+def rotating_slice(items, slot, width):
+    if not items or width <= 0:
+        return []
+    return [items[(slot * width + offset) % len(items)]
+            for offset in range(min(width, len(items)))]
+
+def history_discovery_sources(items, slot, width, months):
+    if not items or width <= 0 or months <= 0:
+        return []
+    selected = []
+    for offset in range(min(width, len(items))):
+        index = slot * width + offset
+        name, cfg = items[index % len(items)]
+        month = (index // len(items)) % months
+        start = datetime(2025 + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+        end = datetime(2025 + (month + 1) // 12, (month + 1) % 12 + 1, 1, tzinfo=timezone.utc)
+        parsed = urlparse(cfg["url"])
+        params = dict(parse_qsl(parsed.query))
+        params["q"] += f" after:{(start-timedelta(days=1)).date()} before:{end.date()}"
+        selected.append((name + " HISTORY", dict(cfg,
+            url=urlunparse(parsed._replace(query=urlencode(params))),
+            history_start=start.isoformat(), history_end=end.isoformat())))
+    return selected
+
+def scheduled_discovery_sources(sources, registry, now):
+    # The original eight additional live and four historical slots remain the
+    # hard limits. Reuse the current rotation for explicit dashboard subjects.
+    # All other direct and worldwide feeds remain active/rotational.
+    slot = int(now.timestamp()) // 1200
+    broad = sorted((name, cfg) for name, cfg in sources.items()
+                   if cfg.get("p1_discovery") and not cfg.get("p1_editorial_focus"))
+    editorial = sorted((name, cfg) for name, cfg in sources.items()
+                       if cfg.get("p1_discovery") and cfg.get("p1_editorial_focus"))
+    active = [(name, cfg) for name, cfg in sources.items() if not cfg.get("p1_discovery")]
+    institutional = institutional_discovery_sources(sources, registry, slot)
+    focused = rotating_slice(editorial, slot, min(2, len(editorial)))
+    active.extend(rotating_slice(broad, slot, 8 - len(institutional) - len(focused)))
+    active.extend(focused)
+    active.extend(institutional)
+    months = (now.year - 2025) * 12 + now.month - 1
+    focus_history_width = min(2, len(editorial))
+    active.extend(history_discovery_sources(broad, slot, 4 - focus_history_width, months))
+    active.extend(history_discovery_sources(editorial, slot, focus_history_width, months))
+    return active
+
 def observe_feeds(state: RelayState):
     sources = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
     registry = json.loads((ROOT / "assets/data/trusted-sources.json").read_text(encoding="utf-8"))["registry"]
-    # Retain existing feeds and rotate extra discovery queries within the same schedule.
-    now = datetime.now(timezone.utc)
-    slot = int(now.timestamp()) // 1200
-    expanded = sorted((name, cfg) for name, cfg in sources.items() if cfg.get("p1_discovery"))
-    active = [(name, cfg) for name, cfg in sources.items() if not cfg.get("p1_discovery")]
-    if expanded:
-        institutional = institutional_discovery_sources(sources, registry, slot)
-        for offset in range(min(8 - len(institutional), len(expanded))):
-            name, cfg = expanded[(slot * (8 - len(institutional)) + offset) % len(expanded)]
-            active.append((name, cfg))
-        active.extend(institutional)
-        months = (now.year - 2025) * 12 + now.month - 1
-        if months > 0:
-            for offset in range(min(4, len(expanded))):
-                index = slot * 4 + offset
-                name, cfg = expanded[index % len(expanded)]
-                month = (index // len(expanded)) % months
-                start = datetime(2025 + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
-                end = datetime(2025 + (month + 1) // 12, (month + 1) % 12 + 1, 1, tzinfo=timezone.utc)
-                parsed = urlparse(cfg["url"])
-                params = dict(parse_qsl(parsed.query))
-                params["q"] += f" after:{(start-timedelta(days=1)).date()} before:{end.date()}"
-                history = dict(cfg, url=urlunparse(parsed._replace(query=urlencode(params))),
-                               history_start=start.isoformat(), history_end=end.isoformat())
-                active.append((name + " HISTORY", history))
+    active = scheduled_discovery_sources(sources, registry, datetime.now(timezone.utc))
     with ThreadPoolExecutor(max_workers=5) as pool:
         results = list(pool.map(lambda item: fetch_one(*item), active))
     count = sum(ok for ok, _ in results)
