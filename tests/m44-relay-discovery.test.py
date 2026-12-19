@@ -1,4 +1,6 @@
 import base64
+import json
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import sys
 import types
@@ -54,6 +56,35 @@ class InstitutionalDiscoveryTest(unittest.TestCase):
         self.assertTrue(any("CBDC" in query for query in queries))
         self.assertTrue(any("licensing" in query for query in queries))
         self.assertTrue(all(cfg["p1_discovery"] for _, cfg in first))
+
+    def test_dashboard_subject_rotation_preserves_existing_live_and_history_budgets(self):
+        sources = json.loads((root / "sources.json").read_text(encoding="utf-8"))
+        focused = {name for name, cfg in sources.items() if cfg.get("p1_editorial_focus")}
+        self.assertEqual(len(focused), 14)
+        base = {name for name, cfg in sources.items() if not cfg.get("p1_discovery")}
+        seen = set()
+        seen_history = set()
+        beginning = datetime(2026, 12, 19, tzinfo=timezone.utc)
+        for cycle in range(7):
+            active = relay.scheduled_discovery_sources(
+                sources, self.registry, beginning + timedelta(minutes=20 * cycle))
+            live = [(name, cfg) for name, cfg in active if cfg.get("p1_discovery") and not cfg.get("history_start")]
+            historical = [(name, cfg) for name, cfg in active if cfg.get("history_start")]
+            self.assertEqual(len(live), 8)
+            self.assertEqual(len(historical), 4)
+            self.assertTrue(base.issubset({name for name, _ in active}))
+            self.assertEqual(sum(bool(cfg.get("jurisdiction")) for _, cfg in live), 2)
+            self.assertEqual(sum(bool(cfg.get("p1_editorial_focus")) for _, cfg in live), 2)
+            self.assertEqual(sum(bool(cfg.get("p1_editorial_focus")) for _, cfg in historical), 2)
+            seen.update(name for name, cfg in live if cfg.get("p1_editorial_focus"))
+            seen_history.update(name.removesuffix(" HISTORY") for name, cfg in historical if cfg.get("p1_editorial_focus"))
+            for name, cfg in historical:
+                self.assertGreaterEqual(cfg["history_start"], "2025-01-01")
+                self.assertLess(cfg["history_start"], cfg["history_end"])
+                self.assertIn(" after:", parse_qs(urlparse(cfg["url"]).query)["q"][0])
+                self.assertIn(" before:", parse_qs(urlparse(cfg["url"]).query)["q"][0])
+        self.assertEqual(seen, focused)
+        self.assertEqual(seen_history, focused)
 
     def test_google_original_url_is_a_lead_not_a_publisher_fetch(self):
         original = "https://rbi.org.in/news/payments"
