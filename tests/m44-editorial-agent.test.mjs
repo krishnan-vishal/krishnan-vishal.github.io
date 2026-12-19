@@ -846,6 +846,7 @@ test('early withholding falls back to exact citations in the approved image with
   GPIR_CORE_SUPABASE_URL:'https://fixture.supabase.co',GPIR_CORE_SUPABASE_SECRET_KEY:'fixture'
  },fetchImpl)
  assert.equal(exactLookups,1)
+ console.log('citation fallback fixture',JSON.stringify({examined:result.examined,receipts:result.receipts,reference:result.referenceReconciliation,preflight:result.evidencePreflight}))
  assert.equal(citationReads,1)
  assert.equal(result.receipts[0].status,'WITHHELD')
  assert.equal(result.receipts[0].reason,'DASHBOARD_REFERENCES_NOT_YET_INDEPENDENTLY_APPROVED')
