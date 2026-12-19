@@ -177,13 +177,17 @@
   "Google News GLOBAL P1 Business payouts": {
     "region": "GLOBAL",
     "url": "https://news.google.com/rss/search?q=%22business%20payment%22%20OR%20%22merchant%20payout%22%20OR%20%22SME%20payments%22%20OR%20%22pay-in%22%20OR%20%22pay-out%22&hl=en-US&gl=US&ceid=US%3Aen",
-    "regions": ["GLOBAL"],
+    "regions": [
+      "GLOBAL"
+    ],
     "p1_discovery": true
   },
   "Google News GLOBAL P1 Deals and infrastructure": {
     "region": "GLOBAL",
     "url": "https://news.google.com/rss/search?q=(merger%20OR%20acquisition%20OR%20%22payment%20API%22%20OR%20%22payment%20infrastructure%22)%20(payments%20OR%20fintech)&hl=en-US&gl=US&ceid=US%3Aen",
-    "regions": ["GLOBAL"],
+    "regions": [
+      "GLOBAL"
+    ],
     "p1_discovery": true
   },
   "Google News GLOBAL P1 Payment networks": {
@@ -761,5 +765,131 @@
       "CIS"
     ],
     "p1_discovery": true
+  },
+  "Google News APAC P1 Editorial Macau": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28%22Macau%22%20OR%20%22Macao%22%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Taiwan": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28Taiwan%20OR%20Taiwanese%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial North Korea": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28%22North%20Korea%22%20OR%20DPRK%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News GCC P1 Editorial Qatar": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%28Qatar%20OR%20Qatari%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Mongolia": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28Mongolia%20OR%20Mongolian%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News GCC P1 Editorial Saudi Arabia": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%28%22Saudi%20Arabia%22%20OR%20Saudi%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Hong Kong": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28%22Hong%20Kong%22%20OR%20Hongkong%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Japan": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28Japan%20OR%20Japanese%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News GCC P1 Editorial United Arab Emirates": {
+    "region": "GCC",
+    "url": "https://news.google.com/rss/search?q=%28%22United%20Arab%20Emirates%22%20OR%20UAE%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GCC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial South Korea": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28%22South%20Korea%22%20OR%20%22Republic%20of%20Korea%22%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Timor-Leste": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28%22Timor-Leste%22%20OR%20%22East%20Timor%22%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News APAC P1 Editorial Australia": {
+    "region": "APAC",
+    "url": "https://news.google.com/rss/search?q=%28Australia%20OR%20Australian%29%20%28remittances%20OR%20%22money%20transfer%22%20OR%20%22migrant%20transfer%22%20OR%20%22cross-border%20remittance%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "APAC"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News GLOBAL P1 Editorial Government-to-government fiat payments": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%28%22government-to-government%22%20OR%20intergovernmental%20OR%20%22government%20treasury%22%20OR%20%22public%20treasury%22%29%20%28%22cross-border%20payments%22%20OR%20settlement%20OR%20%22money%20transfer%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
+  },
+  "Google News GLOBAL P1 Editorial AI payment regulation": {
+    "region": "GLOBAL",
+    "url": "https://news.google.com/rss/search?q=%28%22artificial%20intelligence%22%20OR%20%22agentic%20AI%22%20OR%20%22AI%20governance%22%29%20%28regulation%20OR%20governance%20OR%20standards%20OR%20compliance%20OR%20liability%29%20%28payments%20OR%20remittance%20OR%20%22money%20movement%22%29&hl=en-US&gl=US&ceid=US%3Aen",
+    "regions": [
+      "GLOBAL"
+    ],
+    "p1_discovery": true,
+    "p1_editorial_focus": true
   }
 }
