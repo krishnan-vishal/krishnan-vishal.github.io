@@ -130,3 +130,24 @@ test('approved non-PDF document provenance is returned only after entitled audit
     assert.equal(withheld.records[0].documentEvidence,undefined);
   } finally { rows[9].canonical_url=original; }
 });
+
+
+test('XLSX provenance crosses the entitled ASK boundary with a validated sheet locator only',async()=>{
+  const original=rows[9].canonical_url;
+  const docUrl='https://bank.example/report.xlsx';
+  rows[9].canonical_url=docUrl;
+  try {
+    const verified=audit();
+    delete verified.pdf_evidence;
+    verified.document_evidence={format:'XLSX',retrieved_url:docUrl,publication_date:'2026-09-10',
+      sha256:'b'.repeat(64),date_locator:'xl/worksheets/sheet1.xml',date_excerpt:'private extracted text'};
+    const h=handler(async()=>new Response(JSON.stringify([verified]),{headers:{'content-type':'application/json'}}));
+    const result=await (await h(request('&period=2026-Q3&documentEvidence=1'))).json();
+    assert.equal(result.records[0].documentEvidence.publicationDateLocator,'xl/worksheets/sheet1.xml');
+    assert.equal(summarizeGovernedAsk('spreadsheet',result.records).citations[0].publicationDateCitation,docUrl);
+    assert.ok(!JSON.stringify(result).includes('private extracted text'));
+    verified.document_evidence.date_locator='../arbitrary.xml';
+    const withheld=await (await h(request('&period=2026-Q3&documentEvidence=1'))).json();
+    assert.equal(withheld.records[0].documentEvidence,undefined);
+  } finally { rows[9].canonical_url=original; }
+});

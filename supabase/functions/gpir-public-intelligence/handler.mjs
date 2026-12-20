@@ -649,6 +649,7 @@ async function loadPdfCitations(records, config, fetchImpl) {
         doc.retrieved_url === record.canonicalUrl && doc.publication_date === record.publicationDate &&
         /^[0-9a-f]{64}$/i.test(doc.sha256 || '') &&
         ((doc.format === 'DOCX' && doc.date_locator === 'word/document.xml') ||
+         (doc.format === 'XLSX' && /^xl\/worksheets\/sheet[1-9]\d*\.xml$/.test(doc.date_locator)) ||
          (doc.format === 'PPTX' && /^ppt\/slides\/slide[1-9]\d*\.xml$/.test(doc.date_locator)) ||
          (['TXT','VTT','SRT'].includes(doc.format) && doc.date_locator === 'text'))) {
       return {...record, documentEvidence: { format: doc.format, sha256: doc.sha256,
