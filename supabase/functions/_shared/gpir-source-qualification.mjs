@@ -51,6 +51,25 @@ async function boundedHtml(response) {
   }
 }
 
+// Explicit categories only: unclassified directories and discovery-only identities
+// remain ineligible. Alias groups cover equivalent commercial publisher roles.
+const QUALIFICATION_CATEGORY_GROUPS = [
+  ['Money Transfer Operator', 'Money Services Business', 'MSB'],
+  ['Payment Service Provider', 'Payment Gateway', 'APM Aggregator', 'Payment Aggregator'],
+  ['Electronic Money Institution'], ['Card Network'], ['Payment Network'],
+  ['Commercial Bank'], ['Digital Bank / Neobank'],
+  ['AML / Compliance Technology', 'AML Aggregator'],
+  ['Licensing / Compliance Consultancy', 'Licensing / Partnership Consultancy'],
+  ['Payments Consultancy'], ['Fintech', 'Fintech Provider'],
+  ['Industry Association', 'Payments Industry Association', 'Fintech Association', 'Industry association directory'],
+  ['Research / Advisory', 'Payments Research', 'Research Institute'],
+  ['Regional Aggregator', 'Global Aggregator', 'Payments Media', 'Fintech Media']
+].map(group => group.map(identity));
+
+function qualificationCategory(value) {
+  return QUALIFICATION_CATEGORY_GROUPS.findIndex(group => group.includes(identity(value)));
+}
+
 export function verifiedAmberInstitution(source, registry = trustedSources.registry) {
   const host = approvedHost(source?.official_url);
   if (source?.source_status !== 'AMBER' || !['T1', 'T1.5', 'T2', 'T3'].includes(source.trust_tier) ||
@@ -60,7 +79,8 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
   // T3 remains T3. Explicitly corroborated first-party commercial publishers
   // are eligible for proof of acquisition, never for automatic trust elevation.
   const operator = /^(regional payment-system operator|statutory payment-system organisation)$/i.test(source.category || '');
-  const commercial = /^(Money Transfer Operator|Payment Service Provider|Electronic Money Institution|Card Network|Payment Network|Commercial Bank|Digital Bank \/ Neobank|AML \/ Compliance Technology|Licensing \/ Compliance Consultancy|Payments Consultancy)$/i.test(source.category || '');
+  const group = qualificationCategory(source.category);
+  const commercial = group >= 0;
   if (tier3 && !operator && !commercial) return null;
   const typePattern = source.trust_tier === 'T1'
     ? /central bank|regulator|regulatory|monetary authority/i
@@ -76,8 +96,8 @@ export function verifiedAmberInstitution(source, registry = trustedSources.regis
     (!tier3 || (item.t3QualificationEligible === true && approvedHost(item.verificationUrl) &&
       approvedHost(item.verificationUrl) !== host && (operator
         ? /payment infrastructure|operator|clearing|settlement/i.test(item.sourceType || '')
-        : commercial && identity(item.sourceType) === identity(source.category)))) &&
-    (typePattern.test(item.sourceType || '') || (tier3 && commercial && identity(item.sourceType) === identity(source.category))) &&
+        : commercial && qualificationCategory(item.sourceType) === group))) &&
+    (typePattern.test(item.sourceType || '') || (tier3 && commercial && qualificationCategory(item.sourceType) === group)) &&
     identity(item.organization) === identity(source.source_name) &&
     identity(item.country) === identity(source.country) &&
     Array.isArray(item.officialDomains) && item.officialDomains.some(domain =>
@@ -185,18 +205,26 @@ export async function qualifyAcquiredSourceDocument({source, discoveredUrl, retr
   const fingerprint = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2,'0')).join('');
   const date = sourcePublicationDate(html)?.value || null;
   const time = now();
+  // A dated, substantive first-party document plus independently corroborated
+  // publisher identity is sufficient for acquisition eligibility, not publication.
+  const strongProof = source.trust_tier === 'T3' && date && Number.isFinite(Date.parse(date)) &&
+    Date.parse(date) <= time && body.length >= 600 && sentences.length >= 3 &&
+    hasSubstantivePaymentsContext(title, sentences.slice(0, 3));
   return {status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW', publicationEligible:false,
     proofType:'SOURCE_ACQUISITION_V1', institution, canonicalUrl:key(url),
     retrievedAt:new Date(time).toISOString(),
     publishedAt:date && Date.parse(date) <= time ? date : null,
     contentFingerprint:fingerprint, evidenceExcerpt:excerpt,
     confidence:candidate ? Number(assessment.score) : null,
+    ...(strongProof ? {activationProof:{version:'DATED_SUBSTANTIVE_V1',title:cleanText(title),
+      bodyLength:body.length,sentenceCount:sentences.length}} : {}),
     ...(pdfEvidence ? {pdfEvidence:{originalUrl:pdfEvidence.originalUrl,retrievedUrl:pdfEvidence.retrievedUrl,
       sha256:pdfEvidence.sha256,date:pdfEvidence.date,pages:pdfEvidence.pageEvidence}} : {})};
 }
 
 // A source activation requires independent institutional identity verification
-// plus two distinct verified documents from separate successful qualification runs.
+// plus a qualifying dated substantive T3 document, or two distinct verified
+// documents from separate successful qualification runs.
 // This is source eligibility only: each article must still pass the publisher.
 export function qualificationEvidence(source, runs, now = Date.now(), registry) {
   const institution = verifiedAmberInstitution(source, registry);
@@ -223,12 +251,19 @@ export function qualificationEvidence(source, runs, now = Date.now(), registry) 
           q.institution?.host !== institution.host ||
           !institution.registryIds.some(id => q.institution?.registryIds?.includes(id)) ||
           approvedHost(q.canonicalUrl) !== institution.host || qualificationDocumentKey(q.canonicalUrl) === qualificationDocumentKey(index) ||
+          qualificationDocumentKey(q.canonicalUrl) === qualificationDocumentKey(source.official_url) ||
           !validDate ||
           !/^[a-f0-9]{64}$/i.test(q.contentFingerprint || '') ||
           typeof q.evidenceExcerpt !== 'string' || q.evidenceExcerpt.length < 120 ||
           urls.has(qualificationDocumentKey(q.canonicalUrl)) || hashes.has(q.contentFingerprint)) continue;
       urls.add(qualificationDocumentKey(q.canonicalUrl)); hashes.add(q.contentFingerprint); runIds.add(run.id);
-      evidence.push({runId:run.id, canonicalUrl:q.canonicalUrl, contentFingerprint:q.contentFingerprint});
+      const strong = source.trust_tier === 'T3' && sourceProof &&
+        Number.isFinite(published) && q.activationProof?.version === 'DATED_SUBSTANTIVE_V1' &&
+        typeof q.activationProof.title === 'string' && q.activationProof.title.length >= 15 &&
+        q.activationProof.bodyLength >= 600 && q.activationProof.sentenceCount >= 3 &&
+        hasSubstantivePaymentsContext(q.activationProof.title, meaningfulSentences(q.evidenceExcerpt, q.activationProof.title));
+      evidence.push({runId:run.id, canonicalUrl:q.canonicalUrl, contentFingerprint:q.contentFingerprint,
+        ...(strong ? {basis:'DATED_SUBSTANTIVE_V1'} : {})});
       break;
     }
   }
@@ -237,7 +272,7 @@ export function qualificationEvidence(source, runs, now = Date.now(), registry) 
 
 export function qualifiedActivation(source, runs, now = Date.now(), registry) {
   const evidence = qualificationEvidence(source, runs, now, registry);
-  if (evidence.length < 2) return null;
+  if (evidence.length < 2 && !evidence.some(item => item.basis === 'DATED_SUBSTANTIVE_V1')) return null;
   return { evidence: evidence.slice(0,2), patch: {
     source_status:'GREEN', acquisition_method:'A', parser_profile:'standard-html'
   }};

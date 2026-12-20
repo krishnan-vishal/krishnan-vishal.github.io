@@ -5,7 +5,10 @@ const PAYMENT_TERMS = Object.freeze([
   'payment', 'payments', 'settlement', 'clearing', 'cross-border', 'remittance',
   'banking', 'fintech', 'wallet', 'card', 'instant payment', 'real-time payment',
   'cbdc', 'stablecoin', 'open banking', 'iso 20022', 'fraud', 'aml', 'kyc',
-  'merchant', 'acquiring', 'payment infrastructure', 'payment rail'
+  'merchant', 'acquiring', 'payment infrastructure', 'payment rail',
+  'money transfer', 'money transmission', 'money services business', 'money transmitter',
+  'diaspora finance', 'payment gateway', 'payment service provider', 'payout',
+  'iban', 'sepa', 'virtual account', 'payment licensing', 'tokenized deposit'
 ]);
 
 export const AUTO_PUBLICATION_THRESHOLDS = Object.freeze({
@@ -190,8 +193,8 @@ function relevantEvidence(title, content) {
 // Automatic T3 media publication needs an article ABOUT payments, not merely
 // three incidental financial words in unrelated retail or technology coverage.
 // Editorial approvals and the established institutional tiers retain their gates.
-const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?)\b/i;
-const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|payments?)\b/i;
+const PAYMENT_SUBJECT = /\b(?:payments?|settlement|clearing|remittances?|cross.border transfers?|bank transfers?|fintech|wallets?|debit cards?|credit cards?|card payments?|stablecoins?|cbdc|open banking|payment rails?|instant payments?|real.time payments?|fraud|scams?|aml|kyc|merchant acquiring|tokenized deposits?|money transfers?|money transmission|money services business(?:es)?|money transmitters?|diaspora finance|payment gateways?|payment service providers?|payouts?|ibans?|sepa|virtual accounts?)\b/i;
+const PAYMENT_OPERATION = /\b(?:transactions?|transfers?|settlements?|clearing|remittances?|cross.border|payment rails?|payment providers?|payment processors?|card networks?|merchant acquiring|banking infrastructure|fraud controls?|fraud losses?|chargebacks?|financial regulations?|tokenized deposits?|funding|payouts?|money transmission|money transfer(?:s)?|licen[cs](?:e|es|ing)|merchant onboarding|interoperability|payments?)\b/i;
 
 export function hasSubstantivePaymentsContext(title, sentences) {
   const grounded = [...new Set(sentences.map(sentence => sentence.trim()))].filter(sentence =>
