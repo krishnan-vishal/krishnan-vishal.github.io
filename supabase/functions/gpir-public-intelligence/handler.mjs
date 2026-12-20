@@ -626,7 +626,9 @@ async function loadPdfCitations(records, config, fetchImpl) {
     announcement_id: 'in.(' + eligible.map(record => record.id).join(',') + ')',
     decision: 'eq.PUBLISHED', limit: String(eligible.length)
   });
-  const headers = new Headers({ apikey: config.key, authorization: 'Bearer ' + config.key });
+  const headers = new Headers();
+  headers.set('apikey', config.key);
+  headers.set('authorization', 'Bearer ' + config.key);
   const audit = await jsonFetch(fetchImpl, config.url + '/rest/v1/intelligence_publication_audits?' + params,
     headers, AbortSignal.timeout(3000));
   const byId = new Map(audit.map(row => [row.announcement_id, row]));
