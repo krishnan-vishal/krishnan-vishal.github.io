@@ -1062,3 +1062,10 @@ Added 14 subject-specific search profiles covering the 12 country scopes plus gl
 Local checks: 17/17 M44 research-source Node tests and 5/5 relay Python tests passed, including subject-specific exclusion, exact approved evidence retrieval, focused rotation coverage, live/historical limits, and preserving existing base feeds. Implementation head `dd5ea3587eae8b544f3abf95a4d036320e887302` on `codex/p1-editorial-evidence-activation`; reviewed release and exact-head hosted CI pending. Recovery via reviewed revert to the existing #1078 release while preserving all earlier production and governance states.
 
 Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and independent corroboration, approved repository/relay and history growth, 43/43 editorial publications and independent secondary Payload BCP, automatic mapping, source-linked eligible Smart Cards and ASK retrieval. The next existing editorial run after reviewed main release can process the recovered two-source preflight; provider/visual/independent release gates are still authoritative. No owner-controlled merge or production publication was performed here.
+
+
+## M37 enterprise and API stablecoin billing
+
+| ID | Date | Objective | Status | Dependency / acceptance |
+|---|---|---|---|---|
+| M37-STABLECOIN-01 | 2026-12-20 | USDC enterprise/API billing with existing Supabase entitlement and MCP boundary, INR merchant settlement and no fixed fee | IN PROGRESS | Synthetic non-monetary evidence contract 34/34 local tests. Actual gateway onboarding, contract/tariff, AD-bank/CA approval, official API sandbox, idempotent entitlement and owner-controlled release pending. See `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`. |
