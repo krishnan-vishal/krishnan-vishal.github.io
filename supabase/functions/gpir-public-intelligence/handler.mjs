@@ -631,7 +631,7 @@ async function loadPdfCitations(records, config, fetchImpl) {
   if (!eligible.length) return records;
   if (!config) throw Error('RESEARCH_EVIDENCE_UNAVAILABLE');
   const params = new URLSearchParams({
-    select: 'announcement_id,canonical_url,decision,pdf_evidence:validation_payload->pdf_evidence,source_verified:validation_payload->source_verified,canonical_verified:validation_payload->canonical_verified,timestamp_verified:validation_payload->timestamp_verified,content_verified:validation_payload->content_verified,summary_grounded:validation_payload->summary_grounded',
+    select: 'announcement_id,canonical_url,decision,pdf_evidence:validation_payload->pdf_evidence,document_evidence:validation_payload->document_evidence,source_verified:validation_payload->source_verified,canonical_verified:validation_payload->canonical_verified,timestamp_verified:validation_payload->timestamp_verified,content_verified:validation_payload->content_verified,summary_grounded:validation_payload->summary_grounded',
     announcement_id: 'in.(' + eligible.map(record => record.id).join(',') + ')',
     decision: 'eq.PUBLISHED', limit: String(eligible.length)
   });
@@ -643,6 +643,17 @@ async function loadPdfCitations(records, config, fetchImpl) {
   const byId = new Map(audit.map(row => [row.announcement_id, row]));
   return records.map(record => {
     const row = byId.get(record.id);
+    const doc = row?.document_evidence;
+    if (doc && row.decision === 'PUBLISHED' && row.canonical_url === record.canonicalUrl &&
+        ['source_verified','canonical_verified','timestamp_verified','content_verified','summary_grounded'].every(key => row[key] === true) &&
+        doc.retrieved_url === record.canonicalUrl && doc.publication_date === record.publicationDate &&
+        /^[0-9a-f]{64}$/i.test(doc.sha256 || '') &&
+        ((doc.format === 'DOCX' && doc.date_locator === 'word/document.xml') ||
+         (doc.format === 'PPTX' && /^ppt\/slides\/slide[1-9]\d*\.xml$/.test(doc.date_locator)) ||
+         (['TXT','VTT','SRT'].includes(doc.format) && doc.date_locator === 'text'))) {
+      return {...record, documentEvidence: { format: doc.format, sha256: doc.sha256,
+        publicationDateLocator: doc.date_locator, publicationDateCitation: record.canonicalUrl }};
+    }
     const pdf = row?.pdf_evidence;
     if (!pdf || row.decision !== 'PUBLISHED' || row.canonical_url !== record.canonicalUrl ||
         !['source_verified','canonical_verified','timestamp_verified','content_verified','summary_grounded'].every(key => row[key] === true) ||

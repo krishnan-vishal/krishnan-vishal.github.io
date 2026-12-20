@@ -1348,6 +1348,13 @@ export async function initializeSmartIntelligence({ global = window,
             const dateLink=document.createElement('a');dateLink.href=dateUrl;dateLink.target='_blank';dateLink.rel='noopener noreferrer';
             dateLink.textContent='Publication date evidence · PDF page '+datePage;
             article.append(dateLink);
+          }else if(typeof url==='string'&&safeHttps(url)&&dateUrl===url&&
+              (documentEvidence?.format==='DOCX'&&documentEvidence.publicationDateLocator==='word/document.xml'||
+               documentEvidence?.format==='PPTX'&&/^ppt\/slides\/slide[1-9]\d*\.xml$/.test(documentEvidence.publicationDateLocator)||
+               ['TXT','VTT','SRT'].includes(documentEvidence?.format)&&documentEvidence.publicationDateLocator==='text')){
+            const dateLink=document.createElement('a');dateLink.href=url;dateLink.target='_blank';dateLink.rel='noopener noreferrer';
+            dateLink.textContent='Publication date evidence · '+documentEvidence.format+' · '+documentEvidence.publicationDateLocator;
+            article.append(dateLink);
           }
           askResults.append(article);
         }
