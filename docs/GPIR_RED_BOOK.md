@@ -272,3 +272,8 @@ Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and ind
 ## 2026-12-20 — M44 research document retrieval checkpoint (local only)
 
 32/32 local fixture/regression tests; no new production protected accomplishment claimed. Existing PDF and ASK entitlement controls retained; only approved audit date-page citation metadata exposed to entitled result pages. No MCP, GA, Payload/BCP, schedule or schema mutation. Owner review and live acceptance pending; reviewed revert is recovery. See master log.
+
+
+## 2026-12-20 — M44 consolidated research continuation (#1084)
+
+36/36 targeted Node tests passed, including four Python offline intake checks. Real local JPEG OCR and MP4 embedded subtitle extraction passed. Candidate receipt remains UNVERIFIED and cannot publish. Concept-aware ASK (existing taxonomy aliases, not dense embeddings) and source-attributed approved-summary extracts preserve the existing fixed preview and precise filters. No production write, new schedule, paid service, MCP or Payload change. Completion remains contingent on owner release and verified live document ingestion/index/retrieval; speech transcription, automatic staging integration and dense semantic search remain open. No claim of M44 production closure.

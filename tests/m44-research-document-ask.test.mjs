@@ -75,3 +75,37 @@ test('citation framing labels date page without replacing canonical source link'
   record.documentEvidence.publicationDateCitation='https://other.example/#page=2';
   assert.equal(summarizeGovernedAsk('research',[record]).citations[0].publicationDatePage,undefined);
 });
+
+test('concept lookup expands approved payment taxonomy without weakening period/topic filters or preview',async()=>{
+  const h=handler();
+  const query='&q=payment%20rail&period=2026-Q3&researchTopic=PAYMENT_INFRASTRUCTURE';
+  const narrow=await (await h(request(query+'&searchMode=keyword'))).json();
+  assert.equal(narrow.total,0);
+  const broad=await (await h(request(query+'&searchMode=concept'))).json();
+  assert.deepEqual(broad.records.map(r=>r.id),[ids[9]]);
+  assert.equal(broad.searchMode,'concept');
+  const guest=await (await h(request(query+'&searchMode=concept',false))).json();
+  assert.equal(guest.total,0);
+  assert.equal((await h(request('&searchMode=vector'))).status,400);
+});
+test('concept request is explicit and cannot silently use an older service',async()=>{
+  const fetchImpl=async u=>{
+    assert.equal(new URL(u).searchParams.get('searchMode'),'concept');
+    return Response.json({status:'OK',access:'full',match:'ranked',records:[]});
+  };
+  await assert.rejects(retrieveGovernedEvidence('https://example.supabase.co','payment rail',{searchMode:'concept',fetchImpl}),/GOVERNED_SEARCH_MODE_UNAVAILABLE/);
+});
+test('structured brief carries only approved source-attributed summary text',()=>{
+  const result=summarizeGovernedAsk('settlement',[
+    {id:'a',title:'Published',summary:'Verified settlement research.',canonicalUrl:'https://bank.example/report',publication_status:'approved',publicationDate:'2026-09-10',category:'Payments'},
+    {id:'b',title:'Pending',summary:'private',canonicalUrl:'https://bank.example/private',publication_status:'pending'}
+  ]);
+  assert.deepEqual(result.findings,[{id:'a',title:'Published',url:'https://bank.example/report',publishedDate:'2026-09-10',topic:'Payments',summary:'Verified settlement research.'}]);
+});
+
+test('offline intake candidate contract passes real Office XML file and security tests',async()=>{
+  const {spawnSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const result=spawnSync('python3',[fileURLToPath(new URL('./m44-research-intake.test.py',import.meta.url))],{encoding:'utf8',timeout:15000,env:{PATH:process.env.PATH,PYTHONDONTWRITEBYTECODE:'1'}});
+  assert.equal(result.status,0,result.stderr||String(result.error||''));
+});

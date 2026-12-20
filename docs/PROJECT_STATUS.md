@@ -2111,3 +2111,8 @@ Owner clarified that the original dashboard must not wait for profile or intelli
 ## 2026-12-20 — M44 research document ASK continuation
 
 32 focused tests passed locally; owner release and production acceptance open. See master log entry "M44 research-document retrieval continuation". #1045/#1077 already merged; #1083 remains separate qualification work. PDF date-page citations + strict periods/topics added; semantic/Office/audio/OCR remain open.
+
+
+## 2026-12-20 — M44 expanded research continuation (#1084)
+
+LOCAL_VALIDATED: 36/36 targeted checks including Python intake; separate real JPEG OCR and MP4 subtitle fixtures. Governed ASK taxonomy concept search + approved-source summaries. Offline receipt only, no automatic staging/publication. #1083 excluded; owner release/hosted CI, ASR, automatic document indexing and dense vector RAG remain open.

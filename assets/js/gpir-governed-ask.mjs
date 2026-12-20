@@ -58,7 +58,7 @@ export async function retrievePolicyRateEvidence(origin, countryCode, fetchImpl 
   return record ? { url: record.canonicalUrl, title: record.title, summary: record.summary } : null;
 }
 
-export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false}={}) {
+export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false,searchMode=null}={}) {
   const originalPhrase = String(query || '').trim().slice(0, 120);
   const phrase = originalPhrase.replace(/\b\d{4}-q[1-4]\b/gi, '').replace(/\s+/g, ' ').trim();
   const terms = governedTerms(phrase).filter(term => term.length <= 32);
@@ -67,6 +67,7 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   const records=new Map();
   const requestLimit = String(Math.min(25, Math.max(1, limit)));
   const filters = new URLSearchParams({ q: phrase, limit: requestLimit, match: 'ranked' });
+  if (searchMode) filters.set('searchMode', searchMode);
   const queryPeriods = [...new Set(originalPhrase.match(/\b\d{4}-q[1-4]\b/gi) || [])].map(value => value.toUpperCase());
   const periodFilters = [...new Set([...periods, ...queryPeriods])];
   const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|white[ -]?papers?)\b/i.test(phrase);
@@ -86,6 +87,8 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   } else for (const term of terms) filters.append('term', term);
   if (!unique.length && !periodFilters.length && !topics.length) return [];
   const first = await fetchGovernedAskPage(origin, filters, fetchImpl);
+  if (searchMode && first.searchMode !== searchMode)
+    throw Error('GOVERNED_SEARCH_MODE_UNAVAILABLE');
   // Do not silently discard strict filters during a staggered Pages/Edge release.
   if ((periodFilters.length || topics.length) &&
       (first.match !== 'ranked' || JSON.stringify(first.researchFilters?.periods) !== JSON.stringify(periodFilters) ||
@@ -136,6 +139,7 @@ export function summarizeGovernedAsk(question, records, context = {}) {
   }) : [];
   const seen = new Set();
   const cited = [];
+  const findings = [];
   for (const item of items) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
@@ -148,7 +152,10 @@ export function summarizeGovernedAsk(question, records, context = {}) {
     const dateCitation = url && document?.format === 'PDF' && Number.isInteger(page) && page >= 1 && page <= 20 &&
       document.publicationDateCitation === url.split('#')[0] + '#page=' + page
       ? { publicationDatePage: page, publicationDateCitation: document.publicationDateCitation } : {};
+    const approvedSummary = typeof item.summary === 'string' ? item.summary.trim().slice(0, 600) : '';
     cited.push({ id: item.id, title, url, ...dateCitation });
+    if (approvedSummary && url) findings.push(Object.freeze({id:item.id, title, url,
+      publishedDate:item.publicationDate || null, topic:item.category || null, summary:approvedSummary}));
     if (cited.length === 5) break;
   }
   const scope = [context.topic, context.country, context.currencyPair, context.period]
@@ -162,6 +169,7 @@ export function summarizeGovernedAsk(question, records, context = {}) {
         + (scope ? ' for ' + scope : '') + '. Review the source records for verified details; the available evidence does not by itself establish causation, sanctions applicability or a forecast.'
       : 'No approved evidence was found for this question'
         + (scope ? ' in ' + scope : '') + '. No conclusion can be supported from the available records.',
+    findings: Object.freeze(findings),
     citations: Object.freeze(cited.map(item => Object.freeze(item)))
   });
 }

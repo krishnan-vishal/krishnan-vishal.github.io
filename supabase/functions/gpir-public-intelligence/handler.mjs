@@ -531,7 +531,13 @@ export function filterResearchGeographies(records, geographies) {
     .some(value => keys.has(normalize(value))));
 }
 
-export function rankResearchEvidence(records, query, terms, hasGeography) {
+// Taxonomy-assisted retrieval, not dense vectors or an LLM. Exact lexical
+// hits retain priority; aliases permit concept matches within entitled records.
+export function rankResearchEvidence(records, query, terms, hasGeography, searchMode = 'keyword') {
+  const norm = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const includes = (value, term) => Boolean(norm(term)) && (' ' + norm(value) + ' ').includes(' ' + norm(term) + ' ');
+  const concepts = searchMode === 'concept' ? TOPIC_TAXONOMY.filter(topic =>
+    [topic.label, ...topic.aliases].some(alias => includes(query, alias))) : [];
   return records.map(record => {
     const title = String(record.title || '').toLowerCase();
     const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -540,7 +546,10 @@ export function rankResearchEvidence(records, query, terms, hasGeography) {
     const score = (!query && !terms.length && hasGeography ? 1 : 0) +
       (query && matches(content, query) ? 10 : 0) +
       terms.reduce((sum, term) => sum + (matches(title, term) ? 3 : matches(content, term) ? 1 : 0), 0);
-    return { record, score };
+    const conceptScore = concepts.reduce((sum, topic) => sum +
+      ([topic.label, ...topic.aliases].some(alias => includes(
+        [record.title, record.summary, record.category, ...(record.topics || [])].join(' '), alias)) ? 1 : 0), 0);
+    return { record, score: score * 100 + Math.min(conceptScore, 99) };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).map(item => item.record);
 }
 
@@ -650,8 +659,8 @@ async function loadPdfCitations(records, config, fetchImpl) {
 }
 
 export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
-  retrieveEvidence = async ({ records, query, terms, geographies }) =>
-    rankResearchEvidence(filterResearchGeographies(records, geographies), query, terms, geographies.length > 0),
+  retrieveEvidence = async ({ records, query, terms, geographies, searchMode }) =>
+    rankResearchEvidence(filterResearchGeographies(records, geographies), query, terms, geographies.length > 0, searchMode),
   loadRows = null, now = () => Date.now(), entitlement = null }) {
   // Cache evidence before entitlement, query filtering and time-dependent
   // lifecycle projection. Keep the live relay on its independent fresh read.
@@ -693,6 +702,9 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     const periods = [...new Set(requestUrl.searchParams.getAll('period'))];
     const researchTopics = [...new Set(requestUrl.searchParams.getAll('researchTopic'))];
     const documentEvidence = requestUrl.searchParams.get('documentEvidence');
+    const searchMode = requestUrl.searchParams.get('searchMode');
+    if (searchMode !== null && (!rankedAsk || !['keyword','concept'].includes(searchMode)))
+      return response(400, {status:'ERROR', code:'INVALID_SEARCH_MODE'}, origin, env, {private:true});
     const researchRequested = periods.length || researchTopics.length || documentEvidence !== null;
     if (researchRequested && (!askView || archiveView || relayView || periods.length > 8 ||
         periods.some(value => !/^\d{4}(?:-Q[1-4]|-(?:0[1-9]|1[0-2]))?$/.test(value)) ||
@@ -911,7 +923,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       if (category) records = records.filter(record=>record.category.toLowerCase()===category);
       if (day) records = records.filter(record=>new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(record.publishedAt || record.publicationDate)).toLowerCase()===day);
       if (rankedAsk && (queryText || askTerms.length || askGeographies.length || !researchRequested)) {
-        records = await retrieveEvidence({ records, query: queryText, terms: askTerms, geographies: askGeographies });
+        records = await retrieveEvidence({ records, query: queryText, terms: askTerms, geographies: askGeographies, searchMode: searchMode || 'keyword' });
       } else if (queryText) records = records.filter(record => [
         record.title, record.summary, record.category, record.source?.name
       ].filter(Boolean).join(' ').toLowerCase().includes(queryText));
@@ -928,7 +940,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       }
       return response(200, {
         status: 'OK', ...(askView && { access: askFullAccess ? 'full' : 'preview' }),
-        ...(rankedAsk && { match: 'ranked' }), ...(researchRequested && { researchFilters: { periods, topics: researchTopics }, ...(documentEvidence && { documentEvidenceStatus }) }), collection, source: history && collection !== 'announcements' ? 'global_announcements+verified_reference_history' : 'global_announcements', total, limit, offset,
+        ...(rankedAsk && { match: 'ranked' }), ...(searchMode && {searchMode}), ...(researchRequested && { researchFilters: { periods, topics: researchTopics }, ...(documentEvidence && { documentEvidenceStatus }) }), collection, source: history && collection !== 'announcements' ? 'global_announcements+verified_reference_history' : 'global_announcements', total, limit, offset,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
         scope: history ? 'history' : 'recent',
         records, generatedAt: new Date(requestNow).toISOString()
