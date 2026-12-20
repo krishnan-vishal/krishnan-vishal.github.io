@@ -267,3 +267,13 @@ Added 14 subject-specific search profiles covering the 12 country scopes plus gl
 Local checks: 17/17 M44 research-source Node tests and 5/5 relay Python tests passed, including subject-specific exclusion, exact approved evidence retrieval, focused rotation coverage, live/historical limits, and preserving existing base feeds. Implementation head `dd5ea3587eae8b544f3abf95a4d036320e887302` on `codex/p1-editorial-evidence-activation`; reviewed release and exact-head hosted CI pending. Recovery via reviewed revert to the existing #1078 release while preserving all earlier production and governance states.
 
 Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and independent corroboration, approved repository/relay and history growth, 43/43 editorial publications and independent secondary Payload BCP, automatic mapping, source-linked eligible Smart Cards and ASK retrieval. The next existing editorial run after reviewed main release can process the recovered two-source preflight; provider/visual/independent release gates are still authoritative. No owner-controlled merge or production publication was performed here.
+
+
+## 2026-12-20 — M44 research document retrieval checkpoint (local only)
+
+32/32 local fixture/regression tests; no new production protected accomplishment claimed. Existing PDF and ASK entitlement controls retained; only approved audit date-page citation metadata exposed to entitled result pages. No MCP, GA, Payload/BCP, schedule or schema mutation. Owner review and live acceptance pending; reviewed revert is recovery. See master log.
+
+
+## 2026-12-20 — M44 consolidated research continuation (#1084)
+
+36/36 targeted Node tests passed, including four Python offline intake checks. Real local JPEG OCR and MP4 embedded subtitle extraction passed. Candidate receipt remains UNVERIFIED and cannot publish. Concept-aware ASK (existing taxonomy aliases, not dense embeddings) and source-attributed approved-summary extracts preserve the existing fixed preview and precise filters. No production write, new schedule, paid service, MCP or Payload change. Completion remains contingent on owner release and verified live document ingestion/index/retrieval; speech transcription, automatic staging integration and dense semantic search remain open. No claim of M44 production closure.

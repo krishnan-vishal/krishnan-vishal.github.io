@@ -2108,6 +2108,16 @@ Owner-directed distinction: an approved dashboard is the evidence for a faithful
 Owner clarified that the original dashboard must not wait for profile or intelligence summary. Existing Primary intake already sets owner-reconciled originals to published; distinguish original delivery from M44 enrichment counts. Expand existing Secondary Payload reconciliation to the 14 pending original IDs, including the admitted Saudi 069-5 original only if exact approved current source and media hash match the existing release authority; do not release the separately excluded third-party image. Preserve the original CMS record, canonical route and entitlement; use distinct original-delivery fingerprint and receipt stage, then supersede with validated editorial fingerprint on later enrichment. No unverified summary represented as validated. Reconciliation runs even on editorial failure after successful Worker deployment; no scheduler added. Runner tests 57/57 incl. mocked original independent readback; CMS tests added for hosted CI. No new production delivery claimed until owner merge and receipts.
 
 
+## 2026-12-20 — M44 research document ASK continuation
+
+32 focused tests passed locally; owner release and production acceptance open. See master log entry "M44 research-document retrieval continuation". #1045/#1077 already merged; #1083 remains separate qualification work. PDF date-page citations + strict periods/topics added; semantic/Office/audio/OCR remain open.
+
+
+## 2026-12-20 — M44 expanded research continuation (#1084)
+
+LOCAL_VALIDATED: 36/36 targeted checks including Python intake; separate real JPEG OCR and MP4 subtitle fixtures. Governed ASK taxonomy concept search + approved-source summaries. Offline receipt only, no automatic staging/publication. #1083 excluded; owner release/hosted CI, ASR, automatic document indexing and dense vector RAG remain open.
+
+
 ### 2026-12-20 — M37 stablecoin enterprise billing isolated candidate
 Branch `codex/m37-stablecoin-enterprise-sandbox`, base `00578bf886b38a919428970beecd73c6a9f4ed2f`. Local 34/34 contract tests pass; hosted CI pending. No production route or entitlement modification. India settlement provider eligibility, approved fee tariff and real sandbox credentials/readback remain blocking. See [contract](m37/STABLECOIN_ENTERPRISE_BILLING.md). This is a separate scoped candidate; no changes to ongoing M44 work.
 
