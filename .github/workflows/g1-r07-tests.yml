@@ -61,6 +61,7 @@ on:
       - 'supabase/functions/_shared/gpir-sfa-publication-recovery.mjs'
       - 'supabase/functions/gpir-intelligence-fetch/**'
       - 'supabase/functions/gpir-intelligence-publish/**'
+      - 'supabase/functions/gpir-public-intelligence/**'
       - 'supabase/functions/_shared/gpir-adaptive-acquisition.mjs'
       - 'supabase/functions/_shared/gpir-public-source-adapters.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
