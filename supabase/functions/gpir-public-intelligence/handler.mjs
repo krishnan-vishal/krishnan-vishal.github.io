@@ -605,6 +605,48 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
   return { announcements, sources, topics, developments, topicSources, retrievalEvidence, statisticalObservations, regulatoryDocuments };
 }
 
+// Research filters use original publication dates, never ingestion dates.
+function researchPeriod(record) {
+  const date = record.publicationDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return [];
+  const month = Number(date.slice(5, 7));
+  if (month < 1 || month > 12) return [];
+  return [date.slice(0, 4), date.slice(0, 7), date.slice(0, 4) + '-Q' + Math.ceil(month / 3)];
+}
+
+// Only query the already-approved, entitled result page by its canonical IDs.
+// Never disclose audit payloads, raw page excerpts, or non-published candidates.
+async function loadPdfCitations(records, config, fetchImpl) {
+  const eligible = records.filter(record => !record.dataClass &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.id));
+  if (!eligible.length) return records;
+  if (!config) throw Error('RESEARCH_EVIDENCE_UNAVAILABLE');
+  const params = new URLSearchParams({
+    select: 'announcement_id,canonical_url,decision,pdf_evidence:validation_payload->pdf_evidence,source_verified:validation_payload->source_verified,canonical_verified:validation_payload->canonical_verified,timestamp_verified:validation_payload->timestamp_verified,content_verified:validation_payload->content_verified,summary_grounded:validation_payload->summary_grounded',
+    announcement_id: 'in.(' + eligible.map(record => record.id).join(',') + ')',
+    decision: 'eq.PUBLISHED', limit: String(eligible.length)
+  });
+  const headers = new Headers({ apikey: config.key, authorization: 'Bearer ' + config.key });
+  const audit = await jsonFetch(fetchImpl, config.url + '/rest/v1/intelligence_publication_audits?' + params,
+    headers, AbortSignal.timeout(3000));
+  const byId = new Map(audit.map(row => [row.announcement_id, row]));
+  return records.map(record => {
+    const row = byId.get(record.id);
+    const pdf = row?.pdf_evidence;
+    if (!pdf || row.decision !== 'PUBLISHED' || row.canonical_url !== record.canonicalUrl ||
+        !['source_verified','canonical_verified','timestamp_verified','content_verified','summary_grounded'].every(key => row[key] === true) ||
+        pdf.retrieved_url !== record.canonicalUrl || pdf.publication_date !== record.publicationDate ||
+        !/^[0-9a-f]{64}$/i.test(pdf.sha256 || '') || !Number.isInteger(pdf.date_page) ||
+        pdf.date_page < 1 || pdf.date_page > 20 || !Array.isArray(pdf.pages) ||
+        !pdf.pages.some(page => page.page === pdf.date_page)) return record;
+    // This page proves the document date, not every assertion in the summary.
+    const citation = new URL(record.canonicalUrl);
+    citation.hash = 'page=' + pdf.date_page;
+    return {...record, documentEvidence: { format: 'PDF', sha256: pdf.sha256,
+      publicationDatePage: pdf.date_page, publicationDateCitation: citation.href }};
+  });
+}
+
 export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
   retrieveEvidence = async ({ records, query, terms, geographies }) =>
     rankResearchEvidence(filterResearchGeographies(records, geographies), query, terms, geographies.length > 0),
@@ -646,6 +688,15 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     const rankedAsk = !archiveView && askView && requestUrl.searchParams.get('match') === 'ranked';
     const askTerms = rankedAsk ? [...new Set(requestUrl.searchParams.getAll('term'))] : [];
     const askGeographies = rankedAsk ? [...new Set(requestUrl.searchParams.getAll('geo'))] : [];
+    const periods = [...new Set(requestUrl.searchParams.getAll('period'))];
+    const researchTopics = [...new Set(requestUrl.searchParams.getAll('researchTopic'))];
+    const documentEvidence = requestUrl.searchParams.get('documentEvidence');
+    const researchRequested = periods.length || researchTopics.length || documentEvidence !== null;
+    if (researchRequested && (!askView || archiveView || relayView || periods.length > 8 ||
+        periods.some(value => !/^\d{4}(?:-Q[1-4]|-(?:0[1-9]|1[0-2]))?$/.test(value)) ||
+        researchTopics.length > 8 || researchTopics.some(value => !value.trim() || value.length > 100 || /[<>\x00-\x1f]/.test(value)) ||
+        (documentEvidence !== null && documentEvidence !== '1') || (documentEvidence && limit > 25)))
+      return response(400, {status:'ERROR', code:'INVALID_RESEARCH_FILTER'}, origin, env, {private:true});
     if (rankedAsk && (askTerms.length > 3 ||
         askTerms.some(term => !/^[a-z0-9]{3,32}$/.test(term)) ||
         askGeographies.length > 3 || askGeographies.some(value => !value.trim() ||
@@ -846,21 +897,36 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
         // cannot expose different private records by changing their parameters.
         records = records.slice(0, Math.floor(records.length / 10));
       }
+      if (periods.length) records = records.filter(record => researchPeriod(record).some(period => periods.includes(period)));
+      if (researchTopics.length) {
+        const normalize = value => String(value || '').normalize('NFKC').trim().toLowerCase();
+        const requested = new Set(researchTopics.map(normalize));
+        records = records.filter(record => [record.category, ...(record.topics || [])].some(topic => requested.has(normalize(topic))));
+      }
       if (date) records = records.filter(record=>record.publicationDate===date);
       if (year) records = records.filter(record=>record.publicationYear===year);
       if (lifecycle) records = records.filter(record=>record.displayLifecycleStatus===lifecycle);
       if (category) records = records.filter(record=>record.category.toLowerCase()===category);
       if (day) records = records.filter(record=>new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(record.publishedAt || record.publicationDate)).toLowerCase()===day);
-      if (rankedAsk) {
+      if (rankedAsk && (queryText || askTerms.length || askGeographies.length || !researchRequested)) {
         records = await retrieveEvidence({ records, query: queryText, terms: askTerms, geographies: askGeographies });
       } else if (queryText) records = records.filter(record => [
         record.title, record.summary, record.category, record.source?.name
       ].filter(Boolean).join(' ').toLowerCase().includes(queryText));
       const total = records.length;
       records = records.slice(offset, offset + limit);
+      let documentEvidenceStatus;
+      if (documentEvidence) {
+        // Guests retain their existing summary preview; no audit lookup.
+        documentEvidenceStatus = askFullAccess ? 'AVAILABLE' : 'SUBSCRIPTION_REQUIRED';
+        if (askFullAccess) {
+          try { records = await loadPdfCitations(records, config, fetchImpl); }
+          catch { documentEvidenceStatus = 'UNAVAILABLE'; }
+        }
+      }
       return response(200, {
         status: 'OK', ...(askView && { access: askFullAccess ? 'full' : 'preview' }),
-        ...(rankedAsk && { match: 'ranked' }), collection, source: history && collection !== 'announcements' ? 'global_announcements+verified_reference_history' : 'global_announcements', total, limit, offset,
+        ...(rankedAsk && { match: 'ranked' }), ...(researchRequested && { researchFilters: { periods, topics: researchTopics }, ...(documentEvidence && { documentEvidenceStatus }) }), collection, source: history && collection !== 'announcements' ? 'global_announcements+verified_reference_history' : 'global_announcements', total, limit, offset,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
         scope: history ? 'history' : 'recent',
         records, generatedAt: new Date(requestNow).toISOString()

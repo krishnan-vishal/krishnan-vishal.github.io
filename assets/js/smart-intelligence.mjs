@@ -1315,7 +1315,17 @@ export async function initializeSmartIntelligence({ global = window,
           const context=document.createElement('p');
           context.textContent=[record.category,record.observationPeriod||record.publishedAt||record.published_at,
             record.source?.name||record.sourceName,record.dataClass==='STATISTICAL_REFERENCE'&&record.summary].filter(Boolean).join(' · ');
-          article.append(image,link,context);askResults.append(article);
+          article.append(image,link,context);
+          const documentEvidence=record.documentEvidence;
+          const datePage=documentEvidence?.publicationDatePage;
+          const dateUrl=documentEvidence?.publicationDateCitation;
+          if(documentEvidence?.format==='PDF'&&Number.isInteger(datePage)&&datePage>=1&&datePage<=20&&
+              typeof url==='string'&&safeHttps(url)&&dateUrl===url.split('#')[0]+'#page='+datePage){
+            const dateLink=document.createElement('a');dateLink.href=dateUrl;dateLink.target='_blank';dateLink.rel='noopener noreferrer';
+            dateLink.textContent='Publication date evidence · PDF page '+datePage;
+            article.append(dateLink);
+          }
+          askResults.append(article);
         }
         if(!intelligence.length)askResults.append(document.createTextNode('No approved historical intelligence matches this topic.'));
       }else if(intelligenceError)askResults.append(document.createTextNode('Governed intelligence is currently unavailable; research results below are separate.'));

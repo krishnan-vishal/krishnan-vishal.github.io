@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPublicIntelligenceHandler } from '../supabase/functions/gpir-public-intelligence/handler.mjs';
+import { retrieveGovernedEvidence, summarizeGovernedAsk } from '../assets/js/gpir-governed-ask.mjs';
+
+const source = {source_id:'bank', source_name:'Bank', source_status:'GREEN', official_url:'https://bank.example'};
+const ids = Array.from({length:10}, (_,i) => '00000000-0000-4000-8000-'+String(i).padStart(12,'0'));
+const rows = ids.map((id,i)=>({id,source_id:'bank',publication_status:'approved',
+  title:'Verified payment research report '+i,summary_narration:'Official research about payment settlement and transaction monitoring.',
+  canonical_url:'https://bank.example/'+i+'.pdf', publication_date:i===9?'2026-09-10':'2026-11-10',
+  ticker_eligible:false,topic_headers:i===9?['PAYMENT_INFRASTRUCTURE']:['REGULATORY']}));
+const url='https://example.test/?view=ask&match=ranked&limit=10';
+const request=(q='',allowed=true)=>new Request(url+q,{headers:allowed?{authorization:'Bearer allowed'}:{}});
+function handler(fetchImpl=async()=>{throw Error('Unexpected audit lookup')}) {
+  return createPublicIntelligenceHandler({env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'fixture-only'},
+    entitlement:async({accessToken})=>({decision:accessToken==='allowed'?'ALLOW':'DENY'}),
+    now:()=>Date.parse('2026-12-20'),loadRows:async()=>({sources:[source],announcements:rows}),fetchImpl});
+}
+function audit(id=ids[9], date='2026-09-10') {
+  return {announcement_id:id,canonical_url:rows[9].canonical_url,decision:'PUBLISHED',
+    source_verified:true,canonical_verified:true,timestamp_verified:true,content_verified:true,summary_grounded:true,
+    pdf_evidence:{retrieved_url:rows[9].canonical_url,publication_date:date,sha256:'a'.repeat(64),
+      date_page:2,pages:[{page:2,excerpt:'private raw excerpt'}]}};
+}
+test('strict quarter and topic filters operate after the fixed guest preview',async()=>{
+  const h=handler();
+  const q='&period=2026-Q3&researchTopic=PAYMENT_INFRASTRUCTURE';
+  const full=await (await h(request(q))).json();
+  assert.deepEqual(full.records.map(r=>r.id),[ids[9]]);
+  assert.deepEqual(full.researchFilters,{periods:['2026-Q3'],topics:['PAYMENT_INFRASTRUCTURE']});
+  const guest=await (await h(request(q,false))).json();
+  assert.equal(guest.total,0);
+  assert.equal((await h(request('&period=2026-Q5'))).status,400);
+});
+test('only returned entitled IDs are read from published audits; raw excerpts never leave gateway',async()=>{
+  let calls=0;
+  const h=handler(async u=>{
+    calls++;
+    const requestUrl=new URL(u);
+    assert.match(requestUrl.pathname,/intelligence_publication_audits$/);
+    assert.equal(requestUrl.searchParams.get('announcement_id'),'in.('+ids[9]+')');
+    assert.equal(requestUrl.searchParams.get('decision'),'eq.PUBLISHED');
+    return Response.json([audit()]);
+  });
+  const q='&period=2026-Q3&documentEvidence=1';
+  const full=await h(request(q));const body=await full.json();
+  assert.match(full.headers.get('cache-control'),/no-store/);
+  assert.equal(body.records[0].documentEvidence.publicationDateCitation,rows[9].canonical_url+'#page=2');
+  assert.doesNotMatch(JSON.stringify(body),/private raw excerpt/);
+  const guest=await (await h(request(q,false))).json();
+  assert.equal(guest.documentEvidenceStatus,'SUBSCRIPTION_REQUIRED');
+  assert.equal(calls,1);
+});
+test('mismatched audit and unavailable service never manufacture citations or remove approved summaries',async()=>{
+  for(const fetcher of [async()=>Response.json([audit(ids[9],'2026-09-11')]),async()=>{throw Error('offline')}]) {
+    const result=await (await handler(fetcher)(request('&period=2026-Q3&documentEvidence=1'))).json();
+    assert.equal(result.records.length,1);
+    assert.equal(result.records[0].documentEvidence,undefined);
+  }
+});
+test('ASK client requests exact research scope and refuses older Edge downgrade',async()=>{
+  const fetchImpl=async u=>{
+    const p=new URL(u).searchParams;
+    assert.equal(p.get('q'),'payments');
+    assert.equal(p.get('period'),'2026-Q3');
+    assert.equal(p.get('researchTopic'),'Payments');
+    return Response.json({status:'OK',access:'full',match:'ranked',records:[]});
+  };
+  await assert.rejects(retrieveGovernedEvidence('https://example.supabase.co','payments 2026-Q3',{topics:['Payments'],fetchImpl}),/GOVERNED_RESEARCH_FILTER_UNAVAILABLE/);
+});
+test('citation framing labels date page without replacing canonical source link',()=>{
+  const record={id:ids[9],title:'Research report',canonicalUrl:rows[9].canonical_url,
+    documentEvidence:{format:'PDF',publicationDatePage:2,publicationDateCitation:rows[9].canonical_url+'#page=2'}};
+  assert.equal(summarizeGovernedAsk('research',[record]).citations[0].publicationDatePage,2);
+  record.documentEvidence.publicationDateCitation='https://other.example/#page=2';
+  assert.equal(summarizeGovernedAsk('research',[record]).citations[0].publicationDatePage,undefined);
+});

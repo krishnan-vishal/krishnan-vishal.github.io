@@ -58,14 +58,21 @@ export async function retrievePolicyRateEvidence(origin, countryCode, fetchImpl 
   return record ? { url: record.canonicalUrl, title: record.title, summary: record.summary } : null;
 }
 
-export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch}={}) {
-  const phrase = String(query || '').trim().slice(0, 120);
-  const terms = governedTerms(query).filter(term => term.length <= 32);
+export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false}={}) {
+  const originalPhrase = String(query || '').trim().slice(0, 120);
+  const phrase = originalPhrase.replace(/\b\d{4}-q[1-4]\b/gi, '').replace(/\s+/g, ' ').trim();
+  const terms = governedTerms(phrase).filter(term => term.length <= 32);
   const searches=[phrase,...terms].filter(Boolean);
   const unique=[...new Set(searches)].slice(0,4);
   const records=new Map();
   const requestLimit = String(Math.min(25, Math.max(1, limit)));
   const filters = new URLSearchParams({ q: phrase, limit: requestLimit, match: 'ranked' });
+  const queryPeriods = [...new Set(originalPhrase.match(/\b\d{4}-q[1-4]\b/gi) || [])].map(value => value.toUpperCase());
+  const periodFilters = [...new Set([...periods, ...queryPeriods])];
+  const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|white[ -]?papers?)\b/i.test(phrase);
+  for (const period of periodFilters) filters.append('period', period);
+  for (const topic of topics) filters.append('researchTopic', topic);
+  if (wantsDocumentEvidence) filters.set('documentEvidence', '1');
   if (/\bmojaloop\b/i.test(phrase) &&
       /\b(releases?|versions?|connectors?|technical|specifications?|changes?)\b/i.test(phrase))
     filters.set('collection', 'technical');
@@ -77,8 +84,13 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
     for (const [code] of geographies) filters.append('geo', code);
     if (geographies.length) filters.append('term', 'policy');
   } else for (const term of terms) filters.append('term', term);
-  if (!unique.length) return [];
+  if (!unique.length && !periodFilters.length && !topics.length) return [];
   const first = await fetchGovernedAskPage(origin, filters, fetchImpl);
+  // Do not silently discard strict filters during a staggered Pages/Edge release.
+  if ((periodFilters.length || topics.length) &&
+      (first.match !== 'ranked' || JSON.stringify(first.researchFilters?.periods) !== JSON.stringify(periodFilters) ||
+       JSON.stringify(first.researchFilters?.topics) !== JSON.stringify([...new Set(topics)])))
+    throw Error('GOVERNED_RESEARCH_FILTER_UNAVAILABLE');
   if (policyQuestion && (first.collection !== 'statistics' || first.match !== 'ranked'))
     throw Error('GOVERNED_STATISTICS_UNAVAILABLE');
   const consume = data => {
@@ -130,7 +142,13 @@ export function summarizeGovernedAsk(question, records, context = {}) {
     const title = String(item.title || item.headline || 'Verified intelligence record').slice(0, 180);
     const candidates = [item.source_url, item.canonical_url, item.canonicalUrl, item.url, item.source?.url];
     const url = candidates.find(value => typeof value === 'string' && /^https:\/\//.test(value)) || null;
-    cited.push({ id: item.id, title, url });
+    const document = item.documentEvidence;
+    const page = document?.publicationDatePage;
+    // Page locator describes date provenance only, not proof of every claim.
+    const dateCitation = url && document?.format === 'PDF' && Number.isInteger(page) && page >= 1 && page <= 20 &&
+      document.publicationDateCitation === url.split('#')[0] + '#page=' + page
+      ? { publicationDatePage: page, publicationDateCitation: document.publicationDateCitation } : {};
+    cited.push({ id: item.id, title, url, ...dateCitation });
     if (cited.length === 5) break;
   }
   const scope = [context.topic, context.country, context.currencyPair, context.period]
