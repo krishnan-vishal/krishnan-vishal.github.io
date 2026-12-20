@@ -1074,3 +1074,26 @@ Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and ind
 
 - LOCAL_VALIDATED: Office text/English OCR/embedded captions candidate receipt, taxonomy concept search and attributed reader summaries; 36/36 targeted checks and local real OCR/caption fixtures.
 - OPEN: automatic scoped RAW handshake, independently validated structured corpus, speech ASR/translation, dense vector retrieval, attributable production receipts and actual cost/latency acceptance. No new scheduler, infrastructure or service purchases; #1083 independent. Owner release only.
+
+
+## M37 enterprise and API stablecoin billing
+
+| ID | Date | Objective | Status | Dependency / acceptance |
+|---|---|---|---|---|
+| M37-STABLECOIN-01 | 2026-12-20 | USDC enterprise/API billing with existing Supabase entitlement and MCP boundary, INR merchant settlement and no fixed fee | IN PROGRESS | Synthetic non-monetary evidence contract 34/34 local tests. Actual gateway onboarding, contract/tariff, AD-bank/CA approval, official API sandbox, idempotent entitlement and owner-controlled release pending. See `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`. |
+
+
+### 2026-12-20 — M37 stablecoin reader-first continuation (PR #1085)
+Owner prioritizes paid individual readers before enterprise/API billing. Existing 30-day USD offer unchanged. Added 13 synthetic reader checks (47/47 total local Node tests) enforcing exact server-owned reader offer, duration, approved all-in fee ceiling and quote match; no runtime import, live payment, entitlement grant, production mutation or charge. Prior head's three hosted CI workflows passed. Actual stablecoin pilot support, low-value reader tariff (general $12 Xflow export fee exceeds $9.99 reader pass), consumer buyer eligibility and lawful fiat settlement remain blocking. Continue on PR #1085; see `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`.
+
+
+### 2026-12-20 — M37 consolidated reader collections (PR #1085)
+Owner directs one outcome: overseas individual reader stablecoin collection -> USD fiat merchant credit -> consolidated INR bank payout -> one existing 30-day reader entitlement, commercial subscription reporting. Existing controls retained by reference only. Added 28 synthetic batch cases (75/75 total local Node tests), including a 100-reader/one-payout fixture, exact allocations, fee cap, quote-based token routes and fail-closed duplicate/mismatch checks. Prior head CI passed; new head pending. No runtime or production mutation. Single release acceptance G1–G5 in `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`; actual gateway approval/tariff and sandbox/payment/entitlement evidence remain blocking. Direct PSP negotiation follows evidenced volume, not part of first release.
+
+
+### 2026-12-20 — M37 NOWPayments sandbox preparation (PR #1085)
+Owner reports production account, 2FA, rotated credential, provider settlement inquiry and separate sandbox registration/2FA complete. Dashboard shows USDC Polygon available in sandbox; candidate only, no production route approved. Added owner-run `scripts/m37/nowpayments-sandbox-preflight.mjs`: three hard-coded sandbox GETs (currencies, same-token minimum and USD 9.99 estimate); no redirects, redacted results, no payment creation, payout, fiat proof or entitlement. Six focused mock tests pass locally; no credentialed provider call yet. Existing CI extended to these offline tests; no new workflow or runtime dependency. G1 merchant/fiat routing, tariff and bank confirmation, G2 actual signed sandbox event/independent readback and G3–G5 remain open. PayPal fiat collections retained unchanged, live checkout disabled. Owner completes sandbox-only wallet and keys; no secrets in repository or chat. See `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`. Reviewed revert of this checkpoint recovers prior non-runtime contract.
+
+
+### 2026-12-20 — M37 sandbox connectivity correction (PR #1085)
+Owner's first credentialed probe could not resolve the incorrectly transcribed dot hostname (no provider connection or payment). [Official sandbox API reference](https://documenter.getpostman.com/view/7907941/T1LSCRHC?version=latest) directly documents `https://api-sandbox.nowpayments.io/v1/` (hyphen) and unauthenticated `/status`; correct literal sandbox origin and use documented minimum pair parameters only. Six focused offline tests passed; actual corrected endpoint response still pending owner readback. No production fallback, account/key changes, payouts, payments, grant or deployment. G1–G5 remain open, existing PayPal unchanged.
