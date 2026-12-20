@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { m44EditorialEndpoint, m44EditorialQualityAudit, correctedEditorialTitle } from '../src/release/m44-editorial-endpoint'
+import { validDashboardOnlyEvidence, m44EditorialEndpoint, m44EditorialQualityAudit, correctedEditorialTitle } from '../src/release/m44-editorial-endpoint'
 
 const validAuth = { user: { role: 'release-service' }, json: async () => ({ action: 'candidates' }) }
 test('M44 editorial never discloses records without release service', async () => {
@@ -148,4 +148,22 @@ test('43-dashboard CMS audit identifies pre-existing country profile summary con
    executiveSummary:'Hong Kong inward remittances are independently assessed with source-specific sending corridors and local delivery networks.'})
  assert.ok(!b.issues.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING'))
  assert.equal(a.governedPublished,true)
+})
+
+test('dashboard-only evidence is not an exception to publication identity or external research validation',()=>{
+ const doc={gpirPublicationId:'VK-GPIR-P-000000000070-3',publicationTitle:'Hong Kong inward C2C'}
+ const claims=Array.from({length:5},()=>({evidenceIds:['DASHBOARD']}))
+ const evidence=[{id:'DASHBOARD'}] as any
+ const draft={claims} as any
+ assert.equal(validDashboardOnlyEvidence(doc,evidence,draft),true)
+ assert.equal(validDashboardOnlyEvidence({...doc,gpirPublicationId:'VK-GPIR-P-000000000069-5'},evidence,draft),false)
+ assert.equal(validDashboardOnlyEvidence({...doc,sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED'}}},evidence,draft),false)
+ assert.equal(validDashboardOnlyEvidence(doc,evidence,{claims:[...claims.slice(1),{evidenceIds:['SRC:FAKE']}]} as any),false)
+ const published={...doc,executiveSummary:'Hong Kong inward remittance patterns are described in the approved dashboard.',
+   sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',evidenceBasis:'APPROVED_DASHBOARD_ONLY',claimEvidence:claims,sourceReferences:[]}}}
+ const audit=m44EditorialQualityAudit(published)
+ assert.equal(audit.issues.includes('RESEARCH_CITATIONS_MISSING'),false)
+ assert.equal(audit.issues.includes('INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED'),false)
+ const unscoped=m44EditorialQualityAudit({...published,gpirPublicationId:'VK-GPIR-P-000000000099-2'})
+ assert.equal(unscoped.issues.includes('RESEARCH_CITATIONS_MISSING'),true)
 })

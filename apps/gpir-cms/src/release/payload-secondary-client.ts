@@ -1,4 +1,4 @@
-import { legacyRecord, releaseDecision } from './release'
+import { legacyRecord, releaseDecision, currentDashboardBcpFingerprint } from './release'
 import { signArtifact } from './signing'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 
@@ -23,8 +23,11 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
   if (!SHA.test(fingerprint) || doc?._status !== 'published' ||
       doc.validationStatus !== 'PASS' || doc.publicationStatus !== 'CURRENT' ||
       doc.migrationStatus === 'MIGRATION_BLOCKED' ||
-      doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED' ||
-      doc.sourceLineage?.m44Editorial?.sourceFingerprint !== fingerprint)
+      currentDashboardBcpFingerprint(doc) !== fingerprint)
+    throw new Error('BCP_SOURCE_NOT_APPROVED')
+  const originalOnly = doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED'
+  if (originalOnly && (typeof doc.dashboardAsset !== 'object' ||
+      doc.dashboardAsset?.sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase()))
     throw new Error('BCP_SOURCE_NOT_APPROVED')
   const decision = await releaseDecision(doc, env, fetchImpl)
   if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
@@ -56,3 +59,4 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
     throw new Error('BCP_READBACK_MISMATCH')
   return { entryId: publication.publicationId, digest: integrity.sha256, outcome: 'PAYLOAD_SECONDARY_VERIFIED' }
 }
+

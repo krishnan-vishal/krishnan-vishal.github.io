@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lexicalToContentful } from '../lib/richText'
 
 export type ReleaseDecision = {
@@ -41,6 +42,34 @@ export async function releaseDecision(publication: any, env: Record<string, stri
     reviewState: decision.review_state ?? null,
     policyStatus: decision.policy_status ?? null,
   }
+}
+
+// Original dashboard release and M44 enrichment are independent states.
+// Only the already-approved, reconciled original Drive edition may enter this
+// fallback. Release authority and verified media are rechecked at relay time.
+const ORIGINAL_DASHBOARD_BACKLOG = new Set(
+  ['070-3','071-1','079-4','069-5','083-6','072-9','092-7','103-2',
+   '063-8','068-7','064-6','100-8','065-3','067-9'].map(id=>'VK-GPIR-P-000000000'+id))
+const sha256 = /^[a-f0-9]{64}$/i
+export function currentDashboardBcpFingerprint(doc: any): string | null {
+  if (doc?._status !== 'published' || doc.validationStatus !== 'PASS' ||
+      doc.publicationStatus !== 'CURRENT' || doc.migrationStatus === 'MIGRATION_BLOCKED')
+    return null
+  const lineage = doc.sourceLineage
+  if (lineage?.m44Editorial?.state === 'PUBLISHED_EVIDENCED')
+    return sha256.test(lineage.m44Editorial.sourceFingerprint || '') ? lineage.m44Editorial.sourceFingerprint : null
+  if (!ORIGINAL_DASHBOARD_BACKLOG.has(doc.gpirPublicationId) ||
+      doc.accessClass !== 'ENTITLED' || lineage?.source !== 'google-drive' ||
+      !sha256.test(doc.sourceHash || '') || !sha256.test(lineage.reconciliationHash || '') ||
+      !/^[A-Za-z0-9_-]{15,100}$/.test(lineage.sourceFileId || '') ||
+      !doc.dashboardAsset || !doc.supabaseRecordId || !doc.canonicalUrlCandidate ||
+      !Number.isFinite(Date.parse(doc.updatedAt || '')))
+    return null
+  return createHash('sha256').update(JSON.stringify([
+    'APPROVED_ORIGINAL_DASHBOARD_V1', doc.gpirPublicationId, doc.supabaseRecordId,
+    doc.canonicalUrlCandidate, doc.sourceHash, lineage.reconciliationHash,
+    lineage.sourceFileId, doc.updatedAt,
+  ])).digest('hex')
 }
 
 // Project only publication-approved, independently cited references into the
@@ -151,3 +180,4 @@ export function buildReleaseBundle(publications: any[], decisions: ReleaseDecisi
     decisions: { schemaVersion: '1.0.0', generatedAt, decisions },
   }
 }
+
