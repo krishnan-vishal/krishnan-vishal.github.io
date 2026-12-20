@@ -77,3 +77,37 @@ for (const [name, overrides] of [
     assert.equal(result.grantsAccess, false);
   });
 }
+
+const readerOffer = { id: invoice.offerId, currency: 'USD', amountMinor: 999,
+  accessDays: 30, maxAllInFeeMinor: 50 }; // synthetic cap; not an approved tariff
+const readerPolicy = { ...policy, readerOffer };
+const readerInvoice = { ...invoice, offerType: 'READER_LIBRARY_PASS', amountMinor: 999,
+  accessDays: 30, quotedUsdcMicros: 9990000, quotedAllInFeeMinor: 45 };
+const readerReceipt = { ...receipt, invoiceAmountMinor: 999, paidUsdcMicros: 9990000,
+  allInFeeMinor: 45 };
+const readerFixture = overrides => ({ policy: readerPolicy, invoice: readerInvoice,
+  receipt: readerReceipt, now, ...overrides });
+test('reader 30-day pass at server-owned price matches sandbox evidence only', () => {
+  const result = evaluate(readerFixture());
+  assert.equal(result.decision, 'SANDBOX_EVIDENCE_MATCH');
+  assert.equal(result.grantsAccess, false);
+});
+for (const [name, overrides, reason] of [
+  ['no authorized reader offer', {policy}, 'READER_OFFER_MISMATCH'],
+  ['reader price overridden', {invoice: {...readerInvoice, amountMinor: 99}}, 'READER_OFFER_MISMATCH'],
+  ['reader duration extended', {invoice: {...readerInvoice, accessDays: 365}}, 'READER_OFFER_MISMATCH'],
+  ['reader catalog wrong ID', {policy: {...readerPolicy, readerOffer: {...readerOffer, id: invoice.userId}}}, 'READER_OFFER_MISMATCH'],
+  ['reader no approved fee cap', {policy: {...readerPolicy, readerOffer: {...readerOffer, maxAllInFeeMinor: undefined}}}, 'READER_FEE_UNAPPROVED'],
+  ['reader fee cap equals revenue', {policy: {...readerPolicy, readerOffer: {...readerOffer, maxAllInFeeMinor: 999}}}, 'READER_FEE_UNAPPROVED'],
+  ['reader provider quote exceeds fee cap', {invoice: {...readerInvoice, quotedAllInFeeMinor: 51}}, 'READER_FEE_UNAPPROVED'],
+  ['reader negative fee quote', {invoice: {...readerInvoice, quotedAllInFeeMinor: -1}}, 'READER_FEE_UNAPPROVED'],
+  ['reader fee evidence missing', {receipt: {...readerReceipt, allInFeeMinor: undefined}}, 'READER_FEE_UNAPPROVED'],
+  ['reader actual fees exceed quote', {receipt: {...readerReceipt, allInFeeMinor: 46}}, 'READER_FEE_UNAPPROVED'],
+  ['reader fee exceeds price', {invoice: {...readerInvoice, quotedAllInFeeMinor: 1200}}, 'READER_FEE_UNAPPROVED'],
+  ['reader production denied', {policy: {...readerPolicy, environment: 'PRODUCTION'}}, 'SANDBOX_ONLY']
+]) {
+  test(name, () => {
+    const result = evaluate(readerFixture(overrides));
+    assert.deepEqual(result, {decision: 'HOLD', reason, grantsAccess: false});
+  });
+}

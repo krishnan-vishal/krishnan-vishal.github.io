@@ -2110,3 +2110,7 @@ Owner clarified that the original dashboard must not wait for profile or intelli
 
 ### 2026-12-20 — M37 stablecoin enterprise billing isolated candidate
 Branch `codex/m37-stablecoin-enterprise-sandbox`, base `00578bf886b38a919428970beecd73c6a9f4ed2f`. Local 34/34 contract tests pass; hosted CI pending. No production route or entitlement modification. India settlement provider eligibility, approved fee tariff and real sandbox credentials/readback remain blocking. See [contract](m37/STABLECOIN_ENTERPRISE_BILLING.md). This is a separate scoped candidate; no changes to ongoing M44 work.
+
+
+### 2026-12-20 — M37 stablecoin reader-first continuation (PR #1085)
+Owner prioritizes paid individual readers before enterprise/API billing. Existing 30-day USD offer unchanged. Added 13 synthetic reader checks (47/47 total local Node tests) enforcing exact server-owned reader offer, duration, approved all-in fee ceiling and quote match; no runtime import, live payment, entitlement grant, production mutation or charge. Prior head's three hosted CI workflows passed. Actual stablecoin pilot support, low-value reader tariff (general $12 Xflow export fee exceeds $9.99 reader pass), consumer buyer eligibility and lawful fiat settlement remain blocking. Continue on PR #1085; see `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`.

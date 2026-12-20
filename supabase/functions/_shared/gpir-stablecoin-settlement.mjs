@@ -5,6 +5,7 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
+const nonnegativeInteger = value => Number.isSafeInteger(value) && value >= 0;
 const isUuid = value => typeof value === 'string' && UUID.test(value);
 const isId = value => typeof value === 'string' && ID.test(value);
 const utc = value => {
@@ -20,7 +21,7 @@ export function evaluateSandboxStablecoinSettlement({ invoice, receipt, policy, 
       receipt?.environment !== 'SANDBOX') return deny('SANDBOX_ONLY');
   if (!Number.isSafeInteger(now) || !isUuid(invoice?.id) ||
       !isUuid(invoice?.userId) || !isUuid(invoice?.offerId) ||
-      !['ENTERPRISE_TERM', 'API_TERM'].includes(invoice?.offerType) ||
+      !['READER_LIBRARY_PASS', 'ENTERPRISE_TERM', 'API_TERM'].includes(invoice?.offerType) ||
       invoice?.currency !== 'USD' || !positiveInteger(invoice?.amountMinor) ||
       !positiveInteger(invoice?.quotedUsdcMicros) || !isId(invoice?.providerInvoiceId))
     return deny('INVALID_SERVER_INVOICE');
@@ -32,6 +33,23 @@ export function evaluateSandboxStablecoinSettlement({ invoice, receipt, policy, 
       receipt.providerInvoiceId !== invoice.providerInvoiceId || receipt.invoiceId !== invoice.id ||
       receipt.userId !== invoice.userId || receipt.offerId !== invoice.offerId)
     return deny('IDENTITY_MISMATCH');
+  // Reader-first pilot: bind the exact 30-day offer to the server-owned catalog
+  // and an explicitly approved all-in quote ceiling. The policy is trusted backend
+  // input; this module does not obtain or authenticate a quote.
+  if (invoice.offerType === 'READER_LIBRARY_PASS') {
+    const offer = policy.readerOffer;
+    if (!offer || offer.id !== invoice.offerId || offer.currency !== 'USD' ||
+        !positiveInteger(offer.amountMinor) || offer.amountMinor !== invoice.amountMinor ||
+        offer.accessDays !== 30 || invoice.accessDays !== 30)
+      return deny('READER_OFFER_MISMATCH');
+    if (!nonnegativeInteger(offer.maxAllInFeeMinor) ||
+        offer.maxAllInFeeMinor >= invoice.amountMinor ||
+        !nonnegativeInteger(invoice.quotedAllInFeeMinor) ||
+        invoice.quotedAllInFeeMinor > offer.maxAllInFeeMinor ||
+        !nonnegativeInteger(receipt.allInFeeMinor) ||
+        receipt.allInFeeMinor > invoice.quotedAllInFeeMinor)
+      return deny('READER_FEE_UNAPPROVED');
+  }
   if (!isId(receipt.paymentId) || !isId(receipt.settlementId) ||
       !isId(receipt.bankReference) ||
       !isId(receipt.remittanceEvidenceRef)) return deny('EVIDENCE_MISSING');

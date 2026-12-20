@@ -1069,3 +1069,7 @@ Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and ind
 | ID | Date | Objective | Status | Dependency / acceptance |
 |---|---|---|---|---|
 | M37-STABLECOIN-01 | 2026-12-20 | USDC enterprise/API billing with existing Supabase entitlement and MCP boundary, INR merchant settlement and no fixed fee | IN PROGRESS | Synthetic non-monetary evidence contract 34/34 local tests. Actual gateway onboarding, contract/tariff, AD-bank/CA approval, official API sandbox, idempotent entitlement and owner-controlled release pending. See `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`. |
+
+
+### 2026-12-20 — M37 stablecoin reader-first continuation (PR #1085)
+Owner prioritizes paid individual readers before enterprise/API billing. Existing 30-day USD offer unchanged. Added 13 synthetic reader checks (47/47 total local Node tests) enforcing exact server-owned reader offer, duration, approved all-in fee ceiling and quote match; no runtime import, live payment, entitlement grant, production mutation or charge. Prior head's three hosted CI workflows passed. Actual stablecoin pilot support, low-value reader tariff (general $12 Xflow export fee exceeds $9.99 reader pass), consumer buyer eligibility and lawful fiat settlement remain blocking. Continue on PR #1085; see `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`.
