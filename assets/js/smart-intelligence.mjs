@@ -1350,6 +1350,7 @@ export async function initializeSmartIntelligence({ global = window,
             article.append(dateLink);
           }else if(typeof url==='string'&&safeHttps(url)&&dateUrl===url&&
               (documentEvidence?.format==='DOCX'&&documentEvidence.publicationDateLocator==='word/document.xml'||
+               documentEvidence?.format==='XLSX'&&/^xl\/worksheets\/sheet[1-9]\d*\.xml$/.test(documentEvidence.publicationDateLocator)||
                documentEvidence?.format==='PPTX'&&/^ppt\/slides\/slide[1-9]\d*\.xml$/.test(documentEvidence.publicationDateLocator)||
                ['TXT','VTT','SRT'].includes(documentEvidence?.format)&&documentEvidence.publicationDateLocator==='text')){
             const dateLink=document.createElement('a');dateLink.href=url;dateLink.target='_blank';dateLink.rel='noopener noreferrer';

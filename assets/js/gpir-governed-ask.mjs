@@ -70,7 +70,7 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   if (searchMode) filters.set('searchMode', searchMode);
   const queryPeriods = [...new Set(originalPhrase.match(/\b\d{4}-q[1-4]\b/gi) || [])].map(value => value.toUpperCase());
   const periodFilters = [...new Set([...periods, ...queryPeriods])];
-  const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|docx|pptx|subtitles?|transcripts?|white[ -]?papers?)\b/i.test(phrase);
+  const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|docx|pptx|xlsx|spreadsheets?|subtitles?|transcripts?|white[ -]?papers?)\b/i.test(phrase);
   for (const period of periodFilters) filters.append('period', period);
   for (const topic of topics) filters.append('researchTopic', topic);
   if (wantsDocumentEvidence) filters.set('documentEvidence', '1');
@@ -154,6 +154,7 @@ export function summarizeGovernedAsk(question, records, context = {}) {
       ? { publicationDatePage: page, publicationDateCitation: document.publicationDateCitation }
       : url && document?.publicationDateCitation === url &&
         ((document.format === 'DOCX' && document.publicationDateLocator === 'word/document.xml') ||
+         (document.format === 'XLSX' && /^xl\/worksheets\/sheet[1-9]\d*\.xml$/.test(document.publicationDateLocator)) ||
          (document.format === 'PPTX' && /^ppt\/slides\/slide[1-9]\d*\.xml$/.test(document.publicationDateLocator)) ||
          (['TXT','VTT','SRT'].includes(document.format) && document.publicationDateLocator === 'text'))
       ? { publicationDateLocator: document.publicationDateLocator, publicationDateCitation: url } : {};

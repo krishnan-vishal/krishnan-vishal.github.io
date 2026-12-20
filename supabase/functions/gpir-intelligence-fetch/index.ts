@@ -39,7 +39,7 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
-import { documentFormat, extractOfficialDocument, documentEvidenceHtml } from "../_shared/gpir-document-evidence.mjs";
+import { documentFormat, extractOfficialDocument, documentEvidenceHtml, discoverOfficialAttachments, discoverFeedAttachments, isDeferredMediaUrl } from "../_shared/gpir-document-evidence.mjs";
 import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
@@ -302,7 +302,7 @@ function looksLikeUsefulPath(url: string): boolean {
     if (path.includes("/publication/")) return true;
     if (path.includes("/publications/")) return true;
 
-    if (/\.(?:pdf|docx|pptx|txt|vtt|srt)$/.test(path)) return true;
+    if (/\.(?:pdf|docx|pptx|xlsx|txt|vtt|srt)$/.test(path)) return true;
 
     return false;
   } catch {
@@ -1388,6 +1388,20 @@ const source = sourceRows[0] as SourceRecord;
             ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl, source.official_url)
           : discoverLinks(indexHtml, indexResponse.url || discoveryUrl);
 
+        // Explicit, dated official enclosures join the existing queue as discovery
+        // hints only. They cannot create qualification proof or bypass validation.
+        const enclosureLeads: DiscoveredItem[] = indexResponse.ok && !qualificationProbe &&
+          source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
+          ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
+            (url: string) => isRegistrySourceUrl(url, source.official_url) &&
+              (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(institutionalDiscoveryTarget(source))), 10)
+          : [];
+        // Media binaries are captured as private discovery leads, never as RAW
+        // evidence, until an independent bounded OCR/ASR runtime is approved.
+        const deferredMediaLeads: DiscoveredItem[] = indexResponse.ok && !qualificationProbe &&
+          source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
+          ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
+            (url: string) => isRegistrySourceUrl(url, source.official_url), 10, true) : [];
         let unmatchedPublisherSources = 0;
         let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
@@ -1417,6 +1431,19 @@ const source = sourceRows[0] as SourceRecord;
             routedDiscoveries.push({ ...item, publisherSource });
           }
         }
+        if (!qualificationProbe && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          // Record direct dated media without spending a fetch on known
+          // unsupported binaries. Leave supplementary/qualification work intact.
+          routedDiscoveries = routedDiscoveries.filter(item => {
+            if (item.supplementary || !item.indexPublishedAt || !isDeferredMediaUrl(item.url) ||
+                !isRegistrySourceUrl(item.url, source.official_url) || deferredMediaLeads.length >= 10) return true;
+            if (!deferredMediaLeads.some(lead => lead.url === item.url)) deferredMediaLeads.push({ ...item,
+              discovery: { method: "OFFICIAL_MEDIA_INDEX" } });
+            return false;
+          });
+        }
+        routedDiscoveries = [...routedDiscoveries, ...enclosureLeads];
         const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
         let supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
         routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
@@ -1427,7 +1454,7 @@ const source = sourceRows[0] as SourceRecord;
         if (requestedSource !== GDELT_SOURCE_ID && routedDiscoveries.length) {
           const urls = [...new Set(routedDiscoveries.map(item => item.url))];
           // Keep URL-filter requests within existing REST gateway limits.
-          const batchSize = supplementaryOnly.length ? 10 : urls.length;
+          const batchSize = supplementaryOnly.length || enclosureLeads.length ? 10 : urls.length;
           for (let offset = 0; offset < urls.length; offset += batchSize) {
             const { data: knownRows, error: knownError } = await ctx.supabaseAdmin
               .from("intelligence_raw_ingestion")
@@ -1463,7 +1490,7 @@ const source = sourceRows[0] as SourceRecord;
             if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
           }
         }
-        const unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
+        let unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
         const selectedLeads = selectUnseenItems(supplementaryOnly, knownUrls, 2) as DiscoveredItem[];
         const selected = [...selectedLeads, ...selectUnseenItems(
           routedDiscoveries.filter(item => !item.supplementary),
@@ -1494,7 +1521,7 @@ const source = sourceRows[0] as SourceRecord;
               isRegistrySourceUrl(item.url, articleSource.official_url || "");
             const sameOriginDocumentUrl = !item.supplementary && !qualificationProbe &&
               articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
-              Boolean(item.indexPublishedAt) && /\.(?:docx|pptx|txt|vtt|srt)$/i.test(new URL(item.url).pathname) &&
+              Boolean(item.indexPublishedAt) && /\.(?:docx|pptx|xlsx|txt|vtt|srt)$/i.test(new URL(item.url).pathname) &&
               isRegistrySourceUrl(item.url, articleSource.official_url || "");
             const pageOptions: RequestInit = {
               headers: {
@@ -1701,6 +1728,41 @@ const source = sourceRows[0] as SourceRecord;
           const supplementaryDate = item.supplementary ? sourcePublicationDate(pageHtml) : null;
           const resolvedPublishedAt = item.supplementary ? supplementaryDate?.value ?? null :
             meta.sourcePublishedAt || item.indexPublishedAt || null;
+            // A dated original HTML page may expose a direct attachment or its
+            // published caption track. Never displace queued GA candidates: use
+            // only unused slots in the existing page budget, one link per parent.
+            const pageBudget = paymentsHistoryWindow ? MAX_BACKFILL_PAGE_FETCHES : MAX_PAGE_FETCHES;
+            if (!pdfEvidence && !documentEvidence && !qualificationProbe && !item.supplementary &&
+                requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID &&
+                articleSource.source_status === "GREEN" &&
+                /text\/html|application\/xhtml\+xml/i.test(contentType) &&
+                isRegistrySourceUrl(item.url, articleSource.official_url) &&
+                isRegistrySourceUrl(pageResponse.url, articleSource.official_url) &&
+                isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, articleSource.official_url)) {
+              const parentDate = sourcePublicationDate(pageHtml);
+              if (parentDate && new Date(parentDate.value).getTime() <= Date.now() &&
+                  (!item.indexPublishedAt || parentDate.value.slice(0,10) === new Date(item.indexPublishedAt).toISOString().slice(0,10))) {
+                if (deferredMediaLeads.length < 10) {
+                  const media = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
+                    url: pageResponse.url, indexPublishedAt: parentDate.value },
+                    (url: string) => isRegistrySourceUrl(url, articleSource.official_url), 2, true);
+                  for (const lead of media) if (deferredMediaLeads.length < 10 &&
+                    !deferredMediaLeads.some(existing => existing.url === lead.url)) deferredMediaLeads.push(lead);
+                }
+                const attachments = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
+                  url: pageResponse.url, indexPublishedAt: parentDate.value },
+                  (url: string) => isRegistrySourceUrl(url, articleSource.official_url) &&
+                    (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || verifiedInstitutionalPublisher), 1);
+                for (const attachment of attachments) {
+                  if (selected.length >= pageBudget || selected.some(existing => existing.url === attachment.url)) continue;
+                  const { data: existingAttachment, error: attachmentLookupError } = await ctx.supabaseAdmin
+                    .from("intelligence_raw_ingestion").select("id").eq("source_id", articleSource.source_id)
+                    .eq("discovered_url", attachment.url).neq("ingestion_status", "RAW").limit(1);
+                  if (!attachmentLookupError && !existingAttachment?.length && selected.length < pageBudget &&
+                      !selected.some(existing => existing.url === attachment.url)) { selected.push(attachment); unseenDiscoveryCount++; }
+                }
+              }
+            }
             const fingerprint =
               await sha256(
                 [
@@ -1950,6 +2012,7 @@ if (gate1Decision === "PASS") {
             },
 
                   ...(qualification ? { source_qualification: qualification } : {}),
+                  ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
                   ...(pdfEvidence ? { pdf_evidence: {
                     original_url: pdfEvidence.originalUrl,
                     retrieved_url: pdfEvidence.retrievedUrl,
@@ -2045,6 +2108,8 @@ if (gate1Decision === "PASS") {
                 unseen_remaining: Math.max(0, unseenDiscoveryCount - attemptedPages),
                 fetched_count: attemptedPages - fetchErrors, raw_inserted_count: inserted,
                 pdf_deferred_count: deferredPdfCount,
+                ...(deferredMediaLeads.length ? { deferred_media_leads: deferredMediaLeads.map(lead => ({...lead,
+                  status: "UNVERIFIED", reason: "INDEPENDENT_BINARY_EXTRACTION_UNAVAILABLE"})) } : {}),
                 acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
                 gate1_rejected_count: gate1RejectedCount, gate2_rejected_count: gate2RejectedCount,
