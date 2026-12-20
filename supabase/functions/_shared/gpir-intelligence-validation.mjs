@@ -1,4 +1,5 @@
 import { isVerifiedEditorialApproval } from './gpir-contentful-editorial.mjs';
+import { documentFormat, extractOfficialDocument, documentEvidenceHtml } from './gpir-document-evidence.mjs';
 import { extractOfficialPdf, pdfEvidenceHtml } from './gpir-pdf-evidence.mjs';
 
 const PAYMENT_TERMS = Object.freeze([
@@ -343,10 +344,12 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
   const contentType = response.headers?.get?.('content-type') || '';
   const isHtml = /text\/html|application\/xhtml\+xml/i.test(contentType);
   const isPdf = contentType.toLowerCase().includes('application/pdf') || (!isHtml && responseUrl.toLowerCase().endsWith('.pdf'));
-  if (!isPdf && !/text\/html|application\/xhtml\+xml/i.test(contentType))
+  const format = documentFormat(contentType, responseUrl);
+  if (!isPdf && !isHtml && (!format || supplementary))
     return review('UNSUPPORTED_SOURCE_CONTENT_TYPE', { sourceHttpStatus: response.status });
 
   let pdfEvidence = null;
+  let documentEvidence = null;
   let html;
   if (isPdf) {
     try {
@@ -359,6 +362,17 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     } catch (error) {
       const code = error instanceof Error && /^PDF_[A-Z_]+$/.test(error.message)
         ? error.message : 'PDF_EXTRACTION_FAILED';
+      return review(code, { canonicalUrl: responseUrl, sourceHttpStatus: response.status });
+    }
+  } else if (format) {
+    try {
+      documentEvidence = await extractOfficialDocument(response, {
+        sourceUrl: candidate.canonical_url, indexPublishedAt: candidate.published_at
+      });
+      html = documentEvidenceHtml(documentEvidence, candidate.title);
+    } catch (error) {
+      const code = error instanceof Error && /^DOCUMENT_[A-Z_]+$/.test(error.message)
+        ? error.message : 'DOCUMENT_EXTRACTION_FAILED';
       return review(code, { canonicalUrl: responseUrl, sourceHttpStatus: response.status });
     }
   } else {
@@ -437,6 +451,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       canonical_verified: true,
       timestamp_verified: true,
       publication_precision: publicationDate.precision,
+      ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
       ...(pdfEvidence ? { pdf_evidence: {
         original_url: pdfEvidence.originalUrl,
         retrieved_url: pdfEvidence.retrievedUrl,
