@@ -2,7 +2,8 @@
 // No production host, payment creation, wallet writes, payouts or access grants.
 import { pathToFileURL } from 'node:url';
 
-const BASE = 'https://api.sandbox.nowpayments.io/v1';
+// Provider's official sandbox collection uses a hyphen, not a dot.
+const BASE = 'https://api-sandbox.nowpayments.io/v1';
 const ASSET = 'usdcmatic';
 const USD = 9.99;
 const decimal = value => {
@@ -38,8 +39,7 @@ export async function sandboxPreflight({ key, request = globalThis.fetch } = {})
         !currencies.data.currencies.some(value => lower(value) === ASSET))
         return { ...report, result: 'HOLD', reason: 'SANDBOX_ASSET_NOT_LISTED' };
 
-    const min = await get('min-amount', { currency_from: ASSET, currency_to: ASSET,
-        fiat_equivalent: 'usd', is_fee_paid_by_user: 'false' });
+    const min = await get('min-amount', { currency_from: ASSET, currency_to: ASSET });
     if (min.error) return { ...report, result: 'HOLD', reason: `MINIMUM_${min.error}` };
     const minimumToken = decimal(min.data?.min_amount);
     if (minimumToken === null || (min.data?.currency_from && lower(min.data.currency_from) !== ASSET) ||

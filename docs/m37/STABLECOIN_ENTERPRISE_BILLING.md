@@ -88,3 +88,7 @@ try {
 ```
 
 Share only the sanitized JSON result. Above-minimum is a sandbox price diagnostic, not approval of fees, token contract, fiat credit or bank settlement. A HOLD must not trigger alternate production calls. [Official sandbox docs](https://documenter.getpostman.com/view/7907941/T1LSCRHC?version=latest) warn sandbox is not maintained in sync since 2025. [Provider API endpoints](https://nowpayments.zendesk.com/hc/en-us/articles/21345824322717-API-and-endpoint-description) and [Polygon USDC code](https://nowpayments.io/supported-coins/usdcmatic-payments) inform the probe; actual sandbox responses must establish compatibility. No unattended jobs, payout credentials or AI financial authority. Do not use real funds or production keys in sandbox.
+
+
+### 2026-12-20 — M37 sandbox connectivity correction (PR #1085)
+Owner's first credentialed probe could not resolve the incorrectly transcribed dot hostname (no provider connection or payment). [Official sandbox API reference](https://documenter.getpostman.com/view/7907941/T1LSCRHC?version=latest) directly documents `https://api-sandbox.nowpayments.io/v1/` (hyphen) and unauthenticated `/status`; correct literal sandbox origin and use documented minimum pair parameters only. Six focused offline tests passed; actual corrected endpoint response still pending owner readback. No production fallback, account/key changes, payouts, payments, grant or deployment. G1–G5 remain open, existing PayPal unchanged.

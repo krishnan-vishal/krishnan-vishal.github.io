@@ -23,10 +23,11 @@ test('read-only fixed sandbox requests and sanitized above-minimum report', asyn
     assert.equal(JSON.stringify(result).includes('test-only-placeholder'), false);
     assert.deepEqual(calls.map(c => c.url.pathname), ['/v1/currencies','/v1/min-amount','/v1/estimate']);
     for (const { url, init } of calls) {
-        assert.equal(url.origin, 'https://api.sandbox.nowpayments.io');
+        assert.equal(url.origin, 'https://api-sandbox.nowpayments.io');
         assert.equal(init.method, 'GET');
         assert.equal(init.redirect, 'error');
     }
+    assert.equal(calls[1].url.search, '?currency_from=usdcmatic&currency_to=usdcmatic');
     assert.equal(calls[2].url.searchParams.get('amount'), '9.99');
 });
 test('missing key never contacts provider', async () => {
