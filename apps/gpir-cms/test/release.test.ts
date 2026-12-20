@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildReleaseBundle, legacyRecord, verifiedReaderResearchSources, releaseDecision, signArtifact } from '../src/release/release'
+import { currentDashboardBcpFingerprint, buildReleaseBundle, legacyRecord, verifiedReaderResearchSources, releaseDecision, signArtifact } from '../src/release/release'
 
 const publication = {
   id: 'doc-1', contentfulEntryId: 'entry-1', gpirPublicationId: 'VK-GPIR-P-000000000001-8',
@@ -159,4 +159,22 @@ test('M44 Payload release projects independently cited World Bank statistical ev
   assert.equal(projected.length,1)
   assert.equal(projected[0].id,stat)
   assert.equal(legacyRecord(item).presentation.researchSources.length,1)
+})
+
+
+test('approved original BCP does not depend on M44 summary and cannot promote draft or unmatched editions', () => {
+  const doc = {...publication, gpirPublicationId:'VK-GPIR-P-000000000069-5',
+    updatedAt:'2026-12-19T00:00:00Z', sourceHash:'a'.repeat(64), dashboardAsset:'asset-1',
+    sourceLineage:{source:'google-drive',sourceFileId:'approved-original-file-123',
+      reconciliationHash:'b'.repeat(64)}}
+  const fp = currentDashboardBcpFingerprint(doc)
+  assert.match(fp || '', /^[a-f0-9]{64}$/)
+  assert.notEqual(currentDashboardBcpFingerprint({...doc,sourceHash:'c'.repeat(64)}),fp)
+  assert.equal(currentDashboardBcpFingerprint({...doc,_status:'draft'}),null)
+  assert.equal(currentDashboardBcpFingerprint({...doc,validationStatus:'FAIL'}),null)
+  assert.equal(currentDashboardBcpFingerprint({...doc,migrationStatus:'MIGRATION_BLOCKED'}),null)
+  assert.equal(currentDashboardBcpFingerprint({...doc,dashboardAsset:null}),null)
+  assert.equal(currentDashboardBcpFingerprint({...doc,gpirPublicationId:'VK-GPIR-P-000000000999-1'}),null)
+  assert.equal(currentDashboardBcpFingerprint({...doc,sourceLineage:{...doc.sourceLineage,
+    m44Editorial:{state:'PUBLISHED_EVIDENCED',sourceFingerprint:'d'.repeat(64)}}}),'d'.repeat(64))
 })

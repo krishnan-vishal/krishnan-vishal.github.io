@@ -460,7 +460,7 @@ jobs:
       !contains(github.event.head_commit.message, '[recover-bcp-48703615396]') &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && needs.deploy-existing-payload-worker.result == 'success' &&
-        (needs.editorial.result == 'success' ||
+        (needs.editorial.result == 'success' || needs.editorial.result == 'failure' ||
          (contains(github.event.head_commit.message, '[bcp-persistence-repair]') &&
           needs.connect-secondary-payload-worker.result == 'success'))))
     runs-on: ubuntu-latest

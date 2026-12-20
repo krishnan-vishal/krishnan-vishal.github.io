@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
 import { replicateM44Publication } from './m44-contentful-bcp'
 import recoveryEditions from './bcp/contentful-recovery-run-48703615396.json'
-import { releaseDecision } from './release'
+import { releaseDecision, currentDashboardBcpFingerprint } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
 import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-research-evidence'
@@ -118,6 +118,8 @@ function candidate(doc: any) {
     sourceFileName: doc.sourceLineage.sourceFileName || '',
     sourceFingerprint: doc.sourceLineage?.m44Editorial?.sourceFingerprint || null,
     editorialState: doc.sourceLineage?.m44Editorial?.state || null,
+    originalDashboardPublished: true,
+    bcpFingerprint: currentDashboardBcpFingerprint(doc),
     qualityAudit: m44EditorialQualityAudit(doc),
     updatedAt: doc.updatedAt,
   }
@@ -149,9 +151,8 @@ export const m44EditorialEndpoint: Endpoint = {
         depth: 0, limit: 2, where: { gpirPublicationId: { equals: input.publicationId } },
       })
       const doc: any = docs[0]
-      const fingerprint = doc?.sourceLineage?.m44Editorial?.sourceFingerprint
-      if (docs.length !== 1 || !verifiedSource(doc) || doc.migrationStatus === 'MIGRATION_BLOCKED' ||
-          doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED' || !SHA.test(fingerprint || ''))
+      const fingerprint = currentDashboardBcpFingerprint(doc)
+      if (docs.length !== 1 || !verifiedSource(doc) || !fingerprint)
         return reply({ error: 'COMMITTED_BCP_EDITION_MISMATCH' }, 409)
       const decision = await releaseDecision(doc, process.env).catch(() => null)
       if (!decision) return reply({ error: 'RELEASE_AUTHORITY_UNAVAILABLE' }, 503)

@@ -879,3 +879,28 @@ test('dashboard-grounded summary is scoped to pending approved originals and nev
   assert.throws(()=>buildReviewedSubmission(pending,'model',external,review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
   assert.throws(()=>buildReviewedSubmission(p,'model',{claims},review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
 })
+
+test('BCP independently verifies an approved original before an editorial summary exists', async () => {
+ const {reconcile}=await import('../scripts/m44/reconcile-payload-bcp.mjs')
+ const {createHmac}=await import('node:crypto')
+ const secret='x'.repeat(40), fingerprint='a'.repeat(64)
+ const publicationId='VK-GPIR-P-000000000069-5',supabaseRecordId='11111111-1111-4111-8111-111111111111'
+ const publication={publicationId,supabaseRecordId,fingerprint,record:{fields:{
+   gpirPublicationId:publicationId,supabaseRecordId,publicationStatus:'CURRENT',validationStatus:'PASS'}}}
+ const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v
+ const canonical=JSON.stringify(stable(publication))
+ const digest=createHash('sha256').update(canonical).digest('hex')
+ const signature=createHmac('sha256',secret).update(canonical).digest('hex')
+ const receipt=await reconcile({PAYLOAD_PUBLIC_SERVER_URL:'https://gpir-payload-cms.example.workers.dev',
+   PAYLOAD_RELEASE_API_KEY:'mock',GPIR_BCP_READ_SECRET:secret},async(url,options)=>{
+   const body=JSON.parse(options.body)
+   if(body.action==='candidates')return Response.json({status:'CANDIDATES',count:1,publications:[{
+      publicationId,supabaseRecordId,editorialState:null,sourceFingerprint:null,bcpFingerprint:fingerprint}]})
+   if(body.action==='reconcile-payload-bcp')return Response.json({status:'BCP_SECONDARY_VERIFIED',publicationId,fingerprint,
+     secondary:{outcome:'PAYLOAD_SECONDARY_VERIFIED',digest}})
+   return Response.json({publication,integrity:{sha256:digest,signature}})
+ })
+ assert.equal(receipt.verified,1)
+ assert.equal(receipt.receipts[0].deliveryStage,'APPROVED_ORIGINAL')
+ assert.equal(receipt.receipts[0].independentReadback,true)
+})
