@@ -210,9 +210,10 @@ function hasQualificationProof(run) {
 }
 
 export function qualificationDue(run, time, persistedProof = false) {
-    const proof = persistedProof || hasQualificationProof(run);
+    // An older proof does not justify polling an empty latest run every ten minutes.
+    const proof = hasQualificationProof(run);
     // Successful first proof can seek a different document next cycle.
-    // Empty probes rotate hourly; all failure and publisher restriction backoffs remain unchanged.
+    // Empty probes rotate hourly, even if an older proof exists; all failure and publisher restriction backoffs remain unchanged.
     return due(run, time, false, proof ? 600_000 : 2 * HALF_HOUR);
 }
 
@@ -661,6 +662,7 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         }).sort((a,b) => {
             // Commercial acquisition retains the first slot even during a regulatory event cycle.
             return Number(regulatory(a.seed)) - Number(regulatory(b.seed)) ||
+                Number(Boolean(a.run)) - Number(Boolean(b.run)) ||
                 Number(proofReady.has(b.seed.source_id) || hasQualificationProof(b.run)) - Number(proofReady.has(a.seed.source_id) || hasQualificationProof(a.run)) ||
                 Number(publisherHints.has(b.seed.source_id)) - Number(publisherHints.has(a.seed.source_id)) ||
                 (Date.parse(a.run?.started_at) || 0) - (Date.parse(b.run?.started_at) || 0) ||
@@ -832,3 +834,4 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         };
     };
 }
+

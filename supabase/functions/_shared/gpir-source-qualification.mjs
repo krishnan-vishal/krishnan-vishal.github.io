@@ -18,6 +18,17 @@ function approvedHost(value) {
   }
 }
 
+// One source-local document key shared by proof creation, replay and retry.
+export function qualificationDocumentKey(value) {
+  const host = approvedHost(value);
+  if (!host) return null;
+  const u = new URL(value); u.hash = ''; u.hostname = host;
+  u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+  for (const param of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(param)) u.searchParams.delete(param);
+  u.searchParams.sort();
+  return u.href;
+}
+
 async function boundedHtml(response) {
   const reader = response.body?.getReader();
   if (!reader) return '';
@@ -151,12 +162,7 @@ export async function qualifyAcquiredSourceDocument({source, discoveredUrl, retr
   if (httpStatus !== 200 || typeof html !== 'string' || html.length > 2_000_000 ||
       ![discoveredUrl, retrievedUrl, url].every(value => approvedHost(value) === institution.host))
     return withheld('PRIMARY_ORIGIN_OR_RESPONSE_INVALID');
-  const key = value => {
-    const u = new URL(value); u.hash = ''; u.hostname = approvedHost(value);
-    u.pathname = u.pathname.replace(/\/+$/, '') || '/';
-    for (const param of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(param)) u.searchParams.delete(param);
-    u.searchParams.sort(); return u.href;
-  };
+  const key = qualificationDocumentKey;
   const explicit = canonicalUrl(html, retrievedUrl, true);
   if ((explicit && (approvedHost(explicit) !== institution.host || key(explicit) !== key(url))) ||
       key(retrievedUrl) !== key(url) || key(url) === key(source.feed_or_index_url) ||
@@ -216,12 +222,12 @@ export function qualificationEvidence(source, runs, now = Date.now(), registry) 
           q.publicationEligible !== false || q.institution?.sourceId !== source.source_id ||
           q.institution?.host !== institution.host ||
           !institution.registryIds.some(id => q.institution?.registryIds?.includes(id)) ||
-          approvedHost(q.canonicalUrl) !== institution.host || q.canonicalUrl === index ||
+          approvedHost(q.canonicalUrl) !== institution.host || qualificationDocumentKey(q.canonicalUrl) === qualificationDocumentKey(index) ||
           !validDate ||
           !/^[a-f0-9]{64}$/i.test(q.contentFingerprint || '') ||
           typeof q.evidenceExcerpt !== 'string' || q.evidenceExcerpt.length < 120 ||
-          urls.has(q.canonicalUrl) || hashes.has(q.contentFingerprint)) continue;
-      urls.add(q.canonicalUrl); hashes.add(q.contentFingerprint); runIds.add(run.id);
+          urls.has(qualificationDocumentKey(q.canonicalUrl)) || hashes.has(q.contentFingerprint)) continue;
+      urls.add(qualificationDocumentKey(q.canonicalUrl)); hashes.add(q.contentFingerprint); runIds.add(run.id);
       evidence.push({runId:run.id, canonicalUrl:q.canonicalUrl, contentFingerprint:q.contentFingerprint});
       break;
     }
@@ -258,3 +264,4 @@ export function rankQualificationRetries(items, runs, sourceId, now, normalize) 
   const priority = item => recent.get(normalize(item.url)) || 0;
   return [...items].sort((a, b) => priority(a) - priority(b));
 }
+

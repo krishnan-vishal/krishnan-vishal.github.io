@@ -359,6 +359,11 @@ test('explicitly corroborated T3 payment operators qualify without changing trus
     assert.equal(qualificationEvidence(source,[first],now).length,1);
     assert.equal(qualificationEvidence(source,[first,{...second,id:'one'}],now).length,1);
     assert.equal(qualificationEvidence(source,[first,second],now).length,2);
+    const duplicateAlias=run('alias','article-one','c');
+    duplicateAlias.metadata.acquisition_dispositions[0].source_qualification.canonicalUrl=
+        'https://www.payments.ca/article-one/?utm_source=feed#section';
+    assert.equal(qualificationEvidence(source,[first,duplicateAlias],now).length,1);
+    assert.equal(qualifiedActivation(source,[first,duplicateAlias],now),null);
     assert.equal(qualifiedActivation(source,[first,{...second,id:'one'}],now),null);
     const activation=qualifiedActivation(source,[first,second],now);
     assert.equal(activation.patch.source_status,'GREEN');
@@ -592,7 +597,8 @@ test('qualification accelerates valid first-proof retry while respecting publish
  const run={run_status:'SUCCESS',started_at:new Date(now-600_000).toISOString(),metadata:{acquisition_dispositions:[{source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}]}};
  assert.equal(qualificationDue(run,now),true);
  assert.equal(qualificationDue({...run,metadata:{}},now),false);
- assert.equal(qualificationDue({...run,metadata:{}},now,true),true);
+ assert.equal(qualificationDue({...run,metadata:{}},now,true),false);
+ assert.equal(qualificationDue({...run,metadata:{}},now+3600_000,true),true);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_403'},now),false);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_429',metadata:{retry_after:new Date(now+600_000).toISOString()}},now),false);
 });
@@ -994,4 +1000,14 @@ test('GA evidence review backlog includes every resolved alert beyond the twenty
     assert.equal(result.receipt.resolved,35);
     assert.equal(result.reviewLinks.length,35);
     assert.equal(result.receipt.links.length,20);
+});
+
+
+test('qualification document identity collapses tracking and host aliases but preserves real articles',async()=>{
+ const {qualificationDocumentKey}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ assert.equal(qualificationDocumentKey('https://www.example.com/news/article/?utm_source=feed&b=2&a=1#top'),
+   'https://example.com/news/article?a=1&b=2');
+ assert.notEqual(qualificationDocumentKey('https://example.com/news/a'),qualificationDocumentKey('https://example.com/news/b'));
+ assert.equal(qualificationDocumentKey('http://example.com/news/a'),null);
+ assert.equal(qualificationDocumentKey('https://user@example.com/news/a'),null);
 });
