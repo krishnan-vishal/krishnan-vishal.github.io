@@ -38,7 +38,7 @@ import { fetchTechnicalHistory } from "../_shared/gpir-github-technical.mjs";
 import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_shared/gpir-official-evidence.mjs";
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
-import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument, qualificationDocumentKey } from "../_shared/gpir-source-qualification.mjs";
 import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
@@ -1441,24 +1441,36 @@ const source = sourceRows[0] as SourceRecord;
         // Qualification dry runs do not insert raw records. Exclude previously proven documents using only persisted, valid proof receipts.
         const priorProofUrls = new Set<string>();
         if (qualificationProbe) {
-          const { data: proofRuns, error: proofError } = await ctx.supabaseAdmin
-            .from('intelligence_ingestion_runs')
-            .select('id,source_id,completed_at,run_status,metadata')
-            .eq('source_id', source.source_id).eq('run_status','SUCCESS')
-            .eq('metadata->>qualification_probe','true')
-            .order('completed_at', {ascending:false}).limit(12);
-          if (proofError) throw new Error(`QUALIFICATION_PROOF_LOOKUP_FAILED: ${proofError.message}`);
-          const normalize = (url: string) => supplementaryArticleUrl(url, leadSource) || url;
+          // Keep recent failed/empty attempt rotation separate from the
+          // persisted successful proof history. A repeatedly empty source must
+          // neither hide its previous proof nor reacquire the same document.
+          const since = new Date(Date.now() - 30 * 86400000).toISOString();
+          const [recent, proven] = await Promise.all([
+            ctx.supabaseAdmin.from('intelligence_ingestion_runs')
+              .select('id,source_id,completed_at,run_status,metadata')
+              .eq('source_id', source.source_id).eq('run_status','SUCCESS')
+              .eq('metadata->>qualification_probe','true')
+              .order('completed_at', {ascending:false}).limit(12),
+            ctx.supabaseAdmin.from('intelligence_ingestion_runs')
+              .select('id,source_id,completed_at,run_status,metadata')
+              .eq('source_id', source.source_id).eq('run_status','SUCCESS')
+              .gte('completed_at', since)
+              .contains('metadata', {qualification_probe:true, acquisition_dispositions:[
+                {source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}
+              ]})
+              .order('completed_at', {ascending:false}).limit(128),
+          ]);
+          if (recent.error || proven.error) throw new Error('QUALIFICATION_PROOF_LOOKUP_FAILED');
+          const normalize = (url: string) => qualificationDocumentKey(url) || url;
           const rankingTime = Date.now();
-          routedDiscoveries = rankQualificationRetries(routedDiscoveries, proofRuns || [], source.source_id, rankingTime, normalize);
-          supplementaryOnly = rankQualificationRetries(supplementaryOnly, proofRuns || [], source.source_id, rankingTime, normalize);
-          for (const proof of qualificationEvidence(source, proofRuns || [], Date.now())) {
+          routedDiscoveries = rankQualificationRetries(routedDiscoveries, recent.data || [], source.source_id, rankingTime, normalize);
+          supplementaryOnly = rankQualificationRetries(supplementaryOnly, recent.data || [], source.source_id, rankingTime, normalize);
+          for (const proof of qualificationEvidence(source, proven.data || [], rankingTime)) {
             priorProofUrls.add(proof.canonicalUrl);
-            const normalized = supplementaryArticleUrl(proof.canonicalUrl, leadSource);
-            if (normalized) priorProofUrls.add(normalized);
+            priorProofUrls.add(normalize(proof.canonicalUrl));
           }
           for (const item of routedDiscoveries) {
-            const normalized = supplementaryArticleUrl(item.url, leadSource);
+            const normalized = qualificationDocumentKey(item.url);
             if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
           }
         }
@@ -2132,3 +2144,4 @@ if (gate1Decision === "PASS") {
     },
   ),
 };
+
