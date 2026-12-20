@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
+import { dashboardSummaryEligible, dashboardSummaryPrompt, dashboardClaimsOnly, editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -859,4 +859,23 @@ test('routine editorial run never researches or repairs already governed-publish
  assert.deepEqual(result.receipts,[])
  assert.deepEqual(result.titleRepairReceipts,[])
  assert.deepEqual(result.citationRepairReceipts,[])
+})
+
+test('dashboard-grounded summary is scoped to pending approved originals and never requires external claims', () => {
+  const pending={...p,publicationId:'VK-GPIR-P-000000000070-3',title:'Hong Kong inward C2C'}
+  const claims=Array.from({length:5},(_,i)=>({text:'Hong Kong dashboard observation '+['one','two','three','four','five'][i],kind:'OBSERVED',evidenceIds:['DASHBOARD']}))
+  const review={status:'PASS',supportedClaimCount:5,disputedClaims:[],imageTextExcerpt:'Hong Kong dashboard observations'}
+  assert.equal(dashboardSummaryEligible(pending),true)
+  assert.equal(dashboardSummaryEligible(p),false)
+  assert.equal(dashboardSummaryEligible({...pending,editorialState:'PUBLISHED_EVIDENCED'}),false)
+  assert.equal(dashboardSummaryEligible({...pending,publicationId:'VK-GPIR-P-000000000069-5',title:'Saudi Arabia'}),false)
+  assert.match(dashboardSummaryPrompt(pending),/Do not retrieve or invent external data/)
+  assert.equal(dashboardClaimsOnly({claims}),true)
+  const submission=buildReviewedSubmission(pending,'model',{claims},review,[],{dashboardOnly:true})
+  assert.equal(submission.evidenceBasis,'APPROVED_DASHBOARD_ONLY')
+  assert.equal(submission.evidence.length,1)
+  assert.throws(()=>buildReviewedSubmission(pending,'model',{claims}, {...review,status:'WITHHELD'},[],{dashboardOnly:true}),/CLAIM_VERIFICATION_WITHHELD/)
+  const external={claims:[{...claims[0],evidenceIds:['SRC:FAKE']},...claims.slice(1)]}
+  assert.throws(()=>buildReviewedSubmission(pending,'model',external,review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
+  assert.throws(()=>buildReviewedSubmission(p,'model',{claims},review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
 })

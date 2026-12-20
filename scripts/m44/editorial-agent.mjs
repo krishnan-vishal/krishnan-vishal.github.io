@@ -13,6 +13,47 @@ export { geminiVision, openWeightVision, governedVision } from './inference-work
 import { isolatedVision } from './inference-bridge.mjs'
 const imageSizeLimit = 16 * 1024 * 1024
 const MAX_BATCH = 8
+// Owner-directed summary-only release scope: the pending approved originals.
+// The separate Saudi/KSA rights hold remains protected.
+const DASHBOARD_SUMMARY_IDS = new Set([
+  'VK-GPIR-P-000000000070-3',
+  'VK-GPIR-P-000000000071-1',
+  'VK-GPIR-P-000000000079-4',
+  'VK-GPIR-P-000000000083-6',
+  'VK-GPIR-P-000000000072-9',
+  'VK-GPIR-P-000000000092-7',
+  'VK-GPIR-P-000000000103-2',
+  'VK-GPIR-P-000000000063-8',
+  'VK-GPIR-P-000000000068-7',
+  'VK-GPIR-P-000000000064-6',
+  'VK-GPIR-P-000000000100-8',
+  'VK-GPIR-P-000000000065-3',
+  'VK-GPIR-P-000000000067-9'
+])
+export function dashboardSummaryEligible(p) {
+  return DASHBOARD_SUMMARY_IDS.has(p?.publicationId) && candidateReady(p) &&
+    p.editorialState !== 'PUBLISHED_EVIDENCED' && p.qualityAudit?.governedPublished !== true
+}
+export function dashboardSummaryPrompt(p) {
+  return [
+    'Write an executive intelligence summary of the supplied APPROVED dashboard: '+p.title,
+    'Scope: '+editorialScope(p)+'. Use only readable facts and relationships in the exact image.',
+    'Do not retrieve or invent external data, sources, dates, estimates, trends or named entities.',
+    'Attribute observations to the dashboard; do not represent them as independently externally verified.',
+    'Distinguish forecasts and estimates from observed facts; disclose uncertainty in caveats.',
+    'Preserve country, transaction direction, period, amount, unit and terminology exactly.',
+    'Only derive implications directly supported by visible data; identify them as interpretations.',
+    'For inward C2C never use outward-only charts as inward evidence. For G2G keep sovereign scope.',
+    'Use five to eight concise distinct substantive claims. Do not add filler or guess unreadable values.',
+    'Return JSON only: {"claims":[{"text":"...","kind":"OBSERVED|ESTIMATE|FORECAST|INTERPRETATION","evidenceIds":["DASHBOARD"],"caveat":"uncertainty for non-observed claims"}]}.',
+    'Each claim must cite only DASHBOARD. Keep wording professional and aligned to the approved dashboard.'
+  ].join(' ')
+}
+export function dashboardClaimsOnly(draft) {
+  return Array.isArray(draft?.claims) && draft.claims.length >= 5 && draft.claims.length <= 35 &&
+    draft.claims.every(c=>Array.isArray(c.evidenceIds) && c.evidenceIds.length===1 && c.evidenceIds[0]==='DASHBOARD')
+}
+
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 // Publication scope is controlled by the approved dashboard identity, not by
@@ -387,7 +428,9 @@ export async function resolveRemainingNumericClaims({p, draft, review, research,
   return {draft:corrected, review:challenged}
 }
 
-export function buildReviewedSubmission(p, model, analysis, review, research = []) {
+export function buildReviewedSubmission(p, model, analysis, review, research = [], {dashboardOnly=false}={}) {
+  if (dashboardOnly && (!dashboardSummaryEligible(p) || research.length || !dashboardClaimsOnly(analysis)))
+    throw Error('DASHBOARD_SUMMARY_SCOPE_INVALID')
   if (!Array.isArray(analysis?.claims) || analysis.claims.length < 5 || analysis.claims.length > 35)
     throw Error('CLAIMS_UNBOUNDED')
   if (review?.status !== 'PASS' || !Array.isArray(review.disputedClaims) ||
@@ -399,6 +442,7 @@ export function buildReviewedSubmission(p, model, analysis, review, research = [
   })))
   return {
     action: 'publish', publicationId: p.publicationId, payloadId: p.payloadId, updatedAt: p.updatedAt,
+    ...(dashboardOnly ? {evidenceBasis:'APPROVED_DASHBOARD_ONLY'} : {}),
     draft: { publicationId: p.publicationId, dashboardSha256: p.sourceHash,
       reconciliationHash: p.reconciliationHash, modelId: model, claims: analysis.claims },
     evidence: [{ id: 'DASHBOARD', url: p.canonicalUrl,
@@ -563,10 +607,20 @@ export async function run(env = process.env, fetchImpl = fetch) {
   // slots on an already governed-published edition during this routine run.
   const pendingPublications = list.publications.filter(p => p.editorialState !== 'PUBLISHED_EVIDENCED' && p.qualityAudit?.governedPublished !== true)
   const max = Math.max(1, Math.min(MAX_BATCH, Number(env.GPIR_M44_EDITORIAL_BATCH || 4)))
-  const preflight = await selectEvidenceReadyEditorial(pendingPublications, {
-    max, runNumber:env.GITHUB_RUN_NUMBER
-  }, p=>retrieveGPIRResearch(p,env,fetchImpl))
+  const dashboardPool = env.GPIR_M44_DASHBOARD_SUMMARY_ONLY === 'true'
+    ? pendingPublications.filter(dashboardSummaryEligible) : []
+  const start = dashboardPool.length ? ((Math.max(1, Number(env.GITHUB_RUN_NUMBER)||1)-1)*max)%dashboardPool.length : 0
+  const dashboardBatch = [...dashboardPool.slice(start),...dashboardPool.slice(0,start)].slice(0,max)
+  const dashboardIds = new Set(dashboardBatch.map(p=>p.publicationId))
+  const dashboardPoolIds = new Set(dashboardPool.map(p=>p.publicationId))
+  const remainingSlots = max-dashboardBatch.length
+  const preflight = remainingSlots ? await selectEvidenceReadyEditorial(
+    pendingPublications.filter(p=>!dashboardPoolIds.has(p.publicationId)), {
+    max:remainingSlots, runNumber:env.GITHUB_RUN_NUMBER
+  }, p=>retrieveGPIRResearch(p,env,fetchImpl)) :
+    {eligible:[],researched:new Map(),missing:[],screened:0,lackingEvidence:0,preflightErrors:0,scanLimit:0}
   const {eligible,researched}=preflight
+  eligible.unshift(...dashboardBatch)
   const receipts = []
   const sharedBcpFailures = new Set(['BCP_AUTHORIZATION_DENIED', 'BCP_CAPACITY_EXHAUSTED', 'BCP_CAPACITY_UNAVAILABLE',
     'BCP_CONFIGURATION_PENDING', 'BCP_MODEL_UNAVAILABLE', 'BCP_REDIRECT_REFUSED'])
@@ -599,38 +653,45 @@ export async function run(env = process.env, fetchImpl = fetch) {
   }
   for (const p of eligible) {
     try {
+      const dashboardOnly = dashboardIds.has(p.publicationId)
       const research = researched.get(p.publicationId) || []
-      if (research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
-      if (p.sourceFingerprint === evidenceFingerprint(p, research) &&
+      if (!dashboardOnly && research.length < 2) throw Error('INSUFFICIENT_APPROVED_TOPIC_RESEARCH')
+      if (!dashboardOnly && p.sourceFingerprint === evidenceFingerprint(p, research) &&
           !p.qualityAudit?.issues?.includes('COUNTRY_DASHBOARD_SUBJECT_MISSING')) {
         receipts.push({ publicationId: p.publicationId, status: 'UNCHANGED' })
         continue
       }
       const image = await fetchApprovedImage(p, driveToken, fetchImpl,
         { optimize:env.GPIR_M44_IMAGE_OPTIMIZE === 'true' })
-      let draft = await vision(image, firstPrompt(p, research))
-      ;({draft} = await ensureStructuredClaims({
-        p, draft, research,
-        regenerate: prompt => vision(image, prompt),
-      }))
-      // Resolve research-source numerals BEFORE independent review. This never
-      // substitutes for the dashboard vision check or Payload source revalidation.
-      ;({draft} = await preflightResearchNumbers({
-        p, draft, research,
-        regenerate: prompt => vision(image, prompt),
-      }))
-      let review = await vision(image, reviewPrompt(p, draft.claims, research))
-      // One evidence-only correction if omission would destroy minimum
-      // substantive coverage. Every modified draft is independently re-reviewed.
-      ;({draft, review} = await resolveRemainingNumericClaims({
-        p, draft, review, research,
-        regenerate: prompt => vision(image, prompt),
-        verify: prompt => vision(image, prompt),
-      }))
+      let draft = await vision(image, dashboardOnly ? dashboardSummaryPrompt(p) : firstPrompt(p, research))
+      if (dashboardOnly && !dashboardClaimsOnly(draft)) throw Error('DASHBOARD_SUMMARY_SCOPE_INVALID')
+      let review
+      if (dashboardOnly) {
+        review = await vision(image, reviewPrompt(p, draft.claims, []))
+      } else {
+        ;({draft} = await ensureStructuredClaims({
+          p, draft, research,
+          regenerate: prompt => vision(image, prompt),
+        }))
+        // Resolve research-source numerals BEFORE independent review. This never
+        // substitutes for the dashboard vision check or Payload source revalidation.
+        ;({draft} = await preflightResearchNumbers({
+          p, draft, research,
+          regenerate: prompt => vision(image, prompt),
+        }))
+        review = await vision(image, reviewPrompt(p, draft.claims, research))
+        // One evidence-only correction if omission would destroy minimum
+        // substantive coverage. Every modified draft is independently re-reviewed.
+        ;({draft, review} = await resolveRemainingNumericClaims({
+          p, draft, review, research,
+          regenerate: prompt => vision(image, prompt),
+          verify: prompt => vision(image, prompt),
+        }))
+      }
       const remaining = unsupportedNumericClaims(draft, review, research)
       if (remaining.length) throw Error('NUMERIC_CLAIM_UNSUPPORTED_PREFLIGHT')
       if (globalScopeMismatch(p, draft)) throw Error('GLOBAL_DASHBOARD_SCOPE_MISMATCH')
-      const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research)
+      const submission = buildReviewedSubmission(p, draft.__modelId || model, draft, review, research, {dashboardOnly})
       const receipt = await postPayload(origin, key,
         deferDirectBcp ? {...submission, deferDirectBcp: true} : submission, fetchImpl)
       const bcpStatus = receipt.bcp?.status
@@ -683,6 +744,7 @@ export async function run(env = process.env, fetchImpl = fetch) {
     skippedGovernedPublished: list.publications.length-pendingPublications.length,
     examined: eligible.length, receipts,
     referenceReconciliation,
+    dashboardSummaryOnly:dashboardBatch.length,
     titleRepairReceipts,
     citationRepairReceipts,
     operatingPolicy:'AUTONOMOUS_BY_DEFAULT_EVIDENCE_GOVERNED_OWNER_BY_EXCEPTION',

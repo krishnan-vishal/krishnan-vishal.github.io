@@ -10,6 +10,30 @@ import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-re
 
 const SHA = /^[a-f0-9]{64}$/i
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
+const DASHBOARD_SUMMARY_IDS = new Set([
+  'VK-GPIR-P-000000000070-3',
+  'VK-GPIR-P-000000000071-1',
+  'VK-GPIR-P-000000000079-4',
+  'VK-GPIR-P-000000000083-6',
+  'VK-GPIR-P-000000000072-9',
+  'VK-GPIR-P-000000000092-7',
+  'VK-GPIR-P-000000000103-2',
+  'VK-GPIR-P-000000000063-8',
+  'VK-GPIR-P-000000000068-7',
+  'VK-GPIR-P-000000000064-6',
+  'VK-GPIR-P-000000000100-8',
+  'VK-GPIR-P-000000000065-3',
+  'VK-GPIR-P-000000000067-9'
+])
+export function validDashboardOnlyEvidence(doc: any, evidence: M44Evidence[], draft: M44Editorial) {
+  return DASHBOARD_SUMMARY_IDS.has(doc?.gpirPublicationId) &&
+    doc?.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED' &&
+    !/(?:^|[-_ ])(?:KSA|SAU|SGD|SGP)(?:[-_ ])|\b(?:ksa|saudi|singapore)\b/i.test(
+      String(doc?.publicationTitle || '')+' '+String(doc?.sourceLineage?.sourceFileName || '')) &&
+    Array.isArray(evidence) && evidence.length===1 && evidence[0]?.id==='DASHBOARD' &&
+    Array.isArray(draft?.claims) && draft.claims.length>=5 && draft.claims.length<=35 &&
+    draft.claims.every(c=>Array.isArray(c.evidenceIds) && c.evidenceIds.length===1 && c.evidenceIds[0]==='DASHBOARD')
+}
 // A bounded, typo-only title normalization; never touch canonical URL, page
 // slug, identity, entitlement, dashboard media, summary or evidence lineage.
 export function correctedEditorialTitle(title: string) {
@@ -65,13 +89,16 @@ export function m44EditorialQualityAudit(doc: any) {
     const refs=Array.isArray(editorial?.sourceReferences)?editorial.sourceReferences:[]
     const claims=Array.isArray(editorial?.claimEvidence)?editorial.claimEvidence:[]
     const cited=new Set(claims.flatMap((claim:any)=>Array.isArray(claim?.evidenceIds)?claim.evidenceIds:[]))
-    if(!refs.length)issues.push('RESEARCH_CITATIONS_MISSING')
+    const dashboardOnly = editorial?.evidenceBasis==='APPROVED_DASHBOARD_ONLY' &&
+      DASHBOARD_SUMMARY_IDS.has(id) && claims.length>=5 && claims.every((claim:any)=>
+        Array.isArray(claim.evidenceIds)&&claim.evidenceIds.length===1&&claim.evidenceIds[0]==='DASHBOARD') && !refs.length
+    if(!dashboardOnly && !refs.length)issues.push('RESEARCH_CITATIONS_MISSING')
     if(refs.some((ref:any)=>!String(ref?.title || '').trim()))
       issues.push('ARTICLE_TITLE_MISSING')
     if(refs.some((ref:any)=>!cited.has(ref?.id)))
       issues.push('SOURCE_NOT_CITED_BY_CLAIM')
     const publishers=new Set(refs.map((ref:any)=>String(ref?.id||'').split(':')[1]).filter(Boolean))
-    if(publishers.size<2)issues.push('INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED')
+    if(!dashboardOnly && publishers.size<2)issues.push('INDEPENDENT_SOURCE_DIVERSITY_UNVERIFIED')
     if(refs.some((ref:any)=>!/^(?:SRC:[A-Za-z0-9:_-]+|STAT:WORLD-BANK-RPW-001:[0-9a-f-]{36})$/i.test(String(ref?.id||''))))
       issues.push('CITATION_IDENTITY_INVALID')
   }
@@ -310,6 +337,9 @@ export const m44EditorialEndpoint: Endpoint = {
       return reply({ status: 'WITHHELD', reason: 'RELEASE_AUTHORITY_REFUSED' }, 409)
     const draft = input.draft as M44Editorial
     const evidence = input.evidence as M44Evidence[]
+    const dashboardOnly = input.evidenceBasis === 'APPROVED_DASHBOARD_ONLY'
+    if (dashboardOnly && !validDashboardOnlyEvidence(doc,evidence,draft))
+      return reply({status:'WITHHELD',reason:'DASHBOARD_SUMMARY_SCOPE_INVALID'},409)
     // The executor must verify the exact original bytes independently before
     // submitting claims and perform a second vision pass against those bytes.
     // Mere model confidence never satisfies this evidence boundary.
@@ -321,19 +351,19 @@ export const m44EditorialEndpoint: Endpoint = {
         review.verificationMethod !== 'SECOND_VISION_PASS' ||
         review.supportedClaimCount !== draft.claims?.length ||
         !Array.isArray(review.disputedClaims) || review.disputedClaims.length ||
-        evidence.length < 3 || evidence.length > 7 || evidence[0]?.id !== 'DASHBOARD' ||
+        (!dashboardOnly && evidence.length < 3) || evidence.length > 7 || evidence[0]?.id !== 'DASHBOARD' ||
         evidence[0].sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase() ||
         evidence[0].evidenceKind !== 'APPROVED_DASHBOARD' ||
         evidence[0].url !== doc.canonicalUrl)
       return reply({ status: 'WITHHELD', reason: 'INDEPENDENT_IMAGE_REVIEW_REQUIRED' }, 409)
     // Independently recheck all externally cited records against existing
     // approved GPIR intelligence and trusted source registry, fail closed.
-    let researchVerified = false
-    try { researchVerified = await verifyM44PublishedResearch(evidence, process.env) }
+    let researchVerified = dashboardOnly
+    try { if (!dashboardOnly) researchVerified = await verifyM44PublishedResearch(evidence, process.env) }
     catch { return reply({ error:'RESEARCH_EVIDENCE_AUTHORITY_UNAVAILABLE' }, 503) }
     if (!researchVerified)
       return reply({ status: 'WITHHELD', reason: 'RESEARCH_SOURCE_REVALIDATION_FAILED' }, 409)
-    if (!draft.claims?.some((claim: any) =>
+    if (!dashboardOnly && !draft.claims?.some((claim: any) =>
       Array.isArray(claim.evidenceIds) &&
       claim.evidenceIds.some((id: string) => id.startsWith('SRC:') || id.startsWith('STAT:'))))
       return reply({ status: 'WITHHELD', reason: 'MULTISOURCE_ANALYSIS_REQUIRED' }, 409)
@@ -362,6 +392,7 @@ export const m44EditorialEndpoint: Endpoint = {
         publisher: typeof (item as any).publisher === 'string'
           ? (item as any).publisher.slice(0, 120) : ''
       }))
+    if (dashboardOnly) (patch.sourceLineage.m44Editorial as any).evidenceBasis = 'APPROVED_DASHBOARD_ONLY'
     ;(patch.sourceLineage.m44Editorial as any).state = 'PUBLISHED_EVIDENCED'
     ;(patch.sourceLineage.m44Editorial as any).publishedAt = new Date().toISOString()
     ;(patch.sourceLineage.m44Editorial as any).sourceSha256 = doc.sourceHash
