@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateSandboxStablecoinSettlement as evaluate } from '../../supabase/functions/_shared/gpir-stablecoin-settlement.mjs';
+import { evaluateSandboxStablecoinSettlement as evaluate, evaluateSandboxReaderSettlementBatch as evaluateBatch } from '../../supabase/functions/_shared/gpir-stablecoin-settlement.mjs';
 
 const policy = { environment: 'SANDBOX', provider: 'FIXTURE', merchantId: 'merchant-1',
   network: 'TEST_NETWORK', settlementCurrency: 'INR' };
@@ -111,3 +111,85 @@ for (const [name, overrides, reason] of [
     assert.deepEqual(result, {decision: 'HOLD', reason, grantsAccess: false});
   });
 }
+
+const batchPolicy = { ...readerPolicy, fiatCurrency: 'USD', fiatAccountId: 'wallet-fixture',
+  bankAccountId: 'bank-account-fixture',
+  routes: [{ asset: 'USDC', network: 'TEST_NETWORK', assetIdentifier: 'usdc-fixture' }] };
+const mkRow = n => {
+  const id = '20000000-0000-4000-8000-' + n.toString().padStart(12, '0');
+  const userId = '30000000-0000-4000-8000-' + n.toString().padStart(12, '0');
+  return { invoice: { ...readerInvoice, id, userId, providerInvoiceId: 'provider-invoice-' + n,
+      asset: 'USDC', network: 'TEST_NETWORK', assetIdentifier: 'usdc-fixture',
+      quotedAssetAtomic: 9990000 },
+    receipt: { environment: 'SANDBOX', provider: policy.provider, merchantId: policy.merchantId,
+      fiatAccountId: batchPolicy.fiatAccountId, invoiceId: id, userId, offerId: readerOffer.id,
+      providerInvoiceId: 'provider-invoice-' + n, paymentId: 'payment-' + n,
+      fiatCreditId: 'credit-' + n, asset: 'USDC', network: 'TEST_NETWORK', assetIdentifier: 'usdc-fixture',
+      paidAssetAtomic: 9990000, fiatCurrency: 'USD', fiatGrossUsdMinor: 999,
+      collectionCostUsdMinor: 30, fiatCreditUsdMinor: 969, paymentState: 'CONFIRMED',
+      fiatCreditState: 'CREDITED', complianceState: 'CLEARED', reversalState: 'NONE',
+      paidAt: invoice.createdAt.slice(0, 11) + '00:10:00.000Z', creditedAt: '2026-12-20T00:11:00.000Z' },
+    allocation: { environment: 'SANDBOX', payoutId: 'payout-1', fiatCreditId: 'credit-' + n,
+      walletDebitUsdMinor: 969, inrNetMinor: 80000, payoutCostUsdMinor: 15 } };
+};
+const twoRows = [mkRow(1), mkRow(2)];
+const mkBatch = count => ({ environment: 'SANDBOX', provider: policy.provider, merchantId: policy.merchantId,
+  fiatAccountId: batchPolicy.fiatAccountId, bankAccountId: batchPolicy.bankAccountId,
+  payoutId: 'payout-1', bankReference: 'bank-fixture', remittanceEvidenceRef: 'remittance-fixture',
+  debitCurrency: 'USD', payoutCurrency: 'INR', walletDebitUsdMinor: 969 * count,
+  payoutCostUsdMinor: 15 * count, providerInrNetMinor: 80000 * count,
+  bankInrMinor: 80000 * count, settlementState: 'SETTLED', complianceState: 'CLEARED',
+  reversalState: 'NONE', settledAt: '2026-12-20T02:00:00.000Z' });
+const batchFixture = overrides => ({ policy: batchPolicy, batch: mkBatch(2), rows: twoRows, now, ...overrides });
+test('100 reader invoices into one USD wallet/INR payout preserve distinct allocations, no grant', () => {
+  const result = evaluateBatch(batchFixture({ rows: Array.from({length: 100}, (_, n) => mkRow(n+1)), batch: mkBatch(100) }));
+  assert.equal(result.decision, 'SANDBOX_BATCH_EVIDENCE_MATCH');
+  assert.equal(result.allocationCount, 100);
+  assert.equal(result.grantsAccess, false);
+  assert.equal(new Set(result.allocations.map(row => row.paymentKey)).size, 100);
+  assert.equal(new Set(result.allocations.map(row => row.allocationKey)).size, 100);
+});
+test('replayed batch gives deterministic evidence keys, not an additional access grant', () => {
+  assert.deepEqual(evaluateBatch(batchFixture()), evaluateBatch(batchFixture()));
+});
+const changeRow = (part, changes) => [{...twoRows[0], [part]: {...twoRows[0][part], ...changes}}, twoRows[1]];
+for (const [name, overrides, reason] of [
+  ['production batch', {batch: {...mkBatch(2), environment:'PRODUCTION'}}, 'SANDBOX_ONLY'],
+  ['production invoice', {rows: changeRow('invoice', {environment:'PRODUCTION'})}, 'SANDBOX_ONLY'],
+  ['unapproved token', {rows: changeRow('invoice', {asset:'USDT'})}, 'TOKEN_ROUTE_UNAPPROVED'],
+  ['unapproved token identity', {rows: changeRow('invoice', {assetIdentifier:'counterfeit'})}, 'TOKEN_ROUTE_UNAPPROVED'],
+  ['wrong actual token identity', {rows: changeRow('receipt', {assetIdentifier:'counterfeit'})}, 'COLLECTION_OR_ALLOCATION_MISMATCH'],
+  ['wrong amount', {rows: changeRow('receipt', {paidAssetAtomic:9989999})}, 'COLLECTION_OR_ALLOCATION_MISMATCH'],
+  ['wrong user', {rows: changeRow('receipt', {userId: twoRows[1].invoice.userId})}, 'IDENTITY_MISMATCH'],
+  ['wrong wallet', {rows: changeRow('receipt', {fiatAccountId:'other'})}, 'IDENTITY_MISMATCH'],
+  ['wrong bank', {batch: {...mkBatch(2), bankAccountId:'other'}}, 'UNAPPROVED_ROUTE'],
+  ['credit pending', {rows: changeRow('receipt', {fiatCreditState:'PENDING'})}, 'PAYMENT_NOT_FINAL'],
+  ['payout pending', {batch: {...mkBatch(2),settlementState:'PENDING'}}, 'PAYOUT_NOT_FINAL'],
+  ['receipt reversed', {rows: changeRow('receipt', {reversalState:'REVERSED'})}, 'PAYMENT_NOT_FINAL'],
+  ['payout reversed', {batch: {...mkBatch(2),reversalState:'REVERSED'}}, 'PAYOUT_NOT_FINAL'],
+  ['settlement evidence missing', {batch: {...mkBatch(2),remittanceEvidenceRef:''}}, 'PAYOUT_EVIDENCE_MISSING'],
+  ['unmatched bank amount', {batch: {...mkBatch(2),bankInrMinor:159999}}, 'PAYOUT_AMOUNT_MISMATCH'],
+  ['wallet credit short', {rows: changeRow('receipt', {fiatCreditUsdMinor:968})}, 'COLLECTION_OR_ALLOCATION_MISMATCH'],
+  ['wallet debit totals mismatch', {batch: {...mkBatch(2),walletDebitUsdMinor:1939}}, 'BATCH_TOTAL_MISMATCH'],
+  ['allocation INR totals mismatch', {rows: changeRow('allocation', {inrNetMinor:79999})}, 'BATCH_TOTAL_MISMATCH'],
+  ['allocation cost totals mismatch', {batch: {...mkBatch(2),payoutCostUsdMinor:31}}, 'BATCH_TOTAL_MISMATCH'],
+  ['allocation cost over reader quote', {rows: changeRow('allocation', {payoutCostUsdMinor:16})}, 'READER_FEE_UNAPPROVED'],
+  ['same invoice twice', {rows:[twoRows[0],twoRows[0]]}, 'DUPLICATE_COLLECTION'],
+  ['same payment twice', {rows: changeRow('receipt', {paymentId:twoRows[1].receipt.paymentId})}, 'DUPLICATE_COLLECTION'],
+  ['same credit twice', {rows:[{...twoRows[0],receipt:{...twoRows[0].receipt,fiatCreditId:twoRows[1].receipt.fiatCreditId},
+    allocation:{...twoRows[0].allocation,fiatCreditId:twoRows[1].receipt.fiatCreditId}},twoRows[1]]}, 'DUPLICATE_COLLECTION'],
+  ['payout before credit', {batch:{...mkBatch(2),settledAt:'2026-12-20T00:10:30.000Z'}}, 'INVALID_SETTLEMENT_TIMELINE'],
+  ['quote expires', {rows: changeRow('receipt', {paidAt:readerInvoice.expiresAt})}, 'INVALID_SETTLEMENT_TIMELINE'],
+]) {
+  test('consolidated: '+name, () => assert.deepEqual(evaluateBatch(batchFixture(overrides)),
+    {decision:'HOLD', reason, grantsAccess:false}));
+}
+test('explicitly approved EURC route uses exact distinct quoted atomic amount, no dollar peg assumption', () => {
+  const first = mkRow(1);
+  const token = {asset:'EURC',network:'TEST_NETWORK',assetIdentifier:'eurc-fixture'};
+  Object.assign(first.invoice, token, {quotedAssetAtomic:9200000});
+  Object.assign(first.receipt, token, {paidAssetAtomic:9200000});
+  const result = evaluateBatch(batchFixture({policy:{...batchPolicy,routes:[...batchPolicy.routes,token]},rows:[first,twoRows[1]]}));
+  assert.equal(result.decision,'SANDBOX_BATCH_EVIDENCE_MATCH');
+  assert.equal(result.grantsAccess,false);
+});
