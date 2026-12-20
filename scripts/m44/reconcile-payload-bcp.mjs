@@ -39,8 +39,11 @@ export async function reconcile(env, fetchImpl = fetch) {
   if (catalogue.status !== 'CANDIDATES' || !Array.isArray(catalogue.publications) ||
       catalogue.publications.length !== catalogue.count || catalogue.count > 600)
     throw Error('BCP_CATALOGUE_UNVERIFIED')
-  const eligible = catalogue.publications.filter(p => p.editorialState === 'PUBLISHED_EVIDENCED' &&
-    /^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(p.publicationId) &&
+  const eligible = catalogue.publications.map(p => ({
+    ...p,
+    sourceFingerprint: p.bcpFingerprint || (p.editorialState === 'PUBLISHED_EVIDENCED' ? p.sourceFingerprint : null),
+    deliveryStage: p.editorialState === 'PUBLISHED_EVIDENCED' ? 'EDITORIAL_ENRICHED' : 'APPROVED_ORIGINAL',
+  })).filter(p => /^VK-GPIR-P-[0-9]{12}-[0-9]$/.test(p.publicationId) &&
     /^[a-f0-9]{64}$/.test(p.sourceFingerprint || ''))
   if (new Set(eligible.map(p => p.publicationId)).size !== eligible.length)
     throw Error('BCP_DUPLICATE_IDENTITY')
@@ -64,7 +67,7 @@ export async function reconcile(env, fetchImpl = fetch) {
       if (!replica || replica.fingerprint !== p.sourceFingerprint || digest(replica) !== r.secondary.digest)
         return { publicationId: p.publicationId, status: 'UNVERIFIED', reason: 'BCP_INDEPENDENT_READBACK_MISMATCH' }
       return { publicationId: p.publicationId, status: 'VERIFIED',
-        fingerprint: p.sourceFingerprint, digest: r.secondary.digest, independentReadback: true }
+        fingerprint: p.sourceFingerprint, digest: r.secondary.digest, independentReadback: true, deliveryStage: p.deliveryStage }
     } catch (error) {
       return { publicationId: p.publicationId, status: 'RETRY_NEXT_CYCLE',
         reason: safeCode(error?.reason) || safeCode(error?.message) || (error?.name === 'TimeoutError' ? 'BCP_TIMEOUT' : 'BCP_TRANSPORT_FAILURE'),
@@ -100,3 +103,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!result.eligible || result.verified !== result.eligible) process.exitCode = 1
   } catch (error) { console.error(JSON.stringify({status:'BCP_RECONCILIATION_FAILED',reason:safeCode(error?.reason)||safeCode(error?.message)||'BCP_TRANSPORT_FAILURE',httpStatus:Number.isInteger(error?.httpStatus)?error.httpStatus:null})); process.exitCode = 1 }
 }
+

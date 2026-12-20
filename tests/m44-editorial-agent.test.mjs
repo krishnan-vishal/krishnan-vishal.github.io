@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
+import { dashboardSummaryEligible, dashboardSummaryPrompt, dashboardClaimsOnly, editorialScope, globalScopeMismatch, candidateReady, evidenceFingerprint, selectM44EditorialCandidates, selectEvidenceReadyEditorial, extractApprovedDashboardCitationUrls, summarizeM44EditorialQuality, classifyM44EditorialException, selectM44CitationRepairs, fetchApprovedImage, buildReviewedSubmission, unsupportedNumericClaims, editorialWordCount, omitUnsupportedNumericClaims, recoverEditorialEvidence, ensureStructuredClaims, resolveRemainingNumericClaims, unsupportedResearchNumericClaims, preflightResearchNumbers, geminiVision, governedVision, openWeightVision, run, inspectM44Navigation  , selectM44TitleRepairs } from '../scripts/m44/editorial-agent.mjs'
 
 const source = Buffer.from('confirmed-image-bytes')
 const hash = createHash('sha256').update(source).digest('hex')
@@ -859,4 +859,48 @@ test('routine editorial run never researches or repairs already governed-publish
  assert.deepEqual(result.receipts,[])
  assert.deepEqual(result.titleRepairReceipts,[])
  assert.deepEqual(result.citationRepairReceipts,[])
+})
+
+test('dashboard-grounded summary is scoped to pending approved originals and never requires external claims', () => {
+  const pending={...p,publicationId:'VK-GPIR-P-000000000070-3',title:'Hong Kong inward C2C'}
+  const claims=Array.from({length:5},(_,i)=>({text:'Hong Kong dashboard observation '+['one','two','three','four','five'][i],kind:'OBSERVED',evidenceIds:['DASHBOARD']}))
+  const review={status:'PASS',supportedClaimCount:5,disputedClaims:[],imageTextExcerpt:'Hong Kong dashboard observations'}
+  assert.equal(dashboardSummaryEligible(pending),true)
+  assert.equal(dashboardSummaryEligible(p),false)
+  assert.equal(dashboardSummaryEligible({...pending,editorialState:'PUBLISHED_EVIDENCED'}),false)
+  assert.equal(dashboardSummaryEligible({...pending,publicationId:'VK-GPIR-P-000000000069-5',title:'Saudi Arabia'}),false)
+  assert.match(dashboardSummaryPrompt(pending),/Do not retrieve or invent external data/)
+  assert.equal(dashboardClaimsOnly({claims}),true)
+  const submission=buildReviewedSubmission(pending,'model',{claims},review,[],{dashboardOnly:true})
+  assert.equal(submission.evidenceBasis,'APPROVED_DASHBOARD_ONLY')
+  assert.equal(submission.evidence.length,1)
+  assert.throws(()=>buildReviewedSubmission(pending,'model',{claims}, {...review,status:'WITHHELD'},[],{dashboardOnly:true}),/CLAIM_VERIFICATION_WITHHELD/)
+  const external={claims:[{...claims[0],evidenceIds:['SRC:FAKE']},...claims.slice(1)]}
+  assert.throws(()=>buildReviewedSubmission(pending,'model',external,review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
+  assert.throws(()=>buildReviewedSubmission(p,'model',{claims},review,[],{dashboardOnly:true}),/DASHBOARD_SUMMARY_SCOPE_INVALID/)
+})
+
+test('BCP independently verifies an approved original before an editorial summary exists', async () => {
+ const {reconcile}=await import('../scripts/m44/reconcile-payload-bcp.mjs')
+ const {createHmac}=await import('node:crypto')
+ const secret='x'.repeat(40), fingerprint='a'.repeat(64)
+ const publicationId='VK-GPIR-P-000000000069-5',supabaseRecordId='11111111-1111-4111-8111-111111111111'
+ const publication={publicationId,supabaseRecordId,fingerprint,record:{fields:{
+   gpirPublicationId:publicationId,supabaseRecordId,publicationStatus:'CURRENT',validationStatus:'PASS'}}}
+ const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v
+ const canonical=JSON.stringify(stable(publication))
+ const digest=createHash('sha256').update(canonical).digest('hex')
+ const signature=createHmac('sha256',secret).update(canonical).digest('hex')
+ const receipt=await reconcile({PAYLOAD_PUBLIC_SERVER_URL:'https://gpir-payload-cms.example.workers.dev',
+   PAYLOAD_RELEASE_API_KEY:'mock',GPIR_BCP_READ_SECRET:secret},async(url,options)=>{
+   const body=JSON.parse(options.body)
+   if(body.action==='candidates')return Response.json({status:'CANDIDATES',count:1,publications:[{
+      publicationId,supabaseRecordId,editorialState:null,sourceFingerprint:null,bcpFingerprint:fingerprint}]})
+   if(body.action==='reconcile-payload-bcp')return Response.json({status:'BCP_SECONDARY_VERIFIED',publicationId,fingerprint,
+     secondary:{outcome:'PAYLOAD_SECONDARY_VERIFIED',digest}})
+   return Response.json({publication,integrity:{sha256:digest,signature}})
+ })
+ assert.equal(receipt.verified,1)
+ assert.equal(receipt.receipts[0].deliveryStage,'APPROVED_ORIGINAL')
+ assert.equal(receipt.receipts[0].independentReadback,true)
 })
