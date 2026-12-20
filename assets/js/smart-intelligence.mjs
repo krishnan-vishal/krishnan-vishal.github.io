@@ -1284,10 +1284,16 @@ export async function initializeSmartIntelligence({ global = window,
       const origin=endpointOrigin(global);
       let intelligence=null;
       let intelligenceError=false;
+      let keywordFallback=false;
       if(origin){
         try{
-          intelligence=await retrieveGovernedEvidence(origin,contextualQuery,{limit:10});
-        }catch{intelligenceError=true;}
+          intelligence=await retrieveGovernedEvidence(origin,contextualQuery,{limit:10,searchMode:'concept'});
+        }catch(error){
+          if (error?.message === 'GOVERNED_SEARCH_MODE_UNAVAILABLE') {
+            try { intelligence=await retrieveGovernedEvidence(origin,contextualQuery,{limit:10});keywordFallback=true; }
+            catch { intelligenceError=true; }
+          } else intelligenceError=true;
+        }
       }else intelligenceError=true;
       if(request!==askRequest)return;
       askResults.replaceChildren();
@@ -1299,6 +1305,24 @@ export async function initializeSmartIntelligence({ global = window,
         ? 'Governed intelligence is temporarily unavailable; the published research index is shown separately below.'
         : answer.answer;
       askResults.append(answerHeading, answerText);
+      if (keywordFallback) {
+        const note=document.createElement('p');
+        note.textContent='Keyword retrieval is available while concept search awaits the matching service release.';
+        askResults.append(note);
+      }
+      if (!intelligenceError && answer.findings.length) {
+        const list = document.createElement('ul');
+        for (const finding of answer.findings) {
+          const item = document.createElement('li');
+          const anchor = document.createElement('a');
+          if (safeHttps(finding.url)) {anchor.href=finding.url;anchor.target='_blank';anchor.rel='noopener noreferrer';}
+          anchor.textContent=finding.title;
+          const summary = document.createElement('p');
+          summary.textContent=[finding.publishedDate,finding.topic,finding.summary].filter(Boolean).join(' · ');
+          item.append(anchor,summary);list.append(item);
+        }
+        askResults.append(list);
+      }
       const heading=document.createElement('h3');heading.textContent='Governed intelligence · live and historical repository';askResults.append(heading);
       if(intelligence){
         const count=document.createElement('p');count.textContent=`${intelligence.length} historical evidence records on this page`;askResults.append(count);
@@ -1315,7 +1339,17 @@ export async function initializeSmartIntelligence({ global = window,
           const context=document.createElement('p');
           context.textContent=[record.category,record.observationPeriod||record.publishedAt||record.published_at,
             record.source?.name||record.sourceName,record.dataClass==='STATISTICAL_REFERENCE'&&record.summary].filter(Boolean).join(' · ');
-          article.append(image,link,context);askResults.append(article);
+          article.append(image,link,context);
+          const documentEvidence=record.documentEvidence;
+          const datePage=documentEvidence?.publicationDatePage;
+          const dateUrl=documentEvidence?.publicationDateCitation;
+          if(documentEvidence?.format==='PDF'&&Number.isInteger(datePage)&&datePage>=1&&datePage<=20&&
+              typeof url==='string'&&safeHttps(url)&&dateUrl===url.split('#')[0]+'#page='+datePage){
+            const dateLink=document.createElement('a');dateLink.href=dateUrl;dateLink.target='_blank';dateLink.rel='noopener noreferrer';
+            dateLink.textContent='Publication date evidence · PDF page '+datePage;
+            article.append(dateLink);
+          }
+          askResults.append(article);
         }
         if(!intelligence.length)askResults.append(document.createTextNode('No approved historical intelligence matches this topic.'));
       }else if(intelligenceError)askResults.append(document.createTextNode('Governed intelligence is currently unavailable; research results below are separate.'));

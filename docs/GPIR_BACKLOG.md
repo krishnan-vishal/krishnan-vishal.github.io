@@ -1062,3 +1062,15 @@ Added 14 subject-specific search profiles covering the 12 country scopes plus gl
 Local checks: 17/17 M44 research-source Node tests and 5/5 relay Python tests passed, including subject-specific exclusion, exact approved evidence retrieval, focused rotation coverage, live/historical limits, and preserving existing base feeds. Implementation head `dd5ea3587eae8b544f3abf95a4d036320e887302` on `codex/p1-editorial-evidence-activation`; reviewed release and exact-head hosted CI pending. Recovery via reviewed revert to the existing #1078 release while preserving all earlier production and governance states.
 
 Remaining P1 concurrent acceptance: actual autonomous GA/AA acquisitions and independent corroboration, approved repository/relay and history growth, 43/43 editorial publications and independent secondary Payload BCP, automatic mapping, source-linked eligible Smart Cards and ASK retrieval. The next existing editorial run after reviewed main release can process the recovered two-source preflight; provider/visual/independent release gates are still authoritative. No owner-controlled merge or production publication was performed here.
+
+
+## 2026-12-20 — M44 research-document pipeline
+
+- IN PROGRESS — existing PDF audit to ASK period/topic filter and date-page provenance, local tests 32/32; exact-head CI, owner release and true reader evidence pending.
+- ACTIONABLE — OCR, Office, audio/video parsing; validated structured document records, broad semantic retrieval, cost and latency acceptance. No duplicate database, model provider or scheduler authorized. Reconcile original AA numbering before claiming closed milestones.
+
+
+## 2026-12-20 — M44 research continuation acceptance
+
+- LOCAL_VALIDATED: Office text/English OCR/embedded captions candidate receipt, taxonomy concept search and attributed reader summaries; 36/36 targeted checks and local real OCR/caption fixtures.
+- OPEN: automatic scoped RAW handshake, independently validated structured corpus, speech ASR/translation, dense vector retrieval, attributable production receipts and actual cost/latency acceptance. No new scheduler, infrastructure or service purchases; #1083 independent. Owner release only.
