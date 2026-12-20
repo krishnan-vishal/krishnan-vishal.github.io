@@ -39,6 +39,7 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { documentFormat, extractOfficialDocument, documentEvidenceHtml } from "../_shared/gpir-document-evidence.mjs";
 import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
@@ -301,7 +302,7 @@ function looksLikeUsefulPath(url: string): boolean {
     if (path.includes("/publication/")) return true;
     if (path.includes("/publications/")) return true;
 
-    if (path.endsWith(".pdf")) return true;
+    if (/\.(?:pdf|docx|pptx|txt|vtt|srt)$/.test(path)) return true;
 
     return false;
   } catch {
@@ -1491,6 +1492,10 @@ const source = sourceRows[0] as SourceRecord;
             );
             const sameOriginInstitutionalUrl = !item.supplementary && verifiedInstitutionalPublisher &&
               isRegistrySourceUrl(item.url, articleSource.official_url || "");
+            const sameOriginDocumentUrl = !item.supplementary && !qualificationProbe &&
+              articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
+              Boolean(item.indexPublishedAt) && /\.(?:docx|pptx|txt|vtt|srt)$/i.test(new URL(item.url).pathname) &&
+              isRegistrySourceUrl(item.url, articleSource.official_url || "");
             const pageOptions: RequestInit = {
               headers: {
                 "User-Agent":
@@ -1504,7 +1509,7 @@ const source = sourceRows[0] as SourceRecord;
               ? await fetchSupplementaryArticle(item.url, qualificationProbe ? leadSource : articleSource, pageOptions)
               : requestedSource === GDELT_SOURCE_ID
               ? await fetchGdeltArticle(item.url, articleSource, pageOptions)
-              : sameOriginInstitutionalUrl
+              : sameOriginInstitutionalUrl || sameOriginDocumentUrl
               ? await fetchOfficialInstitutionalArticle(item.url, articleSource, pageOptions)
               : await fetch(item.url, pageOptions);
 
@@ -1559,6 +1564,7 @@ const source = sourceRows[0] as SourceRecord;
               }
             }
             let pdfEvidence: Awaited<ReturnType<typeof extractQualificationPdf>> | null = null;
+            let documentEvidence: Awaited<ReturnType<typeof extractOfficialDocument>> | null = null;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
@@ -1591,6 +1597,28 @@ const source = sourceRows[0] as SourceRecord;
                 status: pageResponse.status,
                 type: "PDF_DEFERRED",
               });
+              return;
+            } else if (documentFormat(contentType, pageResponse.url || item.url)) {
+              if (!sameOriginDocumentUrl || articleSource.source_status !== "GREEN" ||
+                  qualificationProbe || requestedSource === GDELT_SOURCE_ID || !item.indexPublishedAt ||
+                  requestedSource === RBA_SOURCE_ID) {
+                await pageResponse.body?.cancel();
+                preview.push({ type: "DOCUMENT_DEFERRED", url: item.url, reason: "SOURCE_NOT_ELIGIBLE" });
+                return;
+              }
+              try {
+                documentEvidence = await extractOfficialDocument(pageResponse, {
+                  sourceUrl: item.url, indexPublishedAt: item.indexPublishedAt
+                });
+                pageHtml = documentEvidenceHtml(documentEvidence, item.title);
+              } catch (error) {
+                preview.push({ type: "DOCUMENT_DEFERRED", url: item.url,
+                  reason: error instanceof Error ? error.message : "DOCUMENT_EXTRACTION_FAILED" });
+                return;
+              }
+            } else if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+              await pageResponse.body?.cancel();
+              preview.push({ type: "DOCUMENT_DEFERRED", url: item.url, reason: "UNSUPPORTED_SOURCE_CONTENT_TYPE" });
               return;
             } else pageHtml = qualificationProbe || item.supplementary || requestedSource === GDELT_SOURCE_ID
               ? await readSupplementaryHtml(pageResponse) : await pageResponse.text();
@@ -1701,6 +1729,7 @@ const source = sourceRows[0] as SourceRecord;
             const institutionalRawText=requestedSource===RBA_SOURCE_ID
               ? rbaArticleBody
               : pdfEvidence ? pdfEvidence.pages.map(page => `Page ${page.page}: ${page.text}`).join("\n").slice(0, 12000)
+              : documentEvidence ? documentEvidence.parts.map(part => part.text).join("\n").slice(0, 12000)
               : item.supplementary ? articleContent(pageHtml, true).slice(0, 12000) || publisherEvidence
                 : qualificationBody || publisherEvidence || meta.description || null;
             if (item.supplementary && (!meta.title || (institutionalRawText?.length || 0) < 600)) {
@@ -1752,6 +1781,7 @@ const source = sourceRows[0] as SourceRecord;
                   item.title,
                 content_type:
                   contentType,
+                ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
                 ...(pdfEvidence ? { pdf_evidence: {
                   original_url: pdfEvidence.originalUrl,
                   retrieved_url: pdfEvidence.retrievedUrl,

@@ -231,3 +231,5 @@ test('historical evidence load coalesces across queries while access and expiry 
 
 // M44 document retrieval acceptance uses the existing G1 targeted workflow.
 import "../m44-research-document-ask.test.mjs";
+
+import "../m44-document-evidence.test.mjs";
