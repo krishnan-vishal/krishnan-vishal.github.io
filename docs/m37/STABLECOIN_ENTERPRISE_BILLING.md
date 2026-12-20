@@ -68,3 +68,23 @@ Next gate is a genuine hosted sandbox payment experience plus signature and prov
 The existing non-runtime sandbox module adds a batch-evidence evaluator. A 100-reader synthetic fixture reconciles 100 independent USD 9.99 invoices to 100 distinct payment/fiat credit/allocation keys, one USD wallet debit and one INR bank payout. It rejects non-sandbox data, unapproved asset/network/token identity, quote/price mismatch, missing/pending or reversed evidence, wrong merchant/reader/wallet/bank, unapproved all-in fees, mismatched USD and INR totals, and duplicate payments/credits in the same batch. A synthetic explicitly permitted EURC route tests exact separately quoted atomic units, not parity with USD. It returns no entitlement. Persistent cross-batch dedupe and actual provider/bank evidence authentication are still required. 28 additional focused local cases; 75 total local tests pass. The prior head had all three required hosted workflows pass; latest head CI pending. No live checkout, gateway, account, wallet, SQL, credentials, real transaction or production entitlement created.
 
 **Single closure criterion**: G1–G5 jointly evidenced in a controlled real deployment. A passing fixture/CI, PR merge or architectural plan is not production acceptance. G6 is a subsequent commercial measurement using the same governed data. Continue this PR rather than separate changes. No private account or subscriber information in the repository.
+
+
+### 2026-12-20 — M37 NOWPayments sandbox preparation (PR #1085)
+Owner reports production account, 2FA, rotated credential, provider settlement inquiry and separate sandbox registration/2FA complete. Dashboard shows USDC Polygon available in sandbox; candidate only, no production route approved. Added owner-run `scripts/m37/nowpayments-sandbox-preflight.mjs`: three hard-coded sandbox GETs (currencies, same-token minimum and USD 9.99 estimate); no redirects, redacted results, no payment creation, payout, fiat proof or entitlement. Six focused mock tests pass locally; no credentialed provider call yet. Existing CI extended to these offline tests; no new workflow or runtime dependency. G1 merchant/fiat routing, tariff and bank confirmation, G2 actual signed sandbox event/independent readback and G3–G5 remain open. PayPal fiat collections retained unchanged, live checkout disabled. Owner completes sandbox-only wallet and keys; no secrets in repository or chat. See `docs/m37/STABLECOIN_ENTERPRISE_BILLING.md`. Reviewed revert of this checkpoint recovers prior non-runtime contract.
+
+#### One-time owner sandbox preflight
+Complete sandbox-only empty wallet (USDC Polygon), API key and IPN secret. The signed callback endpoint is not deployed: leave callback URL blank. PowerShell from an authenticated checkout of the PR branch (do not paste secrets into commands or transcripts):
+
+```powershell
+$secure = Read-Host "NOWPayments SANDBOX API key" -AsSecureString
+try {
+  $env:NOWPAYMENTS_SANDBOX_API_KEY = [System.Net.NetworkCredential]::new('', $secure).Password
+  node scripts/m37/nowpayments-sandbox-preflight.mjs
+} finally {
+  Remove-Item Env:NOWPAYMENTS_SANDBOX_API_KEY -ErrorAction SilentlyContinue
+  $secure.Dispose()
+}
+```
+
+Share only the sanitized JSON result. Above-minimum is a sandbox price diagnostic, not approval of fees, token contract, fiat credit or bank settlement. A HOLD must not trigger alternate production calls. [Official sandbox docs](https://documenter.getpostman.com/view/7907941/T1LSCRHC?version=latest) warn sandbox is not maintained in sync since 2025. [Provider API endpoints](https://nowpayments.zendesk.com/hc/en-us/articles/21345824322717-API-and-endpoint-description) and [Polygon USDC code](https://nowpayments.io/supported-coins/usdcmatic-payments) inform the probe; actual sandbox responses must establish compatibility. No unattended jobs, payout credentials or AI financial authority. Do not use real funds or production keys in sandbox.

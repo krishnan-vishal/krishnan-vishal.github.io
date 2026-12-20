@@ -8,6 +8,8 @@ on:
       - 'tests/m37/reader-checkout-integration.test.mjs'
       - 'supabase/functions/_shared/gpir-stablecoin-settlement.mjs'
       - 'tests/m37/stablecoin-settlement-contract.test.mjs'
+      - 'scripts/m37/nowpayments-sandbox-preflight.mjs'
+      - 'tests/m37/nowpayments-sandbox-preflight.test.mjs'
       - 'supabase/functions/gpir-reader-summary/**'
       - 'assets/js/gpir-reader-dashboard.mjs'
       - 'assets/js/gpir-paypal-onetime.mjs'
@@ -28,4 +30,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run non-monetary Production contract tests
-        run: node --test tests/m37/onetime-production-*.test.mjs tests/m37/reader-checkout-integration.test.mjs tests/m37/stablecoin-settlement-contract.test.mjs
+        run: node --test tests/m37/onetime-production-*.test.mjs tests/m37/reader-checkout-integration.test.mjs tests/m37/stablecoin-settlement-contract.test.mjs tests/m37/nowpayments-sandbox-preflight.test.mjs
