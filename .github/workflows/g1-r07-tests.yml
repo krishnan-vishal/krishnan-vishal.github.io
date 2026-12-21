@@ -6,6 +6,10 @@ on:
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
       - 'supabase/functions/_shared/gpir-binary-worker.mjs'
+      - 'supabase/functions/_shared/gpir-m44-workload.mjs'
+      - 'supabase/functions/gpir-m44-workload/**'
+      - 'supabase/release/m44-workload-oidc.sql'
+      - 'tests/m44-workload-oidc.test.mjs'
       - 'supabase/release/m44-binary-evidence.sql'
       - 'supabase/functions/_shared/gpir-event-identity.mjs'
       - 'supabase/functions/_shared/gpir-operational-graph.ts'
@@ -79,6 +83,10 @@ on:
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
       - 'supabase/functions/_shared/gpir-binary-worker.mjs'
+      - 'supabase/functions/_shared/gpir-m44-workload.mjs'
+      - 'supabase/functions/gpir-m44-workload/**'
+      - 'supabase/release/m44-workload-oidc.sql'
+      - 'tests/m44-workload-oidc.test.mjs'
       - 'supabase/release/m44-binary-evidence.sql'
       - '.github/workflows/g1-r07-tests.yml'
   workflow_dispatch:
@@ -111,7 +119,7 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
-          node --test tests/m44-binary-worker.test.mjs
+          node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs
       - name: Select binary-runtime changes for speech acceptance
         id: binary_changes
         shell: bash
@@ -183,7 +191,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/sql/m40-dashboard-snapshot-poc.sql supabase/release/m44-rss-publication-precision.sql supabase/release/m44-binary-evidence.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
+          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/sql/m40-dashboard-snapshot-poc.sql supabase/release/m44-rss-publication-precision.sql supabase/release/m44-binary-evidence.sql supabase/release/m44-workload-oidc.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
           jq -Rs '{query: .}' "$RUNNER_TEMP/assessment.sql" > "$RUNNER_TEMP/assessment.json"
           curl --fail-with-body --silent --show-error --max-time 60 -X POST \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
@@ -204,3 +212,14 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-publish --project-ref qlnvhfapctcpzqyuhhth --use-api
+
+      - name: Deploy isolated GitHub OIDC evidence endpoint
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-m44-workload --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
+      - name: Confirm anonymous workload access is denied
+        run: |
+          code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' --data '{"binary_evidence_action":"queue"}' \
+            https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-m44-workload)
+          test "$code" = 401
