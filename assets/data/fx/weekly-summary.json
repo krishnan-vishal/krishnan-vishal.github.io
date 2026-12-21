@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T23:26:28.299Z",
+  "generatedAt": "2026-12-21T02:37:12.908Z",
   "source": "fx_historical_archive",
   "summaries": [
     {
@@ -7,19 +7,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 92.553405,
-      "latestRate": 92.668193,
+      "weeklyStartLevel": 92.272991,
+      "latestRate": 92.585127,
       "high": 92.668193,
       "low": 92.078227,
-      "weeklyChange": 0.11478800000000433,
-      "weeklyChangePercent": 0.12402352998250506,
+      "weeklyChange": 0.3121359999999953,
+      "weeklyChangePercent": 0.3382745011484404,
       "direction": "up",
       "rangePercent": 0.6407225890654953,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 92.553405
-        },
         {
           "date": "2026-12-15",
           "rate": 92.272991
@@ -43,10 +39,14 @@
         {
           "date": "2026-12-20",
           "rate": 92.668193
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 92.585127
         }
       ],
       "statements": [
-        "USD/INR closed the 6-day observation period 0.1% above the period's starting level.",
+        "USD/INR closed the 6-day observation period 0.3% above the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -55,19 +55,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 99.850155,
-      "latestRate": 99.046278,
-      "high": 99.850155,
+      "weeklyStartLevel": 99.229153,
+      "latestRate": 98.909711,
+      "high": 99.229153,
       "low": 98.595985,
-      "weeklyChange": -0.803877,
-      "weeklyChangePercent": -0.8050833771865452,
+      "weeklyChange": -0.3194419999999951,
+      "weeklyChangePercent": -0.32192353793445677,
       "direction": "down",
-      "rangePercent": 1.2720294847706042,
+      "rangePercent": 0.642184364809579,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 99.850155
-        },
         {
           "date": "2026-12-15",
           "rate": 99.229153
@@ -91,11 +87,15 @@
         {
           "date": "2026-12-20",
           "rate": 99.046278
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 98.909711
         }
       ],
       "statements": [
-        "EUR/INR closed the 6-day observation period 0.8% below the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "EUR/INR closed the 6-day observation period 0.3% below the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -103,19 +103,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 119.582678,
-      "latestRate": 118.400688,
-      "high": 119.582678,
+      "weeklyStartLevel": 118.659706,
+      "latestRate": 118.345816,
+      "high": 118.659706,
       "low": 117.711238,
-      "weeklyChange": -1.181989999999999,
-      "weeklyChangePercent": -0.9884291101090736,
+      "weeklyChange": -0.31389000000000067,
+      "weeklyChangePercent": -0.26452956153456225,
       "direction": "down",
-      "rangePercent": 1.5898566966053036,
+      "rangePercent": 0.8057582403474557,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 119.582678
-        },
         {
           "date": "2026-12-15",
           "rate": 118.659706
@@ -139,11 +135,15 @@
         {
           "date": "2026-12-20",
           "rate": 118.400688
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 118.345816
         }
       ],
       "statements": [
-        "GBP/INR closed the 6-day observation period 1.0% below the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "GBP/INR closed the 6-day observation period 0.3% below the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -151,19 +151,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 25.201744,
-      "latestRate": 25.233,
+      "weeklyStartLevel": 25.125389,
+      "latestRate": 25.210382,
       "high": 25.233,
       "low": 25.072356,
-      "weeklyChange": 0.03125599999999906,
-      "weeklyChangePercent": 0.12402316284142502,
+      "weeklyChange": 0.08499300000000076,
+      "weeklyChangePercent": 0.338275359637221,
       "direction": "up",
       "rangePercent": 0.6407215979224344,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 25.201744
-        },
         {
           "date": "2026-12-15",
           "rate": 25.125389
@@ -187,10 +183,14 @@
         {
           "date": "2026-12-20",
           "rate": 25.233
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 25.210382
         }
       ],
       "statements": [
-        "AED/INR closed the 6-day observation period 0.1% above the period's starting level.",
+        "AED/INR closed the 6-day observation period 0.3% above the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -199,19 +199,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 71.384976,
-      "latestRate": 71.165146,
-      "high": 71.384976,
+      "weeklyStartLevel": 71.03742,
+      "latestRate": 71.100754,
+      "high": 71.165146,
       "low": 70.748373,
-      "weeklyChange": -0.21983000000000175,
-      "weeklyChangePercent": -0.3079499529424816,
-      "direction": "down",
-      "rangePercent": 0.8998129186659796,
+      "weeklyChange": 0.06333399999999756,
+      "weeklyChangePercent": 0.08915582801289457,
+      "direction": "up",
+      "rangePercent": 0.5890919922638957,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 71.384976
-        },
         {
           "date": "2026-12-15",
           "rate": 71.03742
@@ -235,11 +231,15 @@
         {
           "date": "2026-12-20",
           "rate": 71.165146
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 71.100754
         }
       ],
       "statements": [
-        "SGD/INR closed the 6-day observation period 0.3% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "SGD/INR closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -247,19 +247,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 60.380579,
-      "latestRate": 59.856291,
-      "high": 60.380579,
+      "weeklyStartLevel": 59.633609,
+      "latestRate": 59.848988,
+      "high": 59.856291,
       "low": 58.952017,
-      "weeklyChange": -0.5242879999999985,
-      "weeklyChangePercent": -0.8683056848461135,
-      "direction": "down",
-      "rangePercent": 2.4232622948252973,
+      "weeklyChange": 0.21537899999999865,
+      "weeklyChangePercent": 0.361170493638912,
+      "direction": "up",
+      "rangePercent": 1.5339152857144835,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 60.380579
-        },
         {
           "date": "2026-12-15",
           "rate": 59.633609
@@ -283,11 +279,15 @@
         {
           "date": "2026-12-20",
           "rate": 59.856291
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 59.848988
         }
       ],
       "statements": [
-        "AUD/INR closed the 6-day observation period 0.9% below the period's starting level.",
-        "The pair traded within a 2.4% high-low range during the period."
+        "AUD/INR closed the 6-day observation period 0.4% above the period's starting level.",
+        "The pair traded within a 1.5% high-low range during the period."
       ]
     },
     {
@@ -295,19 +295,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 64.385963,
-      "latestRate": 64.240936,
-      "high": 64.385963,
+      "weeklyStartLevel": 63.972467,
+      "latestRate": 64.222442,
+      "high": 64.240936,
       "low": 63.749753,
-      "weeklyChange": -0.1450269999999989,
-      "weeklyChangePercent": -0.225246300967804,
-      "direction": "down",
-      "rangePercent": 0.9979803372728447,
+      "weeklyChange": 0.24997499999999917,
+      "weeklyChangePercent": 0.3907540411095904,
+      "direction": "up",
+      "rangePercent": 0.7704861225109477,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 64.385963
-        },
         {
           "date": "2026-12-15",
           "rate": 63.972467
@@ -331,11 +327,15 @@
         {
           "date": "2026-12-20",
           "rate": 64.240936
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 64.222442
         }
       ],
       "statements": [
-        "CAD/INR closed the 6-day observation period 0.2% below the period's starting level.",
-        "The pair traded within a 1.0% high-low range during the period."
+        "CAD/INR closed the 6-day observation period 0.4% above the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -343,19 +343,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.57344,
-      "latestRate": 0.573044,
-      "high": 0.57344,
+      "weeklyStartLevel": 0.570435,
+      "latestRate": 0.572754,
+      "high": 0.573044,
       "low": 0.56882,
-      "weeklyChange": -0.00039599999999995195,
-      "weeklyChangePercent": -0.06905691964284877,
-      "direction": "down",
-      "rangePercent": 0.812207728279589,
+      "weeklyChange": 0.00231899999999996,
+      "weeklyChangePercent": 0.4065318572668157,
+      "direction": "up",
+      "rangePercent": 0.7425899229984891,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.57344
-        },
         {
           "date": "2026-12-15",
           "rate": 0.570435
@@ -379,11 +375,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.573044
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.572754
         }
       ],
       "statements": [
-        "JPY/INR closed the 6-day observation period 0.1% below the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "JPY/INR closed the 6-day observation period 0.4% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -391,19 +391,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 13.838822,
-      "latestRate": 13.803226,
-      "high": 13.838822,
+      "weeklyStartLevel": 13.768519,
+      "latestRate": 13.801395,
+      "high": 13.803226,
       "low": 13.728047,
-      "weeklyChange": -0.03559599999999996,
-      "weeklyChangePercent": -0.25721842509427434,
-      "direction": "down",
-      "rangePercent": 0.8069246849169462,
+      "weeklyChange": 0.032875999999999905,
+      "weeklyChangePercent": 0.23877658882556582,
+      "direction": "up",
+      "rangePercent": 0.5476307008564316,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 13.838822
-        },
         {
           "date": "2026-12-15",
           "rate": 13.768519
@@ -427,11 +423,15 @@
         {
           "date": "2026-12-20",
           "rate": 13.803226
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 13.801395
         }
       ],
       "statements": [
-        "CNY/INR closed the 6-day observation period 0.3% below the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "CNY/INR closed the 6-day observation period 0.2% above the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -439,19 +439,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.078838,
-      "latestRate": 1.068827,
-      "high": 1.078838,
-      "low": 1.068827,
-      "weeklyChange": -0.010010999999999992,
-      "weeklyChangePercent": -0.9279428422061506,
+      "weeklyStartLevel": 1.075387,
+      "latestRate": 1.068311,
+      "high": 1.075572,
+      "low": 1.068311,
+      "weeklyChange": -0.007076000000000082,
+      "weeklyChangePercent": -0.6579956796948523,
       "direction": "down",
-      "rangePercent": 0.9366342728991682,
+      "rangePercent": 0.6796709946822566,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.078838
-        },
         {
           "date": "2026-12-15",
           "rate": 1.075387
@@ -475,11 +471,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.068827
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.068311
         }
       ],
       "statements": [
-        "EUR/USD closed the 6-day observation period 0.9% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "EUR/USD closed the 6-day observation period 0.7% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -487,19 +487,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.29204,
-      "latestRate": 1.277684,
-      "high": 1.29204,
+      "weeklyStartLevel": 1.285964,
+      "latestRate": 1.278238,
+      "high": 1.285964,
       "low": 1.276507,
-      "weeklyChange": -0.014356000000000035,
-      "weeklyChangePercent": -1.1111111111111138,
+      "weeklyChange": -0.007726000000000122,
+      "weeklyChangePercent": -0.600794423483093,
       "direction": "down",
-      "rangePercent": 1.2168362570671385,
+      "rangePercent": 0.7408498347443491,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.29204
-        },
         {
           "date": "2026-12-15",
           "rate": 1.285964
@@ -523,11 +519,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.277684
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.278238
         }
       ],
       "statements": [
-        "GBP/USD closed the 6-day observation period 1.1% below the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "GBP/USD closed the 6-day observation period 0.6% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -535,19 +535,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 161.400256,
-      "latestRate": 161.712216,
+      "weeklyStartLevel": 161.759058,
+      "latestRate": 161.649079,
       "high": 162.110275,
-      "low": 161.400256,
-      "weeklyChange": 0.3119599999999991,
-      "weeklyChangePercent": 0.19328346046737316,
-      "direction": "up",
-      "rangePercent": 0.43991194165143604,
+      "low": 161.557492,
+      "weeklyChange": -0.10997900000000982,
+      "weeklyChangePercent": -0.0679893919758174,
+      "direction": "down",
+      "rangePercent": 0.34215869109926833,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 161.400256
-        },
         {
           "date": "2026-12-15",
           "rate": 161.759058
@@ -571,11 +567,15 @@
         {
           "date": "2026-12-20",
           "rate": 161.712216
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 161.649079
         }
       ],
       "statements": [
-        "USD/JPY closed the 6-day observation period 0.2% above the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "USD/JPY closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -583,19 +583,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.687954,
-      "latestRate": 6.713517,
+      "weeklyStartLevel": 6.701737,
+      "latestRate": 6.708389,
       "high": 6.713517,
-      "low": 6.687954,
-      "weeklyChange": 0.025563000000000002,
-      "weeklyChangePercent": 0.3822245188887364,
+      "low": 6.701737,
+      "weeklyChange": 0.006652000000000768,
+      "weeklyChangePercent": 0.09925784912181378,
       "direction": "up",
-      "rangePercent": 0.3822245188887364,
+      "rangePercent": 0.17577532511348612,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 6.687954
-        },
         {
           "date": "2026-12-15",
           "rate": 6.701737
@@ -619,11 +615,15 @@
         {
           "date": "2026-12-20",
           "rate": 6.713517
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 6.708389
         }
       ],
       "statements": [
-        "USD/CNY closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "USD/CNY closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -631,19 +631,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.862417,
-      "latestRate": 0.868826,
+      "weeklyStartLevel": 0.865966,
+      "latestRate": 0.868417,
       "high": 0.872317,
-      "low": 0.862417,
-      "weeklyChange": 0.006408999999999998,
-      "weeklyChangePercent": 0.7431439779132367,
+      "low": 0.865966,
+      "weeklyChange": 0.002450999999999981,
+      "weeklyChangePercent": 0.2830365164452162,
       "direction": "up",
-      "rangePercent": 1.147936555053996,
+      "rangePercent": 0.733400618500033,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.862417
-        },
         {
           "date": "2026-12-15",
           "rate": 0.865966
@@ -667,11 +663,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.868826
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.868417
         }
       ],
       "statements": [
-        "USD/CHF closed the 6-day observation period 0.7% above the period's starting level.",
-        "The pair traded within a 1.1% high-low range during the period."
+        "USD/CHF closed the 6-day observation period 0.3% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -679,19 +679,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.437478,
-      "latestRate": 1.44251,
+      "weeklyStartLevel": 1.442386,
+      "latestRate": 1.441632,
       "high": 1.446493,
-      "low": 1.437478,
-      "weeklyChange": 0.005031999999999925,
-      "weeklyChangePercent": 0.35005753131525663,
-      "direction": "up",
-      "rangePercent": 0.6271400327518053,
+      "low": 1.441632,
+      "weeklyChange": -0.0007539999999999214,
+      "weeklyChangePercent": -0.05227449517673643,
+      "direction": "down",
+      "rangePercent": 0.33718729883909376,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.437478
-        },
         {
           "date": "2026-12-15",
           "rate": 1.442386
@@ -715,11 +711,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.44251
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.441632
         }
       ],
       "statements": [
-        "USD/CAD closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "USD/CAD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -727,19 +727,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 7.830824,
-      "latestRate": 7.835032,
-      "high": 7.835075,
-      "low": 7.830824,
-      "weeklyChange": 0.004208000000000212,
-      "weeklyChangePercent": 0.05373636286551979,
+      "weeklyStartLevel": 7.832839,
+      "latestRate": 7.835264,
+      "high": 7.835264,
+      "low": 7.832839,
+      "weeklyChange": 0.0024249999999996774,
+      "weeklyChangePercent": 0.03095940054429406,
       "direction": "up",
-      "rangePercent": 0.05428547493852505,
+      "rangePercent": 0.03095940054429406,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 7.830824
-        },
         {
           "date": "2026-12-15",
           "rate": 7.832839
@@ -763,11 +759,15 @@
         {
           "date": "2026-12-20",
           "rate": 7.835032
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 7.835264
         }
       ],
       "statements": [
-        "USD/HKD closed the 6-day observation period 0.1% above the period's starting level.",
-        "The pair traded within a 0.1% high-low range during the period."
+        "USD/HKD closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 0.0% high-low range during the period."
       ]
     },
     {
@@ -784,10 +784,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.6725
-        },
         {
           "date": "2026-12-15",
           "rate": 3.6725
@@ -811,6 +807,10 @@
         {
           "date": "2026-12-20",
           "rate": 3.6725
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.6725
         }
       ],
       "statements": [
@@ -823,19 +823,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.296539,
-      "latestRate": 1.302157,
+      "weeklyStartLevel": 1.298935,
+      "latestRate": 1.302168,
       "high": 1.303402,
-      "low": 1.296539,
-      "weeklyChange": 0.005617999999999901,
-      "weeklyChangePercent": 0.4333074438948539,
+      "low": 1.298935,
+      "weeklyChange": 0.0032330000000000414,
+      "weeklyChangePercent": 0.24889621112681093,
       "direction": "up",
-      "rangePercent": 0.5293323224368754,
+      "rangePercent": 0.34389711571402715,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.296539
-        },
         {
           "date": "2026-12-15",
           "rate": 1.298935
@@ -859,11 +855,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.302157
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.302168
         }
       ],
       "statements": [
-        "USD/SGD closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "USD/SGD closed the 6-day observation period 0.2% above the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -880,10 +880,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.75
-        },
         {
           "date": "2026-12-15",
           "rate": 3.75
@@ -906,6 +902,10 @@
         },
         {
           "date": "2026-12-20",
+          "rate": 3.75
+        },
+        {
+          "date": "2026-12-21",
           "rate": 3.75
         }
       ],
@@ -929,10 +929,6 @@
       "rangePercent": 0,
       "observations": [
         {
-          "date": "2026-12-14",
-          "rate": 3.64
-        },
-        {
           "date": "2026-12-15",
           "rate": 3.64
         },
@@ -955,6 +951,10 @@
         {
           "date": "2026-12-20",
           "rate": 3.64
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.64
         }
       ],
       "statements": [
@@ -967,19 +967,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.311754,
-      "latestRate": 0.312285,
+      "weeklyStartLevel": 0.313981,
+      "latestRate": 0.312004,
       "high": 0.313981,
       "low": 0.310951,
-      "weeklyChange": 0.0005310000000000037,
-      "weeklyChangePercent": 0.17032660366827812,
-      "direction": "up",
+      "weeklyChange": -0.0019770000000000065,
+      "weeklyChangePercent": -0.6296559345947705,
+      "direction": "down",
       "rangePercent": 0.9744300548961197,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.311754
-        },
         {
           "date": "2026-12-15",
           "rate": 0.313981
@@ -1003,10 +999,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.312285
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.312004
         }
       ],
       "statements": [
-        "USD/KWD closed the 6-day observation period 0.2% above the period's starting level.",
+        "USD/KWD closed the 6-day observation period 0.6% below the period's starting level.",
         "The pair traded within a 1.0% high-low range during the period."
       ]
     },
@@ -1024,10 +1024,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.376
-        },
         {
           "date": "2026-12-15",
           "rate": 0.376
@@ -1050,6 +1046,10 @@
         },
         {
           "date": "2026-12-20",
+          "rate": 0.376
+        },
+        {
+          "date": "2026-12-21",
           "rate": 0.376
         }
       ],
@@ -1073,10 +1073,6 @@
       "rangePercent": 0,
       "observations": [
         {
-          "date": "2026-12-14",
-          "rate": 0.384497
-        },
-        {
           "date": "2026-12-15",
           "rate": 0.384497
         },
@@ -1099,6 +1095,10 @@
         {
           "date": "2026-12-20",
           "rate": 0.384497
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.384497
         }
       ],
       "statements": [
@@ -1111,19 +1111,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.834988,
-      "latestRate": 0.836535,
+      "weeklyStartLevel": 0.83625,
+      "latestRate": 0.835769,
       "high": 0.838356,
-      "low": 0.834988,
-      "weeklyChange": 0.001547000000000076,
-      "weeklyChangePercent": 0.1852721236712475,
-      "direction": "up",
-      "rangePercent": 0.40335909019052224,
+      "low": 0.835769,
+      "weeklyChange": -0.0004810000000000647,
+      "weeklyChangePercent": -0.05751868460389414,
+      "direction": "down",
+      "rangePercent": 0.30953529025364734,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.834988
-        },
         {
           "date": "2026-12-15",
           "rate": 0.83625
@@ -1147,11 +1143,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.836535
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.835769
         }
       ],
       "statements": [
-        "EUR/GBP closed the 6-day observation period 0.2% above the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "EUR/GBP closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -1159,19 +1159,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.652386,
-      "latestRate": 0.645921,
-      "high": 0.652386,
+      "weeklyStartLevel": 0.646274,
+      "latestRate": 0.646421,
+      "high": 0.646421,
       "low": 0.639299,
-      "weeklyChange": -0.006465000000000054,
-      "weeklyChangePercent": -0.9909777340408982,
-      "direction": "down",
-      "rangePercent": 2.0470859488283373,
+      "weeklyChange": 0.00014700000000000824,
+      "weeklyChangePercent": 0.022745770369844404,
+      "direction": "up",
+      "rangePercent": 1.1140327139570174,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.652386
-        },
         {
           "date": "2026-12-15",
           "rate": 0.646274
@@ -1195,11 +1191,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.645921
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.646421
         }
       ],
       "statements": [
-        "AUD/USD closed the 6-day observation period 1.0% below the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "AUD/USD closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -1207,19 +1207,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.538624,
-      "latestRate": 0.535452,
-      "high": 0.538624,
+      "weeklyStartLevel": 0.535324,
+      "latestRate": 0.53563,
+      "high": 0.535826,
       "low": 0.532087,
-      "weeklyChange": -0.0031719999999999526,
-      "weeklyChangePercent": -0.5889080323193828,
-      "direction": "down",
-      "rangePercent": 1.22855848761575,
+      "weeklyChange": 0.00030600000000002847,
+      "weeklyChangePercent": 0.05716164416316631,
+      "direction": "up",
+      "rangePercent": 0.7027046328889914,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.538624
-        },
         {
           "date": "2026-12-15",
           "rate": 0.535324
@@ -1243,11 +1239,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.535452
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.53563
         }
       ],
       "statements": [
-        "NZD/USD closed the 6-day observation period 0.6% below the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "NZD/USD closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -1255,19 +1255,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 277.010245,
-      "latestRate": 276.676462,
-      "high": 277.010245,
+      "weeklyStartLevel": 276.799164,
+      "latestRate": 276.700268,
+      "high": 276.841427,
       "low": 276.285495,
-      "weeklyChange": -0.3337829999999826,
-      "weeklyChangePercent": -0.12049482140993834,
+      "weeklyChange": -0.09889600000002474,
+      "weeklyChangePercent": -0.03572843160755526,
       "direction": "down",
-      "rangePercent": 0.26231923612203084,
+      "rangePercent": 0.20121649889726723,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 277.010245
-        },
         {
           "date": "2026-12-15",
           "rate": 276.799164
@@ -1291,11 +1287,15 @@
         {
           "date": "2026-12-20",
           "rate": 276.676462
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 276.700268
         }
       ],
       "statements": [
-        "USD/PKR closed the 6-day observation period 0.1% below the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "USD/PKR closed the 6-day observation period 0.0% below the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -1303,19 +1303,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 124.874281,
-      "latestRate": 124.608812,
+      "weeklyStartLevel": 124.778328,
+      "latestRate": 125.012696,
       "high": 125.033434,
       "low": 124.569347,
-      "weeklyChange": -0.26546899999999596,
-      "weeklyChangePercent": -0.2125890118238166,
-      "direction": "down",
+      "weeklyChange": 0.23436800000000346,
+      "weeklyChangePercent": 0.1878274887607113,
+      "direction": "up",
       "rangePercent": 0.3725531289812464,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 124.874281
-        },
         {
           "date": "2026-12-15",
           "rate": 124.778328
@@ -1339,10 +1335,14 @@
         {
           "date": "2026-12-20",
           "rate": 124.608812
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 125.012696
         }
       ],
       "statements": [
-        "USD/BDT closed the 6-day observation period 0.2% below the period's starting level.",
+        "USD/BDT closed the 6-day observation period 0.2% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -1351,19 +1351,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 333.109948,
-      "latestRate": 333.1636,
+      "weeklyStartLevel": 333.155416,
+      "latestRate": 332.991286,
       "high": 333.207754,
-      "low": 332.997353,
-      "weeklyChange": 0.05365199999999959,
-      "weeklyChangePercent": 0.016106393796440927,
-      "direction": "up",
-      "rangePercent": 0.0631839857297746,
+      "low": 332.991286,
+      "weeklyChange": -0.1641300000000001,
+      "weeklyChangePercent": -0.04926529544997704,
+      "direction": "down",
+      "rangePercent": 0.06500710652230711,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 333.109948
-        },
         {
           "date": "2026-12-15",
           "rate": 333.155416
@@ -1387,10 +1383,14 @@
         {
           "date": "2026-12-20",
           "rate": 333.1636
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 332.991286
         }
       ],
       "statements": [
-        "USD/LKR closed the 6-day observation period 0.0% above the period's starting level.",
+        "USD/LKR closed the 6-day observation period 0.0% below the period's starting level.",
         "The pair traded within a 0.1% high-low range during the period."
       ]
     },
@@ -1399,19 +1399,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.532834,
-      "latestRate": 1.548178,
+      "weeklyStartLevel": 1.547332,
+      "latestRate": 1.546979,
       "high": 1.564214,
-      "low": 1.532834,
-      "weeklyChange": 0.015344000000000024,
-      "weeklyChangePercent": 1.0010216370461527,
-      "direction": "up",
-      "rangePercent": 2.047188410486717,
+      "low": 1.546979,
+      "weeklyChange": -0.0003529999999998257,
+      "weeklyChangePercent": -0.022813462139981963,
+      "direction": "down",
+      "rangePercent": 1.114106914185641,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.532834
-        },
         {
           "date": "2026-12-15",
           "rate": 1.547332
@@ -1435,11 +1431,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.548178
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.546979
         }
       ],
       "statements": [
-        "USD/AUD closed the 6-day observation period 1.0% above the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "USD/AUD closed the 6-day observation period 0.0% below the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -1447,19 +1447,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.926923,
-      "latestRate": 0.935605,
-      "high": 0.935605,
-      "low": 0.926923,
-      "weeklyChange": 0.008681999999999968,
-      "weeklyChangePercent": 0.9366473806346339,
+      "weeklyStartLevel": 0.929898,
+      "latestRate": 0.936057,
+      "high": 0.936057,
+      "low": 0.929738,
+      "weeklyChange": 0.0061590000000000256,
+      "weeklyChangePercent": 0.6623307072388612,
       "direction": "up",
-      "rangePercent": 0.9366473806346339,
+      "rangePercent": 0.6796538379629611,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.926923
-        },
         {
           "date": "2026-12-15",
           "rate": 0.929898
@@ -1483,11 +1479,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.935605
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.936057
         }
       ],
       "statements": [
-        "USD/EUR closed the 6-day observation period 0.9% above the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "USD/EUR closed the 6-day observation period 0.7% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -1495,19 +1495,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.77397,
-      "latestRate": 0.782666,
+      "weeklyStartLevel": 0.777627,
+      "latestRate": 0.782327,
       "high": 0.783388,
-      "low": 0.77397,
-      "weeklyChange": 0.008695999999999926,
-      "weeklyChangePercent": 1.1235577606367075,
+      "low": 0.777627,
+      "weeklyChange": 0.0047000000000000375,
+      "weeklyChangePercent": 0.604402882101578,
       "direction": "up",
-      "rangePercent": 1.216843030091596,
+      "rangePercent": 0.740843617827058,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.77397
-        },
         {
           "date": "2026-12-15",
           "rate": 0.777627
@@ -1531,11 +1527,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.782666
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.782327
         }
       ],
       "statements": [
-        "USD/GBP closed the 6-day observation period 1.1% above the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "USD/GBP closed the 6-day observation period 0.6% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -1543,19 +1543,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 82.811213,
-      "latestRate": 83.22453,
+      "weeklyStartLevel": 83.21019,
+      "latestRate": 82.998295,
       "high": 83.315541,
-      "low": 82.811213,
-      "weeklyChange": 0.4133170000000064,
-      "weeklyChangePercent": 0.49910753028096133,
-      "direction": "up",
-      "rangePercent": 0.6090093137507852,
+      "low": 82.927092,
+      "weeklyChange": -0.2118949999999984,
+      "weeklyChangePercent": -0.2546503018440391,
+      "direction": "down",
+      "rangePercent": 0.4684223100455449,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 82.811213
-        },
         {
           "date": "2026-12-15",
           "rate": 83.21019
@@ -1579,11 +1575,15 @@
         {
           "date": "2026-12-20",
           "rate": 83.22453
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 82.998295
         }
       ],
       "statements": [
-        "USD/RUB closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "USD/RUB closed the 6-day observation period 0.3% below the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -1591,19 +1591,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 470.880592,
-      "latestRate": 463.65869,
-      "high": 470.880592,
+      "weeklyStartLevel": 470.267419,
+      "latestRate": 464.311836,
+      "high": 470.267419,
       "low": 463.42231,
-      "weeklyChange": -7.221902,
-      "weeklyChangePercent": -1.5337013507662258,
+      "weeklyChange": -5.95558299999999,
+      "weeklyChangePercent": -1.2664247531041462,
       "direction": "down",
-      "rangePercent": 1.6093920899060723,
+      "rangePercent": 1.4770780025674717,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 470.880592
-        },
         {
           "date": "2026-12-15",
           "rate": 470.267419
@@ -1627,11 +1623,15 @@
         {
           "date": "2026-12-20",
           "rate": 463.65869
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 464.311836
         }
       ],
       "statements": [
-        "USD/KZT closed the 6-day observation period 1.5% below the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "USD/KZT closed the 6-day observation period 1.3% below the period's starting level.",
+        "The pair traded within a 1.5% high-low range during the period."
       ]
     },
     {
@@ -1639,19 +1639,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 12320.051865,
-      "latestRate": 12170.433706,
-      "high": 12320.051865,
+      "weeklyStartLevel": 12237.54846,
+      "latestRate": 12324.038861,
+      "high": 12324.038861,
       "low": 12164.17011,
-      "weeklyChange": -149.61815899999965,
-      "weeklyChangePercent": -1.214427996241229,
-      "direction": "down",
-      "rangePercent": 1.281482859828243,
+      "weeklyChange": 86.49040100000093,
+      "weeklyChangePercent": 0.7067624801054387,
+      "direction": "up",
+      "rangePercent": 1.314259415597747,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 12320.051865
-        },
         {
           "date": "2026-12-15",
           "rate": 12237.54846
@@ -1675,10 +1671,14 @@
         {
           "date": "2026-12-20",
           "rate": 12170.433706
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 12324.038861
         }
       ],
       "statements": [
-        "USD/UZS closed the 6-day observation period 1.2% below the period's starting level.",
+        "USD/UZS closed the 6-day observation period 0.7% above the period's starting level.",
         "The pair traded within a 1.3% high-low range during the period."
       ]
     },
@@ -1687,19 +1687,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.743835,
-      "latestRate": 5.671553,
+      "weeklyStartLevel": 5.762772,
+      "latestRate": 5.676671,
       "high": 5.780241,
       "low": 5.670663,
-      "weeklyChange": -0.07228199999999951,
-      "weeklyChangePercent": -1.2584275140215468,
+      "weeklyChange": -0.0861010000000002,
+      "weeklyChangePercent": -1.4940899969667412,
       "direction": "down",
       "rangePercent": 1.9323666386099818,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 5.743835
-        },
         {
           "date": "2026-12-15",
           "rate": 5.762772
@@ -1723,10 +1719,14 @@
         {
           "date": "2026-12-20",
           "rate": 5.671553
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 5.676671
         }
       ],
       "statements": [
-        "USD/BRL closed the 6-day observation period 1.3% below the period's starting level.",
+        "USD/BRL closed the 6-day observation period 1.5% below the period's starting level.",
         "The pair traded within a 1.9% high-low range during the period."
       ]
     },
@@ -1735,19 +1735,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 19.84738,
-      "latestRate": 20.077043,
-      "high": 20.077043,
-      "low": 19.84738,
-      "weeklyChange": 0.22966299999999862,
-      "weeklyChangePercent": 1.157145174829114,
+      "weeklyStartLevel": 19.856593,
+      "latestRate": 20.096388,
+      "high": 20.096388,
+      "low": 19.856593,
+      "weeklyChange": 0.23979500000000087,
+      "weeklyChangePercent": 1.2076341595962654,
       "direction": "up",
-      "rangePercent": 1.157145174829114,
+      "rangePercent": 1.2076341595962654,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 19.84738
-        },
         {
           "date": "2026-12-15",
           "rate": 19.856593
@@ -1771,6 +1767,10 @@
         {
           "date": "2026-12-20",
           "rate": 20.077043
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 20.096388
         }
       ],
       "statements": [
@@ -1783,19 +1783,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1629.1393,
+      "weeklyStartLevel": 1629.4082,
       "latestRate": 1622.943,
       "high": 1629.4082,
       "low": 1617.6793,
-      "weeklyChange": -6.196300000000065,
-      "weeklyChangePercent": -0.380341938838506,
+      "weeklyChange": -6.465200000000095,
+      "weeklyChangePercent": -0.39678209548718946,
       "direction": "down",
       "rangePercent": 0.7250448219248443,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1629.1393
-        },
         {
           "date": "2026-12-15",
           "rate": 1629.4082
@@ -1819,6 +1815,10 @@
         {
           "date": "2026-12-20",
           "rate": 1622.943
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1622.943
         }
       ],
       "statements": [
@@ -1831,19 +1831,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 17.460524,
-      "latestRate": 17.746842,
+      "weeklyStartLevel": 17.611786,
+      "latestRate": 17.745549,
       "high": 17.748291,
-      "low": 17.460524,
-      "weeklyChange": 0.2863180000000014,
-      "weeklyChangePercent": 1.6398018753618242,
+      "low": 17.611786,
+      "weeklyChange": 0.13376300000000185,
+      "weeklyChangePercent": 0.7595084337272884,
       "direction": "up",
-      "rangePercent": 1.648100595377314,
+      "rangePercent": 0.7750775531794428,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 17.460524
-        },
         {
           "date": "2026-12-15",
           "rate": 17.611786
@@ -1867,11 +1863,15 @@
         {
           "date": "2026-12-20",
           "rate": 17.746842
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 17.745549
         }
       ],
       "statements": [
-        "USD/ZAR closed the 6-day observation period 1.6% above the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "USD/ZAR closed the 6-day observation period 0.8% above the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -1879,19 +1879,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1377.432163,
-      "latestRate": 1390.524198,
+      "weeklyStartLevel": 1387.192826,
+      "latestRate": 1384.25881,
       "high": 1390.524198,
-      "low": 1377.432163,
-      "weeklyChange": 13.092035000000124,
-      "weeklyChangePercent": 0.9504667708271106,
-      "direction": "up",
-      "rangePercent": 0.9504667708271106,
+      "low": 1384.25881,
+      "weeklyChange": -2.9340159999999287,
+      "weeklyChangePercent": -0.21150743753917947,
+      "direction": "down",
+      "rangePercent": 0.452616805090085,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1377.432163
-        },
         {
           "date": "2026-12-15",
           "rate": 1387.192826
@@ -1915,11 +1911,15 @@
         {
           "date": "2026-12-20",
           "rate": 1390.524198
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1384.25881
         }
       ],
       "statements": [
-        "USD/NGN closed the 6-day observation period 1.0% above the period's starting level.",
-        "The pair traded within a 1.0% high-low range during the period."
+        "USD/NGN closed the 6-day observation period 0.2% below the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -1927,19 +1927,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 130.244554,
-      "latestRate": 130.351277,
-      "high": 130.359003,
-      "low": 130.244554,
-      "weeklyChange": 0.10672300000001655,
-      "weeklyChangePercent": 0.08194047023264908,
+      "weeklyStartLevel": 130.269824,
+      "latestRate": 130.377796,
+      "high": 130.377796,
+      "low": 130.269824,
+      "weeklyChange": 0.10797199999998952,
+      "weeklyChangePercent": 0.08288335447508513,
       "direction": "up",
-      "rangePercent": 0.08787238812304396,
+      "rangePercent": 0.08288335447508513,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 130.244554
-        },
         {
           "date": "2026-12-15",
           "rate": 130.269824
@@ -1963,6 +1959,10 @@
         {
           "date": "2026-12-20",
           "rate": 130.351277
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 130.377796
         }
       ],
       "statements": [
@@ -1975,19 +1975,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 54.091842,
-      "latestRate": 54.146039,
+      "weeklyStartLevel": 54.257702,
+      "latestRate": 54.090705,
       "high": 54.257702,
-      "low": 54.091842,
-      "weeklyChange": 0.05419700000000205,
-      "weeklyChangePercent": 0.10019440639496442,
-      "direction": "up",
-      "rangePercent": 0.30662664436534093,
+      "low": 54.090705,
+      "weeklyChange": -0.16699700000000206,
+      "weeklyChangePercent": -0.307784874486579,
+      "direction": "down",
+      "rangePercent": 0.30873511447115,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 54.091842
-        },
         {
           "date": "2026-12-15",
           "rate": 54.257702
@@ -2011,10 +2007,14 @@
         {
           "date": "2026-12-20",
           "rate": 54.146039
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 54.090705
         }
       ],
       "statements": [
-        "USD/EGP closed the 6-day observation period 0.1% above the period's starting level.",
+        "USD/EGP closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -2023,19 +2023,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 33.95596,
-      "latestRate": 34.214819,
-      "high": 34.219354,
-      "low": 33.95596,
-      "weeklyChange": 0.25885900000000106,
-      "weeklyChangePercent": 0.7623374512162255,
+      "weeklyStartLevel": 34.062425,
+      "latestRate": 34.239261,
+      "high": 34.239261,
+      "low": 33.964058,
+      "weeklyChange": 0.17683600000000155,
+      "weeklyChangePercent": 0.5191527027215519,
       "direction": "up",
-      "rangePercent": 0.7756929858558123,
+      "rangePercent": 0.810277146505867,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 33.95596
-        },
         {
           "date": "2026-12-15",
           "rate": 34.062425
@@ -2059,10 +2055,14 @@
         {
           "date": "2026-12-20",
           "rate": 34.214819
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 34.239261
         }
       ],
       "statements": [
-        "USD/THB closed the 6-day observation period 0.8% above the period's starting level.",
+        "USD/THB closed the 6-day observation period 0.5% above the period's starting level.",
         "The pair traded within a 0.8% high-low range during the period."
       ]
     },
@@ -2071,19 +2071,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 4.172921,
-      "latestRate": 4.185583,
-      "high": 4.185804,
-      "low": 4.172921,
-      "weeklyChange": 0.012662000000000617,
-      "weeklyChangePercent": 0.30343253562673766,
+      "weeklyStartLevel": 4.173667,
+      "latestRate": 4.185931,
+      "high": 4.185931,
+      "low": 4.173667,
+      "weeklyChange": 0.012264000000000053,
+      "weeklyChangePercent": 0.29384232139267585,
       "direction": "up",
-      "rangePercent": 0.30872858604321585,
+      "rangePercent": 0.29384232139267585,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 4.172921
-        },
         {
           "date": "2026-12-15",
           "rate": 4.173667
@@ -2107,6 +2103,10 @@
         {
           "date": "2026-12-20",
           "rate": 4.185583
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 4.185931
         }
       ],
       "statements": [
@@ -2119,19 +2119,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 18412.772552,
-      "latestRate": 18434.449954,
+      "weeklyStartLevel": 18434.148331,
+      "latestRate": 18425.547983,
       "high": 18456.351461,
       "low": 18392.396345,
-      "weeklyChange": 21.677402000001166,
-      "weeklyChangePercent": 0.11773024371414702,
-      "direction": "up",
+      "weeklyChange": -8.60034799999994,
+      "weeklyChangePercent": -0.04665443635135052,
+      "direction": "down",
       "rangePercent": 0.34772584713999843,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 18412.772552
-        },
         {
           "date": "2026-12-15",
           "rate": 18434.148331
@@ -2155,10 +2151,14 @@
         {
           "date": "2026-12-20",
           "rate": 18434.449954
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 18425.547983
         }
       ],
       "statements": [
-        "USD/IDR closed the 6-day observation period 0.1% above the period's starting level.",
+        "USD/IDR closed the 6-day observation period 0.0% below the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -2167,19 +2167,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 64.075541,
-      "latestRate": 64.189139,
+      "weeklyStartLevel": 64.155525,
+      "latestRate": 64.153012,
       "high": 64.189139,
       "low": 64.000918,
-      "weeklyChange": 0.11359799999999609,
-      "weeklyChangePercent": 0.1772876174389165,
-      "direction": "up",
+      "weeklyChange": -0.002512999999993326,
+      "weeklyChangePercent": -0.003917043777590981,
+      "direction": "down",
       "rangePercent": 0.2940910941308664,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 64.075541
-        },
         {
           "date": "2026-12-15",
           "rate": 64.155525
@@ -2203,10 +2199,14 @@
         {
           "date": "2026-12-20",
           "rate": 64.189139
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 64.153012
         }
       ],
       "statements": [
-        "USD/PHP closed the 6-day observation period 0.2% above the period's starting level.",
+        "USD/PHP closed the 6-day observation period 0.0% below the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -2215,19 +2215,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 26075.640095,
-      "latestRate": 26020.268328,
-      "high": 26075.640095,
+      "weeklyStartLevel": 26005.159955,
+      "latestRate": 26056.814955,
+      "high": 26071.966311,
       "low": 26005.159955,
-      "weeklyChange": -55.371767000000546,
-      "weeklyChangePercent": -0.21235055706501366,
-      "direction": "down",
-      "rangePercent": 0.2710236742321921,
+      "weeklyChange": 51.655000000002474,
+      "weeklyChangePercent": 0.19863365612589048,
+      "direction": "up",
+      "rangePercent": 0.25689653943911284,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 26075.640095
-        },
         {
           "date": "2026-12-15",
           "rate": 26005.159955
@@ -2251,10 +2247,14 @@
         {
           "date": "2026-12-20",
           "rate": 26020.268328
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 26056.814955
         }
       ],
       "statements": [
-        "USD/VND closed the 6-day observation period 0.2% below the period's starting level.",
+        "USD/VND closed the 6-day observation period 0.2% above the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -2263,19 +2263,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.856584,
-      "latestRate": 1.867582,
+      "weeklyStartLevel": 1.868028,
+      "latestRate": 1.866959,
       "high": 1.879391,
-      "low": 1.856584,
-      "weeklyChange": 0.010998000000000063,
-      "weeklyChangePercent": 0.5923782602887918,
-      "direction": "up",
-      "rangePercent": 1.228438896381743,
+      "low": 1.866278,
+      "weeklyChange": -0.0010689999999999866,
+      "weeklyChangePercent": -0.05722612294890583,
+      "direction": "down",
+      "rangePercent": 0.7026284401359245,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.856584
-        },
         {
           "date": "2026-12-15",
           "rate": 1.868028
@@ -2299,11 +2295,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.867582
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.866959
         }
       ],
       "statements": [
-        "USD/NZD closed the 6-day observation period 0.6% above the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "USD/NZD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -2311,19 +2311,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.992977,
-      "latestRate": 2.985668,
+      "weeklyStartLevel": 2.999785,
+      "latestRate": 2.988604,
       "high": 3.006589,
       "low": 2.985668,
-      "weeklyChange": -0.007309000000000232,
-      "weeklyChangePercent": -0.2442050172787907,
+      "weeklyChange": -0.011181000000000108,
+      "weeklyChangePercent": -0.372726712081036,
       "direction": "down",
       "rangePercent": 0.7007142120289318,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 2.992977
-        },
         {
           "date": "2026-12-15",
           "rate": 2.999785
@@ -2347,10 +2343,14 @@
         {
           "date": "2026-12-20",
           "rate": 2.985668
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 2.988604
         }
       ],
       "statements": [
-        "INR/PKR closed the 6-day observation period 0.2% below the period's starting level.",
+        "INR/PKR closed the 6-day observation period 0.4% below the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -2359,19 +2359,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.349213,
-      "latestRate": 1.344677,
+      "weeklyStartLevel": 1.352274,
+      "latestRate": 1.350246,
       "high": 1.357904,
       "low": 1.344677,
-      "weeklyChange": -0.0045360000000000955,
-      "weeklyChangePercent": -0.3361959898103632,
+      "weeklyChange": -0.0020279999999999188,
+      "weeklyChangePercent": -0.14996960675128848,
       "direction": "down",
       "rangePercent": 0.9836562981295954,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.349213
-        },
         {
           "date": "2026-12-15",
           "rate": 1.352274
@@ -2395,10 +2391,14 @@
         {
           "date": "2026-12-20",
           "rate": 1.344677
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.350246
         }
       ],
       "statements": [
-        "INR/BDT closed the 6-day observation period 0.3% below the period's starting level.",
+        "INR/BDT closed the 6-day observation period 0.1% below the period's starting level.",
         "The pair traded within a 1.0% high-low range during the period."
       ]
     },
@@ -2407,19 +2407,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.599111,
-      "latestRate": 3.595231,
+      "weeklyStartLevel": 3.610541,
+      "latestRate": 3.596596,
       "high": 3.618746,
       "low": 3.595231,
-      "weeklyChange": -0.0038800000000001056,
-      "weeklyChangePercent": -0.10780439947531781,
+      "weeklyChange": -0.013945000000000096,
+      "weeklyChangePercent": -0.3862302076060096,
       "direction": "down",
       "rangePercent": 0.6540608934446696,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.599111
-        },
         {
           "date": "2026-12-15",
           "rate": 3.610541
@@ -2443,10 +2439,14 @@
         {
           "date": "2026-12-20",
           "rate": 3.595231
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.596596
         }
       ],
       "statements": [
-        "INR/LKR closed the 6-day observation period 0.1% below the period's starting level.",
+        "INR/LKR closed the 6-day observation period 0.4% below the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -2455,19 +2455,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.07226,
-      "latestRate": 0.072447,
+      "weeklyStartLevel": 0.072629,
+      "latestRate": 0.072456,
       "high": 0.072844,
-      "low": 0.07226,
-      "weeklyChange": 0.00018699999999999273,
-      "weeklyChangePercent": 0.2587877110434441,
-      "direction": "up",
-      "rangePercent": 0.8081926376972061,
+      "low": 0.072447,
+      "weeklyChange": -0.0001729999999999926,
+      "weeklyChangePercent": -0.23819686351181016,
+      "direction": "down",
+      "rangePercent": 0.5479868041464911,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.07226
-        },
         {
           "date": "2026-12-15",
           "rate": 0.072629
@@ -2491,11 +2487,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.072447
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.072456
         }
       ],
       "statements": [
-        "INR/CNY closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "INR/CNY closed the 6-day observation period 0.2% below the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -2503,19 +2503,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.743861,
-      "latestRate": 1.745067,
+      "weeklyStartLevel": 1.753049,
+      "latestRate": 1.745951,
       "high": 1.758025,
-      "low": 1.743861,
-      "weeklyChange": 0.0012059999999998183,
-      "weeklyChangePercent": 0.06915688807765173,
-      "direction": "up",
-      "rangePercent": 0.8122206987827495,
+      "low": 1.745067,
+      "weeklyChange": -0.007098000000000049,
+      "weeklyChangePercent": -0.40489455799581464,
+      "direction": "down",
+      "rangePercent": 0.7425502860348644,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.743861
-        },
         {
           "date": "2026-12-15",
           "rate": 1.753049
@@ -2539,11 +2535,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.745067
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.745951
         }
       ],
       "statements": [
-        "INR/JPY closed the 6-day observation period 0.1% above the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "INR/JPY closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -2551,19 +2551,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.016562,
-      "latestRate": 0.016707,
+      "weeklyStartLevel": 0.016769,
+      "latestRate": 0.016709,
       "high": 0.016963,
-      "low": 0.016562,
-      "weeklyChange": 0.0001449999999999993,
-      "weeklyChangePercent": 0.8754981282453768,
-      "direction": "up",
-      "rangePercent": 2.4212051684579072,
+      "low": 0.016707,
+      "weeklyChange": -0.000059999999999997555,
+      "weeklyChangePercent": -0.35780308903332075,
+      "direction": "down",
+      "rangePercent": 1.5322918537140078,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.016562
-        },
         {
           "date": "2026-12-15",
           "rate": 0.016769
@@ -2587,11 +2583,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.016707
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.016709
         }
       ],
       "statements": [
-        "INR/AUD closed the 6-day observation period 0.9% above the period's starting level.",
-        "The pair traded within a 2.4% high-low range during the period."
+        "INR/AUD closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 1.5% high-low range during the period."
       ]
     },
     {
@@ -2599,19 +2599,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.014009,
-      "latestRate": 0.014052,
+      "weeklyStartLevel": 0.014077,
+      "latestRate": 0.014065,
       "high": 0.014135,
-      "low": 0.014009,
-      "weeklyChange": 0.000042999999999999636,
-      "weeklyChangePercent": 0.3069455350132032,
-      "direction": "up",
-      "rangePercent": 0.8994218002712497,
+      "low": 0.014052,
+      "weeklyChange": -0.000011999999999999858,
+      "weeklyChangePercent": -0.0852454358172896,
+      "direction": "down",
+      "rangePercent": 0.5906632507828049,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.014009
-        },
         {
           "date": "2026-12-15",
           "rate": 0.014077
@@ -2635,11 +2631,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.014052
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.014065
         }
       ],
       "statements": [
-        "INR/SGD closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "INR/SGD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -2647,19 +2647,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.084609,
-      "latestRate": 0.084549,
+      "weeklyStartLevel": 0.084888,
+      "latestRate": 0.084628,
       "high": 0.085082,
       "low": 0.084549,
-      "weeklyChange": -0.000060000000000004494,
-      "weeklyChangePercent": -0.07091444172606282,
+      "weeklyChange": -0.0002600000000000102,
+      "weeklyChangePercent": -0.3062859296956109,
       "direction": "down",
       "rangePercent": 0.6304036712439007,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.084609
-        },
         {
           "date": "2026-12-15",
           "rate": 0.084888
@@ -2683,10 +2679,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.084549
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.084628
         }
       ],
       "statements": [
-        "INR/HKD closed the 6-day observation period 0.1% below the period's starting level.",
+        "INR/HKD closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -2695,19 +2695,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.450793,
-      "latestRate": 0.450377,
+      "weeklyStartLevel": 0.45079,
+      "latestRate": 0.451798,
       "high": 0.452531,
       "low": 0.450019,
-      "weeklyChange": -0.00041599999999997195,
-      "weeklyChangePercent": -0.09228182336459793,
-      "direction": "down",
+      "weeklyChange": 0.0010079999999999534,
+      "weeklyChangePercent": 0.22360744470816862,
+      "direction": "up",
       "rangePercent": 0.558198653834619,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.450793
-        },
         {
           "date": "2026-12-15",
           "rate": 0.45079
@@ -2731,10 +2727,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.450377
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.451798
         }
       ],
       "statements": [
-        "PKR/BDT closed the 6-day observation period 0.1% below the period's starting level.",
+        "PKR/BDT closed the 6-day observation period 0.2% above the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -2743,19 +2743,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.202519,
-      "latestRate": 1.204163,
+      "weeklyStartLevel": 1.2036,
+      "latestRate": 1.203437,
       "high": 1.205732,
-      "low": 1.202519,
-      "weeklyChange": 0.0016440000000002009,
-      "weeklyChangePercent": 0.13671301659268592,
-      "direction": "up",
-      "rangePercent": 0.2671891254940781,
+      "low": 1.203437,
+      "weeklyChange": -0.00016299999999991321,
+      "weeklyChangePercent": -0.013542705217673081,
+      "direction": "down",
+      "rangePercent": 0.19070379255415412,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.202519
-        },
         {
           "date": "2026-12-15",
           "rate": 1.2036
@@ -2779,11 +2775,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.204163
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.203437
         }
       ],
       "statements": [
-        "PKR/LKR closed the 6-day observation period 0.1% above the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "PKR/LKR closed the 6-day observation period 0.0% below the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -2791,19 +2791,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.024143,
-      "latestRate": 0.024265,
+      "weeklyStartLevel": 0.024212,
+      "latestRate": 0.024244,
       "high": 0.024293,
-      "low": 0.024143,
-      "weeklyChange": 0.00012199999999999711,
-      "weeklyChangePercent": 0.5053224537132797,
+      "low": 0.024212,
+      "weeklyChange": 0.00003200000000000078,
+      "weeklyChangePercent": 0.1321658681645497,
       "direction": "up",
-      "rangePercent": 0.6212980988278066,
+      "rangePercent": 0.334544853791499,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.024143
-        },
         {
           "date": "2026-12-15",
           "rate": 0.024212
@@ -2827,11 +2823,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.024265
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.024244
         }
       ],
       "statements": [
-        "PKR/CNY closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "PKR/CNY closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -2839,19 +2839,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.582651,
-      "latestRate": 0.584481,
+      "weeklyStartLevel": 0.584391,
+      "latestRate": 0.584203,
       "high": 0.586749,
-      "low": 0.582651,
-      "weeklyChange": 0.0018299999999999983,
-      "weeklyChangePercent": 0.31408167153235783,
-      "direction": "up",
-      "rangePercent": 0.7033369890380236,
+      "low": 0.584167,
+      "weeklyChange": -0.00018799999999996597,
+      "weeklyChangePercent": -0.032170242183737596,
+      "direction": "down",
+      "rangePercent": 0.44199689472359327,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.582651
-        },
         {
           "date": "2026-12-15",
           "rate": 0.584391
@@ -2875,11 +2871,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.584481
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.584203
         }
       ],
       "statements": [
-        "PKR/JPY closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 0.7% high-low range during the period."
+        "PKR/JPY closed the 6-day observation period 0.0% below the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -2887,19 +2887,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.005533,
-      "latestRate": 0.005596,
+      "weeklyStartLevel": 0.00559,
+      "latestRate": 0.005591,
       "high": 0.005662,
-      "low": 0.005533,
-      "weeklyChange": 0.00006300000000000056,
-      "weeklyChangePercent": 1.138622808602938,
+      "low": 0.00559,
+      "weeklyChange": 9.999999999992654e-7,
+      "weeklyChangePercent": 0.017889087656516374,
       "direction": "up",
-      "rangePercent": 2.331465750948864,
+      "rangePercent": 1.2880143112701254,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.005533
-        },
         {
           "date": "2026-12-15",
           "rate": 0.00559
@@ -2923,11 +2919,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.005596
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.005591
         }
       ],
       "statements": [
-        "PKR/AUD closed the 6-day observation period 1.1% above the period's starting level.",
-        "The pair traded within a 2.3% high-low range during the period."
+        "PKR/AUD closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -2935,19 +2935,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.00468,
+      "weeklyStartLevel": 0.004693,
       "latestRate": 0.004706,
       "high": 0.004718,
-      "low": 0.00468,
-      "weeklyChange": 0.00002599999999999998,
-      "weeklyChangePercent": 0.5555555555555551,
+      "low": 0.004693,
+      "weeklyChange": 0.00001299999999999999,
+      "weeklyChangePercent": 0.2770083102493073,
       "direction": "up",
-      "rangePercent": 0.8119658119658085,
+      "rangePercent": 0.5327082889409727,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.00468
-        },
         {
           "date": "2026-12-15",
           "rate": 0.004693
@@ -2971,11 +2967,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.004706
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.004706
         }
       ],
       "statements": [
-        "PKR/SGD closed the 6-day observation period 0.6% above the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "PKR/SGD closed the 6-day observation period 0.3% above the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -2983,19 +2983,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.028269,
-      "latestRate": 0.028318,
+      "weeklyStartLevel": 0.028298,
+      "latestRate": 0.028317,
       "high": 0.028359,
-      "low": 0.028269,
-      "weeklyChange": 0.00004900000000000043,
-      "weeklyChangePercent": 0.17333474831087212,
+      "low": 0.028298,
+      "weeklyChange": 0.000018999999999998185,
+      "weeklyChangePercent": 0.06714255424410978,
       "direction": "up",
-      "rangePercent": 0.31836994587710854,
+      "rangePercent": 0.21556293731005213,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.028269
-        },
         {
           "date": "2026-12-15",
           "rate": 0.028298
@@ -3019,11 +3015,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.028318
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.028317
         }
       ],
       "statements": [
-        "PKR/HKD closed the 6-day observation period 0.2% above the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "PKR/HKD closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -3031,19 +3031,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.667562,
-      "latestRate": 2.673676,
+      "weeklyStartLevel": 2.669978,
+      "latestRate": 2.66366,
       "high": 2.674654,
-      "low": 2.664422,
-      "weeklyChange": 0.006113999999999731,
-      "weeklyChangePercent": 0.22919804675579164,
-      "direction": "up",
-      "rangePercent": 0.3840232515720031,
+      "low": 2.66366,
+      "weeklyChange": -0.006317999999999824,
+      "weeklyChangePercent": -0.23663116325302394,
+      "direction": "down",
+      "rangePercent": 0.4127403647612581,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 2.667562
-        },
         {
           "date": "2026-12-15",
           "rate": 2.669978
@@ -3067,10 +3063,14 @@
         {
           "date": "2026-12-20",
           "rate": 2.673676
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 2.66366
         }
       ],
       "statements": [
-        "BDT/LKR closed the 6-day observation period 0.2% above the period's starting level.",
+        "BDT/LKR closed the 6-day observation period 0.2% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -3079,19 +3079,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.053557,
-      "latestRate": 0.053877,
+      "weeklyStartLevel": 0.053709,
+      "latestRate": 0.053662,
       "high": 0.053877,
-      "low": 0.053557,
-      "weeklyChange": 0.00032000000000000084,
-      "weeklyChangePercent": 0.5974942584536117,
-      "direction": "up",
-      "rangePercent": 0.5974942584536117,
+      "low": 0.053644,
+      "weeklyChange": -0.00004699999999999843,
+      "weeklyChangePercent": -0.08750861121971817,
+      "direction": "down",
+      "rangePercent": 0.43434494072031177,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.053557
-        },
         {
           "date": "2026-12-15",
           "rate": 0.053709
@@ -3115,11 +3111,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.053877
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.053662
         }
       ],
       "statements": [
-        "BDT/CNY closed the 6-day observation period 0.6% above the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "BDT/CNY closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -3127,19 +3127,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.292502,
-      "latestRate": 1.297759,
+      "weeklyStartLevel": 1.296371,
+      "latestRate": 1.293061,
       "high": 1.298093,
-      "low": 1.292502,
-      "weeklyChange": 0.005257000000000067,
-      "weeklyChangePercent": 0.4067305118290004,
-      "direction": "up",
-      "rangePercent": 0.4325718644922717,
+      "low": 1.293061,
+      "weeklyChange": -0.003309999999999924,
+      "weeklyChangePercent": -0.2553281429467278,
+      "direction": "down",
+      "rangePercent": 0.3891541079655117,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.292502
-        },
         {
           "date": "2026-12-15",
           "rate": 1.296371
@@ -3163,10 +3159,14 @@
         {
           "date": "2026-12-20",
           "rate": 1.297759
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.293061
         }
       ],
       "statements": [
-        "BDT/JPY closed the 6-day observation period 0.4% above the period's starting level.",
+        "BDT/JPY closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -3175,19 +3175,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.012275,
-      "latestRate": 0.012424,
+      "weeklyStartLevel": 0.012401,
+      "latestRate": 0.012375,
       "high": 0.012511,
-      "low": 0.012275,
-      "weeklyChange": 0.00014899999999999983,
-      "weeklyChangePercent": 1.2138492871690414,
-      "direction": "up",
-      "rangePercent": 1.9226069246435853,
+      "low": 0.012375,
+      "weeklyChange": -0.00002599999999999998,
+      "weeklyChangePercent": -0.20966051124909263,
+      "direction": "down",
+      "rangePercent": 1.0989898989898905,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.012275
-        },
         {
           "date": "2026-12-15",
           "rate": 0.012401
@@ -3211,11 +3207,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.012424
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.012375
         }
       ],
       "statements": [
-        "BDT/AUD closed the 6-day observation period 1.2% above the period's starting level.",
-        "The pair traded within a 1.9% high-low range during the period."
+        "BDT/AUD closed the 6-day observation period 0.2% below the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -3223,19 +3223,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.010383,
-      "latestRate": 0.01045,
+      "weeklyStartLevel": 0.01041,
+      "latestRate": 0.010416,
       "high": 0.010453,
-      "low": 0.010383,
-      "weeklyChange": 0.00006699999999999935,
-      "weeklyChangePercent": 0.645285562939414,
+      "low": 0.010398,
+      "weeklyChange": 0.000005999999999999062,
+      "weeklyChangePercent": 0.05763688760806015,
       "direction": "up",
-      "rangePercent": 0.6741789463546242,
+      "rangePercent": 0.5289478745912795,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.010383
-        },
         {
           "date": "2026-12-15",
           "rate": 0.01041
@@ -3259,11 +3255,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.01045
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.010416
         }
       ],
       "statements": [
-        "BDT/SGD closed the 6-day observation period 0.6% above the period's starting level.",
-        "The pair traded within a 0.7% high-low range during the period."
+        "BDT/SGD closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -3271,19 +3271,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.06271,
-      "latestRate": 0.062877,
+      "weeklyStartLevel": 0.062774,
+      "latestRate": 0.062676,
       "high": 0.062897,
       "low": 0.062657,
-      "weeklyChange": 0.00016700000000000048,
-      "weeklyChangePercent": 0.2663052144793501,
-      "direction": "up",
+      "weeklyChange": -0.00009800000000000086,
+      "weeklyChangePercent": -0.15611558925670002,
+      "direction": "down",
       "rangePercent": 0.38303780902371676,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.06271
-        },
         {
           "date": "2026-12-15",
           "rate": 0.062774
@@ -3307,10 +3303,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.062877
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.062676
         }
       ],
       "statements": [
-        "BDT/HKD closed the 6-day observation period 0.3% above the period's starting level.",
+        "BDT/HKD closed the 6-day observation period 0.2% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -3319,19 +3319,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.020077,
-      "latestRate": 0.020151,
+      "weeklyStartLevel": 0.020116,
+      "latestRate": 0.020146,
       "high": 0.020159,
-      "low": 0.020077,
-      "weeklyChange": 0.00007399999999999768,
-      "weeklyChangePercent": 0.3685809632913168,
+      "low": 0.020116,
+      "weeklyChange": 0.000030000000000002247,
+      "weeklyChangePercent": 0.14913501690197978,
       "direction": "up",
-      "rangePercent": 0.4084275539174117,
+      "rangePercent": 0.21376019089282844,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.020077
-        },
         {
           "date": "2026-12-15",
           "rate": 0.020116
@@ -3355,11 +3351,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.020151
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.020146
         }
       ],
       "statements": [
-        "LKR/CNY closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "LKR/CNY closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -3367,19 +3367,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.484525,
-      "latestRate": 0.485384,
+      "weeklyStartLevel": 0.485536,
+      "latestRate": 0.485445,
       "high": 0.486633,
-      "low": 0.484525,
-      "weeklyChange": 0.0008589999999999987,
-      "weeklyChangePercent": 0.17728703369279164,
-      "direction": "up",
-      "rangePercent": 0.4350652701099012,
+      "low": 0.485161,
+      "weeklyChange": -0.00009100000000000774,
+      "weeklyChangePercent": -0.01874217359783986,
+      "direction": "down",
+      "rangePercent": 0.30340443687764956,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.484525
-        },
         {
           "date": "2026-12-15",
           "rate": 0.485536
@@ -3403,11 +3399,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.485384
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.485445
         }
       ],
       "statements": [
-        "LKR/JPY closed the 6-day observation period 0.2% above the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "LKR/JPY closed the 6-day observation period 0.0% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -3415,19 +3415,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.004602,
-      "latestRate": 0.004647,
+      "weeklyStartLevel": 0.004644,
+      "latestRate": 0.004646,
       "high": 0.004696,
-      "low": 0.004602,
-      "weeklyChange": 0.0000449999999999999,
-      "weeklyChangePercent": 0.9778357235984333,
+      "low": 0.004644,
+      "weeklyChange": 0.0000020000000000002655,
+      "weeklyChangePercent": 0.0430663221360953,
       "direction": "up",
-      "rangePercent": 2.042590178183387,
+      "rangePercent": 1.1197243755383284,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.004602
-        },
         {
           "date": "2026-12-15",
           "rate": 0.004644
@@ -3451,11 +3447,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.004647
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.004646
         }
       ],
       "statements": [
-        "LKR/AUD closed the 6-day observation period 1.0% above the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "LKR/AUD closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -3463,19 +3463,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.003892,
-      "latestRate": 0.003908,
+      "weeklyStartLevel": 0.003899,
+      "latestRate": 0.003911,
       "high": 0.003913,
-      "low": 0.003892,
-      "weeklyChange": 0.000015999999999999955,
-      "weeklyChangePercent": 0.41109969167523014,
+      "low": 0.003899,
+      "weeklyChange": 0.000012000000000000292,
+      "weeklyChangePercent": 0.30777122339062046,
       "direction": "up",
-      "rangePercent": 0.5395683453237347,
+      "rangePercent": 0.3590664272890405,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.003892
-        },
         {
           "date": "2026-12-15",
           "rate": 0.003899
@@ -3499,11 +3495,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.003908
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.003911
         }
       ],
       "statements": [
-        "LKR/SGD closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "LKR/SGD closed the 6-day observation period 0.3% above the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -3511,19 +3511,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.023508,
-      "latestRate": 0.023517,
-      "high": 0.023526,
-      "low": 0.023508,
-      "weeklyChange": 0.000008999999999998592,
-      "weeklyChangePercent": 0.03828483920366935,
+      "weeklyStartLevel": 0.023511,
+      "latestRate": 0.02353,
+      "high": 0.02353,
+      "low": 0.023511,
+      "weeklyChange": 0.000018999999999998185,
+      "weeklyChangePercent": 0.08081323635744199,
       "direction": "up",
-      "rangePercent": 0.0765696784073387,
+      "rangePercent": 0.08081323635744199,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.023508
-        },
         {
           "date": "2026-12-15",
           "rate": 0.023511
@@ -3547,10 +3543,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.023517
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.02353
         }
       ],
       "statements": [
-        "LKR/HKD closed the 6-day observation period 0.0% above the period's starting level.",
+        "LKR/HKD closed the 6-day observation period 0.1% above the period's starting level.",
         "The pair traded within a 0.1% high-low range during the period."
       ]
     },
@@ -3559,19 +3559,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 24.132979,
-      "latestRate": 24.087556,
+      "weeklyStartLevel": 24.136885,
+      "latestRate": 24.096557,
       "high": 24.152734,
       "low": 24.066277,
-      "weeklyChange": -0.04542299999999955,
-      "weeklyChangePercent": -0.18821961432941847,
+      "weeklyChange": -0.04032799999999881,
+      "weeklyChangePercent": -0.1670803834048959,
       "direction": "down",
       "rangePercent": 0.35924542877986215,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 24.132979
-        },
         {
           "date": "2026-12-15",
           "rate": 24.136885
@@ -3595,6 +3591,10 @@
         {
           "date": "2026-12-20",
           "rate": 24.087556
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 24.096557
         }
       ],
       "statements": [
@@ -3607,19 +3607,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.229193,
-      "latestRate": 0.230606,
+      "weeklyStartLevel": 0.230885,
+      "latestRate": 0.230604,
       "high": 0.233052,
-      "low": 0.229193,
-      "weeklyChange": 0.0014129999999999976,
-      "weeklyChangePercent": 0.6165109754660909,
-      "direction": "up",
-      "rangePercent": 1.683733796407395,
+      "low": 0.230604,
+      "weeklyChange": -0.00028100000000000347,
+      "weeklyChangePercent": -0.1217056110184739,
+      "direction": "down",
+      "rangePercent": 1.0615600770151452,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.229193
-        },
         {
           "date": "2026-12-15",
           "rate": 0.230885
@@ -3643,11 +3639,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.230606
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.230604
         }
       ],
       "statements": [
-        "CNY/AUD closed the 6-day observation period 0.6% above the period's starting level.",
-        "The pair traded within a 1.7% high-low range during the period."
+        "CNY/AUD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -3655,19 +3655,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.193862,
-      "latestRate": 0.19396,
+      "weeklyStartLevel": 0.193821,
+      "latestRate": 0.19411,
       "high": 0.194193,
       "low": 0.193821,
-      "weeklyChange": 0.00009799999999998699,
-      "weeklyChangePercent": 0.05055142317730499,
+      "weeklyChange": 0.00028900000000001147,
+      "weeklyChangePercent": 0.14910664995021772,
       "direction": "up",
       "rangePercent": 0.19192966706394624,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.193862
-        },
         {
           "date": "2026-12-15",
           "rate": 0.193821
@@ -3691,6 +3687,10 @@
         {
           "date": "2026-12-20",
           "rate": 0.19396
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.19411
         }
       ],
       "statements": [
@@ -3703,19 +3703,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.170885,
-      "latestRate": 1.167053,
-      "high": 1.170885,
+      "weeklyStartLevel": 1.168777,
+      "latestRate": 1.16798,
+      "high": 1.168777,
       "low": 1.167024,
-      "weeklyChange": -0.0038320000000000576,
-      "weeklyChangePercent": -0.327273814251618,
+      "weeklyChange": -0.0007969999999999366,
+      "weeklyChangePercent": -0.06819093804891238,
       "direction": "down",
-      "rangePercent": 0.3308415251100142,
+      "rangePercent": 0.1502111353322548,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.170885
-        },
         {
           "date": "2026-12-15",
           "rate": 1.168777
@@ -3739,11 +3735,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.167053
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.16798
         }
       ],
       "statements": [
-        "CNY/HKD closed the 6-day observation period 0.3% below the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "CNY/HKD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.2% high-low range during the period."
       ]
     },
     {
@@ -3751,19 +3751,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.009497,
-      "latestRate": 0.009574,
+      "weeklyStartLevel": 0.009566,
+      "latestRate": 0.00957,
       "high": 0.009649,
-      "low": 0.009497,
-      "weeklyChange": 0.00007699999999999894,
-      "weeklyChangePercent": 0.8107823523217748,
+      "low": 0.009566,
+      "weeklyChange": 0.000004000000000000531,
+      "weeklyChangePercent": 0.04181476061050105,
       "direction": "up",
-      "rangePercent": 1.6005054227650768,
+      "rangePercent": 0.867656282667779,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.009497
-        },
         {
           "date": "2026-12-15",
           "rate": 0.009566
@@ -3787,11 +3783,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.009574
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.00957
         }
       ],
       "statements": [
-        "JPY/AUD closed the 6-day observation period 0.8% above the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "JPY/AUD closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 0.9% high-low range during the period."
       ]
     },
     {
@@ -3799,19 +3799,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.008033,
-      "latestRate": 0.008052,
+      "weeklyStartLevel": 0.00803,
+      "latestRate": 0.008056,
       "high": 0.008059,
       "low": 0.00803,
-      "weeklyChange": 0.00001899999999999992,
-      "weeklyChangePercent": 0.2365243371094226,
+      "weeklyChange": 0.00002599999999999998,
+      "weeklyChangePercent": 0.32378580323785777,
       "direction": "up",
       "rangePercent": 0.36114570361145093,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.008033
-        },
         {
           "date": "2026-12-15",
           "rate": 0.00803
@@ -3835,10 +3831,14 @@
         {
           "date": "2026-12-20",
           "rate": 0.008052
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.008056
         }
       ],
       "statements": [
-        "JPY/SGD closed the 6-day observation period 0.2% above the period's starting level.",
+        "JPY/SGD closed the 6-day observation period 0.3% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -3847,19 +3847,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.048518,
-      "latestRate": 0.04845,
-      "high": 0.048518,
+      "weeklyStartLevel": 0.048423,
+      "latestRate": 0.048471,
+      "high": 0.048492,
       "low": 0.048332,
-      "weeklyChange": -0.00006799999999999862,
-      "weeklyChangePercent": -0.14015416958654237,
-      "direction": "down",
-      "rangePercent": 0.3848382024331678,
+      "weeklyChange": 0.00004799999999999943,
+      "weeklyChangePercent": 0.09912644817545264,
+      "direction": "up",
+      "rangePercent": 0.3310436149962766,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.048518
-        },
         {
           "date": "2026-12-15",
           "rate": 0.048423
@@ -3883,11 +3879,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.04845
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.048471
         }
       ],
       "statements": [
-        "JPY/HKD closed the 6-day observation period 0.1% below the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "JPY/HKD closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -3895,19 +3895,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.845844,
-      "latestRate": 0.84109,
-      "high": 0.845844,
+      "weeklyStartLevel": 0.839468,
+      "latestRate": 0.841749,
+      "high": 0.841749,
       "low": 0.833263,
-      "weeklyChange": -0.004754000000000036,
-      "weeklyChangePercent": -0.5620421732612675,
-      "direction": "down",
-      "rangePercent": 1.5098474311231946,
+      "weeklyChange": 0.0022809999999999775,
+      "weeklyChangePercent": 0.27171970819614055,
+      "direction": "up",
+      "rangePercent": 1.0184059534624714,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.845844
-        },
         {
           "date": "2026-12-15",
           "rate": 0.839468
@@ -3931,11 +3927,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.84109
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.841749
         }
       ],
       "statements": [
-        "AUD/SGD closed the 6-day observation period 0.6% below the period's starting level.",
-        "The pair traded within a 1.5% high-low range during the period."
+        "AUD/SGD closed the 6-day observation period 0.3% above the period's starting level.",
+        "The pair traded within a 1.0% high-low range during the period."
       ]
     },
     {
@@ -3943,19 +3943,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.108723,
-      "latestRate": 5.060808,
-      "high": 5.108723,
+      "weeklyStartLevel": 5.062158,
+      "latestRate": 5.064881,
+      "high": 5.064881,
       "low": 5.008953,
-      "weeklyChange": -0.047915000000000596,
-      "weeklyChangePercent": -0.9379056175095145,
-      "direction": "down",
-      "rangePercent": 1.9918334230726535,
+      "weeklyChange": 0.002722999999999587,
+      "weeklyChangePercent": 0.053791288221339335,
+      "direction": "up",
+      "rangePercent": 1.1165606864348647,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 5.108723
-        },
         {
           "date": "2026-12-15",
           "rate": 5.062158
@@ -3979,11 +3975,15 @@
         {
           "date": "2026-12-20",
           "rate": 5.060808
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 5.064881
         }
       ],
       "statements": [
-        "AUD/HKD closed the 6-day observation period 0.9% below the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "AUD/HKD closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -3991,19 +3991,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.039791,
-      "latestRate": 6.016964,
-      "high": 6.039791,
+      "weeklyStartLevel": 6.030201,
+      "latestRate": 6.017091,
+      "high": 6.030201,
       "low": 6.01125,
-      "weeklyChange": -0.022827000000000375,
-      "weeklyChangePercent": -0.3779435414238733,
+      "weeklyChange": -0.013110000000000177,
+      "weeklyChangePercent": -0.21740568846710379,
       "direction": "down",
-      "rangePercent": 0.4747930962778075,
+      "rangePercent": 0.31525888958202525,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 6.039791
-        },
         {
           "date": "2026-12-15",
           "rate": 6.030201
@@ -4027,11 +4023,15 @@
         {
           "date": "2026-12-20",
           "rate": 6.016964
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 6.017091
         }
       ],
       "statements": [
-        "SGD/HKD closed the 6-day observation period 0.4% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "SGD/HKD closed the 6-day observation period 0.2% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -4039,19 +4039,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.930408,
-      "latestRate": 0.928625,
+      "weeklyStartLevel": 0.931248,
+      "latestRate": 0.927739,
       "high": 0.933646,
-      "low": 0.928625,
-      "weeklyChange": -0.001782999999999979,
-      "weeklyChangePercent": -0.1916363573829953,
+      "low": 0.927739,
+      "weeklyChange": -0.0035089999999999844,
+      "weeklyChangePercent": -0.3768061783756834,
       "direction": "down",
-      "rangePercent": 0.5406918831605806,
+      "rangePercent": 0.6367092468894803,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.930408
-        },
         {
           "date": "2026-12-15",
           "rate": 0.931248
@@ -4075,11 +4071,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.928625
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.927739
         }
       ],
       "statements": [
-        "EUR/CHF closed the 6-day observation period 0.2% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "EUR/CHF closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -4087,19 +4087,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 89.339905,
-      "latestRate": 88.952635,
+      "weeklyStartLevel": 89.483137,
+      "latestRate": 88.667992,
       "high": 89.483137,
-      "low": 88.952635,
-      "weeklyChange": -0.3872700000000009,
-      "weeklyChangePercent": -0.4334793058040535,
+      "low": 88.667992,
+      "weeklyChange": -0.8151450000000011,
+      "weeklyChangePercent": -0.9109481711621277,
       "direction": "down",
-      "rangePercent": 0.5963870547511027,
+      "rangePercent": 0.9193227247099508,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 89.339905
-        },
         {
           "date": "2026-12-15",
           "rate": 89.483137
@@ -4123,11 +4119,15 @@
         {
           "date": "2026-12-20",
           "rate": 88.952635
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 88.667992
         }
       ],
       "statements": [
-        "EUR/RUB closed the 6-day observation period 0.4% below the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "EUR/RUB closed the 6-day observation period 0.9% below the period's starting level.",
+        "The pair traded within a 0.9% high-low range during the period."
       ]
     },
     {
@@ -4135,19 +4135,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 508.004,
-      "latestRate": 495.570983,
-      "high": 508.004,
+      "weeklyStartLevel": 505.719357,
+      "latestRate": 496.029447,
+      "high": 505.719357,
       "low": 495.496809,
-      "weeklyChange": -12.433017000000007,
-      "weeklyChangePercent": -2.447425020275432,
+      "weeklyChange": -9.689909999999998,
+      "weeklyChangePercent": -1.9160646840733837,
       "direction": "down",
-      "rangePercent": 2.5241718559685085,
+      "rangePercent": 2.0630905818810263,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 508.004
-        },
         {
           "date": "2026-12-15",
           "rate": 505.719357
@@ -4171,11 +4167,15 @@
         {
           "date": "2026-12-20",
           "rate": 495.570983
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 496.029447
         }
       ],
       "statements": [
-        "EUR/KZT closed the 6-day observation period 2.4% below the period's starting level.",
-        "The pair traded within a 2.5% high-low range during the period."
+        "EUR/KZT closed the 6-day observation period 1.9% below the period's starting level.",
+        "The pair traded within a 2.1% high-low range during the period."
       ]
     },
     {
@@ -4183,19 +4183,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 13291.343364,
-      "latestRate": 13008.089638,
-      "high": 13291.343364,
+      "weeklyStartLevel": 13160.097624,
+      "latestRate": 13165.906415,
+      "high": 13175.863193,
       "low": 13006.079658,
-      "weeklyChange": -283.2537260000008,
-      "weeklyChangePercent": -2.131114351971389,
-      "direction": "down",
-      "rangePercent": 2.1933104632688827,
+      "weeklyChange": 5.808790999999474,
+      "weeklyChangePercent": 0.04413942180342197,
+      "direction": "up",
+      "rangePercent": 1.305416693304391,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 13291.343364
-        },
         {
           "date": "2026-12-15",
           "rate": 13160.097624
@@ -4219,11 +4215,15 @@
         {
           "date": "2026-12-20",
           "rate": 13008.089638
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 13165.906415
         }
       ],
       "statements": [
-        "EUR/UZS closed the 6-day observation period 2.1% below the period's starting level.",
-        "The pair traded within a 2.2% high-low range during the period."
+        "EUR/UZS closed the 6-day observation period 0.0% above the period's starting level.",
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -4231,19 +4231,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.114277,
-      "latestRate": 1.110085,
+      "weeklyStartLevel": 1.113601,
+      "latestRate": 1.110043,
       "high": 1.11451,
       "low": 1.109477,
-      "weeklyChange": -0.0041919999999999735,
-      "weeklyChangePercent": -0.3762080703451632,
+      "weeklyChange": -0.003558000000000172,
+      "weeklyChangePercent": -0.31950402343390244,
       "direction": "down",
       "rangePercent": 0.45363716417734146,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.114277
-        },
         {
           "date": "2026-12-15",
           "rate": 1.113601
@@ -4267,10 +4263,14 @@
         {
           "date": "2026-12-20",
           "rate": 1.110085
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.110043
         }
       ],
       "statements": [
-        "GBP/CHF closed the 6-day observation period 0.4% below the period's starting level.",
+        "GBP/CHF closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.5% high-low range during the period."
       ]
     },
@@ -4279,19 +4279,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 106.995378,
-      "latestRate": 106.334669,
+      "weeklyStartLevel": 107.005274,
+      "latestRate": 106.091564,
       "high": 107.005274,
-      "low": 106.334669,
-      "weeklyChange": -0.6607089999999971,
-      "weeklyChangePercent": -0.6175117209268582,
+      "low": 106.091564,
+      "weeklyChange": -0.9137099999999947,
+      "weeklyChangePercent": -0.8538924913177595,
       "direction": "down",
-      "rangePercent": 0.6306550876647716,
+      "rangePercent": 0.8612466114647858,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 106.995378
-        },
         {
           "date": "2026-12-15",
           "rate": 107.005274
@@ -4315,11 +4311,15 @@
         {
           "date": "2026-12-20",
           "rate": 106.334669
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 106.091564
         }
       ],
       "statements": [
-        "GBP/RUB closed the 6-day observation period 0.6% below the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "GBP/RUB closed the 6-day observation period 0.9% below the period's starting level.",
+        "The pair traded within a 0.9% high-low range during the period."
       ]
     },
     {
@@ -4327,19 +4327,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 608.396439,
-      "latestRate": 592.409393,
-      "high": 608.396439,
+      "weeklyStartLevel": 604.746773,
+      "latestRate": 593.500973,
+      "high": 604.746773,
       "low": 592.173199,
-      "weeklyChange": -15.987045999999964,
-      "weeklyChangePercent": -2.627734972656532,
+      "weeklyChange": -11.245799999999917,
+      "weeklyChangePercent": -1.8595882610852588,
       "direction": "down",
-      "rangePercent": 2.7396106455672324,
+      "rangePercent": 2.1232933238506813,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 608.396439
-        },
         {
           "date": "2026-12-15",
           "rate": 604.746773
@@ -4363,11 +4359,15 @@
         {
           "date": "2026-12-20",
           "rate": 592.409393
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 593.500973
         }
       ],
       "statements": [
-        "GBP/KZT closed the 6-day observation period 2.6% below the period's starting level.",
-        "The pair traded within a 2.7% high-low range during the period."
+        "GBP/KZT closed the 6-day observation period 1.9% below the period's starting level.",
+        "The pair traded within a 2.1% high-low range during the period."
       ]
     },
     {
@@ -4375,19 +4375,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 15917.996647,
-      "latestRate": 15549.971132,
-      "high": 15917.996647,
+      "weeklyStartLevel": 15737.041615,
+      "latestRate": 15753.053213,
+      "high": 15753.053213,
       "low": 15543.696049,
-      "weeklyChange": -368.02551499999936,
-      "weeklyChangePercent": -2.3120089993822157,
-      "direction": "down",
-      "rangePercent": 2.4080540228016125,
+      "weeklyChange": 16.01159799999914,
+      "weeklyChangePercent": 0.10174465056213261,
+      "direction": "up",
+      "rangePercent": 1.3468943508675213,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 15917.996647
-        },
         {
           "date": "2026-12-15",
           "rate": 15737.041615
@@ -4411,11 +4407,15 @@
         {
           "date": "2026-12-20",
           "rate": 15549.971132
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 15753.053213
         }
       ],
       "statements": [
-        "GBP/UZS closed the 6-day observation period 2.3% below the period's starting level.",
-        "The pair traded within a 2.4% high-low range during the period."
+        "GBP/UZS closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -4423,19 +4423,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 96.022241,
-      "latestRate": 95.78964,
+      "weeklyStartLevel": 96.089442,
+      "latestRate": 95.57424,
       "high": 96.089442,
       "low": 95.502484,
-      "weeklyChange": -0.2326009999999883,
-      "weeklyChangePercent": -0.2422365876672138,
+      "weeklyChange": -0.5152020000000022,
+      "weeklyChangePercent": -0.5361692078511624,
       "direction": "down",
       "rangePercent": 0.6145997207779537,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 96.022241
-        },
         {
           "date": "2026-12-15",
           "rate": 96.089442
@@ -4459,10 +4455,14 @@
         {
           "date": "2026-12-20",
           "rate": 95.78964
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 95.57424
         }
       ],
       "statements": [
-        "CHF/RUB closed the 6-day observation period 0.2% below the period's starting level.",
+        "CHF/RUB closed the 6-day observation period 0.5% below the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -4471,19 +4471,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 546.001055,
-      "latestRate": 533.661159,
-      "high": 546.001055,
+      "weeklyStartLevel": 543.055292,
+      "latestRate": 534.664609,
+      "high": 543.055292,
       "low": 533.444349,
-      "weeklyChange": -12.339895999999953,
-      "weeklyChangePercent": -2.260049845508074,
+      "weeklyChange": -8.390682999999967,
+      "weeklyChangePercent": -1.5450881565113201,
       "direction": "down",
-      "rangePercent": 2.353892401998238,
+      "rangePercent": 1.8016767855947464,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 546.001055
-        },
         {
           "date": "2026-12-15",
           "rate": 543.055292
@@ -4507,11 +4503,15 @@
         {
           "date": "2026-12-20",
           "rate": 533.661159
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 534.664609
         }
       ],
       "statements": [
-        "CHF/KZT closed the 6-day observation period 2.3% below the period's starting level.",
-        "The pair traded within a 2.4% high-low range during the period."
+        "CHF/KZT closed the 6-day observation period 1.5% below the period's starting level.",
+        "The pair traded within a 1.8% high-low range during the period."
       ]
     },
     {
@@ -4519,19 +4519,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 14285.492824,
-      "latestRate": 14007.906884,
-      "high": 14285.492824,
+      "weeklyStartLevel": 14131.673137,
+      "latestRate": 14191.383703,
+      "high": 14191.383703,
       "low": 14002.148075,
-      "weeklyChange": -277.58594000000085,
-      "weeklyChangePercent": -1.9431317030494686,
-      "direction": "down",
-      "rangePercent": 2.0235805783678065,
+      "weeklyChange": 59.710565999999744,
+      "weeklyChangePercent": 0.42253005303146746,
+      "direction": "up",
+      "rangePercent": 1.3514756949176199,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 14285.492824
-        },
         {
           "date": "2026-12-15",
           "rate": 14131.673137
@@ -4555,11 +4551,15 @@
         {
           "date": "2026-12-20",
           "rate": 14007.906884
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 14191.383703
         }
       ],
       "statements": [
-        "CHF/UZS closed the 6-day observation period 1.9% below the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "CHF/UZS closed the 6-day observation period 0.4% above the period's starting level.",
+        "The pair traded within a 1.4% high-low range during the period."
       ]
     },
     {
@@ -4567,19 +4567,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.686194,
-      "latestRate": 5.571178,
-      "high": 5.686194,
+      "weeklyStartLevel": 5.65156,
+      "latestRate": 5.594233,
+      "high": 5.65156,
       "low": 5.564067,
-      "weeklyChange": -0.11501600000000067,
-      "weeklyChangePercent": -2.02272381139301,
+      "weeklyChange": -0.057326999999999906,
+      "weeklyChangePercent": -1.0143570978632432,
       "direction": "down",
-      "rangePercent": 2.194923245891913,
+      "rangePercent": 1.5724648894414872,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 5.686194
-        },
         {
           "date": "2026-12-15",
           "rate": 5.65156
@@ -4603,11 +4599,15 @@
         {
           "date": "2026-12-20",
           "rate": 5.571178
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 5.594233
         }
       ],
       "statements": [
-        "RUB/KZT closed the 6-day observation period 2.0% below the period's starting level.",
-        "The pair traded within a 2.2% high-low range during the period."
+        "RUB/KZT closed the 6-day observation period 1.0% below the period's starting level.",
+        "The pair traded within a 1.6% high-low range during the period."
       ]
     },
     {
@@ -4615,19 +4615,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 148.77275,
-      "latestRate": 146.236136,
-      "high": 148.77275,
+      "weeklyStartLevel": 147.067907,
+      "latestRate": 148.485446,
+      "high": 148.485446,
       "low": 146.079228,
-      "weeklyChange": -2.5366140000000144,
-      "weeklyChangePercent": -1.7050259540137656,
-      "direction": "down",
-      "rangePercent": 1.8438774881805928,
+      "weeklyChange": 1.417539000000005,
+      "weeklyChangePercent": 0.963866984249667,
+      "direction": "up",
+      "rangePercent": 1.6472006547022522,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 148.77275
-        },
         {
           "date": "2026-12-15",
           "rate": 147.067907
@@ -4651,11 +4647,15 @@
         {
           "date": "2026-12-20",
           "rate": 146.236136
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 148.485446
         }
       ],
       "statements": [
-        "RUB/UZS closed the 6-day observation period 1.7% below the period's starting level.",
-        "The pair traded within a 1.8% high-low range during the period."
+        "RUB/UZS closed the 6-day observation period 1.0% above the period's starting level.",
+        "The pair traded within a 1.6% high-low range during the period."
       ]
     },
     {
@@ -4663,19 +4663,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 26.163856,
-      "latestRate": 26.248691,
-      "high": 26.367082,
+      "weeklyStartLevel": 26.022531,
+      "latestRate": 26.54259,
+      "high": 26.54259,
       "low": 26.022531,
-      "weeklyChange": 0.08483500000000177,
-      "weeklyChangePercent": 0.3242450195414689,
+      "weeklyChange": 0.5200589999999998,
+      "weeklyChangePercent": 1.998495073365461,
       "direction": "up",
-      "rangePercent": 1.324048763742463,
+      "rangePercent": 1.998495073365461,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 26.163856
-        },
         {
           "date": "2026-12-15",
           "rate": 26.022531
@@ -4699,11 +4695,15 @@
         {
           "date": "2026-12-20",
           "rate": 26.248691
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 26.54259
         }
       ],
       "statements": [
-        "KZT/UZS closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "KZT/UZS closed the 6-day observation period 2.0% above the period's starting level.",
+        "The pair traded within a 2.0% high-low range during the period."
       ]
     },
     {
@@ -4711,19 +4711,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.455423,
-      "latestRate": 3.539955,
-      "high": 3.539955,
+      "weeklyStartLevel": 3.445667,
+      "latestRate": 3.540171,
+      "high": 3.540171,
       "low": 3.438332,
-      "weeklyChange": 0.08453199999999983,
-      "weeklyChangePercent": 2.446357508183508,
+      "weeklyChange": 0.09450400000000014,
+      "weeklyChangePercent": 2.742691037758441,
       "direction": "up",
-      "rangePercent": 2.9555900942666393,
+      "rangePercent": 2.961872210129796,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.455423
-        },
         {
           "date": "2026-12-15",
           "rate": 3.445667
@@ -4747,10 +4743,14 @@
         {
           "date": "2026-12-20",
           "rate": 3.539955
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.540171
         }
       ],
       "statements": [
-        "BRL/MXN closed the 6-day observation period 2.4% above the period's starting level.",
+        "BRL/MXN closed the 6-day observation period 2.7% above the period's starting level.",
         "The pair traded within a 3.0% high-low range during the period."
       ]
     },
@@ -4759,19 +4759,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 283.632677,
-      "latestRate": 286.154956,
+      "weeklyStartLevel": 282.747296,
+      "latestRate": 285.896963,
       "high": 286.199868,
       "low": 281.071732,
-      "weeklyChange": 2.522279000000026,
-      "weeklyChangePercent": 0.8892765906517978,
+      "weeklyChange": 3.149667000000022,
+      "weeklyChangePercent": 1.113951236513336,
       "direction": "up",
       "rangePercent": 1.8244936847651345,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 283.632677
-        },
         {
           "date": "2026-12-15",
           "rate": 282.747296
@@ -4795,10 +4791,14 @@
         {
           "date": "2026-12-20",
           "rate": 286.154956
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 285.896963
         }
       ],
       "statements": [
-        "BRL/ARS closed the 6-day observation period 0.9% above the period's starting level.",
+        "BRL/ARS closed the 6-day observation period 1.1% above the period's starting level.",
         "The pair traded within a 1.8% high-low range during the period."
       ]
     },
@@ -4807,19 +4807,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.039872,
-      "latestRate": 3.129097,
+      "weeklyStartLevel": 3.056131,
+      "latestRate": 3.126049,
       "high": 3.129844,
-      "low": 3.039872,
-      "weeklyChange": 0.08922499999999989,
-      "weeklyChangePercent": 2.93515648027285,
+      "low": 3.048641,
+      "weeklyChange": 0.06991799999999992,
+      "weeklyChangePercent": 2.287794600427793,
       "direction": "up",
-      "rangePercent": 2.9597298833635084,
+      "rangePercent": 2.663580264124241,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.039872
-        },
         {
           "date": "2026-12-15",
           "rate": 3.056131
@@ -4843,11 +4839,15 @@
         {
           "date": "2026-12-20",
           "rate": 3.129097
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.126049
         }
       ],
       "statements": [
-        "BRL/ZAR closed the 6-day observation period 2.9% above the period's starting level.",
-        "The pair traded within a 3.0% high-low range during the period."
+        "BRL/ZAR closed the 6-day observation period 2.3% above the period's starting level.",
+        "The pair traded within a 2.7% high-low range during the period."
       ]
     },
     {
@@ -4855,19 +4855,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 239.810538,
-      "latestRate": 245.17521,
+      "weeklyStartLevel": 240.716243,
+      "latestRate": 243.850456,
       "high": 245.186597,
-      "low": 239.810538,
-      "weeklyChange": 5.364671999999985,
-      "weeklyChangePercent": 2.237045980022773,
+      "low": 239.907556,
+      "weeklyChange": 3.134213000000017,
+      "weeklyChangePercent": 1.3020363565577986,
       "direction": "up",
-      "rangePercent": 2.241794311807931,
+      "rangePercent": 2.20044799255927,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 239.810538
-        },
         {
           "date": "2026-12-15",
           "rate": 240.716243
@@ -4891,10 +4887,14 @@
         {
           "date": "2026-12-20",
           "rate": 245.17521
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 243.850456
         }
       ],
       "statements": [
-        "BRL/NGN closed the 6-day observation period 2.2% above the period's starting level.",
+        "BRL/NGN closed the 6-day observation period 1.3% above the period's starting level.",
         "The pair traded within a 2.2% high-low range during the period."
       ]
     },
@@ -4903,19 +4903,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 22.675539,
-      "latestRate": 22.983348,
+      "weeklyStartLevel": 22.60541,
+      "latestRate": 22.967298,
       "high": 22.988318,
       "low": 22.544493,
-      "weeklyChange": 0.3078089999999989,
-      "weeklyChangePercent": 1.35744954067023,
+      "weeklyChange": 0.36188800000000043,
+      "weeklyChangePercent": 1.6008911141182594,
       "direction": "up",
       "rangePercent": 1.9686625909041306,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 22.675539
-        },
         {
           "date": "2026-12-15",
           "rate": 22.60541
@@ -4939,10 +4935,14 @@
         {
           "date": "2026-12-20",
           "rate": 22.983348
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 22.967298
         }
       ],
       "statements": [
-        "BRL/KES closed the 6-day observation period 1.4% above the period's starting level.",
+        "BRL/KES closed the 6-day observation period 1.6% above the period's starting level.",
         "The pair traded within a 2.0% high-low range during the period."
       ]
     },
@@ -4951,19 +4951,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 9.417374,
-      "latestRate": 9.546951,
+      "weeklyStartLevel": 9.415209,
+      "latestRate": 9.528596,
       "high": 9.548289,
       "low": 9.38431,
-      "weeklyChange": 0.1295769999999994,
-      "weeklyChangePercent": 1.3759355845907721,
+      "weeklyChange": 0.11338699999999946,
+      "weeklyChangePercent": 1.2042961552951128,
       "direction": "up",
       "rangePercent": 1.747374074385876,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 9.417374
-        },
         {
           "date": "2026-12-15",
           "rate": 9.415209
@@ -4987,10 +4983,14 @@
         {
           "date": "2026-12-20",
           "rate": 9.546951
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 9.528596
         }
       ],
       "statements": [
-        "BRL/EGP closed the 6-day observation period 1.4% above the period's starting level.",
+        "BRL/EGP closed the 6-day observation period 1.2% above the period's starting level.",
         "The pair traded within a 1.7% high-low range during the period."
       ]
     },
@@ -4999,19 +4999,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 82.083343,
-      "latestRate": 80.835759,
-      "high": 82.083343,
-      "low": 80.835759,
-      "weeklyChange": -1.2475840000000034,
-      "weeklyChangePercent": -1.5198991103469108,
+      "weeklyStartLevel": 82.0588,
+      "latestRate": 80.757945,
+      "high": 82.0588,
+      "low": 80.757945,
+      "weeklyChange": -1.3008549999999985,
+      "weeklyChangePercent": -1.5852717807230892,
       "direction": "down",
-      "rangePercent": 1.5433565731720331,
+      "rangePercent": 1.610807456777161,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 82.083343
-        },
         {
           "date": "2026-12-15",
           "rate": 82.0588
@@ -5035,11 +5031,15 @@
         {
           "date": "2026-12-20",
           "rate": 80.835759
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 80.757945
         }
       ],
       "statements": [
-        "MXN/ARS closed the 6-day observation period 1.5% below the period's starting level.",
-        "The pair traded within a 1.5% high-low range during the period."
+        "MXN/ARS closed the 6-day observation period 1.6% below the period's starting level.",
+        "The pair traded within a 1.6% high-low range during the period."
       ]
     },
     {
@@ -5047,19 +5047,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.879739,
-      "latestRate": 0.883937,
+      "weeklyStartLevel": 0.886949,
+      "latestRate": 0.883022,
       "high": 0.888262,
-      "low": 0.879739,
-      "weeklyChange": 0.004197999999999924,
-      "weeklyChangePercent": 0.47718698386679725,
-      "direction": "up",
-      "rangePercent": 0.9688100675313868,
+      "low": 0.883022,
+      "weeklyChange": -0.003927000000000014,
+      "weeklyChangePercent": -0.44275375472547057,
+      "direction": "down",
+      "rangePercent": 0.5934166985647042,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.879739
-        },
         {
           "date": "2026-12-15",
           "rate": 0.886949
@@ -5083,11 +5079,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.883937
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.883022
         }
       ],
       "statements": [
-        "MXN/ZAR closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 1.0% high-low range during the period."
+        "MXN/ZAR closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -5095,19 +5095,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 69.401209,
-      "latestRate": 69.259412,
+      "weeklyStartLevel": 69.860566,
+      "latestRate": 68.880976,
       "high": 69.860566,
-      "low": 69.259412,
-      "weeklyChange": -0.14179699999999684,
-      "weeklyChangePercent": -0.20431488448565335,
+      "low": 68.880976,
+      "weeklyChange": -0.9795900000000017,
+      "weeklyChangePercent": -1.4022073625913676,
       "direction": "down",
-      "rangePercent": 0.8679744494510122,
+      "rangePercent": 1.422148838309146,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 69.401209
-        },
         {
           "date": "2026-12-15",
           "rate": 69.860566
@@ -5131,11 +5127,15 @@
         {
           "date": "2026-12-20",
           "rate": 69.259412
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 68.880976
         }
       ],
       "statements": [
-        "MXN/NGN closed the 6-day observation period 0.2% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "MXN/NGN closed the 6-day observation period 1.4% below the period's starting level.",
+        "The pair traded within a 1.4% high-low range during the period."
       ]
     },
     {
@@ -5143,19 +5143,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.562305,
-      "latestRate": 6.492554,
-      "high": 6.562305,
-      "low": 6.492554,
-      "weeklyChange": -0.06975100000000012,
-      "weeklyChangePercent": -1.0629039643844673,
+      "weeklyStartLevel": 6.560533,
+      "latestRate": 6.487623,
+      "high": 6.560533,
+      "low": 6.487623,
+      "weeklyChange": -0.07291000000000025,
+      "weeklyChangePercent": -1.111342630240565,
       "direction": "down",
-      "rangePercent": 1.0743229859928791,
+      "rangePercent": 1.1238322572073045,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 6.562305
-        },
         {
           "date": "2026-12-15",
           "rate": 6.560533
@@ -5179,6 +5175,10 @@
         {
           "date": "2026-12-20",
           "rate": 6.492554
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 6.487623
         }
       ],
       "statements": [
@@ -5191,19 +5191,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.72539,
-      "latestRate": 2.696913,
+      "weeklyStartLevel": 2.732478,
+      "latestRate": 2.691564,
       "high": 2.732478,
-      "low": 2.696913,
-      "weeklyChange": -0.028477000000000086,
-      "weeklyChangePercent": -1.0448779807660586,
+      "low": 2.691564,
+      "weeklyChange": -0.040913999999999895,
+      "weeklyChangePercent": -1.4973222108284092,
       "direction": "down",
-      "rangePercent": 1.3187299701547683,
+      "rangePercent": 1.5200827474286285,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 2.72539
-        },
         {
           "date": "2026-12-15",
           "rate": 2.732478
@@ -5227,11 +5223,15 @@
         {
           "date": "2026-12-20",
           "rate": 2.696913
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 2.691564
         }
       ],
       "statements": [
-        "MXN/EGP closed the 6-day observation period 1.0% below the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "MXN/EGP closed the 6-day observation period 1.5% below the period's starting level.",
+        "The pair traded within a 1.5% high-low range during the period."
       ]
     },
     {
@@ -5239,19 +5239,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.010718,
-      "latestRate": 0.010935,
+      "weeklyStartLevel": 0.010809,
+      "latestRate": 0.010934,
       "high": 0.010936,
-      "low": 0.010718,
-      "weeklyChange": 0.00021700000000000018,
-      "weeklyChangePercent": 2.024631461093489,
+      "low": 0.010809,
+      "weeklyChange": 0.0001250000000000001,
+      "weeklyChangePercent": 1.1564437043204747,
       "direction": "up",
-      "rangePercent": 2.0339615599925307,
+      "rangePercent": 1.174946803589605,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.010718
-        },
         {
           "date": "2026-12-15",
           "rate": 0.010809
@@ -5275,11 +5271,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.010935
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.010934
         }
       ],
       "statements": [
-        "ARS/ZAR closed the 6-day observation period 2.0% above the period's starting level.",
-        "The pair traded within a 2.0% high-low range during the period."
+        "ARS/ZAR closed the 6-day observation period 1.2% above the period's starting level.",
+        "The pair traded within a 1.2% high-low range during the period."
       ]
     },
     {
@@ -5287,19 +5287,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.845497,
-      "latestRate": 0.856792,
+      "weeklyStartLevel": 0.851348,
+      "latestRate": 0.852931,
       "high": 0.856986,
-      "low": 0.845497,
-      "weeklyChange": 0.011294999999999944,
-      "weeklyChangePercent": 1.3359006596120322,
+      "low": 0.851348,
+      "weeklyChange": 0.001583000000000001,
+      "weeklyChangePercent": 0.18594041449560003,
       "direction": "up",
-      "rangePercent": 1.3588457439825299,
+      "rangePercent": 0.6622438767695504,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.845497
-        },
         {
           "date": "2026-12-15",
           "rate": 0.851348
@@ -5323,11 +5319,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.856792
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.852931
         }
       ],
       "statements": [
-        "ARS/NGN closed the 6-day observation period 1.3% above the period's starting level.",
-        "The pair traded within a 1.4% high-low range during the period."
+        "ARS/NGN closed the 6-day observation period 0.2% above the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -5335,19 +5335,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.079947,
-      "latestRate": 0.080318,
+      "weeklyStartLevel": 0.079949,
+      "latestRate": 0.080334,
       "high": 0.08056,
-      "low": 0.079947,
-      "weeklyChange": 0.00037099999999999633,
-      "weeklyChangePercent": 0.46405743805270533,
+      "low": 0.079949,
+      "weeklyChange": 0.00038499999999999646,
+      "weeklyChangePercent": 0.481556992582767,
       "direction": "up",
-      "rangePercent": 0.7667579771598715,
+      "rangePercent": 0.7642372012157755,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.079947
-        },
         {
           "date": "2026-12-15",
           "rate": 0.079949
@@ -5371,6 +5367,10 @@
         {
           "date": "2026-12-20",
           "rate": 0.080318
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.080334
         }
       ],
       "statements": [
@@ -5383,19 +5383,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.033203,
-      "latestRate": 0.033363,
+      "weeklyStartLevel": 0.033299,
+      "latestRate": 0.033329,
       "high": 0.033478,
-      "low": 0.033203,
-      "weeklyChange": 0.00015999999999999348,
-      "weeklyChangePercent": 0.4818841670933153,
+      "low": 0.033299,
+      "weeklyChange": 0.000029999999999995308,
+      "weeklyChangePercent": 0.09009279557943273,
       "direction": "up",
-      "rangePercent": 0.8282384121916617,
+      "rangePercent": 0.5375536802906952,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.033203
-        },
         {
           "date": "2026-12-15",
           "rate": 0.033299
@@ -5419,11 +5415,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.033363
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.033329
         }
       ],
       "statements": [
-        "ARS/EGP closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "ARS/EGP closed the 6-day observation period 0.1% above the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -5431,19 +5431,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 78.888363,
-      "latestRate": 78.353332,
-      "high": 78.888363,
-      "low": 78.242196,
-      "weeklyChange": -0.5350310000000036,
-      "weeklyChangePercent": -0.6782128309596228,
+      "weeklyStartLevel": 78.765028,
+      "latestRate": 78.005973,
+      "high": 78.765028,
+      "low": 78.005973,
+      "weeklyChange": -0.7590550000000036,
+      "weeklyChangePercent": -0.9636954613918294,
       "direction": "down",
-      "rangePercent": 0.8258548878152541,
+      "rangePercent": 0.9730729209672233,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 78.888363
-        },
         {
           "date": "2026-12-15",
           "rate": 78.765028
@@ -5467,11 +5463,15 @@
         {
           "date": "2026-12-20",
           "rate": 78.353332
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 78.005973
         }
       ],
       "statements": [
-        "ZAR/NGN closed the 6-day observation period 0.7% below the period's starting level.",
-        "The pair traded within a 0.8% high-low range during the period."
+        "ZAR/NGN closed the 6-day observation period 1.0% below the period's starting level.",
+        "The pair traded within a 1.0% high-low range during the period."
       ]
     },
     {
@@ -5479,19 +5479,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 7.459373,
-      "latestRate": 7.345041,
-      "high": 7.459373,
+      "weeklyStartLevel": 7.396741,
+      "latestRate": 7.34707,
+      "high": 7.396741,
       "low": 7.344876,
-      "weeklyChange": -0.1143320000000001,
-      "weeklyChangePercent": -1.5327293594247142,
+      "weeklyChange": -0.04967099999999913,
+      "weeklyChangePercent": -0.671525473177973,
       "direction": "down",
-      "rangePercent": 1.5588690673607024,
+      "rangePercent": 0.706138537941272,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 7.459373
-        },
         {
           "date": "2026-12-15",
           "rate": 7.396741
@@ -5515,11 +5511,15 @@
         {
           "date": "2026-12-20",
           "rate": 7.345041
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 7.34707
         }
       ],
       "statements": [
-        "ZAR/KES closed the 6-day observation period 1.5% below the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "ZAR/KES closed the 6-day observation period 0.7% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -5527,19 +5527,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.097951,
-      "latestRate": 3.051024,
-      "high": 3.097951,
-      "low": 3.050723,
-      "weeklyChange": -0.04692700000000016,
-      "weeklyChangePercent": -1.5147754112314935,
+      "weeklyStartLevel": 3.080761,
+      "latestRate": 3.048128,
+      "high": 3.080761,
+      "low": 3.048128,
+      "weeklyChange": -0.03263299999999969,
+      "weeklyChangePercent": -1.0592512694103726,
       "direction": "down",
-      "rangePercent": 1.5480920424437108,
+      "rangePercent": 1.0705915237155295,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 3.097951
-        },
         {
           "date": "2026-12-15",
           "rate": 3.080761
@@ -5563,11 +5559,15 @@
         {
           "date": "2026-12-20",
           "rate": 3.051024
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 3.048128
         }
       ],
       "statements": [
-        "ZAR/EGP closed the 6-day observation period 1.5% below the period's starting level.",
-        "The pair traded within a 1.5% high-low range during the period."
+        "ZAR/EGP closed the 6-day observation period 1.1% below the period's starting level.",
+        "The pair traded within a 1.1% high-low range during the period."
       ]
     },
     {
@@ -5575,19 +5575,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.094556,
-      "latestRate": 0.093743,
-      "high": 0.094556,
+      "weeklyStartLevel": 0.093909,
+      "latestRate": 0.094186,
+      "high": 0.094186,
       "low": 0.093743,
-      "weeklyChange": -0.0008129999999999943,
-      "weeklyChangePercent": -0.8598079444984922,
-      "direction": "down",
-      "rangePercent": 0.8672647557684244,
+      "weeklyChange": 0.00027699999999999947,
+      "weeklyChangePercent": 0.29496640364608234,
+      "direction": "up",
+      "rangePercent": 0.47256861845684356,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.094556
-        },
         {
           "date": "2026-12-15",
           "rate": 0.093909
@@ -5611,11 +5607,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.093743
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.094186
         }
       ],
       "statements": [
-        "NGN/KES closed the 6-day observation period 0.9% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "NGN/KES closed the 6-day observation period 0.3% above the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -5623,19 +5623,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.03927,
-      "latestRate": 0.038939,
-      "high": 0.03927,
+      "weeklyStartLevel": 0.039113,
+      "latestRate": 0.039076,
+      "high": 0.039144,
       "low": 0.038939,
-      "weeklyChange": -0.00033099999999999796,
-      "weeklyChangePercent": -0.8428826075884848,
+      "weeklyChange": -0.00003700000000000231,
+      "weeklyChangePercent": -0.09459770408816073,
       "direction": "down",
-      "rangePercent": 0.8500475102082692,
+      "rangePercent": 0.5264644700685607,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.03927
-        },
         {
           "date": "2026-12-15",
           "rate": 0.039113
@@ -5659,11 +5655,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.038939
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.039076
         }
       ],
       "statements": [
-        "NGN/EGP closed the 6-day observation period 0.8% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "NGN/EGP closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.5% high-low range during the period."
       ]
     },
     {
@@ -5671,19 +5671,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.41531,
-      "latestRate": 0.415386,
+      "weeklyStartLevel": 0.416502,
+      "latestRate": 0.414877,
       "high": 0.416502,
-      "low": 0.41531,
-      "weeklyChange": 0.00007599999999996498,
-      "weeklyChangePercent": 0.018299583443684233,
-      "direction": "up",
-      "rangePercent": 0.2870145192747516,
+      "low": 0.414877,
+      "weeklyChange": -0.0016249999999999876,
+      "weeklyChangePercent": -0.39015418893546433,
+      "direction": "down",
+      "rangePercent": 0.3916823540471001,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.41531
-        },
         {
           "date": "2026-12-15",
           "rate": 0.416502
@@ -5707,11 +5703,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.415386
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.414877
         }
       ],
       "statements": [
-        "KES/EGP closed the 6-day observation period 0.0% above the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "KES/EGP closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -5719,19 +5719,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.122892,
-      "latestRate": 0.122332,
+      "weeklyStartLevel": 0.12253,
+      "latestRate": 0.122255,
       "high": 0.123064,
-      "low": 0.122323,
-      "weeklyChange": -0.0005600000000000049,
-      "weeklyChangePercent": -0.45568466621098597,
+      "low": 0.122255,
+      "weeklyChange": -0.00027499999999999747,
+      "weeklyChangePercent": -0.22443483228596872,
       "direction": "down",
-      "rangePercent": 0.6057732397014507,
+      "rangePercent": 0.6617316265183462,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.122892
-        },
         {
           "date": "2026-12-15",
           "rate": 0.12253
@@ -5755,11 +5751,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.122332
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.122255
         }
       ],
       "statements": [
-        "THB/MYR closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.6% high-low range during the period."
+        "THB/MYR closed the 6-day observation period 0.2% below the period's starting level.",
+        "The pair traded within a 0.7% high-low range during the period."
       ]
     },
     {
@@ -5767,19 +5767,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 542.254513,
-      "latestRate": 538.785547,
+      "weeklyStartLevel": 541.187198,
+      "latestRate": 538.140937,
       "high": 542.70708,
-      "low": 538.701402,
-      "weeklyChange": -3.468966000000023,
-      "weeklyChangePercent": -0.6397302220332141,
+      "low": 538.140937,
+      "weeklyChange": -3.0462609999999586,
+      "weeklyChangePercent": -0.5628848966231382,
       "direction": "down",
-      "rangePercent": 0.7435803926123787,
+      "rangePercent": 0.8485031868147974,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 542.254513
-        },
         {
           "date": "2026-12-15",
           "rate": 541.187198
@@ -5803,11 +5799,15 @@
         {
           "date": "2026-12-20",
           "rate": 538.785547
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 538.140937
         }
       ],
       "statements": [
         "THB/IDR closed the 6-day observation period 0.6% below the period's starting level.",
-        "The pair traded within a 0.7% high-low range during the period."
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -5815,19 +5815,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.887019,
-      "latestRate": 1.876063,
-      "high": 1.887019,
-      "low": 1.874964,
-      "weeklyChange": -0.010955999999999966,
-      "weeklyChangePercent": -0.5805982875636104,
+      "weeklyStartLevel": 1.883469,
+      "latestRate": 1.873668,
+      "high": 1.885231,
+      "low": 1.873668,
+      "weeklyChange": -0.00980100000000017,
+      "weeklyChangePercent": -0.5203695946150518,
       "direction": "down",
-      "rangePercent": 0.6429456778903448,
+      "rangePercent": 0.6171317437240862,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.887019
-        },
         {
           "date": "2026-12-15",
           "rate": 1.883469
@@ -5851,10 +5847,14 @@
         {
           "date": "2026-12-20",
           "rate": 1.876063
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.873668
         }
       ],
       "statements": [
-        "THB/PHP closed the 6-day observation period 0.6% below the period's starting level.",
+        "THB/PHP closed the 6-day observation period 0.5% below the period's starting level.",
         "The pair traded within a 0.6% high-low range during the period."
       ]
     },
@@ -5863,19 +5863,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 767.92528,
-      "latestRate": 760.497033,
-      "high": 767.92528,
+      "weeklyStartLevel": 763.455918,
+      "latestRate": 761.021535,
+      "high": 766.591279,
       "low": 760.497033,
-      "weeklyChange": -7.428247000000056,
-      "weeklyChangePercent": -0.967313773027508,
+      "weeklyChange": -2.4343830000000253,
+      "weeklyChangePercent": -0.3188635967846444,
       "direction": "down",
-      "rangePercent": 0.9767621276176702,
+      "rangePercent": 0.8013503979048394,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 767.92528
-        },
         {
           "date": "2026-12-15",
           "rate": 763.455918
@@ -5899,11 +5895,15 @@
         {
           "date": "2026-12-20",
           "rate": 760.497033
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 761.021535
         }
       ],
       "statements": [
-        "THB/VND closed the 6-day observation period 1.0% below the period's starting level.",
-        "The pair traded within a 1.0% high-low range during the period."
+        "THB/VND closed the 6-day observation period 0.3% below the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -5911,19 +5911,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.054676,
-      "latestRate": 0.054584,
+      "weeklyStartLevel": 0.054841,
+      "latestRate": 0.054527,
       "high": 0.055287,
-      "low": 0.054567,
-      "weeklyChange": -0.0000920000000000018,
-      "weeklyChangePercent": -0.16826395493452667,
+      "low": 0.054527,
+      "weeklyChange": -0.0003140000000000018,
+      "weeklyChangePercent": -0.5725643223136007,
       "direction": "down",
-      "rangePercent": 1.3194788058716904,
+      "rangePercent": 1.3938049039925242,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.054676
-        },
         {
           "date": "2026-12-15",
           "rate": 0.054841
@@ -5947,11 +5943,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.054584
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.054527
         }
       ],
       "statements": [
-        "THB/NZD closed the 6-day observation period 0.2% below the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "THB/NZD closed the 6-day observation period 0.6% below the period's starting level.",
+        "The pair traded within a 1.4% high-low range during the period."
       ]
     },
     {
@@ -5959,19 +5959,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 4412.44216,
-      "latestRate": 4404.272942,
+      "weeklyStartLevel": 4416.775064,
+      "latestRate": 4401.78015,
       "high": 4416.775064,
       "low": 4399.294948,
-      "weeklyChange": -8.169218,
-      "weeklyChangePercent": -0.1851405118475253,
+      "weeklyChange": -14.99491400000079,
+      "weeklyChangePercent": -0.33949915453518303,
       "direction": "down",
       "rangePercent": 0.3973390328817898,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 4412.44216
-        },
         {
           "date": "2026-12-15",
           "rate": 4416.775064
@@ -5995,10 +5991,14 @@
         {
           "date": "2026-12-20",
           "rate": 4404.272942
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 4401.78015
         }
       ],
       "statements": [
-        "MYR/IDR closed the 6-day observation period 0.2% below the period's starting level.",
+        "MYR/IDR closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -6007,19 +6007,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 15.355081,
-      "latestRate": 15.33577,
+      "weeklyStartLevel": 15.371501,
+      "latestRate": 15.325865,
       "high": 15.371501,
       "low": 15.312166,
-      "weeklyChange": -0.019311000000000078,
-      "weeklyChangePercent": -0.12576293150130619,
+      "weeklyChange": -0.04563600000000001,
+      "weeklyChangePercent": -0.2968870769354275,
       "direction": "down",
       "rangePercent": 0.3875023298467428,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 15.355081
-        },
         {
           "date": "2026-12-15",
           "rate": 15.371501
@@ -6043,10 +6039,14 @@
         {
           "date": "2026-12-20",
           "rate": 15.33577
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 15.325865
         }
       ],
       "statements": [
-        "MYR/PHP closed the 6-day observation period 0.1% below the period's starting level.",
+        "MYR/PHP closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -6055,19 +6055,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6248.773963,
-      "latestRate": 6216.641344,
-      "high": 6248.773963,
+      "weeklyStartLevel": 6230.770197,
+      "latestRate": 6224.855344,
+      "high": 6234.098524,
       "low": 6216.641344,
-      "weeklyChange": -32.13261899999998,
-      "weeklyChangePercent": -0.5142227769841317,
+      "weeklyChange": -5.914853000000221,
+      "weeklyChangePercent": -0.09492972478503722,
       "direction": "down",
-      "rangePercent": 0.5168806952489358,
+      "rangePercent": 0.2808136907696816,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 6248.773963
-        },
         {
           "date": "2026-12-15",
           "rate": 6230.770197
@@ -6091,11 +6087,15 @@
         {
           "date": "2026-12-20",
           "rate": 6216.641344
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 6224.855344
         }
       ],
       "statements": [
-        "MYR/VND closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "MYR/VND closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -6103,19 +6103,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.444912,
-      "latestRate": 0.446194,
+      "weeklyStartLevel": 0.447575,
+      "latestRate": 0.446008,
       "high": 0.449533,
-      "low": 0.444912,
-      "weeklyChange": 0.0012820000000000054,
-      "weeklyChangePercent": 0.28814686949329427,
-      "direction": "up",
-      "rangePercent": 1.0386323587585953,
+      "low": 0.446008,
+      "weeklyChange": -0.001566999999999985,
+      "weeklyChangePercent": -0.35010892029268503,
+      "direction": "down",
+      "rangePercent": 0.7903445678104428,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.444912
-        },
         {
           "date": "2026-12-15",
           "rate": 0.447575
@@ -6139,11 +6135,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.446194
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.446008
         }
       ],
       "statements": [
-        "MYR/NZD closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 1.0% high-low range during the period."
+        "MYR/NZD closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -6160,10 +6160,6 @@
       "direction": "up",
       "rangePercent": 0.34562211981567664,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.00348
-        },
         {
           "date": "2026-12-15",
           "rate": 0.00348
@@ -6187,6 +6183,10 @@
         {
           "date": "2026-12-20",
           "rate": 0.003482
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.003482
         }
       ],
       "statements": [
@@ -6199,19 +6199,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.416171,
-      "latestRate": 1.411502,
-      "high": 1.416171,
+      "weeklyStartLevel": 1.410706,
+      "latestRate": 1.414168,
+      "high": 1.415486,
       "low": 1.410706,
-      "weeklyChange": -0.004669000000000034,
-      "weeklyChangePercent": -0.32969182393934304,
-      "direction": "down",
-      "rangePercent": 0.38739468039407593,
+      "weeklyChange": 0.003462000000000076,
+      "weeklyChangePercent": 0.24540903632649722,
+      "direction": "up",
+      "rangePercent": 0.33883743317175985,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 1.416171
-        },
         {
           "date": "2026-12-15",
           "rate": 1.410706
@@ -6235,11 +6231,15 @@
         {
           "date": "2026-12-20",
           "rate": 1.411502
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 1.414168
         }
       ],
       "statements": [
-        "IDR/VND closed the 6-day observation period 0.3% below the period's starting level.",
-        "The pair traded within a 0.4% high-low range during the period."
+        "IDR/VND closed the 6-day observation period 0.2% above the period's starting level.",
+        "The pair traded within a 0.3% high-low range during the period."
       ]
     },
     {
@@ -6256,10 +6256,6 @@
       "direction": "unchanged",
       "rangePercent": 0.9900990099009873,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.000101
-        },
         {
           "date": "2026-12-15",
           "rate": 0.000101
@@ -6283,6 +6279,10 @@
         {
           "date": "2026-12-20",
           "rate": 0.000101
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.000101
         }
       ],
       "statements": [
@@ -6295,19 +6295,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 406.95154,
-      "latestRate": 405.368708,
-      "high": 406.95154,
+      "weeklyStartLevel": 405.345603,
+      "latestRate": 406.166665,
+      "high": 406.815269,
       "low": 405.345603,
-      "weeklyChange": -1.5828319999999962,
-      "weeklyChangePercent": -0.38894852197880764,
-      "direction": "down",
-      "rangePercent": 0.3961895696201841,
+      "weeklyChange": 0.8210620000000404,
+      "weeklyChangePercent": 0.2025585065986371,
+      "direction": "up",
+      "rangePercent": 0.36257109713856156,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 406.95154
-        },
         {
           "date": "2026-12-15",
           "rate": 405.345603
@@ -6331,10 +6327,14 @@
         {
           "date": "2026-12-20",
           "rate": 405.368708
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 406.166665
         }
       ],
       "statements": [
-        "PHP/VND closed the 6-day observation period 0.4% below the period's starting level.",
+        "PHP/VND closed the 6-day observation period 0.2% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -6343,19 +6343,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.028975,
-      "latestRate": 0.029095,
+      "weeklyStartLevel": 0.029117,
+      "latestRate": 0.029102,
       "high": 0.029326,
-      "low": 0.028975,
-      "weeklyChange": 0.00011999999999999858,
-      "weeklyChangePercent": 0.41415012942191054,
-      "direction": "up",
-      "rangePercent": 1.2113891285591047,
+      "low": 0.029095,
+      "weeklyChange": -0.000015000000000001124,
+      "weeklyChangePercent": -0.0515162963217403,
+      "direction": "down",
+      "rangePercent": 0.7939508506616326,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.028975
-        },
         {
           "date": "2026-12-15",
           "rate": 0.029117
@@ -6379,11 +6375,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.029095
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.029102
         }
       ],
       "statements": [
-        "PHP/NZD closed the 6-day observation period 0.4% above the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "PHP/NZD closed the 6-day observation period 0.1% below the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -6391,19 +6391,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.000071,
+      "weeklyStartLevel": 0.000072,
       "latestRate": 0.000072,
       "high": 0.000072,
-      "low": 0.000071,
-      "weeklyChange": 9.999999999999972e-7,
-      "weeklyChangePercent": 1.4084507042253482,
-      "direction": "up",
-      "rangePercent": 1.4084507042253482,
+      "low": 0.000072,
+      "weeklyChange": 0,
+      "weeklyChangePercent": 0,
+      "direction": "unchanged",
+      "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-14",
-          "rate": 0.000071
-        },
         {
           "date": "2026-12-15",
           "rate": 0.000072
@@ -6427,11 +6423,15 @@
         {
           "date": "2026-12-20",
           "rate": 0.000072
+        },
+        {
+          "date": "2026-12-21",
+          "rate": 0.000072
         }
       ],
       "statements": [
-        "VND/NZD closed the 6-day observation period 1.4% above the period's starting level.",
-        "The pair traded within a 1.4% high-low range during the period."
+        "VND/NZD closed the observation period unchanged from the period's starting level.",
+        "The pair traded within a 0.0% high-low range during the period."
       ]
     }
   ]
