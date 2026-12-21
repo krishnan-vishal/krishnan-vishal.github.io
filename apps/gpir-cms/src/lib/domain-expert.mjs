@@ -37,7 +37,7 @@ export function expertError(key, value, role, now = new Date()) {
       || !date(value.checkedAt) || value.checkedAt > today || !source(value.officialBio)
       || !exactKeys(value.officialBio, ['url', 'publisher', 'checkedAt'])
       || !publicClaim(value.summary) || summaryWords < 45 || summaryWords > 70
-      || !Number.isInteger(value.verifiedYears) || value.verifiedYears < 10 || !claim(value.tenureEvidence)
+      || !Number.isInteger(value.verifiedYears) || value.verifiedYears < 10 || !publicClaim(value.tenureEvidence)
       || !claims(value.career) || value.career.length < 2 || value.career.length > 5
       || !value.career.every(item => publicClaim(item) && nonempty(item.period))
       || ![value.qualifications, value.recognition, value.corrections].every(items => claims(items) && items.every(publicClaim))
