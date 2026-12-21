@@ -97,9 +97,41 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RESTORE_APPROVED_CORE_BINDING: ${{ contains(github.event.head_commit.message, '[expert-core-bcp]') }}
+          EXISTING_CORE_URL: ${{ secrets.GPIR_CORE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          EXISTING_CORE_RELEASE_KEY: ${{ secrets.GPIR_CORE_SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Protected Cloudflare deployment configuration unavailable"; exit 1; }
-          npx wrangler deploy --config wrangler.jsonc --keep-vars
+          if [ "$RESTORE_APPROVED_CORE_BINDING" = "true" ]; then
+            # Reuse the existing trusted M44/Core backend credential, never an
+            # AA/client identity. Validate the exact Core before deployment.
+            umask 077
+            trap 'rm -f "$RUNNER_TEMP/gpir-expert-core-runtime.json"' EXIT
+            node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const core='https://qlnvhfapctcpzqyuhhth.supabase.co';
+          const origin=(process.env.EXISTING_CORE_URL||'').replace(/\/$/,'');
+          const key=process.env.EXISTING_CORE_RELEASE_KEY||'';
+          if(origin!==core || !key) throw Error('APPROVED_CORE_CREDENTIAL_UNAVAILABLE');
+          const headers={apikey:key};
+          if(!key.startsWith('sb_secret_')){
+            let claims;
+            try { claims=JSON.parse(Buffer.from(key.split('.')[1],'base64url').toString('utf8')); } catch {}
+            if(claims?.role!=='service_role') throw Error('APPROVED_CORE_AUTHORITY_INVALID');
+            headers.authorization='Bearer '+key;
+          }
+          const r=await fetch(core+'/rest/v1/source_registry?select=source_id&limit=1',{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
+          if(!r.ok || !Array.isArray(await r.json())) throw Error('APPROVED_CORE_AUTHORITY_REFUSED');
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/gpir-expert-core-runtime.json',JSON.stringify({
+            GPIR_CORE_SUPABASE_URL:core,GPIR_CORE_SUPABASE_SECRET_KEY:key
+          }),{mode:0o600,flag:'wx'});
+          console.log('Existing authorized Core binding verified; no new credential generated.');
+          NODE
+            npx wrangler deploy --config wrangler.jsonc --keep-vars --secrets-file "$RUNNER_TEMP/gpir-expert-core-runtime.json"
+          else
+            npx wrangler deploy --config wrangler.jsonc --keep-vars
+          fi
       - name: Confirm deployed endpoint exists without exposing credentials
         env:
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}

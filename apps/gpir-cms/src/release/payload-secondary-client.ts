@@ -60,3 +60,34 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
   return { entryId: publication.publicationId, digest: integrity.sha256, outcome: 'PAYLOAD_SECONDARY_VERIFIED' }
 }
 
+
+export type ExpertRecoveryPackage = {
+  kind: 'gpir-domain-expert'; id: string; state: 'PUBLIC'|'ARCHIVED';
+  revision: string; releaseThrough: string|null; accessClass: 'ENTITLED';
+  profile: Record<string, unknown>|null;
+}
+export async function relayExpertSecondary(expert: ExpertRecoveryPackage, env: Env, transport: RelayTransport = boundRelay) {
+  const secret = env.GPIR_BCP_RELAY_SECRET || ''
+  const endpoint = env.GPIR_BCP_RELAY_URL || ''
+  if (secret.length < 32 || !endpoint) throw new Error('BCP_CONFIGURATION_PENDING')
+  const url = new URL(endpoint)
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+      url.pathname !== '/api/bcp/relay') throw new Error('BCP_INVALID_ENDPOINT')
+  if (expert.accessClass !== 'ENTITLED' || !/^gpir-expert:[0-9a-f]{32}$/.test(expert.id) ||
+      !['PUBLIC','ARCHIVED'].includes(expert.state) ||
+      (expert.state === 'PUBLIC' ? !expert.profile || !expert.releaseThrough : expert.profile !== null || expert.releaseThrough !== null))
+    throw new Error('BCP_EXPERT_NOT_APPROVED')
+  const publication = JSON.parse(JSON.stringify(expert))
+  const integrity = signArtifact(publication, secret)
+  const response = await transport(new Request(url.href, {
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),
+    headers: { authorization: 'Bearer ' + secret, 'content-type': 'application/json' },
+    body: JSON.stringify({ publication, integrity }),
+  }))
+  if (!response.ok) throw new Error('BCP_SECONDARY_EXPERT_RELAY_FAILED')
+  const result = await response.json() as any
+  if (result.status !== 'BCP_SECONDARY_EXPERT_VERIFIED' || result.id !== expert.id ||
+      result.revision !== expert.revision || result.digest !== integrity.sha256)
+    throw new Error('BCP_EXPERT_READBACK_MISMATCH')
+  return { outcome: result.status, digest: integrity.sha256 }
+}
