@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/gpir-expert-cms-deploy.yml'
       - 'apps/gpir-cms/src/lib/domain-expert.*'
+      - 'apps/gpir-cms/src/lib/editorial-record.ts'
+      - 'apps/gpir-cms/src/collections/EditorialMetadata.ts'
+      - 'apps/gpir-cms/src/admin/DomainExpertControls.tsx'
       - 'apps/gpir-cms/src/release/domain-expert-endpoint.ts'
 
 permissions:
@@ -96,7 +99,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Protected Cloudflare deployment configuration unavailable"; exit 1; }
-          npx wrangler deploy --config wrangler.jsonc
+          npx wrangler deploy --config wrangler.jsonc --keep-vars
       - name: Confirm deployed endpoint exists without exposing credentials
         env:
           PAYLOAD_PUBLIC_SERVER_URL: ${{ vars.PAYLOAD_PUBLIC_SERVER_URL }}
