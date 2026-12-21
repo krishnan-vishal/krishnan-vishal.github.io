@@ -83,6 +83,16 @@ class WorkerTest(unittest.TestCase):
             r=extract.extract(f);self.assertEqual(r['method'],'ocr-pdf-tesseract-eng');self.assertIn('PAYMENT',r['text'])
             if os.getenv('M44_REQUIRE_SANDBOX')=='1':
                 self.assertEqual(worker.sandbox(f)['method'],'ocr-pdf-tesseract-eng')
+    def test_speech_build_keeps_pinned_checkout_readonly(self):
+        script=(ROOT/'scripts/m44/prepare-binary-asr.sh').read_text()
+        self.assertIn('--ro-bind "$src" /upstream',script)
+        self.assertIn('--unshare-all',script)
+        self.assertIn('--disable-userns',script)
+        self.assertNotIn('--share-net',script)
+        self.assertIn('cp -R --no-preserve=ownership,mode /upstream/. /tmp/whisper-src/',script)
+        self.assertIn('cmake -S /tmp/whisper-src -B /build',script)
+        self.assertIn('cmake --build /build --target whisper-cli',script)
+        self.assertNotIn('cmake -S /upstream',script)
     def test_hosted_speech(self):
         if os.getenv('M44_REQUIRE_ASR')!='1':self.skipTest('pinned model unavailable in this execution environment')
         self.assertIsNotNone(shutil.which('espeak-ng'))
