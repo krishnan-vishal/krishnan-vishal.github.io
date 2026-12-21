@@ -1,5 +1,5 @@
 import './announcement-lifecycle.js';
-import { retrieveGovernedEvidence, contextualAskQuery, summarizeGovernedAsk } from './gpir-governed-ask.mjs';
+import { retrieveGovernedEvidence, contextualAskQuery, summarizeGovernedAsk, verifiedOriginalMediaCitation } from './gpir-governed-ask.mjs';
 import { TOPIC_TAXONOMY, classifyTopicIds, groupRelayItems } from './gpir-topic-intelligence.mjs';
 import {
   EXECUTIVE_THEME_IDS, GEOGRAPHY_FILTER_KEYS, PREMIUM_THEMES, buildAskQuery, buildExecutiveDonut, buildExecutiveKpis, buildGeographyCoverage, buildItemShare,
@@ -1356,6 +1356,12 @@ export async function initializeSmartIntelligence({ global = window,
             const dateLink=document.createElement('a');dateLink.href=url;dateLink.target='_blank';dateLink.rel='noopener noreferrer';
             dateLink.textContent='Publication date evidence · '+documentEvidence.format+' · '+documentEvidence.publicationDateLocator;
             article.append(dateLink);
+          }
+          const originalMedia=verifiedOriginalMediaCitation(documentEvidence,url);
+          if(originalMedia){
+            const mediaLink=document.createElement('a');mediaLink.href=originalMedia;mediaLink.target='_blank';mediaLink.rel='noopener noreferrer';
+            mediaLink.textContent='Related original media · independently corroborated';
+            article.append(mediaLink);
           }
           askResults.append(article);
         }

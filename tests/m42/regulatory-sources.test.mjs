@@ -170,3 +170,29 @@ test('regulatory publication keeps only approved topics within a mixed notice', 
     assert.equal(regulatoryPublicationTitle('Migration statistics; New diaspora remittance protections'), 'New diaspora remittance protections');
     assert.equal(regulatoryPublicationTitle('Cultural exchange announcement'), '');
 });
+
+test("expert current screening compares primary names and aliases and fails closed for incomplete lists", async () => {
+    const { screenExpertSnapshot } = await import("../../supabase/functions/_shared/gpir-regulatory-sources.mjs");
+    const url = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML";
+    const xml = '<sdnList><publshInformation><Publish_Date>12/20/2026</Publish_Date><Record_Count>2</Record_Count></publshInformation>' +
+        '<sdnEntry><firstName>Alex</firstName><lastName>Smith</lastName><akaList><aka><firstName>René</firstName><lastName>Martin</lastName></aka></akaList></sdnEntry>' +
+        '<sdnEntry><lastName>Example Corporation</lastName></sdnEntry></sdnList>';
+    const receipt = screenExpertSnapshot(xml, "OFAC", url, ["Rene A. Martin", "Alice Othername", "A Smith"]);
+    assert.equal(receipt.recordCount, 2);
+    assert.deepEqual(receipt.results.map(r => r.result), ["POSSIBLE_MATCH_REVIEW_REQUIRED", "NO_NAME_MATCH", "POSSIBLE_MATCH_REVIEW_REQUIRED"]);
+    assert.equal(receipt.results[0].possibleMatches[0], "Alex Smith");
+    assert.throws(() => screenExpertSnapshot(xml.replace("<Record_Count>2", "<Record_Count>3"), "OFAC", url, ["Alice Othername"]), /RECORD_COUNT_MISMATCH/);
+    assert.throws(() => screenExpertSnapshot(xml.replace("</sdnList>", ""), "OFAC", url, ["Alice Othername"]), /UNSUPPORTED_OFAC_FORMAT/);
+    assert.throws(() => screenExpertSnapshot(xml, "OFAC", url, ["Single"]), /INVALID_NAMES/);
+});
+
+test("expert UN screening covers listed individuals, aliases and entities", async () => {
+    const { screenExpertSnapshot, UNSC_XML_URL } = await import("../../supabase/functions/_shared/gpir-regulatory-sources.mjs");
+    const xml = '<CONSOLIDATED_LIST dateGenerated="2026-12-20T00:00:00Z"><INDIVIDUALS>' +
+      '<INDIVIDUAL><FIRST_NAME>José</FIRST_NAME><SECOND_NAME>Ruiz</SECOND_NAME><INDIVIDUAL_ALIAS><ALIAS_NAME>Example Lastname</ALIAS_NAME></INDIVIDUAL_ALIAS></INDIVIDUAL>' +
+      '</INDIVIDUALS><ENTITIES><ENTITY><FIRST_NAME>Trading Entity</FIRST_NAME><ENTITY_ALIAS><ALIAS_NAME>Example Merchant</ALIAS_NAME></ENTITY_ALIAS></ENTITY></ENTITIES></CONSOLIDATED_LIST>';
+    const receipt = screenExpertSnapshot(xml, "UNSC", UNSC_XML_URL, ["Jose Ruiz", "Other Lastname", "Other Merchant", "Alice Othername"]);
+    assert.equal(receipt.recordCount, 2);
+    assert.deepEqual(receipt.results.map(r => r.result), ["POSSIBLE_MATCH_REVIEW_REQUIRED", "POSSIBLE_MATCH_REVIEW_REQUIRED", "POSSIBLE_MATCH_REVIEW_REQUIRED", "NO_NAME_MATCH"]);
+    assert.equal(receipt.historicalProof, false);
+});

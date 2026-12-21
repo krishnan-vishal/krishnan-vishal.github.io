@@ -1,3 +1,4 @@
+import { officialBinaryUrl } from "../_shared/gpir-m44-recovery.mjs";
 import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import "../../../assets/js/announcement-lifecycle.js";
 import { isOfficialUrl, isWithinLiveWindow } from '../_shared/gpir-intelligence-validation.mjs';
@@ -631,7 +632,7 @@ async function loadPdfCitations(records, config, fetchImpl) {
   if (!eligible.length) return records;
   if (!config) throw Error('RESEARCH_EVIDENCE_UNAVAILABLE');
   const params = new URLSearchParams({
-    select: 'announcement_id,canonical_url,decision,pdf_evidence:validation_payload->pdf_evidence,document_evidence:validation_payload->document_evidence,source_verified:validation_payload->source_verified,canonical_verified:validation_payload->canonical_verified,timestamp_verified:validation_payload->timestamp_verified,content_verified:validation_payload->content_verified,summary_grounded:validation_payload->summary_grounded',
+    select: 'announcement_id,canonical_url,decision,pdf_evidence:validation_payload->pdf_evidence,document_evidence:validation_payload->document_evidence,binary_evidence:validation_payload->binary_evidence,source_verified:validation_payload->source_verified,canonical_verified:validation_payload->canonical_verified,timestamp_verified:validation_payload->timestamp_verified,content_verified:validation_payload->content_verified,summary_grounded:validation_payload->summary_grounded',
     announcement_id: 'in.(' + eligible.map(record => record.id).join(',') + ')',
     decision: 'eq.PUBLISHED', limit: String(eligible.length)
   });
@@ -654,6 +655,15 @@ async function loadPdfCitations(records, config, fetchImpl) {
          (['TXT','VTT','SRT'].includes(doc.format) && doc.date_locator === 'text'))) {
       return {...record, documentEvidence: { format: doc.format, sha256: doc.sha256,
         publicationDateLocator: doc.date_locator, publicationDateCitation: record.canonicalUrl }};
+    }
+    const media=row?.binary_evidence;
+    if(media && row.decision==='PUBLISHED' && row.canonical_url===record.canonicalUrl &&
+        ['source_verified','canonical_verified','timestamp_verified','content_verified','summary_grounded'].every(key=>row[key]===true) &&
+        media.verified_parent_url===record.canonicalUrl && media.publication_date===record.publicationDate &&
+        media.method==='INDEPENDENT_LINK_DATE_AND_TEXT_MATCH' && /^[0-9a-f]{64}$/.test(media.sha256||'') &&
+        officialBinaryUrl(media.original_url,record.canonicalUrl)===media.original_url) {
+      return {...record,documentEvidence:{format:'MEDIA_PARENT',sha256:media.sha256,
+        publicationDateCitation:record.canonicalUrl,originalMediaCitation:media.original_url}};
     }
     const pdf = row?.pdf_evidence;
     if (!pdf || row.decision !== 'PUBLISHED' || row.canonical_url !== record.canonicalUrl ||

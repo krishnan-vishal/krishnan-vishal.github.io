@@ -151,3 +151,23 @@ test('XLSX provenance crosses the entitled ASK boundary with a validated sheet l
     assert.equal(withheld.records[0].documentEvidence,undefined);
   } finally { rows[9].canonical_url=original; }
 });
+
+test('verified original-media citation reaches only entitled approved ASK records',async()=>{
+  const original=rows[9].canonical_url;
+  const parent='https://bank.example/research/report',media='https://bank.example/research/report.mp4';
+  rows[9].canonical_url=parent;
+  try {
+    const verified=audit();
+    delete verified.pdf_evidence;
+    verified.binary_evidence={original_url:media,verified_parent_url:parent,publication_date:'2026-09-10',
+      sha256:'b'.repeat(64),method:'INDEPENDENT_LINK_DATE_AND_TEXT_MATCH',evidence_text:'never disclose raw transcript'};
+    const h=handler(async()=>Response.json([verified]));
+    const result=await (await h(request('&period=2026-Q3&documentEvidence=1'))).json();
+    assert.equal(result.records[0].documentEvidence.originalMediaCitation,media);
+    assert.equal(summarizeGovernedAsk('video',result.records).citations[0].originalMediaCitation,media);
+    assert.ok(!JSON.stringify(result).includes('never disclose raw transcript'));
+    verified.binary_evidence.original_url='https://evil.example/report.mp4';
+    assert.equal((await (await h(request('&period=2026-Q3&documentEvidence=1'))).json()).records[0].documentEvidence,undefined);
+    assert.equal((await (await h(request('&period=2026-Q3&documentEvidence=1',false))).json()).documentEvidenceStatus,'SUBSCRIPTION_REQUIRED');
+  } finally { rows[9].canonical_url=original; }
+});

@@ -6,6 +6,8 @@ import {
     regulatoryRedirect,
     regulatoryPublicationTitle,
     parseUnscSnapshot,
+    screenExpertSnapshot,
+    validateExpertScreenNames,
     OFAC_EXPORT_BASE,
     assertOfficialSourceUrl,
     lifecycleForTimestamp,
@@ -224,6 +226,28 @@ async function recordFatfSnapshot(admin: any, statements: Array<Record<string, a
         if (error) throw new Error("FATF_HISTORY_INSERT_FAILED:" + error.message);
     }
     return { inserted: inserts.length, closed, unchanged: snapshot.rows.length - inserts.length };
+}
+
+// Read-only, secret-authenticated reuse of the current official collector.
+async function handleExpertScreen(sourceId: string, names: string[]) {
+    const authority = sourceId === UNSC_SOURCE_ID ? "UNSC" : "OFAC";
+    const urls = authority === "UNSC" ? [UNSC_XML_URL] :
+        ["SDN.XML", "CONSOLIDATED.XML"].map(file => OFAC_EXPORT_BASE + file);
+    const receipts = [];
+    for (const url of urls) {
+        const { result, finalUrl } = await officialFetch(url, authority);
+        if (result.status === 429) throw new Error("OFAC_RATE_LIMITED");
+        if (!result.ok) throw new Error("EXPERT_SCREEN_SOURCE_HTTP_" + result.status);
+        const maxBytes = 64 * 1024 * 1024;
+        if (Number(result.headers.get("content-length") || 0) > maxBytes)
+            throw new Error("EXPERT_SCREEN_SOURCE_TOO_LARGE");
+        const xml = await result.text();
+        if (xml.length > maxBytes) throw new Error("EXPERT_SCREEN_SOURCE_TOO_LARGE");
+        const receipt = screenExpertSnapshot(xml, authority, url, names);
+        if (new Date(receipt.publicationDate).getTime() > Date.now()) throw new Error("EXPERT_SCREEN_FUTURE_SNAPSHOT");
+        receipts.push({ ...receipt, sha256: await sha256Hex(xml), finalUrl });
+    }
+    return { receipts, databaseWritten: false, clearanceGranted: false };
 }
 
 async function handleUnscCurrent(admin: any, dryRun: boolean) {
@@ -600,7 +624,15 @@ export default {
         const mode = String(body.mode || "CURRENT").toUpperCase();
         const dryRun = body.dry_run !== false;
         if (!ALLOWED_SOURCES.includes(sourceId)) return response(400, { status: "ERROR", code: "SOURCE_NOT_ALLOWED" });
-        if (!["CURRENT", "BACKFILL"].includes(mode) || (sourceId === UNSC_SOURCE_ID && mode !== "CURRENT")) return response(400, { status: "ERROR", code: "MODE_NOT_ALLOWED" });
+        if (!["CURRENT", "BACKFILL", "EXPERT_SCREEN"].includes(mode) ||
+            (sourceId === UNSC_SOURCE_ID && mode === "BACKFILL") ||
+            (mode === "EXPERT_SCREEN" && (sourceId === FATF_SOURCE_ID || !dryRun)))
+            return response(400, { status: "ERROR", code: "MODE_NOT_ALLOWED" });
+        let screenNames: string[] = [];
+        if (mode === "EXPERT_SCREEN") {
+            try { screenNames = validateExpertScreenNames(body.names); }
+            catch { return response(400, { status: "ERROR", code: "EXPERT_SCREEN_INVALID_NAMES" }); }
+        }
         const startedAt = new Date().toISOString();
         let runId: string | null = null;
         try {
@@ -615,7 +647,9 @@ export default {
                 if (error || !run?.id) throw new Error("RUN_CREATE_FAILED:" + (error?.message || "missing id"));
                 runId = run.id;
             }
-            const result = sourceId === UNSC_SOURCE_ID
+            const result = mode === "EXPERT_SCREEN"
+                ? await handleExpertScreen(sourceId, screenNames)
+                : sourceId === UNSC_SOURCE_ID
                 ? await handleUnscCurrent(ctx.supabaseAdmin, dryRun)
                 : sourceId === OFAC_SOURCE_ID
                 ? mode === "BACKFILL"

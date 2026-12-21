@@ -60,6 +60,8 @@ test('A candidate requires independent evidence, tenure and current owner approv
     assert.ok(expertError(id, { ...profile, review: { ...review, releaseThrough: '2026-01-01' } }, 'admin', now));
     assert.ok(expertError(id, { ...profile, portrait: { url: 'javascript:alert(1)' } }, 'admin', now));
     assert.ok(expertError(id, { ...profile, summary: { ...profile.summary, privateNote: 'Withheld' } }, 'admin', now));
+    assert.ok(expertError(id, { ...profile, tenureEvidence: { ...profile.tenureEvidence, privateNote: 'Withheld' } }, 'admin', now));
+    assert.ok(expertError(id, { ...profile, tenureEvidence: { ...profile.tenureEvidence, source: { ...profile.tenureEvidence.source, privateNote: 'Withheld' } } }, 'admin', now));
 });
 
 test('Both Repository menus replace the placeholder and retain Industry Participants', () => {
