@@ -5,7 +5,7 @@ import { expertError } from '../lib/domain-expert.mjs'
 const deliveryFields = [
   'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
   'industries', 'topics', 'career', 'qualifications', 'contribution', 'recognition',
-  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait',
+  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence',
 ] as const
 
 export const domainExpertEndpoint: Endpoint = {
