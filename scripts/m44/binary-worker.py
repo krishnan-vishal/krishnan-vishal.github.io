@@ -37,9 +37,9 @@ def sandbox(file):
     file.chmod(0o644)
     target='/input'+file.suffix
     args=['sudo','-n','bwrap','--unshare-all','--die-with-parent','--new-session',
-          '--uid','65534','--gid','65534','--clearenv','--ro-bind','/usr','/usr',
+          '--unshare-user','--uid','65534','--gid','65534','--disable-userns','--clearenv','--ro-bind','/usr','/usr',
           '--symlink','usr/bin','/bin','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
-          '--proc','/proc','--dev','/dev','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/fonts','/etc/fonts',
+          '--proc','/proc','--dev','/dev','--perms','1777','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/fonts','/etc/fonts',
           '--ro-bind',str(script),'/worker.py','--ro-bind',str(file),target,'--setenv','PATH','/usr/bin:/bin',
           '--setenv','LANG','C.UTF-8']
     if (asr/'whisper-cli').is_file() and (asr/'model.bin').is_file():
@@ -51,7 +51,7 @@ def sandbox(file):
     with tempfile.TemporaryFile() as output:
         def sandbox_limits():
             resource.setrlimit(resource.RLIMIT_FSIZE,(4_000_000,4_000_000))
-        result=subprocess.run(args,stdout=output,stderr=subprocess.DEVNULL,timeout=100,preexec_fn=sandbox_limits,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+        result=subprocess.run(args,stdout=output,stderr=None if os.getenv('M44_REQUIRE_SANDBOX')=='1' or os.getenv('M44_REQUIRE_ASR')=='1' else subprocess.DEVNULL,timeout=100,preexec_fn=sandbox_limits,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
         if result.returncode:return {'status':'DEFERRED','reason':'SANDBOX_UNAVAILABLE'}
         output.seek(0); raw=output.read(100_001)
         if len(raw)>100_000:return {'status':'DEFERRED','reason':'EXTRACTION_DEFERRED'}

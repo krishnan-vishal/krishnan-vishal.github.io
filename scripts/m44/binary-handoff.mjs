@@ -8,8 +8,12 @@ if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.username||u.pa
 const request=mode==='queue'?{binary_evidence_action:'queue'}:
   mode==='receipt'?{binary_evidence_action:'receipt',...JSON.parse(fs.readFileSync(path,'utf8'))}:null;
 if(!request)throw Error('INVALID_MODE');
+const headers=new Headers();
+headers.set('apikey',secret);
+headers.set('Authorization','Bearer '+secret);
+headers.set('Content-Type','application/json');
 const response=await fetch(new URL('/functions/v1/gpir-intelligence-fetch',u),{method:'POST',redirect:'error',
-  signal:AbortSignal.timeout(30000),headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},
+  signal:AbortSignal.timeout(30000),headers,
   body:JSON.stringify(request)});
 if(!response.ok)throw Error('GOVERNED_BACKEND_WITHHELD_'+response.status);
 const result=await response.json();

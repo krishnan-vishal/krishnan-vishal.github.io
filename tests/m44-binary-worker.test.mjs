@@ -33,16 +33,16 @@ test('backend refetch matches both replays and returns evidence-only receipt, no
 });
 test('different bytes, MIME, method, replay hash, oversized body and invented text fail closed',async()=>{
   const l=await lead(),r=receipt(l);
-  await assert.rejects(verifyBinaryReceipt(l,r,async()=>response('changed')),/ORIGINAL_HASH_MISMATCH/);
-  await assert.rejects(verifyBinaryReceipt(l,r,async()=>response(body,'text/html')),/ORIGINAL_NOT_VERIFIED/);
-  await assert.rejects(verifyBinaryReceipt(l,r,async()=>response(new Uint8Array(2_000_001))),/ORIGINAL_SIZE_LIMIT/);
+  assert.equal((await verifyBinaryReceipt(l,r,async()=>response('changed'))).reason,'BACKEND_ORIGINAL_UNVERIFIED');
+  assert.equal((await verifyBinaryReceipt(l,r,async()=>response(body,'text/html'))).status,'DEFERRED');
+  assert.equal((await verifyBinaryReceipt(l,r,async()=>response(new Uint8Array(2_000_001)))).status,'DEFERRED');
   for(const input of [{...r,method:'speech-whisper-cpp-tiny-30s'},{...r,text:'invented'},{...r,replay_sha256:'a'.repeat(64)}]){
     await assert.rejects(verifyBinaryReceipt(l,input,async()=>{throw Error('UNEXPECTED_FETCH')}),/RECEIPT_INVALID/);
   }
 });
 test('queue and append-only private receipt are idempotent; bad run cannot insert',async()=>{
   const entries=new Map(),repo={runs:async()=>[run],run:async id=>id==='123'?run:null,
-    source:async()=>source,sources:async()=>[source],existingKeys:async keys=>keys.filter(key=>entries.has(key)),exists:async key=>entries.has(key),insert:async row=>entries.set(row.lead_key,row)};
+    source:async()=>source,sources:async()=>[source],history:async keys=>[...entries.values()].filter(row=>keys.includes(row.lead_key)),insert:async row=>entries.set(row.lead_key,{...row,received_at:new Date(now).toISOString()})};
   const {lead:l}=await binaryWorkerAction({binary_evidence_action:'queue'},repo);
   assert.ok(l);assert.equal(await binaryWorkerAction({binary_evidence_action:'receipt',lead:l,receipt:receipt(l)},repo,async()=>response()).then(r=>r.status),'BYTES_VERIFIED_EVIDENCE_ONLY');
   assert.equal((await binaryWorkerAction({binary_evidence_action:'queue'},repo)).lead,null);
@@ -72,4 +72,39 @@ test('release and workflow keep worker receipts private and parser credentials a
   assert.match(parser,/env -i/);
   const fetcher=await load('supabase/functions/gpir-intelligence-fetch/index.ts');
   assert.match(fetcher,/auth: \["secret"\]/);
+});
+
+test('failed lead cools down; another progresses; retry subsequently succeeds, keeping evidence history',async()=>{
+  const rows=[]; let clock=now; const other={...raw,url:'https://authority.example/second.png'};
+  const both={...run,metadata:{...run.metadata,deferred_media_leads:[raw,other]}};
+  const repo={runs:async()=>[both],run:async()=>both,source:async()=>source,sources:async()=>[source],
+    history:async keys=>rows.filter(row=>keys.includes(row.lead_key)),
+    insert:async row=>rows.push({...row,received_at:new Date(clock).toISOString()})};
+  const queue=()=>binaryWorkerAction({binary_evidence_action:'queue'},repo,fetch,clock);
+  const submit=(l,r,fetcher)=>binaryWorkerAction({binary_evidence_action:'receipt',lead:l,receipt:r},repo,fetcher,clock);
+  const one=(await queue()).lead;
+  assert.equal(one.attempt,1);
+  await submit(one,{key:one.key,version:one.version,status:'DEFERRED',reason:'DOWNLOAD_DEFERRED'});
+  const two=(await queue()).lead;assert.notEqual(two.key,one.key);
+  assert.equal((await submit(two,receipt(two),async()=>response(body,'image/png',other.url))).status,'BYTES_VERIFIED_EVIDENCE_ONLY');
+  assert.equal((await queue()).lead,null);
+  clock+=2*3600000;
+  const retry=(await queue()).lead;assert.equal(retry.key,one.key);assert.equal(retry.attempt,2);
+  assert.equal((await submit(retry,receipt(retry),async()=>response())).status,'BYTES_VERIFIED_EVIDENCE_ONLY');
+  assert.equal((await queue()).lead,null);assert.equal(rows.length,3);
+});
+test('bounded retry cap and backoff preserve all failures without blocking fresh opportunities',async()=>{
+  const rows=[];let clock=now;
+  const repo={runs:async()=>[run],run:async()=>run,source:async()=>source,sources:async()=>[source],
+    history:async keys=>rows.filter(row=>keys.includes(row.lead_key)),
+    insert:async row=>rows.push({...row,received_at:new Date(clock).toISOString()})};
+  for(const [i,delay] of [0,2,8].entries()){
+    clock+=delay*3600000;
+    const l=(await binaryWorkerAction({binary_evidence_action:'queue'},repo,fetch,clock)).lead;assert.equal(l.attempt,i+1);
+    await binaryWorkerAction({binary_evidence_action:'receipt',lead:l,receipt:{key:l.key,version:l.version,status:'DEFERRED',reason:'DOWNLOAD_DEFERRED'}},repo,fetch,clock);
+    assert.equal((await binaryWorkerAction({binary_evidence_action:'queue'},repo,fetch,clock)).lead,null);
+  }
+  clock+=48*3600000;
+  assert.equal((await binaryWorkerAction({binary_evidence_action:'queue'},repo,fetch,clock)).lead,null);
+  assert.equal(rows.length,3);
 });

@@ -1,6 +1,8 @@
 -- Evidence only: separate from acquisition run history, RAW processing and all reader views.
 create table if not exists public.gpir_m44_binary_evidence (
-  lead_key text primary key check (lead_key ~ '^[a-f0-9]{64}$'),
+  lead_key text not null check (lead_key ~ '^[a-f0-9]{64}$'),
+  attempt smallint not null check (attempt between 1 and 3),
+  primary key (lead_key, attempt),
   source_id text not null,
   ingestion_run_id text not null,
   source_url text not null check (length(source_url) <= 1000),

@@ -188,6 +188,7 @@ jobs:
           node scripts/m44/binary-handoff.mjs queue "$RUNNER_TEMP/m44-lead.json"
       - name: Prepare open-source local extraction tools
         if: steps.lead.outputs.has_lead == 'true'
+        continue-on-error: true
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends bubblewrap tesseract-ocr tesseract-ocr-eng ffmpeg poppler-utils

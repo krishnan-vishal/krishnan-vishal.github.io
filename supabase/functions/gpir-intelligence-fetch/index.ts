@@ -849,17 +849,16 @@ export default {
                 .in("run_status",["SUCCESS","PARTIAL"]).not("metadata->deferred_media_leads","is",null)
                 .gte("completed_at",new Date(Date.now()-7*86400000).toISOString()).order("completed_at",{ascending:false}).limit(30)),
               sources: (ids: string[]) => ids.length ? get(db.from("source_registry").select("source_id,official_url,source_status").in("source_id",ids)) : [],
-              existingKeys: async (keys: string[]) => {
-                const found: string[] = [];
+              history: async (keys: string[]) => {
+                const found: Record<string,unknown>[] = [];
                 for (let offset=0;offset<keys.length;offset+=50) {
-                  const rows=await get(db.from("gpir_m44_binary_evidence").select("lead_key").in("lead_key",keys.slice(offset,offset+50)));
-                  found.push(...rows.map((row: {lead_key:string})=>row.lead_key));
+                  const rows=await get(db.from("gpir_m44_binary_evidence").select("lead_key,attempt,status,received_at").in("lead_key",keys.slice(offset,offset+50)));
+                  found.push(...rows);
                 }
                 return found;
               },
               run: async (id: string) => (await get(db.from("intelligence_ingestion_runs").select("id,source_id,run_status,metadata").eq("id",id).limit(1)))[0],
               source: async (id: string) => (await get(db.from("source_registry").select("source_id,official_url,source_status").eq("source_id",id).limit(1)))[0],
-              exists: async (key: string) => (await get(db.from("gpir_m44_binary_evidence").select("lead_key").eq("lead_key",key).limit(1))).length>0,
               insert: async (row: Record<string,unknown>) => { await get(db.from("gpir_m44_binary_evidence").insert(row)); }
             });
             return Response.json(result,{headers:{"Cache-Control":"no-store"}});
