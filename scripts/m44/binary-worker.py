@@ -48,7 +48,7 @@ def sandbox(file):
         args=['sudo','-n','bwrap','--unshare-all','--die-with-parent','--new-session',
               '--unshare-user','--uid','65534','--gid','65534','--disable-userns','--clearenv','--ro-bind','/usr','/usr',
               '--symlink','usr/bin','/bin','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
-              '--proc','/proc','--dev','/dev','--perms','1777','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/fonts','/etc/fonts',
+              '--proc','/proc','--dev','/dev','--perms','1777','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/alternatives','/etc/alternatives','--ro-bind-try','/etc/fonts','/etc/fonts',
               '--ro-bind',str(parser),'/worker.py','--ro-bind',str(public_input),target,'--setenv','PATH','/usr/bin:/bin',
               '--setenv','LANG','C.UTF-8']
         if (asr/'whisper-cli').is_file() and (asr/'model.bin').is_file():

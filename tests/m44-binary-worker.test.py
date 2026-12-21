@@ -39,6 +39,7 @@ class WorkerTest(unittest.TestCase):
                 self.assertIn('--disable-userns',args)
                 self.assertNotIn('--share-net',args)
                 self.assertIn('--clearenv',args)
+                self.assertIn('/etc/alternatives',args)
                 for i,a in enumerate(args):
                     if a=='--ro-bind' and args[i+2] in ('/worker.py','/input.png'):
                         path=pathlib.Path(args[i+1]);staged.append(path)
@@ -111,4 +112,9 @@ class WorkerTest(unittest.TestCase):
             subprocess.run(['ffmpeg','-nostdin','-v','error','-f','lavfi','-i','color=s=128x128:r=1:d=2','-i',str(s),
                             '-c:v','mpeg4','-c:s','mov_text','-t','2',str(f)],check=True)
             r=extract.extract(f);self.assertEqual(r['method'],'embedded-captions');self.assertIn('Payment intelligence evidence',r['text'])
+            if os.getenv('M44_REQUIRE_SANDBOX')=='1':
+                secured=worker.sandbox(f)
+                self.assertEqual(secured['status'],'EXTRACTED',secured)
+                self.assertEqual(secured['method'],'embedded-captions')
+                self.assertIn('Payment intelligence evidence',secured['text'])
 if __name__=='__main__':unittest.main()

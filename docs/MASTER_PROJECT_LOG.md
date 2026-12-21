@@ -4006,3 +4006,8 @@ Exact run 50719540043, job 156508343571, successfully installed distribution bui
 ### 2026-12-21 — hosted speech compile verified; fixture diagnostic correction
 
 Run 50721814498 job 156515577378: pinned Whisper source CMake configuration and build reached 100% and checksum-gated model preparation completed. Hosted synthetic transcription returned EXTRACTION_DEFERRED; exact extraction substage was not logged. Forward diagnostics exclusively to synthetic hosted ASR fixtures (explicit test-only flag), preserving production stderr suppression, no credential/network or private evidence exposure. Local 8/8 binary Node and 10 Python passed, 1 local speech skip. Hosted speech and production acceptance remain gated.
+
+
+### 2026-12-21 — FFmpeg runtime library resolution (PR #1089)
+
+Hosted run 50722113605 job 156516539971 identified the exact synthetic speech failure: FFmpeg exits 127 because libblas.so.3 cannot resolve inside its minimal mount namespace. Add only the standard system /etc/alternatives directory read-only so distribution library symlinks resolve; no network, host checkout, credentials or mutable system mounts. Hosted embedded-caption fixture now requires actual isolated FFmpeg extraction as well. Local 8/8 binary Node, 10 Python passed and one hosted speech skip. Full hosted CI and production deployment pending.
