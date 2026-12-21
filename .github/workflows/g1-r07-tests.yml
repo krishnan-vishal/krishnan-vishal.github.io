@@ -5,6 +5,9 @@ on:
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-pdf-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-m44-recovery.mjs'
+      - 'tests/m44-recovery.test.mjs'
       - 'supabase/functions/_shared/gpir-binary-worker.mjs'
       - 'supabase/functions/_shared/gpir-m44-workload.mjs'
       - 'supabase/functions/gpir-m44-workload/**'
@@ -82,6 +85,9 @@ on:
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-pdf-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-m44-recovery.mjs'
+      - 'tests/m44-recovery.test.mjs'
       - 'supabase/functions/_shared/gpir-binary-worker.mjs'
       - 'supabase/functions/_shared/gpir-m44-workload.mjs'
       - 'supabase/functions/gpir-m44-workload/**'
@@ -119,7 +125,7 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
-          node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs
+          node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs tests/m44-recovery.test.mjs tests/m44-pdf-evidence.test.mjs tests/m44-research-document-ask.test.mjs
       - name: Select binary-runtime changes for speech acceptance
         id: binary_changes
         shell: bash

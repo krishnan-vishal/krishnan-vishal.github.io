@@ -58,6 +58,18 @@ export async function retrievePolicyRateEvidence(origin, countryCode, fetchImpl 
   return record ? { url: record.canonicalUrl, title: record.title, summary: record.summary } : null;
 }
 
+// Client guard repeats the reader's same-origin public-media check.
+export function verifiedOriginalMediaCitation(document,parent) {
+    try{
+        if(document?.format!=='MEDIA_PARENT'||document.publicationDateCitation!==parent||
+            !/^[0-9a-f]{64}$/.test(document.sha256||'')) return null;
+        const u=new URL(document.originalMediaCitation),p=new URL(parent);
+        if(u.protocol!=='https:'||p.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||
+            u.hostname.replace(/^www\./,'')!==p.hostname.replace(/^www\./,'')||
+            !/\.(?:pdf|jpe?g|png|webp|mp4|m4a|mp3|wav|webm|mkv|ogg)$/i.test(u.pathname))return null;
+        return u.href;
+    }catch{return null;}
+}
 export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false,searchMode=null}={}) {
   const originalPhrase = String(query || '').trim().slice(0, 120);
   const phrase = originalPhrase.replace(/\b\d{4}-q[1-4]\b/gi, '').replace(/\s+/g, ' ').trim();
@@ -70,7 +82,7 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   if (searchMode) filters.set('searchMode', searchMode);
   const queryPeriods = [...new Set(originalPhrase.match(/\b\d{4}-q[1-4]\b/gi) || [])].map(value => value.toUpperCase());
   const periodFilters = [...new Set([...periods, ...queryPeriods])];
-  const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|docx|pptx|xlsx|spreadsheets?|subtitles?|transcripts?|white[ -]?papers?)\b/i.test(phrase);
+  const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|docx|pptx|xlsx|spreadsheets?|subtitles?|transcripts?|white[ -]?papers?|audio|video|images?|infographics?|multimodal)\b/i.test(phrase);
   for (const period of periodFilters) filters.append('period', period);
   for (const topic of topics) filters.append('researchTopic', topic);
   if (wantsDocumentEvidence) filters.set('documentEvidence', '1');
@@ -159,7 +171,8 @@ export function summarizeGovernedAsk(question, records, context = {}) {
          (['TXT','VTT','SRT'].includes(document.format) && document.publicationDateLocator === 'text'))
       ? { publicationDateLocator: document.publicationDateLocator, publicationDateCitation: url } : {};
     const approvedSummary = typeof item.summary === 'string' ? item.summary.trim().slice(0, 600) : '';
-    cited.push({ id: item.id, title, url, ...dateCitation });
+    const mediaCitation=verifiedOriginalMediaCitation(document,url);
+    cited.push({ id: item.id, title, url, ...dateCitation, ...(mediaCitation?{originalMediaCitation:mediaCitation}:{}) });
     if (approvedSummary && url) findings.push(Object.freeze({id:item.id, title, url,
       publishedDate:item.publicationDate || null, topic:item.category || null, summary:approvedSummary}));
     if (cited.length === 5) break;

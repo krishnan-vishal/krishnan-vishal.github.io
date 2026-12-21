@@ -39,9 +39,10 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { officialBinaryUrl, pdfRecoveryLead, rankDocumentRecovery, binaryParentCandidates } from "../_shared/gpir-m44-recovery.mjs";
 import { binaryWorkerAction } from "../_shared/gpir-binary-worker.mjs";
 import { documentFormat, extractOfficialDocument, documentEvidenceHtml, discoverOfficialAttachments, discoverFeedAttachments, isDeferredMediaUrl } from "../_shared/gpir-document-evidence.mjs";
-import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
+import { extractOfficialPdf, extractDiscoveredPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -303,7 +304,7 @@ function looksLikeUsefulPath(url: string): boolean {
     if (path.includes("/publication/")) return true;
     if (path.includes("/publications/")) return true;
 
-    if (/\.(?:pdf|docx|pptx|xlsx|txt|vtt|srt)$/.test(path)) return true;
+    if (/\.(?:pdf|docx|pptx|xlsx|txt|vtt|srt|jpe?g|png|webp|mp4|m4a|mp3|wav|webm|mkv|ogg)$/.test(path)) return true;
 
     return false;
   } catch {
@@ -1432,14 +1433,14 @@ const source = sourceRows[0] as SourceRecord;
           source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
           ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
             (url: string) => isRegistrySourceUrl(url, source.official_url) &&
-              (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(institutionalDiscoveryTarget(source))), 10)
+              (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(officialBinaryUrl(url,source.official_url)) || Boolean(institutionalDiscoveryTarget(source))), 10)
           : [];
         // Media binaries are captured as private discovery leads, never as RAW
         // evidence, until an independent bounded OCR/ASR runtime is approved.
         const deferredMediaLeads: DiscoveredItem[] = indexResponse.ok && !qualificationProbe &&
           source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
           ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
-            (url: string) => isRegistrySourceUrl(url, source.official_url), 10, true) : [];
+            (url: string) => Boolean(officialBinaryUrl(url, source.official_url)), 10, true) : [];
         let unmatchedPublisherSources = 0;
         let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
@@ -1469,17 +1470,58 @@ const source = sourceRows[0] as SourceRecord;
             routedDiscoveries.push({ ...item, publisherSource });
           }
         }
+        if (!qualificationProbe && !dryRun && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          const {data: recentRecoveryRuns,error: recoveryLookupError}=await ctx.supabaseAdmin
+            .from("intelligence_ingestion_runs").select("source_id,completed_at,metadata")
+            .eq("source_id",source.source_id).gte("completed_at",new Date(Date.now()-8*3600000).toISOString())
+            .order("completed_at",{ascending:false}).limit(40);
+          if (!recoveryLookupError) routedDiscoveries=rankDocumentRecovery(routedDiscoveries,recentRecoveryRuns||[],source.source_id);
+        }
         if (!qualificationProbe && source.source_status === "GREEN" &&
             requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
           // Record direct dated media without spending a fetch on known
           // unsupported binaries. Leave supplementary/qualification work intact.
           routedDiscoveries = routedDiscoveries.filter(item => {
-            if (item.supplementary || !item.indexPublishedAt || !isDeferredMediaUrl(item.url) ||
-                !isRegistrySourceUrl(item.url, source.official_url) || deferredMediaLeads.length >= 10) return true;
-            if (!deferredMediaLeads.some(lead => lead.url === item.url)) deferredMediaLeads.push({ ...item,
-              discovery: { method: "OFFICIAL_MEDIA_INDEX" } });
+            if (item.supplementary || !isDeferredMediaUrl(item.url)) return true;
+            const time=Date.parse(item.indexPublishedAt||"");
+            if (Number.isFinite(time) && time<=Date.now() && officialBinaryUrl(item.url,source.official_url) &&
+                deferredMediaLeads.length<10 && !deferredMediaLeads.some(lead=>lead.url===item.url)) {
+              deferredMediaLeads.push({...item,discovery:{method:"OFFICIAL_MEDIA_INDEX"}});
+            }
+            // An undated/oversized queue never causes binary bytes to be parsed
+            // as HTML, and no date is fabricated for the private lead.
             return false;
           });
+        }
+        // Recover the official parent of already verified binary evidence via the
+        // normal acquisition and publication gates, never stage OCR/ASR as RAW.
+        if (!dryRun && !qualificationProbe && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          try {
+            const {data: verifiedBinary,error: binaryError}=await ctx.supabaseAdmin
+              .from("gpir_m44_binary_evidence").select("lead_key,source_id,source_url,claimed_publication_date,ingestion_run_id,status")
+              .eq("source_id",source.source_id).eq("status","BYTES_VERIFIED_EVIDENCE_ONLY")
+              .gte("received_at",new Date(Date.now()-7*86400000).toISOString())
+              .order("received_at",{ascending:false}).limit(8);
+            if (!binaryError && verifiedBinary?.length) {
+              const {data: originals,error: originalError}=await ctx.supabaseAdmin
+                .from("intelligence_ingestion_runs").select("id,source_id,metadata")
+                .eq("source_id",source.source_id).in("id",[...new Set(verifiedBinary.map(r=>r.ingestion_run_id))]);
+              if (!originalError) {
+                const parents=binaryParentCandidates(verifiedBinary,originals||[],source) as DiscoveredItem[];
+                // Existing page budget remains fixed. A receipt is a discovery hint,
+                // not a publication decision. Put it after the first ordinary lead.
+                for(const parent of parents) {
+                  const existing=routedDiscoveries.find(i=>i.url===parent.url);
+                  if(existing && !existing.supplementary && !existing.discovery?.method) existing.discovery=parent.discovery;
+                  else if(!existing) routedDiscoveries.push(parent);
+                }
+              }
+            }
+          } catch {
+            // Binary recovery failure must not stop unrelated acquisition.
+          }
         }
         routedDiscoveries = [...routedDiscoveries, ...enclosureLeads];
         const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
@@ -1528,6 +1570,8 @@ const source = sourceRows[0] as SourceRecord;
             if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
           }
         }
+        const recoveryIndex=routedDiscoveries.findIndex(item=>item.discovery?.method==="OFFICIAL_BINARY_PARENT_RECOVERY"&&!knownUrls.has(item.url));
+        if(recoveryIndex>1) routedDiscoveries.splice(1,0,...routedDiscoveries.splice(recoveryIndex,1));
         let unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
         const selectedLeads = selectUnseenItems(supplementaryOnly, knownUrls, 2) as DiscoveredItem[];
         const selected = [...selectedLeads, ...selectUnseenItems(
@@ -1557,6 +1601,10 @@ const source = sourceRows[0] as SourceRecord;
             );
             const sameOriginInstitutionalUrl = !item.supplementary && verifiedInstitutionalPublisher &&
               isRegistrySourceUrl(item.url, articleSource.official_url || "");
+            const sameOriginGreenPdf = !item.supplementary && !qualificationProbe &&
+              articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
+              requestedSource !== RBA_SOURCE_ID && Boolean(officialBinaryUrl(item.url,articleSource.official_url)) &&
+              /\.pdf$/i.test(new URL(item.url).pathname);
             const sameOriginDocumentUrl = !item.supplementary && !qualificationProbe &&
               articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
               Boolean(item.indexPublishedAt) && /\.(?:docx|pptx|xlsx|txt|vtt|srt)$/i.test(new URL(item.url).pathname) &&
@@ -1574,7 +1622,7 @@ const source = sourceRows[0] as SourceRecord;
               ? await fetchSupplementaryArticle(item.url, qualificationProbe ? leadSource : articleSource, pageOptions)
               : requestedSource === GDELT_SOURCE_ID
               ? await fetchGdeltArticle(item.url, articleSource, pageOptions)
-              : sameOriginInstitutionalUrl || sameOriginDocumentUrl
+              : sameOriginInstitutionalUrl || sameOriginDocumentUrl || sameOriginGreenPdf
               ? await fetchOfficialInstitutionalArticle(item.url, articleSource, pageOptions)
               : await fetch(item.url, pageOptions);
 
@@ -1633,27 +1681,29 @@ const source = sourceRows[0] as SourceRecord;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
-            if (isPdf && verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
-                requestedSource !== GDELT_SOURCE_ID && (item.indexPublishedAt || (qualificationProbe && dryRun))) {
+            if (isPdf && ((verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
+                (item.indexPublishedAt || (qualificationProbe && dryRun))) || sameOriginGreenPdf) &&
+                requestedSource !== GDELT_SOURCE_ID) {
               try {
-                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf : extractOfficialPdf)(pageResponse, {
+                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf :
+                  sameOriginGreenPdf && !item.indexPublishedAt ? extractDiscoveredPdf : extractOfficialPdf)(pageResponse, {
                   indexPublishedAt: item.indexPublishedAt,
                   sourceUrl: item.url,
                 });
                 pageHtml = pdfEvidenceHtml(pdfEvidence, item.title);
               } catch (error) {
                 deferredPdfCount++;
-                if (!qualificationProbe && articleSource.source_status === "GREEN" && item.indexPublishedAt &&
-                    error instanceof Error && error.message === "PDF_UNREADABLE" && deferredMediaLeads.length < 10 &&
-                    !deferredMediaLeads.some(lead => lead.url === item.url)) {
-                  deferredMediaLeads.push({...item,discovery:{method:"OFFICIAL_SCANNED_PDF_DEFERRED"}});
-                }
+                const reason=error instanceof Error ? error.message : "PDF_EXTRACTION_FAILED";
+                const recoveryLead=!qualificationProbe && !dryRun ? pdfRecoveryLead(item,articleSource,reason) : null;
+                if (recoveryLead && deferredMediaLeads.length < 10 &&
+                    !deferredMediaLeads.some(lead => lead.url === item.url)) deferredMediaLeads.push(recoveryLead);
                 await pageResponse.body?.cancel();
                 preview.push({
                   discovered_title: item.title,
                   url: pageResponse.url,
                   status: pageResponse.status,
                   type: "PDF_DEFERRED",
+                  index_published_at: item.indexPublishedAt || null,
                   reason: error instanceof Error ? error.message : String(error),
                 });
                 return;
@@ -1666,6 +1716,7 @@ const source = sourceRows[0] as SourceRecord;
                 url: pageResponse.url,
                 status: pageResponse.status,
                 type: "PDF_DEFERRED",
+                index_published_at: item.indexPublishedAt || null,
               });
               return;
             } else if (documentFormat(contentType, pageResponse.url || item.url)) {
@@ -1788,14 +1839,14 @@ const source = sourceRows[0] as SourceRecord;
                 if (deferredMediaLeads.length < 10) {
                   const media = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
                     url: pageResponse.url, indexPublishedAt: parentDate.value },
-                    (url: string) => isRegistrySourceUrl(url, articleSource.official_url), 2, true);
+                    (url: string) => Boolean(officialBinaryUrl(url,articleSource.official_url)), 2, true);
                   for (const lead of media) if (deferredMediaLeads.length < 10 &&
                     !deferredMediaLeads.some(existing => existing.url === lead.url)) deferredMediaLeads.push(lead);
                 }
                 const attachments = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
                   url: pageResponse.url, indexPublishedAt: parentDate.value },
                   (url: string) => isRegistrySourceUrl(url, articleSource.official_url) &&
-                    (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || verifiedInstitutionalPublisher), 1);
+                    (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(officialBinaryUrl(url,articleSource.official_url)) || verifiedInstitutionalPublisher), 1);
                 for (const attachment of attachments) {
                   if (selected.length >= pageBudget || selected.some(existing => existing.url === attachment.url)) continue;
                   const { data: existingAttachment, error: attachmentLookupError } = await ctx.supabaseAdmin
@@ -2126,7 +2177,7 @@ if (gate1Decision === "PASS") {
 
         if (runId) {
           const rejectedCount = gate1RejectedCount + gate2RejectedCount;
-          const completedStatus = fetchErrors || processingErrors ? (inserted ? "PARTIAL" : "FAILED") : "SUCCESS";
+          const completedStatus = fetchErrors || processingErrors ? (inserted || deferredMediaLeads.length ? "PARTIAL" : "FAILED") : "SUCCESS";
           const { error: completionError } = await ctx.supabaseAdmin
             .from("intelligence_ingestion_runs")
             .update({
@@ -2152,7 +2203,7 @@ if (gate1Decision === "PASS") {
                 fetched_count: attemptedPages - fetchErrors, raw_inserted_count: inserted,
                 pdf_deferred_count: deferredPdfCount,
                 ...(deferredMediaLeads.length ? { deferred_media_leads: deferredMediaLeads.map(lead => ({...lead,
-                  status: "UNVERIFIED", reason: "INDEPENDENT_BINARY_EXTRACTION_UNAVAILABLE"})) } : {}),
+                  status: "UNVERIFIED", reason: "GOVERNED_BINARY_EXTRACTION_PENDING"})) } : {}),
                 acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
                 gate1_rejected_count: gate1RejectedCount, gate2_rejected_count: gate2RejectedCount,
