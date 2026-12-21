@@ -63,6 +63,9 @@ def sandbox(file):
                     return {'status':'DEFERRED','reason':'ASR_MODEL_UNAVAILABLE'}
                 args+=['--dir','/asr','--ro-bind',str(executable),'/asr/whisper-cli',
                     '--ro-bind',str(model),'/asr/model.bin']
+        # CI uses synthetic fixtures only. Never forward this variable in the production environment.
+        if os.getenv('M44_REQUIRE_ASR')=='1':
+            args+=['--setenv','M44_FIXTURE_DIAGNOSTICS','1']
         args+=['--chdir','/tmp','/usr/bin/python3','/worker.py',target]
         # No workspace, home, tokens or network; sandbox cannot modify trusted output path.
         with tempfile.TemporaryFile() as output:

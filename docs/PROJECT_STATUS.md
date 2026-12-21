@@ -2160,3 +2160,8 @@ CI run 50719318685 (job 156507638948) passed hosted isolated OCR/scanned-PDF san
 ### 2026-12-21 — speech source-generation correction (PR #1089)
 
 Exact run 50719540043, job 156508343571, successfully installed distribution build tools and passed hosted OCR checks; pinned Whisper.cpp CMake configure failed because upstream generates bindings/javascript/package.json in its source tree. The reviewed pinned checkout stays mounted read-only at /upstream; configure and compilation now run in one network-isolated namespace on a disposable writable public-source copy in private tmpfs. Only controlled build output is mounted writable; no credentials, project checkout or lead metadata mounts. Bounded 260-second build, pinned model/checksum unchanged. New regression covers read-only checkout and writable scratch contract; local 47/47 Node, 10 Python passed and one speech skip; actual hosted speech and deployment pending. Prior exact-head security and BIS/GDELT checks passed.
+
+
+### 2026-12-21 — hosted speech compile verified; fixture diagnostic correction
+
+Run 50721814498 job 156515577378: pinned Whisper source CMake configuration and build reached 100% and checksum-gated model preparation completed. Hosted synthetic transcription returned EXTRACTION_DEFERRED; exact extraction substage was not logged. Forward diagnostics exclusively to synthetic hosted ASR fixtures (explicit test-only flag), preserving production stderr suppression, no credential/network or private evidence exposure. Local 8/8 binary Node and 10 Python passed, 1 local speech skip. Hosted speech and production acceptance remain gated.

@@ -1,15 +1,16 @@
 """Parser executed only in the no-network sandbox. Stdout is private JSON."""
-import json, pathlib, re, resource, subprocess, sys, tempfile
+import json, os, pathlib, re, resource, subprocess, sys, tempfile
 
 MAX_TEXT=12000
 MAX_BYTES=2_000_000
+FIXTURE_DIAGNOSTICS=os.getenv('M44_FIXTURE_DIAGNOSTICS')=='1'
 def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE,(4_000_000,4_000_000))
     resource.setrlimit(resource.RLIMIT_AS,(2*1024**3,2*1024**3))
     resource.setrlimit(resource.RLIMIT_CPU,(25,25))
 def command(args, output):
     with open(output,'wb') as out:
-        subprocess.run(args,stdout=out,stderr=subprocess.DEVNULL,check=True,timeout=28,
+        subprocess.run(args,stdout=out,stderr=None if FIXTURE_DIAGNOSTICS else subprocess.DEVNULL,check=True,timeout=28,
             preexec_fn=limits,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','OMP_THREAD_LIMIT':'1'})
     return pathlib.Path(output).read_text(encoding='utf-8')
 def normalize(text):
@@ -61,5 +62,7 @@ def extract(file):
     return {'status':'EXTRACTED','method':method,'text':text}
 if __name__=='__main__':
     try: print(json.dumps(extract(sys.argv[1]),ensure_ascii=False))
-    except (ValueError,KeyError,OSError,subprocess.SubprocessError,UnicodeError):
+    except (ValueError,KeyError,OSError,subprocess.SubprocessError,UnicodeError) as exc:
+        if FIXTURE_DIAGNOSTICS:
+            print('Synthetic fixture extraction error:',type(exc).__name__,str(exc),file=sys.stderr)
         print(json.dumps({'status':'DEFERRED','reason':'EXTRACTION_DEFERRED'}))
