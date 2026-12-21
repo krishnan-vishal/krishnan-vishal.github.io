@@ -5,6 +5,8 @@ on:
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-binary-worker.mjs'
+      - 'supabase/release/m44-binary-evidence.sql'
       - 'supabase/functions/_shared/gpir-event-identity.mjs'
       - 'supabase/functions/_shared/gpir-operational-graph.ts'
       - 'supabase/functions/_shared/gpir-adaptive-acquisition.mjs'
@@ -30,6 +32,12 @@ on:
       - 'assets/js/country-risk-monitor.js'
       - 'tests/m40/gpir-governed-ask.test.mjs'
       - 'tests/m44-document-evidence.test.mjs'
+      - 'tests/m44-binary-worker.test.mjs'
+      - 'tests/m44-binary-worker.test.py'
+      - 'scripts/m44/binary-*.py'
+      - 'scripts/m44/binary-handoff.mjs'
+      - 'scripts/m44/prepare-binary-asr.sh'
+      - '.github/workflows/continuous-intelligence.yml'
       - 'tests/m44-research-document-ask.test.mjs'
       - 'tests/m39-t3-automatic-publication.test.mjs'
       - 'assets/js/fx-intelligence.mjs'
@@ -70,6 +78,8 @@ on:
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
+      - 'supabase/functions/_shared/gpir-binary-worker.mjs'
+      - 'supabase/release/m44-binary-evidence.sql'
       - '.github/workflows/g1-r07-tests.yml'
   workflow_dispatch:
 jobs:
@@ -79,6 +89,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -98,6 +111,34 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
+          node --test tests/m44-binary-worker.test.mjs
+      - name: Select binary-runtime changes for speech acceptance
+        id: binary_changes
+        shell: bash
+        run: |
+          if ! git rev-parse HEAD^ >/dev/null 2>&1 || git diff --name-only HEAD^ HEAD | grep -E '(^scripts/m44/(binary-|prepare-binary-asr)|^tests/m44-binary-worker|^supabase/functions/_shared/gpir-binary-worker|^\.github/workflows/continuous-intelligence.yml)' >/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test isolated binary worker on the hosted sandbox
+        if: steps.binary_changes.outputs.changed == 'true'
+        run: |
+          if ! command -v bwrap >/dev/null || ! command -v tesseract >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v convert >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends bubblewrap tesseract-ocr tesseract-ocr-eng ffmpeg imagemagick fonts-dejavu-core poppler-utils
+          fi
+          M44_REQUIRE_SANDBOX=1 python3 tests/m44-binary-worker.test.py
+      - name: Exercise pinned speech model without backend credentials
+        if: steps.binary_changes.outputs.changed == 'true'
+        run: |
+          if ! command -v espeak-ng >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends espeak-ng
+          fi
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-ci-asr"
+          M44_REQUIRE_ASR=1 GPIR_ASR_PATH="$RUNNER_TEMP/m44-ci-asr" python3 tests/m44-binary-worker.test.py
+          rm -rf "$RUNNER_TEMP/m44-ci-asr"
       - name: Run G1 R07 tests
         run: >-
           node --test tests/g1-r07-event-consolidation.test.mjs tests/m39/smart-intelligence.test.mjs tests/m39/fx-intelligence.test.mjs
@@ -142,7 +183,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/sql/m40-dashboard-snapshot-poc.sql supabase/release/m44-rss-publication-precision.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
+          { echo 'BEGIN;'; cat scripts/m44/assessment-topic-context.sql supabase/sql/m40-governed-repository-aggregates-v2.sql supabase/sql/m40-dashboard-snapshot-poc.sql supabase/release/m44-rss-publication-precision.sql supabase/release/m44-binary-evidence.sql; echo 'REVOKE EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) FROM PUBLIC, anon, authenticated;'; echo 'GRANT EXECUTE ON FUNCTION public.gpir_assessment_topic_context(text,text), public.gpir_intelligence_assessment(text,text,text) TO service_role;'; echo 'COMMIT;'; } > "$RUNNER_TEMP/assessment.sql"
           jq -Rs '{query: .}' "$RUNNER_TEMP/assessment.sql" > "$RUNNER_TEMP/assessment.json"
           curl --fail-with-body --silent --show-error --max-time 60 -X POST \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \

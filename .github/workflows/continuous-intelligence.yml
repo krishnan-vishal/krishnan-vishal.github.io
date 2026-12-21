@@ -163,3 +163,51 @@ jobs:
           path: ${{ runner.temp }}/m31-monitor-receipt.jsonl
           retention-days: 30
           if-no-files-found: warn
+
+  m44-binary-evidence:
+    name: M44 isolated binary evidence worker
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read one private governed media lead
+        id: lead
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GPIR_EDGE_FUNCTION_SECRET: ${{ secrets.GPIR_EDGE_FUNCTION_SECRET }}
+        run: |
+          umask 077
+          node scripts/m44/binary-handoff.mjs queue "$RUNNER_TEMP/m44-lead.json"
+      - name: Prepare open-source local extraction tools
+        if: steps.lead.outputs.has_lead == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap tesseract-ocr tesseract-ocr-eng ffmpeg poppler-utils
+      - name: Prepare pinned local speech model for media
+        if: steps.lead.outputs.has_media == 'true'
+        continue-on-error: true
+        run: env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-asr"
+      - name: Extract and replay without backend credentials
+        if: steps.lead.outputs.has_lead == 'true'
+        run: |
+          umask 077
+          env -i PATH=/usr/bin:/bin LANG=C.UTF-8 GPIR_ASR_PATH="$RUNNER_TEMP/m44-asr" python3 scripts/m44/binary-worker.py "$RUNNER_TEMP/m44-lead.json" "$RUNNER_TEMP/m44-receipt.json"
+      - name: Submit evidence-only receipt to independent backend
+        if: steps.lead.outputs.has_lead == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GPIR_EDGE_FUNCTION_SECRET: ${{ secrets.GPIR_EDGE_FUNCTION_SECRET }}
+        run: node scripts/m44/binary-handoff.mjs receipt "$RUNNER_TEMP/m44-receipt.json"
+      - name: Delete private temporary lead and receipt
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/m44-lead.json" "$RUNNER_TEMP/m44-receipt.json"
+          rm -rf "$RUNNER_TEMP/m44-asr"
