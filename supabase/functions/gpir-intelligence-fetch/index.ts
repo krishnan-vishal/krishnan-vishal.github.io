@@ -39,6 +39,7 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument } from "../_shared/gpir-source-qualification.mjs";
+import { binaryWorkerAction } from "../_shared/gpir-binary-worker.mjs";
 import { documentFormat, extractOfficialDocument, documentEvidenceHtml, discoverOfficialAttachments, discoverFeedAttachments, isDeferredMediaUrl } from "../_shared/gpir-document-evidence.mjs";
 import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
@@ -798,6 +799,9 @@ export default {
 
         let payload: {
           source_id?: string;
+          binary_evidence_action?: string;
+          lead?: unknown;
+          receipt?: unknown;
           dry_run?: boolean;
           gdelt_topic?: string;
           gdelt_event_anchors?: string[];
@@ -827,6 +831,40 @@ export default {
           }
         } catch {
           payload = {};
+        }
+
+        if (payload.binary_evidence_action !== undefined) {
+          // Same secret-only governed function; evidence receipt cannot invoke
+          // source claims, RAW staging, processor, publisher or reader routes.
+          if (req.method !== "POST") return Response.json({error:"METHOD_NOT_ALLOWED"},{status:405});
+          const db = ctx.supabaseAdmin;
+          const get = async (query: any) => {
+            const {data,error} = await query;
+            if (error) throw new Error("BINARY_EVIDENCE_STORAGE_ERROR");
+            return data || [];
+          };
+          try {
+            const result = await binaryWorkerAction(payload, {
+              runs: () => get(db.from("intelligence_ingestion_runs").select("id,source_id,run_status,metadata")
+                .in("run_status",["SUCCESS","PARTIAL"]).not("metadata->deferred_media_leads","is",null)
+                .gte("completed_at",new Date(Date.now()-7*86400000).toISOString()).order("completed_at",{ascending:false}).limit(30)),
+              sources: (ids: string[]) => ids.length ? get(db.from("source_registry").select("source_id,official_url,source_status").in("source_id",ids)) : [],
+              history: async (keys: string[]) => {
+                const found: Record<string,unknown>[] = [];
+                for (let offset=0;offset<keys.length;offset+=50) {
+                  const rows=await get(db.from("gpir_m44_binary_evidence").select("lead_key,attempt,status,received_at").in("lead_key",keys.slice(offset,offset+50)));
+                  found.push(...rows);
+                }
+                return found;
+              },
+              run: async (id: string) => (await get(db.from("intelligence_ingestion_runs").select("id,source_id,run_status,metadata").eq("id",id).limit(1)))[0],
+              source: async (id: string) => (await get(db.from("source_registry").select("source_id,official_url,source_status").eq("source_id",id).limit(1)))[0],
+              insert: async (row: Record<string,unknown>) => { await get(db.from("gpir_m44_binary_evidence").insert(row)); }
+            });
+            return Response.json(result,{headers:{"Cache-Control":"no-store"}});
+          } catch {
+            return Response.json({error:"BINARY_EVIDENCE_WITHHELD"},{status:400,headers:{"Cache-Control":"no-store"}});
+          }
         }
 
         const requestedSource =
@@ -1605,6 +1643,11 @@ const source = sourceRows[0] as SourceRecord;
                 pageHtml = pdfEvidenceHtml(pdfEvidence, item.title);
               } catch (error) {
                 deferredPdfCount++;
+                if (!qualificationProbe && articleSource.source_status === "GREEN" && item.indexPublishedAt &&
+                    error instanceof Error && error.message === "PDF_UNREADABLE" && deferredMediaLeads.length < 10 &&
+                    !deferredMediaLeads.some(lead => lead.url === item.url)) {
+                  deferredMediaLeads.push({...item,discovery:{method:"OFFICIAL_SCANNED_PDF_DEFERRED"}});
+                }
                 await pageResponse.body?.cancel();
                 preview.push({
                   discovered_title: item.title,
