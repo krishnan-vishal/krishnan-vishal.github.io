@@ -1,3 +1,4 @@
+import { corroborateBinaryParent } from "./gpir-m44-recovery.mjs";
 import { isVerifiedEditorialApproval } from './gpir-contentful-editorial.mjs';
 import { documentFormat, extractOfficialDocument, documentEvidenceHtml } from './gpir-document-evidence.mjs';
 import { extractOfficialPdf, pdfEvidenceHtml } from './gpir-pdf-evidence.mjs';
@@ -260,7 +261,7 @@ export function publisherRetryAt(headers, now = Date.now()) {
 // unattempted fetch (NOT_ATTEMPTED) is never mistaken for a failed verification (FAILED).
 // Confidence is never changed by fetching an article; it only gates publication.
 async function validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs, editorialApproval,
-  evidence, reassess, supplementary, loadPdf }) {
+  evidence, reassess, supplementary, loadPdf, binaryReceipt }) {
   if (!source || source.source_status !== 'GREEN' || !source.official_url)
     return review('SOURCE_NOT_APPROVED');
   if (!candidate?.canonical_url || !isOfficialUrl(candidate.canonical_url, source.official_url))
@@ -410,6 +411,9 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
     return review('INSUFFICIENT_SUBSTANTIVE_PAYMENTS_CONTEXT', {
       canonicalUrl: canonical, sourcePublishedAt: publishedAt });
 
+  const binaryEvidence = binaryReceipt && isHtml && !pdfEvidence && !documentEvidence
+    ? await corroborateBinaryParent({receipt:binaryReceipt,source,canonical,publicationDate:publishedAt,html,content}).catch(()=>null)
+    : null;
   const normalizedContent = content.toLowerCase().replace(/\s+/g, ' ').trim();
   const contentFingerprint = await sha256(normalizedContent);
   const summarySentences = t3Profile ? [...new Set(sentences)].filter(sentence => PAYMENT_SUBJECT.test(sentence) && PAYMENT_OPERATION.test(sentence.replace(/\bpayments?\b/gi, ''))) : [...new Set(sentences)];
@@ -452,6 +456,7 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
       timestamp_verified: true,
       publication_precision: publicationDate.precision,
       ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
+      ...(binaryEvidence ? { binary_evidence: binaryEvidence } : {}),
       ...(pdfEvidence ? { pdf_evidence: {
         original_url: pdfEvidence.originalUrl,
         retrieved_url: pdfEvidence.retrievedUrl,
@@ -487,10 +492,10 @@ async function validateAgainstSource({ candidate, source, fetchImpl, now, timeou
 
 export async function validateCandidateSource({ candidate, source, fetchImpl = fetch,
   now = () => Date.now(), timeoutMs = 15000, editorialApproval = null, reassess = null,
-  supplementary = false, loadPdf }) {
+  supplementary = false, loadPdf, binaryReceipt = null }) {
   const evidence = { attempted: false, status: 'NOT_ATTEMPTED', reason: 'SOURCE_NOT_ELIGIBLE' };
   const result = await validateAgainstSource({ candidate, source, fetchImpl, now, timeoutMs,
-    editorialApproval, evidence, reassess, supplementary, loadPdf });
+    editorialApproval, evidence, reassess, supplementary, loadPdf, binaryReceipt });
   if (evidence.status === 'FAILED') evidence.reason = result.reasonCode;
   return { ...result, evidenceVerification: { ...evidence },
     validationPayload: { ...result.validationPayload, evidence_verification: { ...evidence } } };
