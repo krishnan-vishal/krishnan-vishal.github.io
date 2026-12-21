@@ -195,7 +195,12 @@ jobs:
       - name: Prepare pinned local speech model for media
         if: steps.lead.outputs.has_media == 'true'
         continue-on-error: true
-        run: env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-asr"
+        run: |
+          if ! test -x /usr/bin/cmake || ! test -x /usr/bin/g++ || ! test -x /usr/bin/make; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends cmake g++ make
+          fi
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-asr"
       - name: Extract and replay without backend credentials
         if: steps.lead.outputs.has_lead == 'true'
         run: |

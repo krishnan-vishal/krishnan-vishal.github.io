@@ -311,3 +311,8 @@ Supersedes the single-attempt limitation in the preceding proposed worker checkp
 ### 2026-12-21 — PR #1089 hosted sandbox mount correction
 
 Exact CI run 50717071278, job 156500554293, reports Bubblewrap permission denied traversing the private runner checkout to binary-extract.py. Security and Integrity and BIS/GDELT passed on prior head. Correction stages only public input bytes, reviewed parser and checksum-verified model/executable under random non-listable /tmp directories with read-only files and automatic cleanup; private checkout, lead/receipt data and credentials are not mounted. Pinned public upstream build directory also made traversable without exposing private workflow paths. Network/user-namespace isolation and fail-closed behavior unchanged. Added staging-path, modes and cleanup regression. Local 47/47 Node tests, 9 Python passed and one speech test skipped; hosted sandbox/ASR required. No release approval, deployment or production acceptance claimed.
+
+
+### 2026-12-21 — hosted OCR verified; speech toolchain correction
+
+CI run 50719318685 (job 156507638948) passed hosted isolated OCR/scanned-PDF sandbox checks, then failed at speech preparation because /usr/bin/cmake was absent. Existing targeted and media-only production setup now explicitly ensure distribution CMake, g++ and make are available at sandbox paths; no new scheduler, paid resource or credential. YAML validation and 8/8 binary Node tests passed locally. Hosted speech and full CI still required before release.

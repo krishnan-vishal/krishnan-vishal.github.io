@@ -132,9 +132,9 @@ jobs:
       - name: Exercise pinned speech model without backend credentials
         if: steps.binary_changes.outputs.changed == 'true'
         run: |
-          if ! command -v espeak-ng >/dev/null; then
+          if ! command -v espeak-ng >/dev/null || ! test -x /usr/bin/cmake || ! test -x /usr/bin/g++ || ! test -x /usr/bin/make; then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends espeak-ng
+            sudo apt-get install -y --no-install-recommends espeak-ng cmake g++ make
           fi
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-ci-asr"
           M44_REQUIRE_ASR=1 GPIR_ASR_PATH="$RUNNER_TEMP/m44-ci-asr" python3 tests/m44-binary-worker.test.py
