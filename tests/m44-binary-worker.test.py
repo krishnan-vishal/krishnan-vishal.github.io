@@ -29,6 +29,30 @@ class WorkerTest(unittest.TestCase):
             f=pathlib.Path(t)/'x.png';f.write_bytes(b'fixture')
             with patch.object(subprocess,'run',return_value=subprocess.CompletedProcess([],1)):
                 self.assertEqual(worker.sandbox(f)['reason'],'SANDBOX_UNAVAILABLE')
+    def test_private_checkout_staging_is_readonly_and_cleaned(self):
+        with tempfile.TemporaryDirectory() as t:
+            private=pathlib.Path(t)
+            f=private/'x.png';f.write_bytes(b'public fixture')
+            staged=[]
+            def check(args,**kwargs):
+                self.assertIn('--unshare-user',args)
+                self.assertIn('--disable-userns',args)
+                self.assertNotIn('--share-net',args)
+                self.assertIn('--clearenv',args)
+                for i,a in enumerate(args):
+                    if a=='--ro-bind' and args[i+2] in ('/worker.py','/input.png'):
+                        path=pathlib.Path(args[i+1]);staged.append(path)
+                        self.assertEqual(path.parent.parent,pathlib.Path('/tmp'))
+                        self.assertEqual(path.parent.stat().st_mode & 0o777,0o711)
+                        self.assertEqual(path.stat().st_mode & 0o777,0o444)
+                self.assertEqual(len(staged),2)
+                self.assertEqual(staged[1].read_bytes(),b'public fixture')
+                self.assertNotIn(str(private),' '.join(args))
+                return subprocess.CompletedProcess([],1)
+            with patch.object(subprocess,'run',side_effect=check):
+                self.assertEqual(worker.sandbox(f)['reason'],'SANDBOX_UNAVAILABLE')
+            self.assertTrue(all(not path.parent.exists() for path in staged))
+            self.assertTrue(f.exists())
     @unittest.skipUnless(shutil.which('convert') and shutil.which('tesseract'),'local OCR tools unavailable')
     def test_real_image(self):
         with tempfile.TemporaryDirectory() as t:

@@ -1,5 +1,5 @@
 """Trusted, credential-free wrapper: public HTTPS byte download and two isolated replays."""
-import hashlib, http.client, ipaddress, json, os, pathlib, resource, socket, ssl, subprocess, sys, tempfile
+import hashlib, http.client, ipaddress, json, os, pathlib, resource, shutil, socket, ssl, subprocess, sys, tempfile
 from urllib.parse import urlsplit
 
 CAP=2_000_000
@@ -33,29 +33,46 @@ def download(lead,destination):
 def sandbox(file):
     asr=pathlib.Path(os.environ.get("GPIR_ASR_PATH","/nonexistent"))
     script=pathlib.Path(__file__).with_name('binary-extract.py').resolve()
-    # File is only mounted read-only; directory stays private (0700).
-    file.chmod(0o644)
-    target='/input'+file.suffix
-    args=['sudo','-n','bwrap','--unshare-all','--die-with-parent','--new-session',
-          '--unshare-user','--uid','65534','--gid','65534','--disable-userns','--clearenv','--ro-bind','/usr','/usr',
-          '--symlink','usr/bin','/bin','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
-          '--proc','/proc','--dev','/dev','--perms','1777','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/fonts','/etc/fonts',
-          '--ro-bind',str(script),'/worker.py','--ro-bind',str(file),target,'--setenv','PATH','/usr/bin:/bin',
-          '--setenv','LANG','C.UTF-8']
-    if (asr/'whisper-cli').is_file() and (asr/'model.bin').is_file():
-        if (asr/'model.bin').stat().st_size<=80_000_000 and sha((asr/'model.bin').read_bytes())=='be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21':
-            args+=['--dir','/asr','--ro-bind',str(asr/'whisper-cli'),'/asr/whisper-cli',
-                '--ro-bind',str(asr/'model.bin'),'/asr/model.bin']
-    args+=['--chdir','/tmp','/usr/bin/python3','/worker.py',target]
-    # No workspace, home, tokens or network; sandbox cannot modify trusted output path.
-    with tempfile.TemporaryFile() as output:
-        def sandbox_limits():
-            resource.setrlimit(resource.RLIMIT_FSIZE,(4_000_000,4_000_000))
-        result=subprocess.run(args,stdout=output,stderr=None if os.getenv('M44_REQUIRE_SANDBOX')=='1' or os.getenv('M44_REQUIRE_ASR')=='1' else subprocess.DEVNULL,timeout=100,preexec_fn=sandbox_limits,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
-        if result.returncode:return {'status':'DEFERRED','reason':'SANDBOX_UNAVAILABLE'}
-        output.seek(0); raw=output.read(100_001)
-        if len(raw)>100_000:return {'status':'DEFERRED','reason':'EXTRACTION_DEFERRED'}
-        return json.loads(raw)
+    # Namespaced UID cannot traverse the runner's private checkout or temp directories.
+    # Only public source bytes and reviewed parser/model are staged; no lead/receipt or credentials.
+    with tempfile.TemporaryDirectory(prefix='gpir-bwrap-',dir='/tmp') as staging:
+        stage=pathlib.Path(staging)
+        stage.chmod(0o711)
+        parser=stage/'worker.py'
+        public_input=stage/('input'+file.suffix)
+        shutil.copyfile(script,parser)
+        shutil.copyfile(file,public_input)
+        parser.chmod(0o444)
+        public_input.chmod(0o444)
+        target='/input'+file.suffix
+        args=['sudo','-n','bwrap','--unshare-all','--die-with-parent','--new-session',
+              '--unshare-user','--uid','65534','--gid','65534','--disable-userns','--clearenv','--ro-bind','/usr','/usr',
+              '--symlink','usr/bin','/bin','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
+              '--proc','/proc','--dev','/dev','--perms','1777','--tmpfs','/tmp','--dir','/etc','--ro-bind','/etc/ld.so.cache','/etc/ld.so.cache','--ro-bind-try','/etc/fonts','/etc/fonts',
+              '--ro-bind',str(parser),'/worker.py','--ro-bind',str(public_input),target,'--setenv','PATH','/usr/bin:/bin',
+              '--setenv','LANG','C.UTF-8']
+        if (asr/'whisper-cli').is_file() and (asr/'model.bin').is_file():
+            if (asr/'model.bin').stat().st_size<=80_000_000 and sha((asr/'model.bin').read_bytes())=='be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21':
+                executable=stage/'whisper-cli'
+                model=stage/'model.bin'
+                shutil.copyfile(asr/'whisper-cli',executable)
+                shutil.copyfile(asr/'model.bin',model)
+                executable.chmod(0o555)
+                model.chmod(0o444)
+                if sha(model.read_bytes())!='be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21':
+                    return {'status':'DEFERRED','reason':'ASR_MODEL_UNAVAILABLE'}
+                args+=['--dir','/asr','--ro-bind',str(executable),'/asr/whisper-cli',
+                    '--ro-bind',str(model),'/asr/model.bin']
+        args+=['--chdir','/tmp','/usr/bin/python3','/worker.py',target]
+        # No workspace, home, tokens or network; sandbox cannot modify trusted output path.
+        with tempfile.TemporaryFile() as output:
+            def sandbox_limits():
+                resource.setrlimit(resource.RLIMIT_FSIZE,(4_000_000,4_000_000))
+            result=subprocess.run(args,stdout=output,stderr=None if os.getenv('M44_REQUIRE_SANDBOX')=='1' or os.getenv('M44_REQUIRE_ASR')=='1' else subprocess.DEVNULL,timeout=100,preexec_fn=sandbox_limits,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+            if result.returncode:return {'status':'DEFERRED','reason':'SANDBOX_UNAVAILABLE'}
+            output.seek(0); raw=output.read(100_001)
+            if len(raw)>100_000:return {'status':'DEFERRED','reason':'EXTRACTION_DEFERRED'}
+            return json.loads(raw)
 def work(lead,downloader=download,extractor=sandbox):
     base={'key':lead['key'],'version':lead['version']}
     def defer(reason):return {**base,'status':'DEFERRED','reason':reason}

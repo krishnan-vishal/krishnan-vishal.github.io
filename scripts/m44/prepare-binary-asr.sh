@@ -6,7 +6,7 @@ umask 077
 dest="$1"
 mkdir -p "$dest"
 rev=96ec4d9823e9d0211944172da35f9f29134af990
-root="$(mktemp -d)"
+root="$(mktemp -d /tmp/gpir-asr-build.XXXXXXXX)"
 trap 'sudo -n rm -rf -- "$root"' EXIT
 src="$root/src"
 build="$root/build"
@@ -16,9 +16,11 @@ git -C "$src" init -q
 timeout 35 git -C "$src" fetch -q --depth=1 https://github.com/ggml-org/whisper.cpp.git "$rev"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$rev"
-# The outer directory remains 0700. Public upstream sources are mounted read-only.
+# Namespaced UID needs traversal of this random public-source-only directory.
+# No repository credentials, lead metadata or private receipts are staged here.
+chmod 711 "$root"
 chmod -R a+rX "$src"
-# Only public build files are created under the private outer directory.
+# Only public build files are created under this non-listable outer directory.
 umask 022
 sandbox=(sudo -n bwrap --unshare-all --die-with-parent --new-session --unshare-user --uid 65534 --gid 65534 --disable-userns
   --clearenv --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64
