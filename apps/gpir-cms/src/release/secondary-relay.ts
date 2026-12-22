@@ -50,6 +50,85 @@ function decodeReplica(row: ReplicaRow) {
   return p
 }
 
+
+const EXPERT_ID = /^gpir-expert:[a-f0-9]{32}$/
+const EXPERT_FIELDS = new Set([
+  'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
+  'industries', 'topics', 'career', 'qualifications', 'contribution', 'recognition',
+  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence', 'nationality',
+])
+export function validExpertPackage(p: any) {
+  if (!p || p.kind !== 'gpir-domain-expert' || !EXPERT_ID.test(p.id || '') ||
+      p.accessClass !== 'ENTITLED' || typeof p.revision !== 'string' ||
+      !Number.isFinite(Date.parse(p.revision)) || Date.parse(p.revision) > Date.now()+60000 ||
+      Object.keys(p).some(k => !['kind','id','state','revision','releaseThrough','accessClass','profile'].includes(k)))
+    return false
+  if (p.state === 'ARCHIVED') return p.profile === null && p.releaseThrough === null
+  if (p.state !== 'PUBLIC' || typeof p.releaseThrough !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(p.releaseThrough) || !Number.isFinite(Date.parse(p.releaseThrough)) ||
+      !p.profile || Array.isArray(p.profile) || typeof p.profile !== 'object' ||
+      Object.keys(p.profile).some(k => !EXPERT_FIELDS.has(k))) return false
+  const v = p.profile
+  const exact = (value: any, keys: string[]) => value && typeof value === 'object' &&
+    !Array.isArray(value) && Object.keys(value).every(k => keys.includes(k))
+  const sourced = (value: any) => exact(value, ['url','publisher','checkedAt']) &&
+    ['url','publisher','checkedAt'].every(k => typeof value[k] === 'string')
+  const claim = (value: any) => exact(value, ['text','source','period']) &&
+    typeof value.text === 'string' && (value.period === undefined || typeof value.period === 'string') && sourced(value.source)
+  return ['name','sortKey','title','employer','jurisdiction','checkedAt'].every(k => typeof v[k] === 'string' && v[k].trim()) &&
+    Number.isInteger(v.verifiedYears) && v.verifiedYears >= 16 &&
+    sourced(v.officialBio) && ['summary','contribution','tenureEvidence'].every(k => claim(v[k])) &&
+    ['regions','industries','topics'].every(k => Array.isArray(v[k]) && v[k].length > 0 && v[k].every((x:any)=>typeof x==='string')) &&
+    ['career','qualifications','recognition','corrections'].every(k => Array.isArray(v[k]) && v[k].every(claim)) &&
+    (v.nationality == null || (exact(v.nationality,['code','label','source']) && /^[A-Z]{2}$/.test(v.nationality.code || '') &&
+      typeof v.nationality.label==='string' && !!v.nationality.label.trim() && sourced(v.nationality.source) &&
+      /^https:\/\//.test(v.nationality.source.url) && /^\d{4}-\d{2}-\d{2}$/.test(v.nationality.source.checkedAt))) &&
+    (!v.linkedin || (exact(v.linkedin,['url','identityConfirmed']) && typeof v.linkedin.url==='string' && v.linkedin.identityConfirmed===true)) &&
+    (!v.portrait || (exact(v.portrait,['url','identityConfirmed','reuseLicense']) && typeof v.portrait.url==='string' && v.portrait.identityConfirmed===true && typeof v.portrait.reuseLicense==='string'))
+}
+
+function decodeExpertReplica(row: ReplicaRow, secret: string) {
+  if (typeof row.source_payload !== 'string' || !SHA.test(row.source_hash || '')) throw Error('BCP_INTEGRITY_ERROR')
+  const p = JSON.parse(row.source_payload)
+  if (!validExpertPackage(p) || signArtifact(p, secret).sha256 !== row.source_hash)
+    throw Error('BCP_INTEGRITY_ERROR')
+  return p
+}
+
+async function mirrorExpert(p: any, secret: string) {
+  if (!validExpertPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
+  const integrity = signArtifact(p, secret)
+  const key = 'bcp:expert:' + p.id
+  try {
+    const db = await replicaDB()
+    const current = await readReplica(db, key)
+    if (current.length > 1) return reply({ error: 'BCP_IDENTITY_CONFLICT' }, 409)
+    const existing = current[0]
+    if (existing) {
+      const prior = decodeExpertReplica(existing, secret)
+      if (prior.id !== p.id) return reply({ error: 'BCP_IDENTITY_CONFLICT' }, 409)
+      if (Date.parse(prior.revision) > Date.parse(p.revision)) return reply({ error: 'BCP_STALE_SOURCE' }, 409)
+      if (Date.parse(prior.revision) === Date.parse(p.revision) && existing.source_hash !== integrity.sha256)
+        return reply({ error: 'BCP_VERSION_CONFLICT' }, 409)
+    }
+    if (!existing) {
+      const result = await db.prepare(
+        'INSERT INTO editorial_metadata (id, source_record_key, source_payload, source_hash, source_validation_summary, migration_status) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source_record_key) DO NOTHING'
+      ).bind(randomUUID(), key, JSON.stringify(p), integrity.sha256, 'Signed entitled expert recovery projection.', 'RECONCILED').run()
+      if (!result.success || result.meta.changes !== 1) return reply({ error: 'BCP_CONCURRENT_RETRY' }, 409)
+    } else if (existing.source_hash !== integrity.sha256) {
+      const result = await db.prepare(
+        "UPDATE editorial_metadata SET source_payload = ?, source_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND source_record_key = ? AND source_hash = ?"
+      ).bind(JSON.stringify(p), integrity.sha256, existing.id, key, existing.source_hash).run()
+      if (!result.success || result.meta.changes !== 1) return reply({ error: 'BCP_CONCURRENT_RETRY' }, 409)
+    }
+    const readback = await readReplica(db, key)
+    if (readback.length !== 1 || signArtifact(decodeExpertReplica(readback[0],secret), secret).sha256 !== integrity.sha256 ||
+        readback[0].source_hash !== integrity.sha256) return reply({ error: 'BCP_READBACK_MISMATCH' }, 503)
+    return reply({ status: 'BCP_SECONDARY_EXPERT_VERIFIED', id: p.id, revision: p.revision, digest: integrity.sha256 })
+  } catch { return reply({ error: 'BCP_EXPERT_PERSISTENCE_FAILED' }, 503) }
+}
+
 // Only the authenticated primary release service may submit signed current
 // reader packages. Store them by stable identity; do not import draft history.
 export const secondaryRelayEndpoint: Endpoint = {
@@ -62,10 +141,12 @@ export const secondaryRelayEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
     const p = input?.publication
-    if (!validSecondaryPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
+    const expert = p?.kind === 'gpir-domain-expert'
+    if (expert ? !validExpertPackage(p) : !validSecondaryPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
     const integrity = signArtifact(p, secret)
     if (!SHA.test(input?.integrity?.signature || '') || !equal(input.integrity.signature, integrity.signature) ||
         input.integrity.sha256 !== integrity.sha256) return reply({ error: 'BCP_SIGNATURE_INVALID' }, 403)
+    if (expert) return mirrorExpert(p, secret)
     const key = 'bcp:current:' + p.publicationId
     let stage = 'BCP_PERSISTENCE_UNAVAILABLE'
     try {
@@ -124,6 +205,17 @@ export const secondaryReadEndpoint: Endpoint = {
       return reply({ error: 'BCP_AUTH_REQUIRED' }, 401)
     let input: any
     try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if (input?.expertId !== undefined) {
+      if (!EXPERT_ID.test(input.expertId) || Object.keys(input).length !== 1) return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
+      try {
+        const found = await readReplica(await replicaDB(), 'bcp:expert:' + input.expertId)
+        if (found.length !== 1) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+        const p = decodeExpertReplica(found[0], relaySecret)
+        if (p.id !== input.expertId || p.state !== 'PUBLIC' || p.releaseThrough < new Date().toISOString().slice(0,10))
+          return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+        return reply({ publication: p, integrity: signArtifact(p, secret) })
+      } catch { return reply({ error: 'BCP_READ_FAILED' }, 503) }
+    }
     if (!ID.test(input?.publicationId || '') || !UUID.test(input?.supabaseRecordId || ''))
       return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
     try {

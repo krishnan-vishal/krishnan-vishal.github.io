@@ -37,7 +37,7 @@ export function expertError(key, value, role, now = new Date()) {
       || !date(value.checkedAt) || value.checkedAt > today || !source(value.officialBio)
       || !exactKeys(value.officialBio, ['url', 'publisher', 'checkedAt'])
       || !publicClaim(value.summary) || summaryWords < 45 || summaryWords > 70
-      || !Number.isInteger(value.verifiedYears) || value.verifiedYears < 10 || !publicClaim(value.tenureEvidence)
+      || !Number.isInteger(value.verifiedYears) || value.verifiedYears < 16 || !publicClaim(value.tenureEvidence)
       || !claims(value.career) || value.career.length < 2 || value.career.length > 5
       || !value.career.every(item => publicClaim(item) && nonempty(item.period))
       || ![value.qualifications, value.recognition, value.corrections].every(items => claims(items) && items.every(publicClaim))
@@ -45,6 +45,12 @@ export function expertError(key, value, role, now = new Date()) {
       value.contribution.source.publisher.trim().toLowerCase() === value.officialBio.publisher.trim().toLowerCase() ||
       url(value.contribution.source.url).hostname === url(value.officialBio.url).hostname) {
     return 'Complete dated, sourced career and profile evidence before release.'
+  }
+  if (value.nationality != null && (!exactKeys(value.nationality, ['code', 'label', 'source']) ||
+      !/^[A-Z]{2}$/.test(value.nationality.code || '') || !nonempty(value.nationality.label) ||
+      !source(value.nationality.source) || value.nationality.source.checkedAt > today ||
+      !exactKeys(value.nationality.source, ['url', 'publisher', 'checkedAt']))) {
+    return 'Nationality requires explicit public evidence; never infer it from jurisdiction.'
   }
   if ((value.linkedin && (!/^(www\.)?linkedin\.com$/.test(url(value.linkedin.url)?.hostname || '') ||
       !url(value.linkedin.url).pathname.startsWith('/in/') || value.linkedin.identityConfirmed !== true ||

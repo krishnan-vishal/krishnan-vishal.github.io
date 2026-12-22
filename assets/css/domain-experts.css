@@ -143,3 +143,66 @@ body.expert-directory {background:radial-gradient(ellipse at 75% 0%,#234458,#071
   .expert-profile-identity {grid-template-columns:minmax(5rem,7rem) minmax(0,1fr);}
   .expert-profile-identity :is(img,.expert-initials) {height:8rem;}
 }
+
+/* Compact directory edition: visual identity, relevant evidence and optional details. */
+.expert-main {max-width:90rem;}
+.expert-metrics {gap:.5rem;margin:.55rem 0;}
+.expert-metrics > div {padding:.55rem .8rem;gap:.12rem;}
+.expert-metrics strong {font-size:1.45rem;}
+.expert-metrics span {font-size:.78rem;}
+#expert-views {margin:.5rem 0;}
+.expert-grid .tools {padding:.6rem .8rem;gap:.5rem;}
+.expert-grid.has-profile .region-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.55rem;}
+#expert-regional-cards .region-card {padding:.65rem .75rem;border-radius:.65rem;}
+#expert-regional-cards .region-card h3 {padding:.2rem 0 .4rem;margin:0;font-size:1.02rem;line-height:1.25;}
+#expert-regional-cards .region-card p {margin:.3rem 0;font-size:.78rem;}
+#expert-regional-cards .region-card.is-empty {padding:.55rem .7rem;}
+#expert-regional-cards .region-card.is-empty h3 {border-bottom:0;padding:0;font-size:.98rem;}
+#expert-regional-cards .region-card.is-empty p {color:#d3dbe1;}
+.expert-grid.has-profile .region-card.has-people {grid-column:1/-1;}
+#expert-regional-cards .region-card ul {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.45rem;margin:.35rem 0 0;}
+#expert-regional-cards .expert-person-card {display:grid;grid-template-columns:2.85rem minmax(0,1fr);align-items:start;gap:.5rem;padding:.5rem;min-height:5rem;}
+.expert-person-card > img,.expert-person-card > .expert-initials {width:2.85rem;height:3.25rem;object-fit:cover;border-radius:.35rem;font-size:.98rem;}
+.expert-person-info {gap:.17rem;line-height:1.22;}
+.expert-person-info strong {font-size:.99rem;line-height:1.25;}
+.expert-person-info > span:not(.expert-card-tags) {font-size:.8rem;}
+.expert-person-info small {font-size:.72rem;}
+.expert-name {display:flex;gap:.35rem;align-items:center;min-width:0;}
+.expert-name > span {min-width:0;overflow-wrap:anywhere;}
+.expert-name > .expert-nationality-flag {display:inline-block;flex:0 0 1.35rem;width:1.35rem;height:.9rem;object-fit:contain;border:0;border-radius:2px;box-shadow:0 0 0 1px #ffffff32;}
+.expert-detail h2.expert-name {font-size:clamp(1.25rem,2.2vw,1.9rem);margin:.05rem 0 .45rem;line-height:1.2;}
+.expert-detail h2 .expert-nationality-flag {width:1.55rem;height:1rem;flex-basis:1.55rem;}
+.expert-detail {padding:.8rem;}
+#expert-profile {gap:.5rem;}
+.expert-profile-identity {grid-template-columns:3.7rem minmax(0,1fr);align-items:start;gap:.65rem;}
+.expert-profile-identity > :is(img,.expert-initials) {width:3.7rem;height:4.3rem;object-fit:cover;border-radius:.45rem;}
+.expert-profile-identity > .expert-initials {font-size:1.3rem;}
+.expert-identity-copy strong {font-size:1.04rem;}
+.expert-identity-copy p {font-size:.85rem;margin:.12rem 0;}
+.expert-identity-copy small {font-size:.72rem;margin:.1rem 0;}
+.expert-profile-identity .expert-experience {display:inline-block;width:auto;height:auto;border:0;border-radius:99px;padding:.15rem .5rem;margin-top:.25rem;background:#edd5a3;color:#102438;font-size:.73rem;font-weight:700;}
+.expert-card-tags {gap:.2rem;}
+.expert-card-tags span {font-size:.65rem;padding:.12rem .32rem;line-height:1.25;}
+.expert-profile-tabs {gap:.2rem;padding:.2rem;}
+.expert-profile-tabs button {font-size:.73rem;min-height:2.75rem;padding:.35rem .5rem;}
+.expert-profile-panel {gap:.4rem;grid-template-columns:minmax(0,1fr);}
+.expert-claim-panel {padding:.55rem .65rem;}
+.expert-claim-panel h3 {font-size:.94rem;margin:0 0 .3rem;padding-bottom:.22rem;}
+.expert-claim-panel p {font-size:.8rem;margin:.25rem 0;line-height:1.42;}
+.expert-claim-panel p small {font-size:.68rem;}
+.expert-tags {gap:.25rem;}
+.expert-tags span {font-size:.73rem;padding:.23rem .4rem;}
+.expert-back {min-height:2.75rem;font-size:.75rem;}
+@media(min-width:65.01rem) and (min-height:40rem) {
+    .expert-grid.has-profile .expert-detail {max-height:calc(100vh - 1.5rem);overflow:auto;overscroll-behavior:contain;scrollbar-color:#b69b6c #102438;}
+}
+@media(max-width:65rem) {
+    .expert-grid.has-profile .region-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))!important;}
+    .expert-grid.has-profile .expert-detail {grid-row:2;margin-bottom:.2rem;}
+    .expert-grid.has-profile > section:first-of-type {grid-row:3;}
+}
+@media(max-width:30rem) {
+    #expert-regional-cards .region-card ul {grid-template-columns:1fr;}
+    .expert-grid.has-profile .region-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+    .expert-profile-tabs button {flex:1 1 30%;}
+}

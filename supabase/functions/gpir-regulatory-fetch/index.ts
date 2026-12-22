@@ -245,7 +245,7 @@ async function handleExpertScreen(sourceId: string, names: string[]) {
         if (xml.length > maxBytes) throw new Error("EXPERT_SCREEN_SOURCE_TOO_LARGE");
         const receipt = screenExpertSnapshot(xml, authority, url, names);
         if (new Date(receipt.publicationDate).getTime() > Date.now()) throw new Error("EXPERT_SCREEN_FUTURE_SNAPSHOT");
-        receipts.push({ ...receipt, sha256: await sha256Hex(xml), finalUrl });
+        receipts.push({ ...receipt, sha256: await sha256Hex(xml), finalDownloadHost: new URL(finalUrl).hostname });
     }
     return { receipts, databaseWritten: false, clearanceGranted: false };
 }

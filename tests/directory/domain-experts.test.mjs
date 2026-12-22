@@ -78,3 +78,19 @@ test('Chapter and region menus include Domain Experts alongside Industry Partici
         assert.match(markup, /Industry Participants[^]*?href="\.\.\/\.\.\/pages\/intelligence\/domain-experts\.html"><strong>Domain Experts/);
     }
 });
+
+test('Nationality is optional and must have explicit dated public evidence', () => {
+    const nationality={code:'GB',label:'British',source:officialBio};
+    assert.equal(expertError(id,{...profile,nationality},'admin',now),null);
+    for (const invalid of [{code:'GB',label:'British'}, {...nationality,code:'GB/../'}, {...nationality,source:{...officialBio,privateNote:'withheld'}}, {...nationality,source:{...officialBio,checkedAt:'2027-01-01'}}]) {
+        assert.ok(expertError(id,{...profile,nationality:invalid},'admin',now));
+    }
+});
+test('Compact overview keeps career detail optional and uses evidence-backed flags', () => {
+    const script=readFileSync('assets/js/domain-experts.mjs','utf8');
+    assert.match(script,/function nameWithFlag\(/);
+    assert.match(script,/card\.nationality/);
+    assert.match(script,/function experienceYears\(/);
+    assert.match(script,/panel\('Highlights'/);
+    assert.doesNotMatch(script.slice(script.indexOf("panel('Overview'"),script.indexOf("panel('Highlights'")),/card\.career/);
+});

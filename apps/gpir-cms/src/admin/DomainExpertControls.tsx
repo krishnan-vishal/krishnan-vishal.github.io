@@ -103,9 +103,14 @@ export function ExpertReleaseControl() {
         throw Error('Save an owner-cleared PUBLIC or ARCHIVED record before synchronizing')
       const r = await request('/api/release/domain-expert', { method:'POST', body:JSON.stringify({id:doc.sourceRecordKey}) })
       const receipt = await r.json()
-      if (!r.ok || receipt.id !== doc.sourceRecordKey || receipt.state !== doc.sourcePayload.state || !receipt.revision)
-        throw Error(receipt.error || 'No release receipt')
-      setResult('Reader sync confirmed: ' + receipt.state + ' · ' + receipt.revision)
+      if (!r.ok && receipt.core === 'VERIFIED' && receipt.bcp === 'PENDING_RETRY') {
+        setResult('Reader sync confirmed; Secondary Payload recovery receipt pending. Retry the same saved record.')
+        return
+      }
+      if (!r.ok || receipt.id !== doc.sourceRecordKey || receipt.state !== doc.sourcePayload.state || !receipt.revision ||
+          receipt.core !== 'VERIFIED' || receipt.bcp?.outcome !== 'BCP_SECONDARY_EXPERT_VERIFIED')
+        throw Error((receipt.error || 'No release receipt') + (receipt.upstreamStatus ? ' (Core HTTP ' + receipt.upstreamStatus + ')' : ''))
+      setResult('Reader sync and Secondary Payload recovery confirmed: ' + receipt.state + ' · ' + receipt.revision)
     } catch (err) { setResult(err instanceof Error ? err.message : 'Synchronization unavailable') }
     finally { setBusy(false) }
   }
