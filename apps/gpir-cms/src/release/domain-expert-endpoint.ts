@@ -7,7 +7,7 @@ import { relayExpertSecondary } from './payload-secondary-client'
 export const deliveryFields = [
   'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
   'industries', 'topics', 'career', 'qualifications', 'contribution', 'recognition',
-  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence',
+  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence', 'nationality',
 ] as const
 
 const CORE_ORIGIN = 'https://qlnvhfapctcpzqyuhhth.supabase.co'
@@ -16,6 +16,23 @@ export function expertCoreConnection(env: Record<string, string | undefined>) {
   const key = env.GPIR_CORE_SUPABASE_SECRET_KEY || env.GPIR_SUPABASE_SECRET_KEY
   if (base !== CORE_ORIGIN || !key) return null
   return { base, key }
+}
+
+// Keep the existing Worker compatibility date. The native redirect "error"
+// mode requires fetch_redirect_error before 2026-12-22. Manual mode never
+// follows a redirect; the caller rejects every non-success HTTP response.
+export async function requestExpertCoreRelease(
+  core: { base: string; key: string }, body: Record<string, unknown>,
+  fetchImpl: typeof fetch = fetch,
+) {
+  if (core.base !== CORE_ORIGIN || !core.key) throw new Error('EXPERT_CORE_CONFIGURATION_UNAVAILABLE')
+  const headers = new Headers({ 'content-type': 'application/json' })
+  headers.set('apikey', core.key)
+  if (!core.key.startsWith('sb_secret_')) headers.set('authorization', 'Bearer ' + core.key)
+  return fetchImpl(core.base + '/rest/v1/rpc/gpir_sync_domain_expert', {
+    method: 'POST', headers, redirect: 'manual', signal: AbortSignal.timeout(10000),
+    body: JSON.stringify(body),
+  })
 }
 
 async function runtimeEnvironment() {
@@ -60,17 +77,10 @@ export const domainExpertEndpoint: Endpoint = {
       const env = await runtimeEnvironment()
       const core = expertCoreConnection(env)
       if (!core) return reply({ error: 'EXPERT_CORE_CONFIGURATION_UNAVAILABLE' }, 503)
-      const { base, key } = core
-      const headers = new Headers({ 'content-type': 'application/json' })
-      headers.set('apikey', key)
-      if (!key.startsWith('sb_secret_')) headers.set('authorization', 'Bearer ' + key)
       stage = 'EXPERT_CORE_TRANSPORT_UNAVAILABLE'
-      const response = await fetch(base + '/rest/v1/rpc/gpir_sync_domain_expert', {
-        method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({
-          p_id: id, p_revision: record.updatedAt, p_profile: projected,
-          p_release_through: published ? profile.review.releaseThrough : null,
-        }),
+      const response = await requestExpertCoreRelease(core, {
+        p_id: id, p_revision: record.updatedAt, p_profile: projected,
+        p_release_through: published ? profile.review.releaseThrough : null,
       })
       if (!response.ok) return reply({ error: 'EXPERT_CORE_RPC_REFUSED', upstreamStatus: response.status }, 503)
       if (await response.json() !== true) return reply({ error: 'STALE_OR_CONFLICTING_REVISION' }, 409)

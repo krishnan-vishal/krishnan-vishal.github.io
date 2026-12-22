@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="GPIR public security, editorial, responsible AI, data protection and assurance evidence.">
+    <meta name="theme-color" content="#102442">
+    <title>Trust Centre | FINTECHOISIS GPIR</title>
+    <link rel="canonical" href="https://fintechoisis.com/pages/trust/">
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #102442;
+            --gold: #a97924;
+            --ink: #26364c;
+            --muted: #59677a;
+            --paper: #fbf9f4;
+            --line: #dfd2ba;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background: var(--paper);
+            line-height: 1.65;
+        }
+
+        a { color: #15528a; text-underline-offset: .18em; }
+        a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+        .trust-shell { width: min(94%, 1080px); margin: 0 auto; padding: 1.5rem 0 4rem; }
+        .trust-top { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+        .trust-brand { color: var(--navy); font-weight: 800; letter-spacing: .08em; text-decoration: none; }
+        .trust-top a:last-child { white-space: nowrap; }
+        .trust-hero {
+            margin: 2rem 0;
+            padding: clamp(1.5rem, 5vw, 3.5rem);
+            border-radius: 1.25rem;
+            color: #fffaf0;
+            background: linear-gradient(125deg, #102442, #183d5a 70%, #775b31);
+        }
+
+        .trust-hero h1 { margin: 0; font: 700 clamp(2rem, 5vw, 3.5rem)/1.1 Georgia, serif; }
+        .trust-hero p { max-width: 760px; margin: 1rem 0 0; }
+        .trust-note {
+            border: 1px solid var(--line);
+            border-inline-start: 5px solid var(--gold);
+            border-radius: .5rem;
+            background: #fffdf8;
+            padding: 1rem 1.25rem;
+        }
+
+        section { margin-block: 2.5rem; }
+        h2 { color: var(--navy); font: 700 clamp(1.35rem, 3vw, 1.8rem)/1.25 Georgia, serif; }
+        h3 { color: var(--navy); font-size: 1.05rem; }
+        .trust-card { padding: 1.25rem; border: 1px solid var(--line); border-radius: .85rem; background: #fffdf8; }
+        .trust-card + .trust-card { margin-top: 1rem; }
+        .trust-status { color: var(--gold); font-weight: 750; }
+        .trust-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: .85rem; background: #fffdf8; }
+        table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        th, td { padding: .85rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+        th { color: var(--navy); background: #f2ecdf; }
+        tr:last-child td { border-bottom: 0; }
+        footer { padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+
+        @media (max-width: 600px) {
+            .trust-top { align-items: flex-start; flex-direction: column; }
+            .trust-shell { width: min(92%, 1080px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="trust-shell">
+        <nav class="trust-top" aria-label="Trust Centre navigation">
+            <a class="trust-brand" href="/">FINTECHOISIS · GPIR</a>
+            <a href="/">Return to GPIR</a>
+        </nav>
+
+        <header class="trust-hero">
+            <h1>International Trust Centre</h1>
+            <p>Public evidence about GPIR security practices, editorial governance, responsible AI, data protection, service continuity and content provenance.</p>
+        </header>
+
+        <p class="trust-note"><strong>Assurance boundary:</strong> Evidence and mappings on this page are self-assessments, not independent audits, regulatory approvals or certifications. A linked policy or workflow shows the documented control or test scope only; it is not proof of universal effectiveness.</p>
+
+        <main>
+            <section aria-labelledby="security-heading">
+                <h2 id="security-heading">Security assessment</h2>
+                <div class="trust-card">
+                    <h3>OpenSSF Scorecard</h3>
+                    <p class="trust-status">Non-publishing hosted assessment completed; public Scorecard result and badge remain disabled pending owner authorization.</p>
+                    <p>The existing security-integrity workflow completed a hosted Scorecard assessment without publishing results to the Scorecard API, uploading SARIF or creating a public badge. The public Trust Centre does not display the assessment score or findings. Public publication will be considered only after the owner reviews and authorizes disclosure.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/.github/workflows/security-integrity.yml">Assessment workflow and publication setting</a> · <a href="https://github.com/ossf/scorecard">OpenSSF Scorecard project</a></p>
+                </div>
+                <div class="trust-card">
+                    <h3>Security controls and reporting</h3>
+                    <p>GPIR publishes its security scope, issue-reporting guidance and platform limitations. Its existing security-integrity workflow continues to run content, link, secret-pattern and regression checks. This candidate adds CI jobs for CodeQL analysis, changed-dependency review and source SBOM verification; their first run results are pending.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/SECURITY.md">Security policy and limitations</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/security-integrity.yml">Security-integrity and assurance checks</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/GPIR_RED_BOOK.md">Owner-accepted security baseline record</a></p>
+                </div>
+            </section>
+
+            <section aria-labelledby="editorial-heading">
+                <h2 id="editorial-heading">Editorial transparency and provenance</h2>
+                <div class="trust-card">
+                    <p>GPIR's public content contract distinguishes source-domain trust from content verification, retains original publication and retrieval dates where verified, records correction history, and keeps unresolved material out of validated publication. Source-registry membership is not a guarantee that every source page is accurate.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/CONTENT_SCHEMA.md">Content and correction rules</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/assets/data/trusted-sources.json">Public trusted-source registry</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/assets/data/announcements.json">Published announcements and provenance fields</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/pages/legal/copyright-ip-policy.html">Intellectual-property policy</a></p>
+                </div>
+            </section>
+
+            <section aria-labelledby="ai-heading">
+                <h2 id="ai-heading">Responsible AI governance</h2>
+                <div class="trust-card">
+                    <p>GPIR's published architecture keeps AI-provider services out of ordinary reader delivery and requires governed review before intelligence becomes validated public content. This documents design intent and existing controls; it is not a claim that every model output is correct or that an AI management system is certified.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/ARCHITECTURE_GUARDRAIL.md">Architecture boundaries</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/M44-AGENTIC-INTELLIGENCE.md">Published AI governance and operating evidence</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/CONTENT_SCHEMA.md">Human-review and publication rules</a></p>
+                </div>
+            </section>
+
+            <section aria-labelledby="data-heading">
+                <h2 id="data-heading">Data protection and operational reliability</h2>
+                <div class="trust-card">
+                    <p>GPIR's privacy policy describes its data practices. The published architecture and security policy identify the static-site boundary and platform limitations. Existing archive and recovery evidence is maintained under owner governance; this page makes no uptime, disaster-recovery-time or backup-completeness guarantee.</p>
+                    <p><a href="https://fintechoisis.com/pages/legal/privacy-policy.html">Privacy policy</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/ARCHITECTURE_GUARDRAIL.md">Architecture and delivery boundaries</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/SECURITY.md">Security and platform limitations</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/m43-production-archive.yml">Existing archive workflow</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/MASTER_PROJECT_LOG.md">Owner-maintained evidence and milestone record</a></p>
+                </div>
+                <div class="trust-card">
+                    <h3>Performance and reader access</h3>
+                    <p>The recorded 500,000-record M40 benchmark is evidence for its stated test configuration only, not a production availability or capacity guarantee. Reader access and publication entitlements remain governed by their existing release process.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/MASTER_PROJECT_LOG.md">M40 benchmark and scope record</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/DEVELOPMENT_GOVERNANCE.md">Owner-controlled release and publication rules</a></p>
+                </div>
+            </section>
+
+            <section aria-labelledby="alignment-heading">
+                <h2 id="alignment-heading">Evidence-based standards alignment register</h2>
+                <p>These are initial evidence mappings at a topic level. They are not clause-by-clause conformity assessments. “Evidence available” means a related public artifact exists; it does not mean every requirement is met.</p>
+                <div class="trust-table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Framework</th><th scope="col">Evidence and current boundary</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">ISO/IEC 27001 — information security</th><td>Security policy, CI controls and owner-accepted scoped controls are documented. No independent ISO audit or certification is claimed. <a href="https://www.iso.org/isoiec-27001-information-security.html">ISO reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/GPIR_RED_BOOK.md">Evidence record</a></td></tr>
+                            <tr><th scope="row">ISO/IEC 42001 — AI management</th><td>AI governance and reader-path separation have supporting architecture and operating documentation; a complete management-system assessment has not been performed. <a href="https://www.iso.org/standard/81230.html">ISO reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/ARCHITECTURE_GUARDRAIL.md">Architecture</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/M44-AGENTIC-INTELLIGENCE.md">AI evidence</a></td></tr>
+                            <tr><th scope="row">ISO 22301 — business continuity</th><td>Existing archive and recovery controls are documented, with stated evidence boundaries; no complete business-continuity audit or certification is claimed. <a href="https://www.iso.org/standard/75106.html">ISO reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/m43-production-archive.yml">Archive workflow</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/GPIR_RED_BOOK.md">Protected milestone evidence</a></td></tr>
+                            <tr><th scope="row">ISO/IEC 25010 — product quality</th><td>Existing browser, content-integrity and performance checks provide selected quality evidence; no full product-quality model assessment is claimed. <a href="https://www.iso.org/standard/78176.html">ISO reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/security-integrity.yml">Validation workflow</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/ARCHITECTURE_GUARDRAIL.md">Quality and performance guardrails</a></td></tr>
+                            <tr><th scope="row">NIST Cybersecurity Framework (CSF)</th><td>Governance, protection, detection and recovery evidence is distributed across public security policy and workflows; no complete CSF profile is yet assessed. <a href="https://www.nist.gov/cyberframework">NIST reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/security-integrity.yml">Assurance checks</a></td></tr>
+                            <tr><th scope="row">NIST AI Risk Management Framework</th><td>AI processing boundaries and content review rules are documented; a full AI RMF profile and independent review remain outstanding. <a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/ARCHITECTURE_GUARDRAIL.md">Architecture</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/CONTENT_SCHEMA.md">Content review controls</a></td></tr>
+                            <tr><th scope="row">OWASP ASVS and AISVS</th><td>Existing security tests and published boundaries provide partial evidence; no full ASVS/AISVS control-by-control verification has been completed. <a href="https://owasp.org/www-project-application-security-verification-standard/">ASVS reference</a> · <a href="https://owasp.org/www-project-ai-security-verification-standard/">AISVS reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/security-integrity.yml">Security tests</a></td></tr>
+                            <tr><th scope="row">Accessibility standards</th><td>Existing browser validation and accessible interaction patterns are maintained, but no formal WCAG conformance audit is claimed. <a href="https://www.w3.org/TR/WCAG22/">WCAG reference</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/tree/main/tests/browser">Browser test suite</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/workflows/security-integrity.yml">Browser CI workflow</a></td></tr>
+                            <tr><th scope="row">GDPR and data protection</th><td>The published privacy policy describes GPIR's data practices but retains an unresolved governing-jurisdiction placeholder. GDPR alignment is incomplete and requires owner/legal review; this register is not a legal compliance assessment and makes no claim of GDPR certification or universal compliance. <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj">Regulation (EU) 2016/679</a> · <a href="https://fintechoisis.com/pages/legal/privacy-policy.html">GPIR privacy policy</a></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section aria-labelledby="jti-heading">
+                <h2 id="jti-heading">Journalism Trust Initiative (JTI)</h2>
+                <div class="trust-card">
+                    <p><strong>Eligibility is not yet confirmed.</strong> JTI addresses media outlets and editorial transparency. GPIR publishes research and editorial material, but the owner should confirm fit with JTI before any application or public eligibility claim.</p>
+                    <p>Preparation topics include editorial mission and guidelines, ownership and governance, funding and revenue disclosure, source and verification practices, corrections, and public accountability. GPIR's content schema is relevant evidence for source and correction practices; it does not establish that all JTI requirements are met. No JTI badge or certification is claimed.</p>
+                    <p><a href="https://journalismtrustinitiative.org/jti-the-standard/">JTI standard</a> · <a href="https://journalismtrustinitiative.org/compliance-guide/">JTI compliance guide</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/CONTENT_SCHEMA.md">GPIR content and correction rules</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/pages/legal/copyright-ip-policy.html">Ownership and rights statement</a></p>
+                </div>
+            </section>
+
+            <section aria-labelledby="integrity-heading">
+                <h2 id="integrity-heading">Publication integrity and remaining gaps</h2>
+                <div class="trust-card">
+                    <p>CI is configured to generate and verify a source SBOM without publishing it as a workflow artifact. The current static GitHub Pages release does not produce a separately signed deployment artifact; no signed production-release claim is made. Existing publication identifiers, histories and entitlements remain governed by their current release paths.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/.github/workflows/security-integrity.yml">SBOM verification workflow</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/DEVELOPMENT_GOVERNANCE.md">Release boundary and human approval</a> · <a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/docs/CONTENT_SCHEMA.md">Publication lineage and correction contract</a></p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="/">FINTECHOISIS GPIR</a> · All rights reserved. This Trust Centre describes evidence and self-assessment only; it does not grant rights to reuse GPIR code, content or intelligence.</p>
+            <p>Trust claims are limited to the evidence linked above and may change as reviewed releases are accepted.</p>
+        </footer>
+    </div>
+</body>
+</html>

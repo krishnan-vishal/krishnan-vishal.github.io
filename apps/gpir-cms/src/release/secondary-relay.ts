@@ -55,7 +55,7 @@ const EXPERT_ID = /^gpir-expert:[a-f0-9]{32}$/
 const EXPERT_FIELDS = new Set([
   'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
   'industries', 'topics', 'career', 'qualifications', 'contribution', 'recognition',
-  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence',
+  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence', 'nationality',
 ])
 export function validExpertPackage(p: any) {
   if (!p || p.kind !== 'gpir-domain-expert' || !EXPERT_ID.test(p.id || '') ||
@@ -76,10 +76,13 @@ export function validExpertPackage(p: any) {
   const claim = (value: any) => exact(value, ['text','source','period']) &&
     typeof value.text === 'string' && (value.period === undefined || typeof value.period === 'string') && sourced(value.source)
   return ['name','sortKey','title','employer','jurisdiction','checkedAt'].every(k => typeof v[k] === 'string' && v[k].trim()) &&
-    Number.isInteger(v.verifiedYears) && v.verifiedYears >= 10 &&
+    Number.isInteger(v.verifiedYears) && v.verifiedYears >= 16 &&
     sourced(v.officialBio) && ['summary','contribution','tenureEvidence'].every(k => claim(v[k])) &&
     ['regions','industries','topics'].every(k => Array.isArray(v[k]) && v[k].length > 0 && v[k].every((x:any)=>typeof x==='string')) &&
     ['career','qualifications','recognition','corrections'].every(k => Array.isArray(v[k]) && v[k].every(claim)) &&
+    (v.nationality == null || (exact(v.nationality,['code','label','source']) && /^[A-Z]{2}$/.test(v.nationality.code || '') &&
+      typeof v.nationality.label==='string' && !!v.nationality.label.trim() && sourced(v.nationality.source) &&
+      /^https:\/\//.test(v.nationality.source.url) && /^\d{4}-\d{2}-\d{2}$/.test(v.nationality.source.checkedAt))) &&
     (!v.linkedin || (exact(v.linkedin,['url','identityConfirmed']) && typeof v.linkedin.url==='string' && v.linkedin.identityConfirmed===true)) &&
     (!v.portrait || (exact(v.portrait,['url','identityConfirmed','reuseLicense']) && typeof v.portrait.url==='string' && v.portrait.identityConfirmed===true && typeof v.portrait.reuseLicense==='string'))
 }

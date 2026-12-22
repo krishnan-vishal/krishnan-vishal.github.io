@@ -1099,6 +1099,18 @@ Read the [master milestone reconciliation](MASTER_PROJECT_LOG.md#2026-12-21--own
 | Assurance/accreditation | PARKED | Clarify independent standards alignment versus actual certification and zero-cost feasibility. |
 
 Existing AA/GA, repository growth, editorial enrichment, source qualification, FX, MCP and Primary/Secondary Payload backups remain continuous operations. Report evidenced exceptions individually and protect history; no new architecture or schedule.
-
 ### 2026-12-22 — Copilot VS Code MCP activation (IN PROGRESS)
 Dedicated public PKCE app registered; consent release candidate tested (9/9). Owner-reviewed coordinated token-hook and Parallel Edge allowlist extension, merge and actual VS Code Reader handshake remain actionable. Preserve existing permissions and all accepted milestones; see master project log entry dated 2026-12-22. No new architecture or production access expansion before approval.
+
+## 2026-12-22 — International Trust Programme (owner-authorized)
+
+| Work item | Status | Evidence / next condition |
+|---|---|---|
+| Static International Trust Centre and evidence register | IN PROGRESS | Candidate page `/pages/trust/`, global footer link and sitemap entry. Verify linked claims and browser accessibility; owner-controlled release required. |
+| OpenSSF Scorecard | IN PROGRESS | Existing CI runs with public result publication disabled. Verify assessment output and remediate applicable findings; obtain owner approval before enabling `publish_results` or showing a genuine badge. No additional schedule. |
+| CodeQL, dependency review and SBOM | IN PROGRESS | Added to existing security-integrity CI. Hosted checks pending. SPDX output is temporary and not uploaded. No package manifests changed. |
+| ISO/NIST/OWASP/accessibility/GDPR evidence mapping | IN PROGRESS; self-assessment only | Page maps evidence and gaps; no independent certification or legal compliance claim. Existing privacy policy jurisdiction placeholder needs owner/legal review before GDPR compliance claims. |
+| JTI assessment | BLOCKED on eligibility confirmation | Potential relevance assessed; GPIR's fit with JTI media-outlet scope is not confirmed by JTI. Do not claim eligibility or display a badge. |
+| Signed production deployment provenance | NOT IMPLEMENTED | Current GitHub Pages flow does not expose a distinct deploy artifact to attest. Preserve current release architecture; revisit only with owner-approved artifact model. |
+
+No previous milestone was reopened. Production acceptance, owner approval of the Scorecard report, JTI eligibility confirmation and the outstanding legal/privacy review remain pending.
