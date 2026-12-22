@@ -10,6 +10,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     initializeLanguageSelect();
 
+    initializeTrustCentreLink();
+
 });
 
 function initializeCurrencySelect(){
@@ -63,5 +65,18 @@ function initializeLanguageSelect(){
     document.addEventListener("gpir:languagechange", (e) => {
         if(e.detail && e.detail.lang) select.value = e.detail.lang;
     });
+
+}
+
+function initializeTrustCentreLink(){
+
+    const links = document.querySelector(".footer-legal-links");
+
+    if(!links || links.querySelector('a[href="/pages/trust/"]')) return;
+
+    const link = document.createElement("a");
+    link.href = "/pages/trust/";
+    link.textContent = "Trust Centre";
+    links.append(link);
 
 }

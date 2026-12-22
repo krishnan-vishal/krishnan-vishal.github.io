@@ -12,6 +12,14 @@ test('GPIR official publication index renders verified records, canonical identi
  await page.goto('/');
  const footerBlog=page.locator('a[aria-label="GPIR Insights — Official Blog"]');
  await expect(footerBlog).toHaveAttribute('href','/pages/research/blog.html');
+ await expect(page.locator('#footer .footer-legal-links a[href="/pages/trust/"]')).toHaveText('Trust Centre');
+ await page.locator('#footer .footer-legal-links a[href="/pages/trust/"]').click();
+ await expect(page.getByRole('heading',{name:'International Trust Centre',level:1})).toBeVisible();
+ await expect(page.getByRole('table').getByRole('row',{name:/GDPR and data protection/})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.goto('/');
+ const footerBlogAfterReturn=page.locator('a[aria-label="GPIR Insights — Official Blog"]');
+ await expect(footerBlogAfterReturn).toHaveAttribute('href','/pages/research/blog.html');
  await page.goto('/pages/research/blog.html');
  await expect(page.locator('.identity strong')).toHaveText('FINTECHOISIS');
  await expect(page.locator('.identity b')).toHaveText('GPIR');
