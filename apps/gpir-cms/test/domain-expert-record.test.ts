@@ -62,3 +62,23 @@ test('signed expert recovery packages retain only the entitled projection and re
  assert.equal(result.outcome,'BCP_SECONDARY_EXPERT_VERIFIED')
  await assert.rejects(()=>relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async()=>Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:'incorrect'})),/READBACK_MISMATCH/)
 })
+
+test('expert RPC uses compatible manual redirect refusal and never follows another origin', async () => {
+  const {requestExpertCoreRelease}=await import('../src/release/domain-expert-endpoint')
+  const core='https://qlnvhfapctcpzqyuhhth.supabase.co'
+  const body={p_id:key,p_revision:'2026-12-22T00:00:00Z',p_profile:null,p_release_through:null}
+  let calls=0
+  const response=await requestExpertCoreRelease({base:core,key:'fixture'},body,async(input,init)=>{
+    calls++
+    assert.equal(input,core+'/rest/v1/rpc/gpir_sync_domain_expert')
+    assert.equal(init?.method,'POST')
+    assert.equal(init?.redirect,'manual')
+    assert.equal(new Headers(init?.headers).get('apikey'),'fixture')
+    assert.deepEqual(JSON.parse(String(init?.body)),body)
+    return new Response(null,{status:302,headers:{location:'https://elsewhere.invalid/'}})
+  })
+  assert.equal(response.ok,false)
+  assert.equal(response.status,302)
+  assert.equal(calls,1)
+  await assert.rejects(()=>requestExpertCoreRelease({base:'https://elsewhere.invalid',key:'fixture'},body,async()=>assert.fail('unapproved origin')),/EXPERT_CORE_CONFIGURATION_UNAVAILABLE/)
+})
