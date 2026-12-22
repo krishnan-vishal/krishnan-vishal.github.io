@@ -60,6 +60,29 @@ function claim(item) {
     return node;
 }
 
+// A flag is a sourced nationality, never a guess from a name or workplace.
+function nameWithFlag(node, card) {
+    const nationality=card.nationality;
+    if (nationality && /^[A-Z]{2}$/.test(nationality.code) && nationality.label &&
+        safeUrl(nationality.source?.url) && nationality.source?.publisher) {
+        const flag=element('img');
+        flag.className='expert-nationality-flag';
+        flag.src='/assets/icons/flags/'+nationality.code.toLowerCase()+'.svg';
+        flag.alt=nationality.label+' nationality';
+        flag.title=nationality.label+' nationality';
+        flag.width=24; flag.height=16;
+        flag.addEventListener('error',()=>flag.remove(),{once:true});
+        node.append(flag);
+    }
+    node.append(element('span',card.name));
+    node.classList.add('expert-name');
+    return node;
+}
+function experienceYears(card) {
+    const value=card.verifiedYears;
+    const n=typeof value==='number' ? value : typeof value==='string' && /^\d{1,3}$/.test(value) ? Number(value) : NaN;
+    return Number.isInteger(n) && n>=16 ? n : null;
+}
 function initials(name) {
     return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('');
 }
@@ -82,7 +105,8 @@ function showProfile(card, button, focus = true) {
     selectedButton?.removeAttribute('aria-current');
     selectedButton = button;
     button.setAttribute('aria-current', 'true');
-    heading.textContent = card.name;
+    heading.replaceChildren();
+    nameWithFlag(heading, card);
     get('placeholder').hidden = true;
     get('browser').classList.add('has-profile');
     detail.replaceChildren();
@@ -92,20 +116,15 @@ function showProfile(card, button, focus = true) {
     const bio = element('div');
     bio.className = 'expert-identity-copy';
     bio.append(element('strong',card.title), element('p',card.employer),
-        element('p',[card.jurisdiction,...(card.regions || [])].filter(Boolean).join(' · ')),
-        element('small','Published profile · Last reviewed '+card.checkedAt));
-    identity.append(photo,bio);
-    const stats = element('div');
-    stats.className = 'expert-profile-stats';
-    for (const [value,label] of [
-        [Number.isInteger(card.verifiedYears) && card.verifiedYears >= 10 ? card.verifiedYears+'+' : '—', 'Evidence-backed experience (years)'],
-        [(card.industries || []).length,'Industry domains'],
-        [(card.topics || []).length,'Expertise topics'],
-    ]) {
-        const stat = element('div');
-        stat.append(element('strong',String(value)),element('small',label));
-        stats.append(stat);
+        element('p',card.jurisdiction),
+        element('small','Verified '+card.checkedAt));
+    const years=experienceYears(card);
+    if(years!==null) {
+        const experience=element('span', years+'+ years of verified experience');
+        experience.className='expert-experience';
+        bio.append(experience);
     }
+    identity.append(photo,bio);
     const tabs = element('div');
     tabs.className = 'expert-profile-tabs';
     tabs.setAttribute('role','group');
@@ -157,18 +176,21 @@ function showProfile(card, button, focus = true) {
         group.className='expert-claim-panel';
         group.append(element('h3','Verification & official sources'),official,element('p','Last reviewed '+card.checkedAt));
         if (card.linkedin?.identityConfirmed) group.append(link(card.linkedin.url,'LinkedIn profile'));
+        if (card.nationality?.source && safeUrl(card.nationality.source.url)) {
+            const nationality=element('p',card.nationality.label+' nationality · ');
+            nationality.append(link(card.nationality.source.url,card.nationality.source.publisher),
+                ' · Checked '+card.nationality.source.checkedAt);
+            group.append(nationality);
+        }
         if (card.tenureEvidence) group.append(claim(card.tenureEvidence));
         container.append(group);
     }
     panel('Overview', section => {
-        block('Executive summary',[card.summary],section);
+        block('Professional summary',[card.summary],section);
         expertise(section);
-        block('Career highlights',card.career,section);
-        block('Credentials',card.qualifications,section);
         block('Industry contribution',[card.contribution],section);
-        block('Public recognition',card.recognition,section);
     });
-    panel('Career timeline',section=>block('Career milestones',card.career,section));
+    panel('Highlights',section=>block('Career highlights', (card.career || []).slice(-3).reverse(),section));
     panel('Credentials',section=>{block('Qualifications',card.qualifications,section); if(!card.qualifications?.length) section.append(element('p','No additional qualifications published.'));});
     panel('Recognition',section=>{block('Significant contribution',[card.contribution],section);block('Public recognition',card.recognition,section);});
     panel('Sources',section=>{sourcePanel(section);block('Correction history',card.corrections,section);});
@@ -176,7 +198,7 @@ function showProfile(card, button, focus = true) {
     const back = element('button','Back to selected result');
     back.type='button';back.className='expert-back';
     back.addEventListener('click',()=>selectedButton?.focus());
-    detail.append(identity,stats,tabs,panels,back);
+    detail.append(identity,tabs,panels,back);
     if (focus) {
         heading.focus({preventScroll:true});
         heading.scrollIntoView({block:'nearest'});
@@ -228,9 +250,9 @@ function renderRegionalCards(profiles, jurisdictions) {
     for (const [region, people] of sorted) {
         people.sort((a, b) => (a.sortKey || a.name || '').localeCompare(b.sortKey || b.name || ''));
         const card = element('div');
-        card.className = 'region-card';
+        card.className = 'region-card' + (people.length ? ' has-people' : ' is-empty');
         card.append(element('h3', region));
-        card.append(element('p', people.length ? people.length + ' profiles on this page' : 'No published profiles on this page.'));
+        card.append(element('p', people.length ? people.length + (people.length===1?' profile':' profiles') : 'No profiles yet'));
         const list = element('ul');
         for (const p of people) {
             const row = element('li');
@@ -238,8 +260,9 @@ function renderRegionalCards(profiles, jurisdictions) {
             button.className = 'expert-person-card';
             const info = element('span');
             info.className = 'expert-person-info';
-            info.append(element('strong', p.name), element('span', p.title), element('small', p.employer), element('small', p.jurisdiction));
-            if (Number.isInteger(p.verifiedYears) && p.verifiedYears >= 10) info.append(element('small', p.verifiedYears + '+ years'));
+            info.append(nameWithFlag(element('strong'),p), element('span', p.title), element('small', p.employer));
+            const years=experienceYears(p);
+            info.append(element('small', [p.jurisdiction,years!==null?years+'+ years':null].filter(Boolean).join(' · ')));
             const keywords=element('span');
             keywords.className='expert-card-tags';
             for(const topic of (p.topics || []).slice(0,4)) keywords.append(element('span',topic));
@@ -251,7 +274,7 @@ function renderRegionalCards(profiles, jurisdictions) {
             row.append(button);
             list.append(row);
         }
-        card.append(list);
+        if(people.length) card.append(list);
         cards.append(card);
     }
     if (first) showProfile(first[0], first[1], false);

@@ -46,6 +46,12 @@ export function expertError(key, value, role, now = new Date()) {
       url(value.contribution.source.url).hostname === url(value.officialBio.url).hostname) {
     return 'Complete dated, sourced career and profile evidence before release.'
   }
+  if (value.nationality != null && (!exactKeys(value.nationality, ['code', 'label', 'source']) ||
+      !/^[A-Z]{2}$/.test(value.nationality.code || '') || !nonempty(value.nationality.label) ||
+      !source(value.nationality.source) || value.nationality.source.checkedAt > today ||
+      !exactKeys(value.nationality.source, ['url', 'publisher', 'checkedAt']))) {
+    return 'Nationality requires explicit public evidence; never infer it from jurisdiction.'
+  }
   if ((value.linkedin && (!/^(www\.)?linkedin\.com$/.test(url(value.linkedin.url)?.hostname || '') ||
       !url(value.linkedin.url).pathname.startsWith('/in/') || value.linkedin.identityConfirmed !== true ||
       !exactKeys(value.linkedin, ['url', 'identityConfirmed']))) ||
