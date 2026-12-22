@@ -20,7 +20,13 @@
     callback: 'http://127.0.0.1:1457/callback/',
     scopes: ['openid', 'offline_access', 'email']
   });
-  const isReader = registration => registration === independent || registration === codex || registration === powershell;
+  const copilot = Object.freeze({
+    clientId: '8fcfef08-ffd6-4433-a42a-e9c87d4bd706',
+    callback: 'http://127.0.0.1:33418/',
+    scopes: ['openid', 'offline_access', 'email']
+  });
+  const readerRegistrations = Object.freeze([independent, codex, powershell, copilot]);
+  const isReader = registration => readerRegistrations.includes(registration);
   const status = document.getElementById('consent-status');
   const approve = document.getElementById('consent-approve');
   const deny = document.getElementById('consent-deny');
@@ -37,7 +43,7 @@
   function redirectAllowed(value, registration) {
     try {
       const target = new URL(value), registered = new URL(registration.callback);
-      return (target.protocol === 'https:' || ((registration === codex || registration === powershell) && target.protocol === 'http:' && target.hostname === '127.0.0.1')) && !target.username && !target.password &&
+      return (target.protocol === 'https:' || ((registration === codex || registration === powershell || registration === copilot) && target.protocol === 'http:' && target.hostname === '127.0.0.1')) && !target.username && !target.password &&
         target.origin === registered.origin && target.pathname === registered.pathname &&
         !target.hash && [...registered.searchParams].every(([k,v]) => target.searchParams.get(k) === v);
     } catch { return false; }
@@ -78,7 +84,7 @@
     // authorization from the shared ChatGPT callback; require Reader verification.
     // The authorization server binds the code to its registered client and PKCE.
     if (!error && data && typeof data.redirect_url === 'string' && !('authorization_id' in data)) {
-      const readerRegistration = [independent, codex, powershell].find(r => redirectAllowed(data.redirect_url, r));
+      const readerRegistration = readerRegistrations.find(r => redirectAllowed(data.redirect_url, r));
       if (!readerRegistration || !await checkIdentity(readerRegistration)) {
         say('Authorization request is not approved. No access has been granted.'); return;
       }
@@ -94,7 +100,7 @@
       location.assign(target.href);
       return;
     }
-    const registration = data?.client?.id === independent.clientId ? independent : data?.client?.id === codex.clientId ? codex : data?.client?.id === powershell.clientId ? powershell : approved;
+    const registration = readerRegistrations.find(r => data?.client?.id === r.clientId) || approved;
     if (error || !data || data.authorization_id !== id ||
         data.client?.id !== registration.clientId || data.redirect_uri !== registration.callback ||
         typeof data.scope !== 'string' ||
