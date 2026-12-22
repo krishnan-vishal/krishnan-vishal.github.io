@@ -4055,3 +4055,26 @@ Verified #1090 release run `50729363688` and owner-dispatched run #406 `50731678
 The next assignment is **MOBILE-READER**, a previously requested, distinct reader-distribution capability, not a new AA/M44 task or a formally numbered milestone yet. First deliver an installable mobile reader feasibility/implementation plan using the existing GPIR web estate and authentication/entitlements; evaluate opt-in notifications for newly approved content and consented region/country preferences, not compulsory precise location. No new paid service or app-store account, credentials, scheduler, publication authority or alternate repository without owner approval. Do not assume support across all mobile platforms: confirm platform/free-capacity constraints before committing to push delivery. Acceptance: existing public/entitled routes and access denial unchanged; installable mobile navigation on supported platforms, opt-in/opt-out and preference controls, one approved publication-to-notification receipt on supported devices, no unapproved content or sensitive token exposure, documented unsupported cases, and USD 0.00 incremental-cost evidence. If zero-cost delivery is infeasible, report the exact capability boundary rather than weakening security or claiming completion. No application implementation authorized by this ledger reconciliation.
 
 **Validation and impact:** repository PR metadata, existing master-log receipts, targeted default-branch code/PR searches and owner decisions reconciled; governance-only appendix, no production reads/writes, no rerun of previous acceptance suites, no runtime or schedule changes. Historical records remain intact. Owner review/merge remains required for this ledger correction. Rollback via reviewed superseding documentation entry or revert on the documentation branch.
+
+## 2026-12-22 — Copilot VS Code governed MCP Reader activation (release candidate)
+
+Owner selected desktop VS Code Copilot. The separate public PKCE OAuth application
+`GPIR-MCP-Copilot-VSCode` was created and verified in the production OAuth Apps
+dashboard, with the exact local callback `http://127.0.0.1:33418/`. The four existing
+applications were preserved. The consent-page change is limited to the independently
+registered client and that callback; no owner branch, permissions or scopes widened.
+Nine local consent tests passed, including existing clients and rejection of wrong
+identity, callback, scope and client. The existing live token hook and Parallel Edge
+function both have explicit allowlists; the new client is intentionally not active
+until the owner approves the coordinated release and its narrow allowlist extensions.
+Deploy those from the current verified definitions without exposing private runtime
+configuration or secrets in this public repository; retain existing Reader identity,
+audience, role, RPC allowlist, quota, audit and denial controls. Verify authorization
+from actual VS Code, the three read-only calls, existing client compatibility, new
+client negative tests, audit receipt and latency. Rollback removes only the new
+allowlist entry and consent registration, without disturbing existing clients.
+OAuth registration is verified; consent patch is a release candidate; end-to-end
+MCP activation, CI, owner merge and backend deployment are pending. No M31 or M44
+accomplishment is reopened, no change to Payload primary/secondary, existing runtime
+or intelligence operations, and no new paid service. Existing GPIR licence remains
+unchanged.
