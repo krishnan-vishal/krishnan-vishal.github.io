@@ -2189,3 +2189,7 @@ Owner: Vishal Krishnan. Base main `e271a39952b33320a7158844b0eccf135994ddaa`; wo
 Next actionable: MOBILE-READER (provisional, prior owner request) — scoped mobile reader distribution and opt-in subscription notifications through existing architecture, subject to compatibility, entitlement/security, consent and cost feasibility and owner release approval. #1083 (P1) and #1085 (M37) remain in their existing workstreams, untouched. See [reconciled master ledger and backlog](MASTER_PROJECT_LOG.md#2026-12-21--owner-directed-master-milestone-reconciliation-forward-only) and [current strategic queue](GPIR_BACKLOG.md#2026-12-21--current-reconciled-strategic-queue-supersedes-stale-status-labels).
 
 Evidence: read-only GitHub PR metadata, master-log receipts and targeted search. Files: master log, backlog, project status, Red Book; append-only, no application code/production mutation, no new paid infrastructure, no scheduled workflow change. Owner-reviewed merge pending; no repeated runtime tests. No actual reader app deployment from this documentation correction.
+
+## 2026-12-22 — Copilot VS Code MCP activation handoff
+
+Working branch `gpir/copilot-mcp-vscode`; separate public PKCE application registered in production; consent candidate 9/9 local tests. Owner review and coordinated extension of exact client allowlists in existing token hook and Parallel Edge function required before live authorization. No existing application or role change. Do not reopen M31/M44; see dated [master log](MASTER_PROJECT_LOG.md).
