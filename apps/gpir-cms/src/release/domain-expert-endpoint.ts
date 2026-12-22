@@ -7,7 +7,7 @@ import { relayExpertSecondary } from './payload-secondary-client'
 export const deliveryFields = [
   'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
   'industries', 'topics', 'career', 'qualifications', 'contribution', 'recognition',
-  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence',
+  'corrections', 'officialBio', 'checkedAt', 'linkedin', 'portrait', 'verifiedYears', 'tenureEvidence', 'nationality',
 ] as const
 
 const CORE_ORIGIN = 'https://qlnvhfapctcpzqyuhhth.supabase.co'
