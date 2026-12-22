@@ -105,38 +105,66 @@ function initializeTrustAssuranceSection(){
     const assuranceItems = [
         {
             href: "/pages/trust/#alignment-heading",
-            title: "ISO standards alignment",
-            status: "Evidence mapping; no independent certification claimed",
+            mark: "ISO",
+            label: "ISO standards alignment",
+            title: "Standards alignment",
         },
         {
             href: "/pages/trust/#data-heading",
-            title: "GDPR privacy assurance",
-            status: "Privacy and jurisdiction review remains pending",
+            mark: "GDPR",
+            label: "GDPR privacy review",
+            title: "Privacy review",
         },
         {
-            href: "/pages/trust/#security-heading",
+            href: "https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io",
+            label: "View OpenSSF Scorecard assessment",
             title: "OpenSSF Scorecard",
-            status: "Private assessment complete; public result and badge await authorization",
+            badge: "https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge",
         },
     ];
 
     for(const item of assuranceItems){
         const link = document.createElement("a");
         link.href = item.href;
+        link.className = "footer-trust-link";
+        link.setAttribute("aria-label", item.label);
+        if(!item.mark && !item.badge) link.classList.add("footer-trust-link-status");
+
+        if(item.mark){
+            const mark = document.createElement("span");
+            mark.className = "footer-trust-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = item.mark;
+            link.append(mark);
+        }
 
         const title = document.createElement("span");
         title.className = "footer-trust-title";
         title.textContent = item.title;
 
-        const status = document.createElement("span");
-        status.className = "footer-trust-status";
-        status.textContent = item.status;
-
-        link.append(title, status);
+        link.append(title);
+        if(item.badge){
+            const badge = document.createElement("img");
+            badge.className = "footer-trust-scorecard-badge";
+            badge.src = item.badge;
+            badge.alt = "OpenSSF Scorecard assessment badge";
+            badge.width = 120;
+            badge.height = 24;
+            badge.loading = "lazy";
+            badge.referrerPolicy = "no-referrer";
+            link.append(badge);
+        }
         links.append(link);
     }
 
     section.append(links);
+
+    const evidenceLink = document.createElement("a");
+    evidenceLink.className = "footer-trust-evidence";
+    evidenceLink.href = "/pages/trust/";
+    evidenceLink.textContent = "Evidence";
+    evidenceLink.setAttribute("aria-label", "View International Trust Centre evidence");
+    section.append(evidenceLink);
 
     const backToTop = utility.querySelector(".back-top");
     utility.insertBefore(section, backToTop);

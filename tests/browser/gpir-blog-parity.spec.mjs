@@ -14,15 +14,31 @@ test('GPIR official publication index renders verified records, canonical identi
  await expect(footerBlog).toHaveAttribute('href','/pages/research/blog.html');
  const trustAssurance=page.locator('#footer-trust-assurance');
  await expect(trustAssurance.getByRole('heading',{name:'International Trust & Assurance'})).toBeVisible();
- await expect(trustAssurance.getByRole('link',{name:/ISO standards alignment/})).toHaveAttribute('href','/pages/trust/#alignment-heading');
- await expect(trustAssurance.getByRole('link',{name:/GDPR privacy assurance/})).toHaveAttribute('href','/pages/trust/#data-heading');
- await expect(trustAssurance.getByRole('link',{name:/OpenSSF Scorecard/})).toHaveAttribute('href','/pages/trust/#security-heading');
+ const isoTrustLink=trustAssurance.getByRole('link',{name:/ISO standards alignment/});
+ const gdprTrustLink=trustAssurance.getByRole('link',{name:/GDPR privacy review/});
+ const scorecardTrustLink=trustAssurance.getByRole('link',{name:'View OpenSSF Scorecard assessment'});
+ await expect(isoTrustLink).toHaveAttribute('href','/pages/trust/#alignment-heading');
+ await expect(gdprTrustLink).toHaveAttribute('href','/pages/trust/#data-heading');
+ await expect(scorecardTrustLink).toHaveAttribute('href','https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io');
+ await expect(scorecardTrustLink.locator('img')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
+ await expect(trustAssurance.getByRole('link',{name:'View International Trust Centre evidence'})).toHaveAttribute('href','/pages/trust/');
+ await expect(trustAssurance.locator('img')).toHaveCount(1);
+ if(info.project.name==='desktop'){
+  const assuranceHeight=await trustAssurance.evaluate(element=>element.getBoundingClientRect().height);
+  expect(assuranceHeight).toBeGreaterThanOrEqual(100);
+  expect(assuranceHeight).toBeLessThanOrEqual(140);
+ }
  await expect(page.locator('#footer #footer-visitor-count')).toBeVisible();
  await expect(page.locator('#footer #footer-follower-count')).toBeVisible();
  await expect(page.locator('#footer #footer-currency-select')).toBeVisible();
  await expect(page.locator('#footer #footer-language-select')).toBeVisible();
  await expect(page.locator('#footer .back-top')).toBeVisible();
  await expect(page.locator('#footer .footer-legal-links a[href="/pages/trust/"]')).toHaveText('Trust Centre');
+ await page.setViewportSize({width:768,height:900});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await expect(trustAssurance).toBeVisible();
  await page.locator('#footer .footer-legal-links a[href="/pages/trust/"]').click();
  await expect(page.getByRole('heading',{name:'International Trust Centre',level:1})).toBeVisible();
  await expect(page.getByRole('table').getByRole('row',{name:/GDPR and data protection/})).toBeVisible();
