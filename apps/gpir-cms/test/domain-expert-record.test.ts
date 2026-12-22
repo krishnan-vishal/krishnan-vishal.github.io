@@ -28,3 +28,37 @@ test('review records cannot be projected, and non-admin sessions never read expe
   const response=await domainExpertEndpoint.handler({user:{role:'admin'},json:async()=>({id:key}),payload:{find:async()=>({docs:[{sourcePayload:profile}]})}} as any)
   assert.equal(response.status,409)
 })
+
+test('expert Core release connection is pinned to existing GPIR Core and rejects a CMS-only project',async()=>{
+  const {expertCoreConnection}=await import('../src/release/domain-expert-endpoint')
+  const core='https://qlnvhfapctcpzqyuhhth.supabase.co'
+  assert.deepEqual(expertCoreConnection({GPIR_CORE_SUPABASE_URL:core+'/',GPIR_CORE_SUPABASE_SECRET_KEY:'fixture',SUPABASE_URL:'https://cms.invalid'}),{base:core,key:'fixture'})
+  assert.equal(expertCoreConnection({SUPABASE_URL:'https://cms.invalid',GPIR_SUPABASE_SECRET_KEY:'fixture'}),null)
+  assert.equal(expertCoreConnection({GPIR_CORE_SUPABASE_URL:core}),null)
+})
+test('signed expert recovery packages retain only the entitled projection and reject review drafts and private claims',async()=>{
+ const {validExpertPackage}=await import('../src/release/secondary-relay')
+ const {relayExpertSecondary}=await import('../src/release/payload-secondary-client')
+ const {signArtifact}=await import('../src/release/signing')
+ const source={url:'https://example.org/bio',publisher:'Example',checkedAt:'2026-12-21'}
+ const claim={text:'Example',source}
+ const projection={name:'Synthetic Expert',sortKey:'synthetic expert',title:'Director',employer:'Example',jurisdiction:'Example',checkedAt:'2026-12-21',verifiedYears:12,
+  summary:claim,contribution:claim,tenureEvidence:claim,officialBio:source,regions:['Global'],industries:['Finance'],topics:['Payments'],career:[claim],qualifications:[],recognition:[],corrections:[]}
+ const p={kind:'gpir-domain-expert' as const,id:key,state:'PUBLIC' as const,revision:new Date().toISOString(),releaseThrough:'2027-03-21',accessClass:'ENTITLED' as const,profile:projection}
+ assert.ok(validExpertPackage(p))
+ assert.equal(validExpertPackage({...p,profile:{...projection,review:{ownerApproved:true}}}),false)
+ assert.equal(validExpertPackage({...p,profile:{...projection,tenureEvidence:{...claim,privateNotes:'no'}}}),false)
+ assert.equal(validExpertPackage({...p,accessClass:'PUBLIC'}),false)
+ assert.equal(validExpertPackage({...p,state:'REVIEW'}),false)
+ assert.ok(validExpertPackage({...p,state:'ARCHIVED',profile:null,releaseThrough:null}))
+ const secret='x'.repeat(40)
+ const result=await relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async(request)=>{
+   const data=await request.json() as any
+   assert.deepEqual(data.publication,p)
+   assert.deepEqual(data.integrity,signArtifact(p,secret))
+   assert.equal(request.headers.get('authorization'),'Bearer '+secret)
+   return Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:data.integrity.sha256})
+ })
+ assert.equal(result.outcome,'BCP_SECONDARY_EXPERT_VERIFIED')
+ await assert.rejects(()=>relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async()=>Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:'incorrect'})),/READBACK_MISMATCH/)
+})

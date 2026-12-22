@@ -76,6 +76,14 @@ jobs:
           if git diff --name-only HEAD^ HEAD -- scripts/m44/recover-contentful-run-48703615396.mjs | grep -q .; then
             echo 'recovery_integration=true' >> "$GITHUB_OUTPUT"
           fi
+          # A consolidated expert Core/BCP correction uses the existing expert
+          # production workflow for the primary; this workflow retains secondary
+          # repair and the existing scheduled editorial workload.
+          if git log -1 --format=%B | grep -Fq '[expert-core-bcp]' &&
+             git diff --name-only HEAD^ HEAD -- apps/gpir-cms/src/release/domain-expert-endpoint.ts | grep -q .; then
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # A reader adapter change is production Worker code just as an
           # M44 editorial endpoint change is. Include this guarded workflow
           # update to deploy the already-reviewed adapter correction in PR #803.
