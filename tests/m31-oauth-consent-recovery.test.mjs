@@ -20,3 +20,39 @@ const details={authorization_id:'fixture',client:{id:'63f98a49-88a2-4086-b061-69
 test('fresh Reader authorization retains exact callback and gate',async()=>{const x=await run({details,decision:cb+'?code=a&state=b',click:true});assert.equal(x.redirects.length,1);assert.equal(x.requests.filter(r=>r==='approve').length,1)})
 test('stalled decision produces explicit error without repeated approval',async()=>{const x=await run({details,timeout:true,click:true});assert.equal(x.redirects.length,0);assert.match(x.status,/could not be confirmed/);assert.equal(x.requests.filter(r=>r==='approve').length,1)})
 test('invalid browser session stops before consent',async()=>{const x=await run({details,sessionError:true});assert.equal(x.redirects.length,0);assert.match(x.status,/Sign in again/)})
+
+const copilotCb='http://127.0.0.1:33418/'
+const copilotDetails={authorization_id:'fixture',client:{id:'8fcfef08-ffd6-4433-a42a-e9c87d4bd706',name:'GPIR-MCP-Copilot-VSCode'},redirect_uri:copilotCb,scope:'openid offline_access email'}
+test('Copilot fresh grant uses exact loopback and existing Reader identity gate',async()=>{
+ const x=await run({details:copilotDetails,decision:copilotCb+'?code=a&state=b',click:true})
+ assert.equal(x.redirects.length,1)
+ assert.ok(x.requests.includes('/functions/v1/gpir-mcp-parallel/consent-reader'))
+ assert.equal(x.requests.filter(r=>r==='approve').length,1)
+ assert.ok(!x.requests.includes('/functions/v1/gpir-mcp/consent-owner'))
+})
+test('Copilot existing grant retains code, state and Reader verification',async()=>{
+ const x=await run({details:{redirect_url:copilotCb+'?code=a&state=b'}})
+ assert.equal(x.redirects.length,1)
+ assert.ok(x.requests.includes('/functions/v1/gpir-mcp-parallel/consent-reader'))
+})
+test('Copilot wrong identity, callback, client, scope and redirect fail closed',async()=>{
+ for(const opts of [
+  {details:copilotDetails,identity:false,click:true},
+  {details:{...copilotDetails,redirect_uri:'http://localhost:33418/'}},
+  {details:{...copilotDetails,redirect_uri:'http://127.0.0.1:33419/'}},
+  {details:{...copilotDetails,redirect_uri:'http://127.0.0.1:33418/callback'}},
+  {details:{...copilotDetails,client:{id:'unregistered'}}},
+  {details:{...copilotDetails,scope:'openid admin'}},
+  {details:{redirect_url:copilotCb+'?code=a'}},
+  {details:{redirect_url:'http://127.0.0.1:33419/?code=a&state=b'}},
+  {details:{redirect_url:copilotCb+'?code=a&state=b'},identity:false},
+  {details:copilotDetails,decision:'https://evil.example/?code=a&state=b',click:true}
+ ]) assert.equal((await run(opts)).redirects.length,0)
+})
+test('existing Codex and PowerShell callbacks remain supported',async()=>{
+ for(const callback of ['http://127.0.0.1:1456/callback/ENp2T2YTVfDX','http://127.0.0.1:1457/callback/']){
+  const x=await run({details:{redirect_url:callback+'?code=a&state=b'}})
+  assert.equal(x.redirects.length,1)
+  assert.ok(x.requests.includes('/functions/v1/gpir-mcp-parallel/consent-reader'))
+ }
+})

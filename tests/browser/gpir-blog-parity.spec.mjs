@@ -14,15 +14,58 @@ test('GPIR official publication index renders verified records, canonical identi
  await expect(footerBlog).toHaveAttribute('href','/pages/research/blog.html');
  const trustAssurance=page.locator('#footer-trust-assurance');
  await expect(trustAssurance.getByRole('heading',{name:'International Trust & Assurance'})).toBeVisible();
- await expect(trustAssurance.getByRole('link',{name:/ISO standards alignment/})).toHaveAttribute('href','/pages/trust/#alignment-heading');
- await expect(trustAssurance.getByRole('link',{name:/GDPR privacy assurance/})).toHaveAttribute('href','/pages/trust/#data-heading');
- await expect(trustAssurance.getByRole('link',{name:/OpenSSF Scorecard/})).toHaveAttribute('href','/pages/trust/#security-heading');
+ const isoTrustLink=trustAssurance.getByRole('link',{name:/ISO standards alignment/});
+ const gdprTrustLink=trustAssurance.getByRole('link',{name:/GDPR privacy review/});
+ const scorecardTrustLink=trustAssurance.getByRole('link',{name:'View OpenSSF Scorecard assessment'});
+ await expect(isoTrustLink).toHaveAttribute('href','/pages/trust/#alignment-heading');
+ await expect(gdprTrustLink).toHaveAttribute('href','/pages/trust/#data-heading');
+ await expect(scorecardTrustLink).toHaveAttribute('href','https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io');
+ await expect(scorecardTrustLink.locator('img.footer-trust-scorecard-badge')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
+ await expect(trustAssurance.getByRole('link',{name:'View International Trust Centre evidence'})).toHaveAttribute('href','/pages/trust/');
+ await expect(scorecardTrustLink.locator('img.footer-trust-scorecard-badge')).toHaveCount(1);
+ if(new URL(page.url()).hostname!=='fintechoisis.com'){
+  await expect(trustAssurance.locator('.footer-trust-link')).toHaveCount(3);
+  await expect(isoTrustLink).toHaveAccessibleDescription('ISO institutional seat: Switzerland');
+  await expect(gdprTrustLink).toHaveAccessibleDescription('GDPR jurisdiction: European Union');
+  await expect(scorecardTrustLink).toHaveAccessibleDescription('OpenSSF: US-based Linux Foundation project');
+  await expect(trustAssurance.locator('.footer-trust-flag')).toHaveCount(3);
+  expect(await trustAssurance.evaluate(element=>element.previousElementSibling?.classList.contains('footer-top'))).toBeTruthy();
+  const top=page.locator('#footer .footer-top');
+  expect(await trustAssurance.evaluate((element,footerTop)=>Math.abs(element.getBoundingClientRect().width-footerTop.getBoundingClientRect().width)<2,await top.elementHandle())).toBeTruthy();
+  if(info.project.name==='mobile')await page.locator('.nav-toggle').click();
+  await page.locator('#main-nav > ul > .nav-item-mega:first-child > .nav-mega-trigger').click();
+  const trustMenu=page.locator('#gpir-trust-menu');
+  await expect(trustMenu).toBeVisible();
+  await expect(trustMenu.getByRole('link',{name:/International Trust Centre/})).toHaveAttribute('href','/pages/trust/');
+  if(info.project.name==='mobile')await page.locator('.nav-toggle').click();
+  else await page.keyboard.press('Escape');
+ }
+ if(info.project.name==='desktop'){
+  const assuranceHeight=await trustAssurance.evaluate(element=>element.getBoundingClientRect().height);
+  expect(assuranceHeight).toBeGreaterThanOrEqual(100);
+  expect(assuranceHeight).toBeLessThanOrEqual(140);
+ }
  await expect(page.locator('#footer #footer-visitor-count')).toBeVisible();
  await expect(page.locator('#footer #footer-follower-count')).toBeVisible();
  await expect(page.locator('#footer #footer-currency-select')).toBeVisible();
  await expect(page.locator('#footer #footer-language-select')).toBeVisible();
  await expect(page.locator('#footer .back-top')).toBeVisible();
  await expect(page.locator('#footer .footer-legal-links a[href="/pages/trust/"]')).toHaveText('Trust Centre');
+ await page.setViewportSize({width:768,height:900});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await expect(trustAssurance).toBeVisible();
+ if(new URL(page.url()).hostname!=='fintechoisis.com'){
+  for(const width of [768,390,320]){
+   await page.setViewportSize({width,height:900});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+   for(const card of await trustAssurance.locator('.footer-trust-link').all()){
+    await expect(card).toBeVisible();
+    expect(await card.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBeTruthy();
+   }
+  }
+ }
  await page.locator('#footer .footer-legal-links a[href="/pages/trust/"]').click();
  await expect(page.getByRole('heading',{name:'International Trust Centre',level:1})).toBeVisible();
  await expect(page.getByRole('table').getByRole('row',{name:/GDPR and data protection/})).toBeVisible();
