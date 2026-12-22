@@ -20,7 +20,7 @@ test('GPIR official publication index renders verified records, canonical identi
  await expect(isoTrustLink).toHaveAttribute('href','/pages/trust/#alignment-heading');
  await expect(gdprTrustLink).toHaveAttribute('href','/pages/trust/#data-heading');
  await expect(scorecardTrustLink).toHaveAttribute('href','https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io');
- await expect(scorecardTrustLink.locator('img')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
+ await expect(scorecardTrustLink.locator('img.footer-trust-scorecard-badge')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
  await expect(trustAssurance.getByRole('link',{name:'View International Trust Centre evidence'})).toHaveAttribute('href','/pages/trust/');
  await expect(scorecardTrustLink.locator('img.footer-trust-scorecard-badge')).toHaveCount(1);
  if(new URL(page.url()).hostname!=='fintechoisis.com'){
