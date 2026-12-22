@@ -76,7 +76,7 @@ export function validExpertPackage(p: any) {
   const claim = (value: any) => exact(value, ['text','source','period']) &&
     typeof value.text === 'string' && (value.period === undefined || typeof value.period === 'string') && sourced(value.source)
   return ['name','sortKey','title','employer','jurisdiction','checkedAt'].every(k => typeof v[k] === 'string' && v[k].trim()) &&
-    Number.isInteger(v.verifiedYears) && v.verifiedYears >= 10 &&
+    Number.isInteger(v.verifiedYears) && v.verifiedYears >= 16 &&
     sourced(v.officialBio) && ['summary','contribution','tenureEvidence'].every(k => claim(v[k])) &&
     ['regions','industries','topics'].every(k => Array.isArray(v[k]) && v[k].length > 0 && v[k].every((x:any)=>typeof x==='string')) &&
     ['career','qualifications','recognition','corrections'].every(k => Array.isArray(v[k]) && v[k].every(claim)) &&
