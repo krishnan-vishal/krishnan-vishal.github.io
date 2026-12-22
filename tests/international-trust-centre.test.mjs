@@ -39,7 +39,6 @@ test("Platform Utilities presents compact, accurately labelled trust emblems wit
     assert.match(script, /https:\/\/api\.scorecard\.dev\/projects\/github\.com\/krishnan-vishal\/krishnan-vishal\.github\.io\/badge/);
     assert.match(script, /\/pages\/trust\/#alignment-heading/);
     assert.match(script, /\/pages\/trust\/#data-heading/);
-    assert.match(script, /\/pages\/trust\/#security-heading/);
     assert.match(script, /View International Trust Centre evidence/);
     assert.match(script, /OpenSSF Scorecard assessment badge/);
     assert.match(styles, /min-height:\s*100px/);

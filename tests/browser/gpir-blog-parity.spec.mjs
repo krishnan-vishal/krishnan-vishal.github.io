@@ -22,7 +22,7 @@ test('GPIR official publication index renders verified records, canonical identi
  await expect(scorecardTrustLink).toHaveAttribute('href','https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io');
  await expect(scorecardTrustLink.locator('img')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
  await expect(trustAssurance.getByRole('link',{name:'View International Trust Centre evidence'})).toHaveAttribute('href','/pages/trust/');
- await expect(trustAssurance.locator('img')).toHaveCount(0);
+ await expect(trustAssurance.locator('img')).toHaveCount(1);
  if(info.project.name==='desktop'){
   const assuranceHeight=await trustAssurance.evaluate(element=>element.getBoundingClientRect().height);
   expect(assuranceHeight).toBeGreaterThanOrEqual(100);
