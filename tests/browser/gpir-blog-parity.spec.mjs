@@ -16,10 +16,11 @@ test('GPIR official publication index renders verified records, canonical identi
  await expect(trustAssurance.getByRole('heading',{name:'International Trust & Assurance'})).toBeVisible();
  const isoTrustLink=trustAssurance.getByRole('link',{name:/ISO standards alignment/});
  const gdprTrustLink=trustAssurance.getByRole('link',{name:/GDPR privacy review/});
- const scorecardTrustLink=trustAssurance.getByRole('link',{name:'OpenSSF Scorecard private assessment'});
+ const scorecardTrustLink=trustAssurance.getByRole('link',{name:'View OpenSSF Scorecard assessment'});
  await expect(isoTrustLink).toHaveAttribute('href','/pages/trust/#alignment-heading');
  await expect(gdprTrustLink).toHaveAttribute('href','/pages/trust/#data-heading');
- await expect(scorecardTrustLink).toHaveAttribute('href','/pages/trust/#security-heading');
+ await expect(scorecardTrustLink).toHaveAttribute('href','https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io');
+ await expect(scorecardTrustLink.locator('img')).toHaveAttribute('src','https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge');
  await expect(trustAssurance.getByRole('link',{name:'View International Trust Centre evidence'})).toHaveAttribute('href','/pages/trust/');
  await expect(trustAssurance.locator('img')).toHaveCount(0);
  if(info.project.name==='desktop'){

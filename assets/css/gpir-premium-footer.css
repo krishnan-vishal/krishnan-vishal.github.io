@@ -101,6 +101,7 @@ body #footer.gpir-premium-footer{box-sizing:border-box;width:100%;max-width:none
 #footer.gpir-premium-footer .footer-trust-link-status .footer-trust-title{color:#f0d48b;font-weight:600}
 #footer.gpir-premium-footer .footer-trust-mark{flex-basis:24px;width:24px;height:24px;font-size:7px}
 #footer.gpir-premium-footer .footer-trust-title{font-size:9px}
+#footer.gpir-premium-footer .footer-trust-scorecard-badge{width:120px;height:24px}
 #footer.gpir-premium-footer .footer-trust-evidence{font-size:9px}
 #footer.gpir-premium-footer .gpir-source-attribution{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;padding:9px 12px!important}
 #footer.gpir-premium-footer .gpir-source-attribution>div,#footer.gpir-premium-footer .gpir-source-attribution>nav{margin:0!important;padding:0!important;border:0!important;gap:6px 10px!important}

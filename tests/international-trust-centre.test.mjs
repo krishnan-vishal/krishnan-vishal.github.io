@@ -18,7 +18,9 @@ test("Trust Centre exposes evidence links and avoids certification claims", asyn
         assert.ok(html.includes(heading), `Missing Trust Centre section: ${heading}`);
     }
 
-    assert.match(html, /Non-publishing hosted assessment completed; public Scorecard result and badge remain disabled pending owner authorization/);
+    assert.match(html, /Public assessment publication is owner-authorized and configured for the next default-branch CI run/);
+    assert.match(html, /https:\/\/api\.scorecard\.dev\/projects\/github\.com\/krishnan-vishal\/krishnan-vishal\.github\.io\/badge/);
+    assert.match(html, /https:\/\/scorecard\.dev\/viewer\/\?uri=github\.com\/krishnan-vishal\/krishnan-vishal\.github\.io/);
     assert.match(html, /not independent audits, regulatory approvals or certifications/);
     assert.ok((html.match(/<a href=/g) || []).length >= 30);
 });
@@ -33,12 +35,13 @@ test("Platform Utilities presents compact, accurately labelled trust emblems wit
     assert.match(script, /International Trust & Assurance/);
     assert.match(script, /ISO standards alignment/);
     assert.match(script, /GDPR privacy review/);
-    assert.match(script, /OpenSSF Scorecard private assessment/);
+    assert.match(script, /View OpenSSF Scorecard assessment/);
+    assert.match(script, /https:\/\/api\.scorecard\.dev\/projects\/github\.com\/krishnan-vishal\/krishnan-vishal\.github\.io\/badge/);
     assert.match(script, /\/pages\/trust\/#alignment-heading/);
     assert.match(script, /\/pages\/trust\/#data-heading/);
     assert.match(script, /\/pages\/trust\/#security-heading/);
     assert.match(script, /View International Trust Centre evidence/);
-    assert.doesNotMatch(script, /https?:\/\/|<img|badge\.svg/);
+    assert.match(script, /OpenSSF Scorecard assessment badge/);
     assert.match(styles, /min-height:\s*100px/);
     assert.match(styles, /max-width:\s*1150px/);
     assert.match(styles, /max-width:\s*740px/);
@@ -70,11 +73,14 @@ test("shared footer utility adds the Trust Centre link without duplicating it", 
     assert.match(script, /link\.textContent = "Trust Centre"/);
 });
 
-test("Scorecard and assurance workflows keep outputs unpublished", async () => {
+test("Scorecard publishes only on the default-branch push with job-scoped OIDC", async () => {
     const workflow = await read(".github/workflows/security-integrity.yml");
 
-    assert.match(workflow, /publish_results: false/);
-    assert.doesNotMatch(workflow, /publish_results: true/);
+    const scorecardJob = workflow.slice(workflow.indexOf("  openssf-scorecard:"), workflow.indexOf("\n  codeql:"));
+    assert.match(scorecardJob, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+    assert.match(scorecardJob, /id-token: write/);
+    assert.match(scorecardJob, /publish_results: true/);
+    assert.match(scorecardJob, /fail_on_publish_error: true/);
     assert.match(workflow, /security-events: write/);
     assert.match(workflow, /fail-on-severity: moderate/);
     assert.match(workflow, /upload-artifact: false/);

@@ -116,9 +116,10 @@ function initializeTrustAssuranceSection(){
             title: "Privacy review",
         },
         {
-            href: "/pages/trust/#security-heading",
-            label: "OpenSSF Scorecard private assessment",
-            title: "Scorecard private",
+            href: "https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io",
+            label: "View OpenSSF Scorecard assessment",
+            title: "OpenSSF Scorecard",
+            badge: "https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge",
         },
     ];
 
@@ -127,7 +128,7 @@ function initializeTrustAssuranceSection(){
         link.href = item.href;
         link.className = "footer-trust-link";
         link.setAttribute("aria-label", item.label);
-        if(!item.mark) link.classList.add("footer-trust-link-status");
+        if(!item.mark && !item.badge) link.classList.add("footer-trust-link-status");
 
         if(item.mark){
             const mark = document.createElement("span");
@@ -142,6 +143,17 @@ function initializeTrustAssuranceSection(){
         title.textContent = item.title;
 
         link.append(title);
+        if(item.badge){
+            const badge = document.createElement("img");
+            badge.className = "footer-trust-scorecard-badge";
+            badge.src = item.badge;
+            badge.alt = "OpenSSF Scorecard assessment badge";
+            badge.width = 120;
+            badge.height = 24;
+            badge.loading = "lazy";
+            badge.referrerPolicy = "no-referrer";
+            link.append(badge);
+        }
         links.append(link);
     }
 

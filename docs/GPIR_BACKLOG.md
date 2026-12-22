@@ -1107,10 +1107,10 @@ Dedicated public PKCE app registered; consent release candidate tested (9/9). Ow
 | Work item | Status | Evidence / next condition |
 |---|---|---|
 | Static International Trust Centre and evidence register | IN PROGRESS | Candidate page `/pages/trust/`, global footer link and sitemap entry. Verify linked claims and browser accessibility; owner-controlled release required. |
-| OpenSSF Scorecard | IN PROGRESS | Existing CI runs with public result publication disabled. Verify assessment output and remediate applicable findings; obtain owner approval before enabling `publish_results` or showing a genuine badge. No additional schedule. |
+| OpenSSF Scorecard | PUBLICATION AUTHORIZED; default-branch run pending | Existing CI publishes only on a push to `main`, with `id-token: write` scoped to the Scorecard job. Display the official API badge linked to the public viewer; report publication only after the hosted main-branch run confirms it. No additional schedule. |
 | CodeQL, dependency review and SBOM | IN PROGRESS | Added to existing security-integrity CI. Hosted checks pending. SPDX output is temporary and not uploaded. No package manifests changed. |
 | ISO/NIST/OWASP/accessibility/GDPR evidence mapping | IN PROGRESS; self-assessment only | Page maps evidence and gaps; no independent certification or legal compliance claim. Existing privacy policy jurisdiction placeholder needs owner/legal review before GDPR compliance claims. |
 | JTI assessment | BLOCKED on eligibility confirmation | Potential relevance assessed; GPIR's fit with JTI media-outlet scope is not confirmed by JTI. Do not claim eligibility or display a badge. |
 | Signed production deployment provenance | NOT IMPLEMENTED | Current GitHub Pages flow does not expose a distinct deploy artifact to attest. Preserve current release architecture; revisit only with owner-approved artifact model. |
 
-No previous milestone was reopened. Production acceptance, owner approval of the Scorecard report, JTI eligibility confirmation and the outstanding legal/privacy review remain pending.
+No previous milestone was reopened. Production acceptance and successful default-branch Scorecard publication remain pending; JTI eligibility confirmation and the outstanding legal/privacy review remain separately unresolved.

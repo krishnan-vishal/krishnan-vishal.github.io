@@ -91,9 +91,10 @@
                 <h2 id="security-heading">Security assessment</h2>
                 <div class="trust-card">
                     <h3>OpenSSF Scorecard</h3>
-                    <p class="trust-status">Non-publishing hosted assessment completed; public Scorecard result and badge remain disabled pending owner authorization.</p>
-                    <p>The existing security-integrity workflow completed a hosted Scorecard assessment without publishing results to the Scorecard API, uploading SARIF or creating a public badge. The public Trust Centre does not display the assessment score or findings. Public publication will be considered only after the owner reviews and authorizes disclosure.</p>
-                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/.github/workflows/security-integrity.yml">Assessment workflow and publication setting</a> · <a href="https://github.com/ossf/scorecard">OpenSSF Scorecard project</a></p>
+                    <p class="trust-status">Public assessment publication is owner-authorized and configured for the next default-branch CI run.</p>
+                    <p><a href="https://scorecard.dev/viewer/?uri=github.com/krishnan-vishal/krishnan-vishal.github.io"><img src="https://api.scorecard.dev/projects/github.com/krishnan-vishal/krishnan-vishal.github.io/badge" alt="OpenSSF Scorecard assessment badge for GPIR" width="160" height="32" loading="lazy" referrerpolicy="no-referrer"></a></p>
+                    <p>The official badge is served by the Scorecard API and links to the public assessment viewer. The workflow publishes only from a push to the default branch, after merge; a displayed score reflects the published assessment snapshot, not an independent certification or an assurance of universal security.</p>
+                    <p><a href="https://github.com/krishnan-vishal/krishnan-vishal.github.io/blob/main/.github/workflows/security-integrity.yml">Default-branch assessment and publication workflow</a> · <a href="https://github.com/ossf/scorecard">OpenSSF Scorecard project</a></p>
                 </div>
                 <div class="trust-card">
                     <h3>Security controls and reporting</h3>
