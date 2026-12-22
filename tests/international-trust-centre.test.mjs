@@ -25,13 +25,14 @@ test("Trust Centre exposes evidence links and avoids certification claims", asyn
     assert.ok((html.match(/<a href=/g) || []).length >= 30);
 });
 
-test("Platform Utilities presents compact, accurately labelled trust emblems without replacing existing controls", async () => {
+test("full-width assurance strip retains evidence and existing footer utilities", async () => {
     const html = await read("index.html");
     const script = await read("assets/js/footer-utilities.js");
     const styles = await read("assets/css/footer.css");
     const premiumStyles = await read("assets/css/gpir-premium-footer.css");
 
     assert.match(script, /initializeTrustAssuranceSection\(\)/);
+    assert.match(script, /initializeTrustAssuranceNavigation\(\)/);
     assert.match(script, /International Trust & Assurance/);
     assert.match(script, /ISO standards alignment/);
     assert.match(script, /GDPR privacy review/);
@@ -41,13 +42,17 @@ test("Platform Utilities presents compact, accurately labelled trust emblems wit
     assert.match(script, /\/pages\/trust\/#data-heading/);
     assert.match(script, /View International Trust Centre evidence/);
     assert.match(script, /OpenSSF Scorecard assessment badge/);
+    assert.match(script, /ISO institutional seat: Switzerland/);
+    assert.match(script, /GDPR jurisdiction: European Union/);
+    assert.match(script, /OpenSSF: US-based Linux Foundation project/);
+    assert.match(script, /top\.insertAdjacentElement\("afterend", section\)/);
     assert.match(styles, /min-height:\s*100px/);
     assert.match(styles, /max-width:\s*1150px/);
     assert.match(styles, /max-width:\s*740px/);
     assert.match(premiumStyles, /\.footer-top\{[^}]*align-items:start/s);
     assert.doesNotMatch(premiumStyles, /\.footer-top\{[^}]*align-items:stretch/s);
     assert.doesNotMatch(premiumStyles, /\.back-top\{margin-top:auto/);
-    assert.match(html, /gpir-premium-footer\.css\?v=20261222trustbadges/);
+    assert.match(html, /gpir-premium-footer\.css\?v=20261222truststrip/);
 
     for (const existingControl of [
         'id="footer-visitor-count"',
