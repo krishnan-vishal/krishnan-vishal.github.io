@@ -1099,3 +1099,6 @@ Read the [master milestone reconciliation](MASTER_PROJECT_LOG.md#2026-12-21--own
 | Assurance/accreditation | PARKED | Clarify independent standards alignment versus actual certification and zero-cost feasibility. |
 
 Existing AA/GA, repository growth, editorial enrichment, source qualification, FX, MCP and Primary/Secondary Payload backups remain continuous operations. Report evidenced exceptions individually and protect history; no new architecture or schedule.
+
+### 2026-12-22 — Copilot VS Code MCP activation (IN PROGRESS)
+Dedicated public PKCE app registered; consent release candidate tested (9/9). Owner-reviewed coordinated token-hook and Parallel Edge allowlist extension, merge and actual VS Code Reader handshake remain actionable. Preserve existing permissions and all accepted milestones; see master project log entry dated 2026-12-22. No new architecture or production access expansion before approval.
