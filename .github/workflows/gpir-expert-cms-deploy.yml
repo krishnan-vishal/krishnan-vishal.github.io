@@ -114,12 +114,13 @@ jobs:
           const origin=(process.env.EXISTING_CORE_URL||'').replace(/\/$/,'');
           const key=process.env.EXISTING_CORE_RELEASE_KEY||'';
           if(origin!==core || !key) throw Error('APPROVED_CORE_CREDENTIAL_UNAVAILABLE');
-          const headers={apikey:key};
+          const headers=new Headers();
+          headers.set('apikey',key);
           if(!key.startsWith('sb_secret_')){
             let claims;
             try { claims=JSON.parse(Buffer.from(key.split('.')[1],'base64url').toString('utf8')); } catch {}
             if(claims?.role!=='service_role') throw Error('APPROVED_CORE_AUTHORITY_INVALID');
-            headers.authorization='Bearer '+key;
+            headers.set('authorization','Bearer '+key);
           }
           const r=await fetch(core+'/rest/v1/source_registry?select=source_id&limit=1',{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
           if(!r.ok || !Array.isArray(await r.json())) throw Error('APPROVED_CORE_AUTHORITY_REFUSED');
