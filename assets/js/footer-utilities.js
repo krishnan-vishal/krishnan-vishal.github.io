@@ -105,38 +105,54 @@ function initializeTrustAssuranceSection(){
     const assuranceItems = [
         {
             href: "/pages/trust/#alignment-heading",
-            title: "ISO standards alignment",
-            status: "Evidence mapping; no independent certification claimed",
+            mark: "ISO",
+            label: "ISO standards alignment",
+            title: "Standards alignment",
         },
         {
             href: "/pages/trust/#data-heading",
-            title: "GDPR privacy assurance",
-            status: "Privacy and jurisdiction review remains pending",
+            mark: "GDPR",
+            label: "GDPR privacy review",
+            title: "Privacy review",
         },
         {
             href: "/pages/trust/#security-heading",
-            title: "OpenSSF Scorecard",
-            status: "Private assessment complete; public result and badge await authorization",
+            label: "OpenSSF Scorecard private assessment",
+            title: "Scorecard private",
         },
     ];
 
     for(const item of assuranceItems){
         const link = document.createElement("a");
         link.href = item.href;
+        link.className = "footer-trust-link";
+        link.setAttribute("aria-label", item.label);
+        if(!item.mark) link.classList.add("footer-trust-link-status");
+
+        if(item.mark){
+            const mark = document.createElement("span");
+            mark.className = "footer-trust-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = item.mark;
+            link.append(mark);
+        }
 
         const title = document.createElement("span");
         title.className = "footer-trust-title";
         title.textContent = item.title;
 
-        const status = document.createElement("span");
-        status.className = "footer-trust-status";
-        status.textContent = item.status;
-
-        link.append(title, status);
+        link.append(title);
         links.append(link);
     }
 
     section.append(links);
+
+    const evidenceLink = document.createElement("a");
+    evidenceLink.className = "footer-trust-evidence";
+    evidenceLink.href = "/pages/trust/";
+    evidenceLink.textContent = "Evidence";
+    evidenceLink.setAttribute("aria-label", "View International Trust Centre evidence");
+    section.append(evidenceLink);
 
     const backToTop = utility.querySelector(".back-top");
     utility.insertBefore(section, backToTop);

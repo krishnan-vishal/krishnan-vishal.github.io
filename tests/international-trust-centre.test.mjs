@@ -23,18 +23,29 @@ test("Trust Centre exposes evidence links and avoids certification claims", asyn
     assert.ok((html.match(/<a href=/g) || []).length >= 30);
 });
 
-test("Platform Utilities presents evidence-linked trust status without replacing existing controls", async () => {
+test("Platform Utilities presents compact, accurately labelled trust emblems without replacing existing controls", async () => {
     const html = await read("index.html");
     const script = await read("assets/js/footer-utilities.js");
+    const styles = await read("assets/css/footer.css");
+    const premiumStyles = await read("assets/css/gpir-premium-footer.css");
 
     assert.match(script, /initializeTrustAssuranceSection\(\)/);
     assert.match(script, /International Trust & Assurance/);
     assert.match(script, /ISO standards alignment/);
-    assert.match(script, /GDPR privacy assurance/);
-    assert.match(script, /Private assessment complete; public result and badge await authorization/);
+    assert.match(script, /GDPR privacy review/);
+    assert.match(script, /OpenSSF Scorecard private assessment/);
     assert.match(script, /\/pages\/trust\/#alignment-heading/);
     assert.match(script, /\/pages\/trust\/#data-heading/);
     assert.match(script, /\/pages\/trust\/#security-heading/);
+    assert.match(script, /View International Trust Centre evidence/);
+    assert.doesNotMatch(script, /https?:\/\/|<img|badge\.svg/);
+    assert.match(styles, /min-height:\s*100px/);
+    assert.match(styles, /max-width:\s*1150px/);
+    assert.match(styles, /max-width:\s*740px/);
+    assert.match(premiumStyles, /\.footer-top\{[^}]*align-items:start/s);
+    assert.doesNotMatch(premiumStyles, /\.footer-top\{[^}]*align-items:stretch/s);
+    assert.doesNotMatch(premiumStyles, /\.back-top\{margin-top:auto/);
+    assert.match(html, /gpir-premium-footer\.css\?v=20261222trustbadges/);
 
     for (const existingControl of [
         'id="footer-visitor-count"',
