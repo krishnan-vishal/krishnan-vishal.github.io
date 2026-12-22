@@ -12,6 +12,16 @@ test('GPIR official publication index renders verified records, canonical identi
  await page.goto('/');
  const footerBlog=page.locator('a[aria-label="GPIR Insights — Official Blog"]');
  await expect(footerBlog).toHaveAttribute('href','/pages/research/blog.html');
+ const trustAssurance=page.locator('#footer-trust-assurance');
+ await expect(trustAssurance.getByRole('heading',{name:'International Trust & Assurance'})).toBeVisible();
+ await expect(trustAssurance.getByRole('link',{name:/ISO standards alignment/})).toHaveAttribute('href','/pages/trust/#alignment-heading');
+ await expect(trustAssurance.getByRole('link',{name:/GDPR privacy assurance/})).toHaveAttribute('href','/pages/trust/#data-heading');
+ await expect(trustAssurance.getByRole('link',{name:/OpenSSF Scorecard/})).toHaveAttribute('href','/pages/trust/#security-heading');
+ await expect(page.locator('#footer #footer-visitor-count')).toBeVisible();
+ await expect(page.locator('#footer #footer-follower-count')).toBeVisible();
+ await expect(page.locator('#footer #footer-currency-select')).toBeVisible();
+ await expect(page.locator('#footer #footer-language-select')).toBeVisible();
+ await expect(page.locator('#footer .back-top')).toBeVisible();
  await expect(page.locator('#footer .footer-legal-links a[href="/pages/trust/"]')).toHaveText('Trust Centre');
  await page.locator('#footer .footer-legal-links a[href="/pages/trust/"]').click();
  await expect(page.getByRole('heading',{name:'International Trust Centre',level:1})).toBeVisible();

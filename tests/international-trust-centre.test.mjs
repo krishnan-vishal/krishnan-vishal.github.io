@@ -18,9 +18,37 @@ test("Trust Centre exposes evidence links and avoids certification claims", asyn
         assert.ok(html.includes(heading), `Missing Trust Centre section: ${heading}`);
     }
 
-    assert.match(html, /Initial assessment configured for owner review; public Scorecard publication is disabled/);
+    assert.match(html, /Non-publishing hosted assessment completed; public Scorecard result and badge remain disabled pending owner authorization/);
     assert.match(html, /not independent audits, regulatory approvals or certifications/);
     assert.ok((html.match(/<a href=/g) || []).length >= 30);
+});
+
+test("Platform Utilities presents evidence-linked trust status without replacing existing controls", async () => {
+    const html = await read("index.html");
+    const script = await read("assets/js/footer-utilities.js");
+
+    assert.match(script, /initializeTrustAssuranceSection\(\)/);
+    assert.match(script, /International Trust & Assurance/);
+    assert.match(script, /ISO standards alignment/);
+    assert.match(script, /GDPR privacy assurance/);
+    assert.match(script, /Private assessment complete; public result and badge await authorization/);
+    assert.match(script, /\/pages\/trust\/#alignment-heading/);
+    assert.match(script, /\/pages\/trust\/#data-heading/);
+    assert.match(script, /\/pages\/trust\/#security-heading/);
+
+    for (const existingControl of [
+        'id="footer-visitor-count"',
+        'id="footer-follower-count"',
+        'href="/reader/my-gpir/"',
+        'href="/reader/create-account/?returnTo=%2Freader%2Fmy-gpir%2F"',
+        'href="/reader/sign-in/?returnTo=%2Freader%2Fmy-gpir%2F"',
+        'href="/reader/my-gpir/#plan"',
+        'id="footer-currency-select"',
+        'id="footer-language-select"',
+        'class="back-top"',
+    ]) {
+        assert.ok(html.includes(existingControl), `Missing existing footer control: ${existingControl}`);
+    }
 });
 
 test("shared footer utility adds the Trust Centre link without duplicating it", async () => {
@@ -41,4 +69,16 @@ test("Scorecard and assurance workflows keep outputs unpublished", async () => {
     assert.match(workflow, /upload-artifact: false/);
     assert.match(workflow, /upload-release-assets: false/);
     assert.match(workflow, /node --test tests\/international-trust-centre\.test\.mjs/);
+});
+
+test("Smart Intelligence uses the patched ECharts release with subresource integrity", async () => {
+    const manifest = JSON.parse(await read("apps/gpir-cms/package.json"));
+    const lock = JSON.parse(await read("apps/gpir-cms/package-lock.json"));
+    const html = await read("pages/intelligence/smart.html");
+
+    assert.equal(manifest.devDependencies.echarts, "6.1.0");
+    assert.equal(lock.packages[""].devDependencies.echarts, "6.1.0");
+    assert.equal(lock.packages["node_modules/echarts"].version, "6.1.0");
+    assert.match(html, /echarts@6\.1\.0\/dist\/echarts\.min\.js/);
+    assert.match(html, /integrity="sha384-C2iskrW\/uPW46KzOjrvJIQo4YkV8lkD\+QS0CrDN18IIPIpT\/g2USu8bTP3nvmIAD"/);
 });
