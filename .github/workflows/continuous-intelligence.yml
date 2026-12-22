@@ -216,3 +216,23 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/m44-lead.json" "$RUNNER_TEMP/m44-receipt.json"
           rm -rf "$RUNNER_TEMP/m44-asr"
+
+  expert-career-watch:
+    name: Governed expert career-change discovery
+    if: github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Detect career changes from approved AA evidence
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/m44/expert-career-watch.mjs
