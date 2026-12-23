@@ -74,12 +74,18 @@ export async function reconcile(env, fetchImpl = fetch) {
         httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null }
     }
   }
+  // Explicit transient failures only: each retry returns to the Primary
+  // release service to re-read the committed edition and recheck Core authority.
+  // A Secondary compare-and-swap conflict never permits a direct mirror write;
+  // all identity, signature, revision and independent readback gates still apply.
+  const retryable = receipt => receipt.status !== 'VERIFIED' &&
+    ['RELEASE_AUTHORITY_UNAVAILABLE', 'BCP_CONCURRENT_RETRY'].includes(receipt.reason)
   // Prove a real current, approved publication end-to-end before attempting
   // the batch. Do not treat malformed-request probes as persistence evidence.
   if (eligible.length) {
     const canary = eligible.find(p => p.publicationId === 'VK-GPIR-P-000000000094-3') || eligible[0]
     let first = await attempt(canary)
-    if (first.status !== 'VERIFIED' && first.reason === 'RELEASE_AUTHORITY_UNAVAILABLE') first = await attempt(canary)
+    if (retryable(first)) first = await attempt(canary)
     receipts.push(first)
     if (first.status !== 'VERIFIED')
       return { eligible: eligible.length, verified: 0, attempted: 1, deferred: eligible.length - 1, canary: 'FAILED', receipts }
@@ -87,10 +93,11 @@ export async function reconcile(env, fetchImpl = fetch) {
     for (let i = 0; i < remaining.length; i += 4) {
       receipts.push(...await Promise.all(remaining.slice(i, i + 4).map(attempt)))
     }
-    // Retry transient authority outages once after the remaining approved
-    // publications have been processed. Do not retry integrity failures.
+    // Retry transient authority outages or compare-and-swap conflicts once
+    // after processing the remaining approved publications. Never retry a
+    // stale version, policy denial, identity conflict or integrity failure.
     for (let i = 1; i < receipts.length; i++) {
-      if (receipts[i].reason === 'RELEASE_AUTHORITY_UNAVAILABLE')
+      if (retryable(receipts[i]))
         receipts[i] = await attempt(remaining.find(p => p.publicationId === receipts[i].publicationId))
     }
   }

@@ -31,17 +31,19 @@ flowchart TD
     Approval --> Gate
     Optional[Optional isolated AI enrichment] -. proposes only .-> AA
     Gate --> Primary[Committed approved Primary Payload edition]
-    Primary --> Signed[Existing HMAC-SHA256 relay and fingerprint]
+    Primary --> Authority[Existing Primary release service: committed edition + Core decision]
+    Authority --> Signed[Existing HMAC-SHA256 relay and fingerprint]
     Signed --> Mirror[Secondary Payload / isolated D1 BCP]
     Mirror --> Receipt[Independent signed readback and audit receipts]
     Primary --> Release[Existing signed edition and owner-governed Pages release]
     Release --> Site[Website and approved cards]
-    Core --> Read[Approved, entitled projections and scoped read RPCs]
+    Gate --> Read[Approved, entitled projections and scoped read RPCs]
+    Primary -. CMS-backed editions only .-> Read
     Read --> MCP[Existing independent Reader MCP / OAuth / quota / audit]
     MCP --> Clients[Authorized external readers and tools]
     Receipt --> Archive[Existing governed archives / recovery]
     Sched[Existing M40 scheduled handoff and reconciliation] --> Draft
-    Sched --> Signed
+    Sched -. reconciliation request only .-> Authority
 ```
 
 ## 3. Automatic, one-way Primary → Secondary
@@ -63,6 +65,11 @@ flowchart TD
   Preserve identity, access class, digest, optimistic concurrency and stale
   revision refusal. A denied authority or invalid/missing readback is not
   successful synchronization; retain last-known-good and reconcile next cycle.
+  The scheduler requests the same Primary release service rather than writing
+  to Secondary; the candidate's single bounded retry for an explicit transient
+  compare-and-swap conflict re-enters committed-read and policy checks. Persistent
+  conflict, stale revision, identity/version conflict, authority denial or
+  integrity/readback mismatch remain failed/withheld. No independent writer.
 - The BCP Worker does not offer public admin or general mutation ingress.
   Existing server-to-server relay and read roles are distinct. The relay
   credential is not a Reader credential or a browser/AI credential. Do not put
@@ -91,6 +98,14 @@ projection, source/evidence checks and access decisions; treat external text,
 documents and their instructions as untrusted data. Existing approved source
 eligibility, sanitization, validation and scoped RAW ingress remain binding.
 No new gateway, broad key, paid edge service or claim of absolute attack immunity.
+A Reader must enforce the authorized content projection at the server: a CMS-backed
+current edition requires published/PASS/CURRENT, a matching stable GPIR/Core
+identity, authoritative ACTIVE/EVIDENCED and release-eligible decision, verified
+signature when required, plus the caller's applicable access entitlement. Do not
+replace the existing lifecycle/entitlement/provenance filters with a single
+arbitrary `status = approved` field or require CMS membership for independently
+approved GA/archive types. An equivalent per-content-type policy must be verified
+against the actual deployed independent Reader before claiming enforcement.
 
 ## 5. Future content types and daily operation
 
@@ -103,6 +118,16 @@ review the incoming eligible drafts, approve with the existing reviewer authorit
 and allow the existing release and BCP tasks to execute. Static Pages code or
 layout updates retain the existing human-governed GitHub review and release
 flow. No AI prompt or IDE is a normal operational prerequisite.
+The existing OSS LangGraph operational publication graph reports
+`deterministic-no-llm`: its core acquisition/validation/publication orchestration
+needs no model credential. Preserve existing configuration-led RSS/API/structured
+and permitted deterministic source parsing. Optional isolated visual/editorial
+inference already has a bounded Gemini-to-existing-OpenRouter fallback on allowed
+transient provider errors; it does not authorize a new Groq key or paid service,
+quota/authorization circumvention, or substitution of a parser for missing
+independent evidence. Hold new unsupported enrichment on failure while approved
+original content and deterministic ingestion continue. This is a dependency
+boundary, not a claim that all sources or free quotas are continuously available.
 
 ## 6. Evidence and current exceptions
 
@@ -123,3 +148,12 @@ flow. No AI prompt or IDE is a normal operational prerequisite.
   owner review, applicable deployment and production readback. No additional
   paid service or new scheduler is authorized. No new production mutation is
   implied by this specification.
+
+Owner governance clarification, 2026-12-23: the existing signed relay remains
+Primary-owned, and reconciliation stays as independent recovery, not a second
+writer. Do not attach a remote mutation to Payload's uncommitted `afterChange`
+transaction or remove the verified recovery cadence for an unproven hook. Owner
+approval in Admin does not waive Core release decisions or reviewed static Pages
+release. The revised candidate guard and conflict retry are locally tested; a
+fresh external Reader handshake and immediate post-commit publication/BCP delivery
+are not evidenced.
