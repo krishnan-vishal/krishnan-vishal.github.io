@@ -157,3 +157,8 @@ approval in Admin does not waive Core release decisions or reviewed static Pages
 release. The revised candidate guard and conflict retry are locally tested; a
 fresh external Reader handshake and immediate post-commit publication/BCP delivery
 are not evidenced.
+
+
+### 23 December 2026 — Production verification supersession
+
+Refer to the [master live evidence](docs/MASTER_PROJECT_LOG.md#2026-12-23--consolidated-live-autonomy-and-independent-reader-acceptance). The general independent Reader handshake exception above is superseded: three actual cloud_agent health/search/fetch production audit receipts succeeded. This is not vacancy-specific retrieval, universal client availability, or a new deployment. Existing autonomous ingestion and five automatic T3 publications, plus 43/43 independent BCP verification on three scheduled runs, are evidenced; zero eligible editorial drafts were found. Credential expiry, scoped authorization, and entitlement controls remain binding. Automatic credential renewal remains blocked until owner-controlled scoped Agents-secret write is available and a new credential passes the three tools before previous credential revocation. No secret values or private implementation belong in Git. Existing schedulers and baseline routes remain unchanged; no new service or paid dependency.
