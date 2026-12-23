@@ -1,4 +1,4 @@
-import { filterVacancies, vacancyAggregates } from '../../supabase/functions/_shared/gpir-open-positions.mjs';
+import { filterVacancies, sortVacancies, vacancyAggregates } from '../../supabase/functions/_shared/gpir-open-positions.mjs';
 
 const atlas = document.querySelector('#op-atlas');
 const form = document.querySelector('#op-filters');
@@ -27,6 +27,19 @@ function node(tag, className, text) {
 function flag(code) {
     if (!/^[A-Z]{2}$/.test(code || '')) return '';
     return String.fromCodePoint(...[...code].map(char => char.charCodeAt(0) + 127397));
+}
+
+function addFlag(parent, country) {
+    const image = node('img', 'op-flag-art');
+    image.src = `/assets/icons/flags/${country.countryCode.toLowerCase()}.svg`;
+    image.alt = '';
+    image.width = 24;
+    image.height = 16;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => {
+        image.replaceWith(node('span', 'op-flag-fallback', flag(country.countryCode)));
+    }, { once: true });
+    parent.append(image);
 }
 
 function countryHue(code) {
@@ -69,8 +82,11 @@ function addCount(parent, value, label) {
 }
 
 function employerFlag(record) {
+    if (!record.firmCountryEvidence?.url || !/^https:\/\//i.test(record.firmCountryEvidence.url) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(record.firmCountryEvidence.checkedAt || '')) return '';
     const country = countries.find(item => item.countryCode === record.hiringCountryCode);
-    return country ? `${flag(country.countryCode)} Hiring organization · ${country.country}` : '';
+    if (!country) return '';
+    return country;
 }
 
 function renderJob(record) {
@@ -80,13 +96,17 @@ function renderJob(record) {
     article.append(title, employer);
     const meta = node('div', 'op-job-meta');
     const firm = employerFlag(record);
-    if (firm) meta.append(node('span', 'op-firm-country', firm));
+    if (firm) {
+        const firmLabel = node('span', 'op-firm-country');
+        addFlag(firmLabel, firm);
+        firmLabel.append(document.createTextNode(`Hiring organization · ${firm.country}`));
+        meta.append(firmLabel);
+    }
     meta.append(node('span', '', `Location · ${record.location}`));
     meta.append(node('span', '', `Experience · ${record.experienceYears === null ? 'Not stated' : record.experienceYears === 0 ? 'Fresher' : `${record.experienceYears}+ years`}`));
     meta.append(node('span', '', `Role · ${labels[record.roleFamily] || 'Other'}`));
     meta.append(node('span', '', `Employment · ${labels[record.employmentType] || 'Not stated'}`));
     const mode = node('span', 'op-work-mode', `${workIcons[record.workMode] || '?'} ${labels[record.workMode] || 'Not stated'}`);
-    mode.setAttribute('aria-label', `Work arrangement: ${labels[record.workMode] || 'Not stated'}`);
     meta.append(mode);
     article.append(meta);
     if (record.summary) article.append(node('p', '', record.summary));
@@ -120,13 +140,23 @@ function renderCountry(country, countryRecords) {
     const section = node('details', 'op-country');
     section.style.setProperty('--country-hue', countryHue(country.countryCode));
     const summary = document.createElement('summary');
-    summary.append(node('span', 'op-flag', flag(country.countryCode)), node('span', 'op-country-name', country.country));
+    const countryFlag = node('span', 'op-flag');
+    addFlag(countryFlag, country);
+    summary.append(countryFlag, node('span', 'op-country-name', country.country));
     addCount(summary, countryRecords.length, 'active');
     section.append(summary);
     const body = node('div', 'op-country-body');
     const aggregate = vacancyAggregates(countryRecords);
-    const employerCount = aggregate.employers;
-    body.append(node('p', 'op-muted', `${employerCount} hiring organizations · ${aggregate.newThisWeek} new this week`));
+    const roleMix = Object.entries(aggregate.roles).filter(([, count]) => count)
+        .map(([role, count]) => `${labels[role] || role}: ${count}`).join(' · ') || 'None';
+    const modeMix = Object.entries(aggregate.workModes).filter(([, count]) => count)
+        .map(([mode, count]) => `${labels[mode] || mode}: ${count}`).join(' · ') || 'None';
+    body.append(node('p', 'op-muted', `${aggregate.employers} hiring organizations · ${aggregate.newThisWeek} new this week`));
+    body.append(node('p', 'op-distribution', `Roles · ${roleMix} | Work arrangements · ${modeMix}`));
+    const scopedLink = document.createElement('a');
+    scopedLink.href = `/pages/repository/open-positions.html?${new URLSearchParams({ region: country.region, countryCode: country.countryCode })}`;
+    scopedLink.textContent = `View ${country.country} opportunity stream`;
+    body.append(scopedLink);
     if (!countryRecords.length) body.append(node('p', 'op-empty', 'No verified active opportunities currently published for this country.'));
     else for (const record of countryRecords) body.append(renderJob(record));
     section.append(body);
@@ -134,7 +164,8 @@ function renderCountry(country, countryRecords) {
 }
 
 function renderAtlas() {
-    const filtered = filterVacancies(records, Object.fromEntries(new FormData(form).entries()));
+    const filters = Object.fromEntries(new FormData(form).entries());
+    const filtered = sortVacancies(filterVacancies(records, filters), filters.sort);
     const overall = vacancyAggregates(filtered);
     setCount('op-total', overall.active);
     setCount('op-new', overall.newThisWeek);
@@ -147,13 +178,18 @@ function renderAtlas() {
             (!countryFilter.value || country.countryCode === countryFilter.value));
         if (!regionCountries.length) continue;
         const regionRecords = filtered.filter(record => record.region === region);
+        const regionAggregate = vacancyAggregates(regionRecords);
         const disclosure = node('details', 'op-region');
         if (region === form.elements.region.value || location.hash === `#${region.toLowerCase()}`) disclosure.open = true;
         const heading = document.createElement('summary');
         heading.append(node('h3', '', region.replaceAll('_', ' ')));
-        heading.append(node('span', 'op-muted', `${vacancyAggregates(regionRecords).active} active opportunities`));
+        heading.append(node('span', 'op-muted', `${regionAggregate.active} active · ${regionAggregate.newThisWeek} new this week · ${regionAggregate.employers} employers`));
         disclosure.append(heading);
         const body = node('div', 'op-region-body');
+        const regionLink = document.createElement('a');
+        regionLink.href = `/pages/repository/open-positions.html?${new URLSearchParams({ region })}`;
+        regionLink.textContent = `View ${region.replaceAll('_', ' ')} opportunity stream`;
+        body.append(regionLink);
         const grid = node('div', 'op-country-grid');
         for (const country of regionCountries) {
             const countryRecords = filtered.filter(record => record.countryCode === country.countryCode);
@@ -180,8 +216,21 @@ async function loadData() {
     countries = countryRegistry.countries
         .filter(country => /^[A-Z]{2}$/.test(country.countryCode || '') && country.country && country.region)
         .map(country => ({ country: country.country, countryCode: country.countryCode, region: country.region }));
-    records = positions.records.filter(record => record?.status === 'ACTIVE' &&
-        record.source?.validatedAt && record.source?.url && /^https:\/\//i.test(record.applicationUrl || ''));
+    const safeHttps = value => {
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' && !url.username && !url.password;
+        } catch { return false; }
+    };
+    const now = Date.now();
+    records = positions.records.filter(record => record?.status === 'ACTIVE' && record.id === record.dedupeKey &&
+        record.source?.sourceId && record.source?.publisher && record.source?.evidence &&
+        /^\d{4}-\d{2}-\d{2}$/.test(record.source?.validatedAt || '') &&
+        safeHttps(record.source?.url) && safeHttps(record.applicationUrl) &&
+        Number.isFinite(Date.parse(record.firstPublishedAt)) && Date.parse(record.firstPublishedAt) <= now &&
+        Number.isFinite(Date.parse(record.expiresAt)) && Date.parse(record.expiresAt) > now &&
+        Date.parse(record.expiresAt) <= Date.parse(record.firstPublishedAt) + 14 * 86400000 &&
+        Array.isArray(record.skills));
     configureFilters();
     renderAtlas();
 }

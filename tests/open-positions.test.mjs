@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
     fetchStructuredSource,
@@ -6,6 +7,7 @@ import {
     mergeVacancy,
     normalizeVacancy,
     readVacanciesThroughReader,
+    sortVacancies,
     vacancyAggregates,
     vacancyExpiryReason
 } from '../supabase/functions/_shared/gpir-open-positions.mjs';
@@ -19,6 +21,7 @@ const source = {
     feedUrl: 'https://jobs.example.test/feed.json',
     sourceHosts: ['jobs.example.test'],
     applicationHosts: ['apply.example.test'],
+    employerCountryHosts: ['jobs.example.test'],
     region: 'EUROPE',
     countries: ['GB']
 };
@@ -30,6 +33,8 @@ const raw = {
     region: 'EUROPE',
     countryCode: 'GB',
     hiringCountryCode: 'GB',
+    hiringCountryEvidenceUrl: 'https://jobs.example.test/about',
+    hiringCountryValidatedAt: '2026-12-23',
     experienceYears: 3,
     roleFamily: 'IT_BACKEND',
     vertical: 'Payments',
@@ -52,22 +57,27 @@ test('Vacancy validation requires approved source identity and original applicat
     const listing = normalizeVacancy(raw, { source, now });
     assert.equal(listing.id, 'fixture-employer:ROLE-42');
     assert.equal(listing.hiringCountryCode, 'GB');
+    assert.equal(listing.firmCountryEvidence.url, 'https://jobs.example.test/about');
     assert.equal(listing.expiresAt, '2027-01-06T12:00:00.000Z');
     assert.throws(() => normalizeVacancy(raw, { source: { ...source, approved: false }, now }), /SOURCE_INVALID/);
     assert.throws(() => normalizeVacancy({ ...raw, applicationUrl: 'https://unapproved.example.test/apply' }, { source, now }), /SOURCE_INVALID/);
     assert.throws(() => normalizeVacancy({ ...raw, applicationUrl: 'javascript:alert(1)' }, { source, now }), /SOURCE_INVALID/);
     assert.throws(() => normalizeVacancy({ ...raw, status: 'CLOSED' }, { source, now }), /NOT_ACTIVE/);
     assert.throws(() => normalizeVacancy({ ...raw, countryCode: 'US' }, { source, now }), /SOURCE_SCOPE_INVALID/);
+    const unverifiedFirm = normalizeVacancy({ ...raw, hiringCountryEvidenceUrl: 'https://unapproved.example.test/about' }, { source, now });
+    assert.equal(unverifiedFirm.hiringCountryCode, null);
+    assert.equal(unverifiedFirm.firmCountryEvidence, null);
 });
 
 test('Duplicate updates preserve the first publication clock and retired keys never restore', () => {
     const original = normalizeVacancy(raw, { source, now });
     const updated = mergeVacancy(original, { ...original, summary: 'Updated explicitly.' }, {
+        source,
         now: new Date('2026-12-27T12:00:00.000Z')
     });
     assert.equal(updated.firstPublishedAt, original.firstPublishedAt);
     assert.equal(updated.expiresAt, original.expiresAt);
-    assert.equal(mergeVacancy(null, original, { now, retiredKeys: new Set([original.dedupeKey]) }), null);
+    assert.equal(mergeVacancy(null, original, { source, now, retiredKeys: new Set([original.dedupeKey]) }), null);
 });
 
 test('Vacancies retire at the fourteen-day cap or explicit deadline and do not resurface', () => {
@@ -89,6 +99,7 @@ test('Joint filters and aggregate counts use the same active dataset', () => {
     const totals = vacancyAggregates(filtered, now);
     assert.deepEqual({ active: totals.active, employers: totals.employers, remote: totals.workModes.REMOTE }, { active: 1, employers: 1, remote: 1 });
     assert.equal(filterVacancies(roles, { experience: 'UNKNOWN' }, now).length, 0);
+    assert.deepEqual(sortVacancies(roles, 'EMPLOYER').map(record => record.id), roles.map(record => record.id));
 });
 
 test('Structured feed adapter is allowlisted, bounded to JSON and quarantines unverified records', async () => {
@@ -124,7 +135,12 @@ test('Scoped Reader read verifies identity, audience, role, client, expiry, quot
         policy,
         consumeQuota: async () => { quotaCalls++; return true; },
         writeAudit: async entry => audits.push(entry),
-        readActive: async filters => { reads++; assert.equal(filters.countryCode, 'GB'); return [listing]; },
+        readActive: async filters => {
+            reads++;
+            assert.equal(filters.countryCode, 'GB');
+            assert.equal(filters.sort, 'NEWEST');
+            return [listing, { ...listing, id: 'expired', dedupeKey: 'expired', expiresAt: '2026-12-23T11:00:00Z' }];
+        },
         filters: { countryCode: 'GB' },
         now
     };
@@ -153,4 +169,37 @@ test('Scoped Reader read verifies identity, audience, role, client, expiry, quot
     const badFilters = await readVacanciesThroughReader({ ...params, filters: { roleFamily: 'SQL-INJECTION' } });
     assert.equal(badFilters.status, 400);
     assert.equal(reads, 1);
+});
+
+test('Public route and source registry start without invented listings or unapproved feeds', async () => {
+    const [positions, sources, route, rootMenu, repositoryMenu] = await Promise.all([
+        readFile(new URL('../assets/data/open-positions.json', import.meta.url), 'utf8').then(JSON.parse),
+        readFile(new URL('../assets/data/open-positions-sources.json', import.meta.url), 'utf8').then(JSON.parse),
+        readFile(new URL('../pages/repository/open-positions.html', import.meta.url), 'utf8'),
+        readFile(new URL('../index.html', import.meta.url), 'utf8'),
+        readFile(new URL('../pages/intelligence/index.html', import.meta.url), 'utf8')
+    ]);
+    assert.deepEqual(positions.records, []);
+    assert.deepEqual(sources.sources, []);
+    assert.match(route, /does not endorse employers or recruit/);
+    for (const menu of [rootMenu, repositoryMenu]) {
+        assert.match(menu, /href="\/pages\/repository\/open-positions\.html"><strong>Open Positions/);
+        assert.match(menu, /href="\/pages\/intelligence\/domain-experts\.html"><strong>Domain Experts/);
+    }
+});
+
+test('Vacancy Supabase projection remains isolated and fail-closed in the migration contract', async () => {
+    const sql = await readFile(new URL('../supabase/migrations/20261223030000_gpir_open_positions.sql', import.meta.url), 'utf8');
+    for (const table of ['gpir_open_positions_sources', 'gpir_open_positions_active', 'gpir_open_positions_retired', 'gpir_open_positions_audit']) {
+        assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security`));
+    }
+    assert.match(sql, /revoke all on public\.gpir_open_positions_sources,[\s\S]*?from public, anon, authenticated/);
+    assert.match(sql, /grant execute on function public\.gpir_open_positions_sync\(jsonb\),[\s\S]*?to service_role/);
+    assert.doesNotMatch(sql, /to anon|to authenticated/);
+    assert.match(sql, /previous\.first_published_at \+ interval '14 days'/);
+    assert.match(sql, /last_verified_at >= now\(\) - interval '24 hours'/);
+    assert.match(sql, /create function public\.gpir_open_positions_active_records\(\)[\s\S]*?where expires_at > now\(\)\s+\$\$/);
+    assert.match(sql, /approved_source\.source_id = active\.source_id and approved_source\.approved and[\s\S]*?approved_source\.enabled and approved_source\.complete_snapshot/);
+    assert.match(sql, /coalesce\(role,''\) not in/);
+    assert.match(sql, /gpir_open_positions_retired where dedupe_key = key/);
 });

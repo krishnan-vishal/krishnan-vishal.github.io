@@ -44,10 +44,14 @@ main { max-width: 1200px; margin: auto; padding: 1rem; }
 .op-country-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .op-country { --country-hue: 210; border: 1px solid var(--op-line); border-left: 4px solid hsl(var(--country-hue) 38% 42%); border-radius: .6rem; overflow: clip; background: hsl(var(--country-hue) 35% 97%); }
 .op-country > summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .6rem; min-height: 64px; padding: .7rem; cursor: pointer; }
+.op-flag-art { display: inline-block; width: 24px; height: 16px; object-fit: cover; border: 1px solid #d5dce3; border-radius: 2px; vertical-align: middle; }
+.op-flag-fallback { font-size: 1.15rem; }
+.op-firm-country { display: inline-flex; align-items: center; gap: .35rem; }
 .op-flag { font-size: 1.15rem; }
 .op-country-name { font-weight: 700; }
 .op-country-count { color: var(--op-muted); font-size: .78rem; }
 .op-country-body { padding: .3rem .65rem .8rem; }
+.op-distribution { margin: .35rem 0; color: var(--op-muted); font-size: .76rem; line-height: 1.45; overflow-wrap: anywhere; }
 .op-job { margin: .65rem 0; padding: .85rem; border: 1px solid var(--op-line); border-radius: .5rem; background: white; }
 .op-job h4 { margin: .1rem 0 .45rem; }
 .op-job-meta { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin: .45rem 0; color: var(--op-muted); font-size: .83rem; }

@@ -34,7 +34,7 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
     const region = cleanText(raw.region, 80);
     const sourceHost = safeHttps(sourceUrl)?.hostname.toLowerCase();
     const applicationHost = safeHttps(applicationUrl)?.hostname.toLowerCase();
-    if (source?.approved !== true || !sourceId || !requisitionId || !title || !employer ||
+    if (source?.approved !== true || source.enabled !== true || !sourceId || !requisitionId || !title || !employer ||
         !location || !evidence || !validDate(raw.validatedAt) || !sourceHost ||
         !sourceAllowsHost(source, sourceUrl, 'sourceHosts') ||
         !applicationHost || !sourceAllowsHost(source, applicationUrl, 'applicationHosts')) {
@@ -50,9 +50,19 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
     if (raw.experienceYears !== null && (!Number.isInteger(raw.experienceYears) || raw.experienceYears < 0 || raw.experienceYears > 60)) {
         throw new Error('VACANCY_EXPERIENCE_INVALID');
     }
-    if (raw.hiringCountryCode !== null && !/^[A-Z]{2}$/.test(raw.hiringCountryCode)) throw new Error('VACANCY_HIRING_COUNTRY_INVALID');
     if (raw.countryCode !== null && !/^[A-Z]{2}$/.test(raw.countryCode)) throw new Error('VACANCY_COUNTRY_INVALID');
     if (raw.deadline !== null && !validDate(raw.deadline)) throw new Error('VACANCY_DEADLINE_INVALID');
+    let hiringCountryCode = null;
+    let firmCountryEvidence = null;
+    if (typeof raw.hiringCountryCode === 'string' && /^[A-Z]{2}$/.test(raw.hiringCountryCode) &&
+        validDate(raw.hiringCountryValidatedAt) &&
+        sourceAllowsHost(source, raw.hiringCountryEvidenceUrl, 'employerCountryHosts')) {
+        hiringCountryCode = raw.hiringCountryCode;
+        firmCountryEvidence = {
+            url: raw.hiringCountryEvidenceUrl,
+            checkedAt: raw.hiringCountryValidatedAt
+        };
+    }
     const nowTime = now instanceof Date ? now.getTime() : Date.parse(now);
     const firstPublishedAt = existing?.firstPublishedAt || raw.firstPublishedAt || new Date(nowTime).toISOString();
     const firstTime = Date.parse(firstPublishedAt);
@@ -70,7 +80,8 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
         location,
         region,
         countryCode: raw.countryCode,
-        hiringCountryCode: raw.hiringCountryCode,
+        hiringCountryCode,
+        firmCountryEvidence,
         experienceYears: raw.experienceYears,
         roleFamily: raw.roleFamily,
         vertical: cleanText(raw.vertical, 100),
@@ -90,21 +101,18 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
     };
 }
 
-export function mergeVacancy(existing, candidate, { now = new Date(), retiredKeys = new Set() } = {}) {
-    if (!candidate || retiredKeys.has(candidate.dedupeKey)) return null;
+export function mergeVacancy(existing, candidate, { source, now = new Date(), retiredKeys = new Set() } = {}) {
+    if (!candidate || !source || source.approved !== true || source.enabled !== true || candidate.source?.sourceId !== source.sourceId ||
+        retiredKeys.has(candidate.dedupeKey)) return null;
     const merged = normalizeVacancy({
         ...candidate,
         sourceUrl: candidate.source?.url,
         evidence: candidate.source?.evidence,
-        validatedAt: candidate.source?.validatedAt
+        validatedAt: candidate.source?.validatedAt,
+        hiringCountryEvidenceUrl: candidate.firmCountryEvidence?.url,
+        hiringCountryValidatedAt: candidate.firmCountryEvidence?.checkedAt
     }, {
-        source: {
-            approved: true,
-            sourceId: candidate.source?.sourceId,
-            publisher: candidate.source?.publisher,
-            sourceHosts: [safeHttps(candidate.source?.url)?.hostname.toLowerCase()].filter(Boolean),
-            applicationHosts: [safeHttps(candidate.applicationUrl)?.hostname.toLowerCase()].filter(Boolean)
-        },
+        source,
         now,
         existing
     });
@@ -135,6 +143,16 @@ export function filterVacancies(records, filters = {}, now = new Date()) {
         (!filters.employmentType || record.employmentType === filters.employmentType));
 }
 
+export function sortVacancies(records, sort = 'NEWEST') {
+    const compareText = (a, b, field) => a[field].localeCompare(b[field], undefined, { sensitivity: 'base' });
+    const copy = [...records];
+    if (sort === 'OLDEST') return copy.sort((a, b) => Date.parse(a.firstPublishedAt) - Date.parse(b.firstPublishedAt) || a.id.localeCompare(b.id));
+    if (sort === 'EMPLOYER') return copy.sort((a, b) => compareText(a, b, 'employer') || a.id.localeCompare(b.id));
+    if (sort === 'ROLE') return copy.sort((a, b) => compareText(a, b, 'title') || a.id.localeCompare(b.id));
+    if (sort === 'LOCATION') return copy.sort((a, b) => compareText(a, b, 'location') || a.id.localeCompare(b.id));
+    return copy.sort((a, b) => Date.parse(b.firstPublishedAt) - Date.parse(a.firstPublishedAt) || a.id.localeCompare(b.id));
+}
+
 export function vacancyAggregates(records, now = new Date()) {
     const active = records.filter(record => !vacancyExpiryReason(record, now));
     const employers = new Set(active.map(record => record.employer.toLowerCase()));
@@ -149,9 +167,9 @@ export function vacancyAggregates(records, now = new Date()) {
 
 export function publicVacancy(record) {
     const { id, title, employer, location, region, countryCode, hiringCountryCode, experienceYears, roleFamily, vertical,
-        workMode, employmentType, summary, skills, compensation, visa, relocation, deadline, source, applicationUrl,
+        firmCountryEvidence, workMode, employmentType, summary, skills, compensation, visa, relocation, deadline, source, applicationUrl,
         firstPublishedAt, expiresAt } = record;
-    return { id, title, employer, location, region, countryCode, hiringCountryCode, experienceYears, roleFamily, vertical,
+    return { id, title, employer, location, region, countryCode, hiringCountryCode, firmCountryEvidence, experienceYears, roleFamily, vertical,
         workMode, employmentType, summary, skills, compensation, visa, relocation, deadline, source, applicationUrl,
         firstPublishedAt, expiresAt };
 }
@@ -164,12 +182,14 @@ export function normalizeVacancyFilters(filters = {}) {
     const workMode = text(filters.workMode);
     const employmentType = text(filters.employmentType);
     const experience = text(filters.experience);
+    const sort = text(filters.sort) || 'NEWEST';
     if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) throw new Error('VACANCY_FILTER_INVALID');
     if (roleFamily && !roleFamilies.has(roleFamily)) throw new Error('VACANCY_FILTER_INVALID');
     if (workMode && !workModes.has(workMode)) throw new Error('VACANCY_FILTER_INVALID');
     if (employmentType && !employmentTypes.has(employmentType)) throw new Error('VACANCY_FILTER_INVALID');
     if (experience && !['FRESHER', 'UNKNOWN', '1', '3', '5', '10'].includes(experience)) throw new Error('VACANCY_FILTER_INVALID');
-    return { q: text(filters.q), region, countryCode, roleFamily, workMode, employmentType, experience };
+    if (!['NEWEST', 'OLDEST', 'EMPLOYER', 'ROLE', 'LOCATION'].includes(sort)) throw new Error('VACANCY_FILTER_INVALID');
+    return { q: text(filters.q), region, countryCode, roleFamily, workMode, employmentType, experience, sort };
 }
 
 export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date() } = {}) {
@@ -210,13 +230,18 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
     const body = new TextDecoder().decode(bytes);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error('VACANCY_SOURCE_JSON_INVALID'); }
+    if (!Array.isArray(payload) && payload?.jobPostings !== undefined && !Array.isArray(payload.jobPostings)) {
+        throw new Error('VACANCY_SOURCE_RECORDS_INVALID');
+    }
+    if (!Array.isArray(payload) && !Array.isArray(payload?.jobPostings) && !Array.isArray(payload?.['@graph'])) {
+    throw new Error('VACANCY_SOURCE_RECORDS_INVALID');
+    }
     const records = Array.isArray(payload) ? payload : Array.isArray(payload?.jobPostings) ? payload.jobPostings :
-        Array.isArray(payload?.['@graph']) ? payload['@graph'] : [];
-    if (!records.length && payload?.jobPostings !== undefined) throw new Error('VACANCY_SOURCE_RECORDS_INVALID');
+    Array.isArray(payload?.['@graph']) ? payload['@graph'] : [];
     const checkedAt = (now instanceof Date ? now : new Date(now)).toISOString().slice(0, 10);
     const accepted = [];
     for (const item of records) {
-        if (!item || (item['@type'] !== 'JobPosting' && item.kind !== 'JobPosting') ||
+        if (!item || (item['@type'] !== 'JobPosting' && !(Array.isArray(item['@type']) && item['@type'].includes('JobPosting')) && item.kind !== 'JobPosting') ||
             item.active === false || item.status === 'CLOSED' || (item.active !== true && item.status !== 'ACTIVE')) continue;
         const mapped = {
             requisitionId: item.requisitionId || item.identifier?.value,
@@ -226,6 +251,8 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             region: item.gpirRegion || item.region || source.region || '',
             countryCode: item.gpirCountryCode || item.countryCode || null,
             hiringCountryCode: item.hiringCountryCode || null,
+            hiringCountryEvidenceUrl: item.hiringCountryEvidenceUrl,
+            hiringCountryValidatedAt: checkedAt,
             experienceYears: Number.isInteger(item.experienceYears) ? item.experienceYears : null,
             roleFamily: item.gpirRoleFamily || item.roleFamily,
             vertical: item.gpirVertical || '',
@@ -237,7 +264,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             visa: item.visa || '',
             relocation: item.relocation || '',
             deadline: item.deadline || (item.validThrough ? String(item.validThrough).slice(0, 10) : null),
-            sourceUrl: item.sourceUrl,
+            sourceUrl: item.sourceUrl || item.url,
             applicationUrl: item.applicationUrl || item.directApplyUrl,
             evidence: item.evidence,
             validatedAt: item.validatedAt || checkedAt,

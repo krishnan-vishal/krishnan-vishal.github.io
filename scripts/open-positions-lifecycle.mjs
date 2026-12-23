@@ -23,6 +23,7 @@ async function verifyApplicationLink(record, source, fetchImpl) {
 export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, now = new Date() }) {
     const enabled = sources.filter(source => source.approved === true && source.enabled === true && source.completeSnapshot === true);
     const report = { discovery: 0, refreshed: 0, retired: 0, expired: 0 };
+    await rpc('gpir_open_positions_sync_source_registry', { p_sources: enabled });
     report.expired = await rpc('gpir_open_positions_retire_expired', {});
     const schedule = await rpc('gpir_open_positions_schedule_state', {});
     const feeds = new Map();
@@ -48,7 +49,7 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
                 if (await rpc('gpir_open_positions_retire', { p_dedupe_key: record.dedupeKey, p_reason: 'absent-from-authoritative-feed' })) report.retired++;
                 continue;
             }
-            if (!await verifyApplicationLink(record, source, fetchImpl)) {
+            if (!await verifyApplicationLink(current, source, fetchImpl)) {
                 if (await rpc('gpir_open_positions_retire', { p_dedupe_key: record.dedupeKey, p_reason: 'original-application-link-unverified' })) report.retired++;
                 continue;
             }
@@ -82,7 +83,8 @@ async function main() {
         if (base.protocol !== 'https:' || !base.hostname.endsWith('.supabase.co') || base.username || base.password) throw new Error();
     } catch { throw new Error('VACANCY_ACQUISITION_CONFIGURATION_REQUIRED'); }
     if (!key) throw new Error('VACANCY_ACQUISITION_CONFIGURATION_REQUIRED');
-    const headers = { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' };
+    const headers = { apikey: key, 'content-type': 'application/json' };
+    if (!key.startsWith('sb_secret_')) headers.authorization = 'Bearer ' + key;
     const rpc = async (name, body) => {
         const response = await fetch(new URL(`/rest/v1/rpc/${name}`, base), {
             method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(10000)
