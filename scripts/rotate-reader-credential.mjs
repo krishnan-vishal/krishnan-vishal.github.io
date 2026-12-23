@@ -1,4 +1,3 @@
-import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sign } from 'node:crypto';
 
@@ -59,7 +58,7 @@ async function replaceSecret(runtime, token, fetchImpl, { key, key_id, options }
     if (!(encrypted instanceof Uint8Array) || encrypted.length !== Buffer.byteLength(token) + 48)
         throw Error('AGENT_ENCRYPTION_FAILED');
     const write = await fetchImpl(endpoint + '/' + secretName, {
-        ...options, method: 'PUT',
+        ...options, method: 'PUT', headers: { ...options.headers, 'content-type': 'application/json' },
         body: JSON.stringify({ key_id, encrypted_value: Buffer.from(encrypted).toString('base64') })
     });
     if (write.status !== 204) throw Error('AGENT_SECRET_UPDATE_UNCONFIRMED');
@@ -67,6 +66,7 @@ async function replaceSecret(runtime, token, fetchImpl, { key, key_id, options }
 
 async function verify(runtime, replacementId, token) {
     const receipts = await runtime.verifyReader({ replacementId, token, tools });
+    if (token === null && receipts === null) return null;
     if (!Array.isArray(receipts) || receipts.length !== tools.length ||
         !tools.every((tool, index) => receipts[index]?.tool === tool &&
             receipts[index]?.credentialId === replacementId && receipts[index]?.ok === true &&
@@ -81,9 +81,9 @@ async function verify(runtime, replacementId, token) {
 // when it creates the ISSUED record. Revocation is idempotent for this rotation.
 export async function rotateReaderCredential(runtime, fetchImpl = fetch, clock = Date.now) {
     return runtime.withLease(async () => {
-        const target = await replacementTarget(runtime, fetchImpl);
         const rotation = await runtime.resumeOrIssue();
         if (rotation === null) return { status: 'NOT_DUE' };
+        if (rotation.status === 'BUSY') return { status: 'BUSY' };
         const { id, predecessorId, replacementId, expiresAt } = rotation;
         let stage = rotation.stage;
         if (![id, predecessorId, replacementId].every(value => typeof value === 'string' && value.length > 0) ||
@@ -100,6 +100,7 @@ export async function rotateReaderCredential(runtime, fetchImpl = fetch, clock =
         };
         ensureCurrent();
         if (stage === 'ISSUED' || stage === 'VERIFIED') {
+            const target = await replacementTarget(runtime, fetchImpl);
             const token = await runtime.loadReplacement(id);
             if (typeof token !== 'string' || !token || /[\r\n]/.test(token)) throw Error('REPLACEMENT_UNAVAILABLE');
             if (stage === 'ISSUED') await advance('VERIFIED', await verify(runtime, replacementId, token));
@@ -111,9 +112,12 @@ export async function rotateReaderCredential(runtime, fetchImpl = fetch, clock =
             // A null token requires the verifier to use the actual consumer's
             // updated configuration and demonstrate the resulting identity.
             ensureCurrent();
-            await advance('CONSUMER_VERIFIED', await verify(runtime, replacementId, null));
+            const consumer = await verify(runtime, replacementId, null);
+            if (consumer === null) return { status: 'WAITING_CONSUMER' };
+            await advance('CONSUMER_VERIFIED', consumer);
         }
-        if (resumeRevocation) await verify(runtime, replacementId, null);
+        if (resumeRevocation && await verify(runtime, replacementId, null) === null)
+            return { status: 'WAITING_CONSUMER' };
         ensureCurrent();
         await runtime.revokePredecessor({ id, predecessorId, replacementId });
         await advance('REVOKED');
@@ -123,9 +127,7 @@ export async function rotateReaderCredential(runtime, fetchImpl = fetch, clock =
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
-        const binding = process.env.GPIR_READER_ROTATION_BINDING;
-        if (!binding || !isAbsolute(binding)) throw Error('ROTATION_BINDING_REQUIRED');
-        const { default: runtime } = await import(pathToFileURL(binding).href);
+        const { default: runtime } = await import('./reader-rotation-runtime.mjs');
         if (typeof runtime.getInstallationToken !== 'function') {
             runtime.getInstallationToken = () => getRotationInstallationToken(
                 process.env.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY
@@ -138,3 +140,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         process.exitCode = 1;
     }
 }
+

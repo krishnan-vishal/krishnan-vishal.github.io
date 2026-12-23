@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "headSha": "c76508840b903e48b5d0af134c07181a32c90e7c",
+  "workflowRunId": 51286734860,
+  "jobId": 158427527255,
+  "checkedAt": "2026-12-23T08:28:32.551Z",
+  "scope": "READ_ONLY_SOURCE_INVENTORY_NOT_PUBLICATION",
+  "inventories": [
+    {
+      "source": "lever-nium",
+      "accepted": 39
+    },
+    {
+      "source": "lever-paytm",
+      "accepted": 185
+    },
+    {
+      "source": "lever-tribe",
+      "accepted": 5
+    }
+  ],
+  "sha256": {
+    "scripts/verify-open-positions-live.mjs": "57e41ec3e864fed696c2867946e19a5aafc95dd54e11f14162d5f2319dc0705e",
+    "assets/data/open-positions-sources.json": "fc48f7383201b0447a333b5f9820713934b9027c3562b4ece047be3af9c97571",
+    "assets/data/fx/country-currency-registry.json": "99ec98a7c8b077a454cc293ae545c8e191323d82154484bc965482bc1dcc4fbd",
+    "supabase/functions/_shared/gpir-open-positions.mjs": "222aaa4593ed7f98a8c3c09099805d3a4a2ffbf29c74656b42d921c6e34760de",
+    "supabase/functions/_shared/gpir-open-positions-lever.mjs": "5202c1144e3c002d00865a56012cdb00b361f5ea12e309351713d9c7916d0179",
+    "assets/js/open-positions-model.mjs": "81d30a2aa9cb653b8f2cd5734998d9485c5d839b36317ec798ece01fc0700bc7"
+  }
+}

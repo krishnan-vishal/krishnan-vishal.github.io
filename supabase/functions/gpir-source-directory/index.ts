@@ -27,6 +27,17 @@ Deno.serve(async (request) => {
         const params = new URL(request.url).searchParams;
         if (params.get('catalog') === 'open-positions') {
             if ([...params.keys()].some(key => key !== 'catalog')) return reply({error:'VACANCY_FILTER_INVALID'},400);
+            // The existing subscriber authorization is authoritative; never
+            // use a browser flag or the directory QA exception for job cards.
+            const token = request.headers.get("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
+            if (!token) return reply({error:'READER_REQUIRED'},401);
+            const access = await resolveSubscriberAccess({supabaseUrl:projectUrl,serviceKey,accessToken:token,
+                adminReaderId:Deno.env.get("GPIR_ADMIN_READER_ID")});
+            if (access.decision === "ERROR") return reply({error:'DIRECTORY_UNAVAILABLE'},503);
+            if (access.decision === "UNAUTHENTICATED") return reply({error:'READER_REQUIRED'},401);
+            if (access.decision !== "ALLOW") return reply({error:'ENTITLEMENT_REQUIRED'},403);
+            // Keep fail-closed until the existing signed Payload authority
+            // commits and independently verifies a vacancy projection.
             return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
         }
         const experts = params.get('catalog') === 'experts';
@@ -136,3 +147,4 @@ Deno.serve(async (request) => {
         return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
     }
 });
+

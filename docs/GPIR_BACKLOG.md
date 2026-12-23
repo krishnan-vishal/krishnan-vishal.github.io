@@ -1169,3 +1169,7 @@ Candidate vacancy and Reader rotation orchestration tests passed (7/7 combined).
 ## 2026-12-23 — PR #1105 scoped continuation
 
 Keep #1104/#1105 as the single open assignment: actual governed Smart Card delivery, live delta receipt and private automatic credential cutover. App key provisioning is no longer the outstanding action. Scoped management-boundary decision and production authority bindings remain outstanding. Do not reopen accepted 43/43 BCP or general MCP accessibility.
+
+## 2026-12-23 — PR #1105 authorized rotation and source delta
+
+Same consolidated assignment: hosted CI and owner release; production rotation replacement/consumer/revocation receipts; real CMS delta acceptance; actual vacancy AA/Core, signed Primary/BCP and scoped Reader delivery. No further GitHub App key provisioning required. Existing accepted 43/43 BCP and independent Reader 3/3 are not reopened. No new PR, schedule or paid service.

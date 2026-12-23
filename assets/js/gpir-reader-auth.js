@@ -10,7 +10,7 @@
   const OWNED_ROUTES = new Set(['/', C2C, '/admin/central-command/', '/auth/callback/', '/reader/sign-in/',
     '/oauth/consent/', '/reader/create-account/', '/reader/my-gpir/', '/reader/profile/', '/reader/library/',
     '/reader/payments/', '/reader/plan/', '/pages/fx/intelligence.html',
-    '/pages/risk/global-country-risk-monitor.html', '/pages/risk/global-central-banks.html', '/pages/intelligence/trusted-source-network.html', '/pages/intelligence/index.html']);
+    '/pages/risk/global-country-risk-monitor.html', '/pages/risk/global-central-banks.html', '/pages/intelligence/trusted-source-network.html', '/pages/intelligence/index.html', '/pages/repository/open-positions.html']);
   const callback = '/auth/callback/';
 
   function safeReturnTo(value, origin = global.location.origin) {
@@ -187,7 +187,8 @@
   const sessionReady = sessionOnce(sharedClient);
   global.GPIRReaderAuth = Object.freeze({ safeReturnTo, rememberReturnTo, consumeReturnTo,
     friendlyError, submitCredentials, renderGuestActions, renderAuthenticatedActions,
-    sessionReady });
+    sessionReady, getSession: () => sessionOnce(sharedClient) });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { void initialize(); });
   else void initialize();
 })(window, document);
+

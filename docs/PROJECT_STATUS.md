@@ -2267,3 +2267,7 @@ PR #1105 now has fixture-verified vacancy delivery and Reader rotation coordinat
 ## 2026-12-23 — PR #1105 scoped continuation
 
 App key provisioning confirmed; existing automatic ingestion, accepted BCP and general Reader evidence carried forward without revalidation. Candidate ENTITLED guard passed focused tests 3/3. Private rotation management and actual vacancy CMS authority bindings remain outstanding, not configuration upload. See [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-scoped-continuation-and-rotation-authority). Owner approval and live evidence required.
+
+## 2026-12-23 — PR #1105 authorized rotation runtime and source delta
+
+Concrete isolated OIDC rotation, confidential runtime binding and existing cadence wiring are candidate-implemented; 8 focused tests plus 1 source delta fixture passed. PostgreSQL and browser fixtures await hosted verification. Prior source evidence (229 candidates) retained by exact digest; genuine Tribe timeout recorded rather than mislabeled success. Candidate entitled UI/reader gate now matches the coordinator. Actual vacancy RAW/Core and signed CMS authority integration and owner deployment still required. [Master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-owner-authorized-isolated-oidc-rotation-runtime-and-delta-source-receipt).

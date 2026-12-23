@@ -95,7 +95,7 @@ function renderJob(record) {
     const article = node('article', 'op-job');
     const title = node('h4', '', record.title);
     const employer = node('p', '', record.employer);
-    article.append(title, employer);
+    article.append(node('span', 'op-work-mode', 'ENTITLED'), title, employer);
     const meta = node('div', 'op-job-meta');
     const firm = employerFlag(record);
     if (firm) {
@@ -216,19 +216,33 @@ function renderAtlas() {
         : 'No verified active opportunities match these filters. Country and employer counts are based only on published active listings.';
 }
 
+function showEntitledGate(signedIn) {
+    records = []; setCount('op-total',0); setCount('op-new',0); setCount('op-employers',0);
+    status.textContent = 'ENTITLED · A GPIR subscription is required to view opportunities.';
+    const action = node('a','op-empty',signedIn ? 'Manage subscription in My GPIR' : 'Sign in to GPIR');
+    action.href = signedIn ? '/reader/my-gpir/' : '/reader/sign-in/?returnTo='+encodeURIComponent(location.pathname+location.search);
+    atlas.replaceChildren(action);
+}
+
 async function loadData() {
     const config = window.GPIR_SUPABASE_PUBLIC_CONFIG;
     if (!config?.url || !config.publishableKey) throw Error('Vacancy relay unavailable');
     const endpoint = new URL('/functions/v1/gpir-source-directory?catalog=open-positions',config.url);
     if (endpoint.protocol !== 'https:' || !/^[a-z0-9]{20}\.supabase\.co$/.test(endpoint.hostname)) throw Error('Vacancy relay unavailable');
+    const session = await window.GPIRReaderAuth?.getSession?.();
+    if (!session?.access_token) { showEntitledGate(false); return; }
     const headers = new Headers(); headers.set('apikey',config.publishableKey);
+    headers.set('Authorization', 'Bearer '+session.access_token);
     const [positionsResponse, countriesResponse] = await Promise.all([
         fetch(endpoint, { headers, cache: 'no-store', signal: AbortSignal.timeout(10000) }),
         fetch('/assets/data/fx/country-currency-registry.json', { cache: 'force-cache' })
     ]);
+    if (positionsResponse.status === 401 || positionsResponse.status === 403) {
+        showEntitledGate(positionsResponse.status === 403); return;
+    }
     if (!positionsResponse.ok || !countriesResponse.ok) throw new Error('Atlas data unavailable');
     const [positions, countryRegistry] = await Promise.all([positionsResponse.json(), countriesResponse.json()]);
-    if (positions.schemaVersion !== '1.0' || !Array.isArray(positions.records) ||
+    if (positions.schemaVersion !== '1.0' || positions.access !== 'ALLOW' || !Array.isArray(positions.records) ||
         !Array.isArray(countryRegistry.countries)) throw new Error('Atlas data invalid');
     countries = countryRegistry.countries
         .filter(country => /^[A-Z]{2}$/.test(country.countryCode || '') && country.country && country.region)
@@ -241,7 +255,7 @@ async function loadData() {
     };
     const now = Date.now();
     countries.push({country:'Worldwide / location not confirmed',countryCode:'',region:'GLOBAL / UNSPECIFIED'});
-    records = positions.records.filter(record => record?.status === 'ACTIVE' && record.id === record.dedupeKey &&
+    records = positions.records.filter(record => record?.accessClass === 'ENTITLED' && record?.status === 'ACTIVE' && record.id === record.dedupeKey &&
         record.source?.sourceId && record.source?.publisher && record.source?.evidence &&
         /^\d{4}-\d{2}-\d{2}$/.test(record.source?.validatedAt || '') &&
         safeHttps(record.source?.url) && safeHttps(record.applicationUrl) &&
@@ -266,3 +280,4 @@ function refresh() { return loadData().catch(() => {
 refresh();
 window.addEventListener('pageshow', event => { if (event.persisted && configured) renderAtlas(); });
 setInterval(refresh,120000);
+

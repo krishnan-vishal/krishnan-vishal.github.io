@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'tests/g1-r07-postgres-acceptance.mjs'
+      - 'tests/fixtures/gpir-reader-rotation-*.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
@@ -75,3 +76,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -c "DROP TRIGGER m31_audit_rows ON gpir_m31_private.raw_quota_policy; DROP TRIGGER m31_audit_truncate ON gpir_m31_private.raw_quota_policy;"
           psql -X -v ON_ERROR_STOP=1 -f supabase/rollback/m31-restricted-raw-staging.rollback.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/m31-staging-postgres-rollback-test.sql
+
+      - name: Verify isolated Reader renewal in disposable fixture database
+        run: |
+          set -euo pipefail
+          createdb gpir_rotation_fixture
+          export PGDATABASE=gpir_rotation_fixture
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-test.sql
+

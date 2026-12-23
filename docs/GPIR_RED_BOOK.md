@@ -411,3 +411,7 @@ Focused fixtures verify the candidate sequencing of vacancy approval, signed rea
 ## 2026-12-23 — PR #1105 scoped continuation
 
 See [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-scoped-continuation-and-rotation-authority). The existing App key provisioning is accepted; no recurring credential rotation or live vacancy publication is certified. Preserve existing read-only Reader boundary, approval and ENTITLED visibility. Candidate rejection of non-ENTITLED decisions passed 3/3 focused fixtures. Any isolated keyless management action must be explicitly owner-authorized, least privilege and independently audited; never expose it to the Reader. No protection weakened or production modification made.
+
+## 2026-12-23 — Owner-authorized isolated Reader rotation and source delta receipt
+
+[Master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-owner-authorized-isolated-oidc-rotation-runtime-and-delta-source-receipt). Candidate management action uses existing protected GitHub environment and existing scheduled M40 workflow; only exact OIDC identity can operate the scoped journal/issuer. Existing read-only gateway and all protection unchanged. Existing credential is not revoked before attributable consumer receipts. Verified source inputs are retained by exact digest; actual source changes and runtime lifecycle still require checks. No live vacancy, production rotation or live delta acceptance claimed. Owner merge/deployment and hosted acceptance pending.

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const publishedFixture = () => ({
     schemaVersion: '1.0',
+    access: 'ALLOW',
     records: [{
         id: 'fixture-employer:ROLE-TEST',
         dedupeKey: 'fixture-employer:ROLE-TEST',
@@ -35,11 +36,20 @@ const publishedFixture = () => ({
         },
         applicationUrl: 'https://apply.example.test/ROLE-TEST',
         status: 'ACTIVE',
+        accessClass: 'ENTITLED',
         firstPublishedAt: new Date().toISOString(),
         lastVerifiedAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 10 * 86400000).toISOString()
     }]
 });
+
+async function fixtureSession(page) {
+    await page.route('**/supabase-js@2.117.1/dist/umd/supabase.min.js', route => route.fulfill({contentType:'application/javascript',body:''}));
+    await page.route('**/assets/js/gpir-reader-auth.js',route=>route.fulfill({
+        contentType:'application/javascript',
+        body:'window.GPIRReaderAuth={getSession:async()=>({access_token:"synthetic-browser-fixture"})};'
+    }));
+}
 
 test('Repository menu exposes Open Positions as a sibling destination', async ({ page }) => {
     await page.goto('/');
@@ -56,8 +66,9 @@ test('Repository menu exposes Open Positions as a sibling destination', async ({
 });
 
 test('Career Atlas jointly filters and renders explicitly labeled, accessible opportunity cards', async ({ page }) => {
+    await fixtureSession(page);
     await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route =>
-        route.fulfill({ contentType: 'application/json', headers: {'access-control-allow-origin':'*','access-control-allow-headers':'apikey'}, body: JSON.stringify(publishedFixture()) }));
+        route.fulfill({ contentType: 'application/json', headers: {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}, body: JSON.stringify(publishedFixture()) }));
     await page.route('**/assets/data/fx/country-currency-registry.json', route =>
         route.fulfill({ contentType: 'application/json', body: JSON.stringify({
             countries: [{ country: 'United Kingdom', countryCode: 'GB', region: 'EUROPE' }]
@@ -67,6 +78,7 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await page.locator('.op-region').filter({ hasText: 'EUROPE' }).locator(':scope > summary').click();
     await page.locator('.op-country').filter({ hasText: 'United Kingdom' }).locator(':scope > summary').click();
     await expect(page.getByRole('heading', { name: 'Synthetic QA role' })).toBeVisible();
+    await expect(page.getByText('ENTITLED', {exact:true})).toBeVisible();
     await expect(page.getByText('Hiring organization · United Kingdom')).toBeVisible();
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid')).toBeVisible();
@@ -101,10 +113,11 @@ test('Career Atlas removes an expired card and its counts without a relay refres
         lastVerifiedAt: now.toISOString(),
         expiresAt: new Date(now.getTime() + 30000).toISOString()
     });
+    await fixtureSession(page);
     let reads = 0;
     await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route => {
-        reads++;
-        return route.fulfill({ json: fixture, headers: { 'access-control-allow-origin': '*' } });
+        if(route.request().method() === 'GET') reads++;
+        return route.fulfill({ json: fixture, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS' } });
     });
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
@@ -114,4 +127,27 @@ test('Career Atlas removes an expired card and its counts without a relay refres
     await expect(page.locator('#op-employers')).toHaveText('0');
     await expect(page.getByRole('heading', { name: 'Synthetic QA role', includeHidden: true })).toHaveCount(0);
     expect(reads).toBe(1);
+});
+
+test('Career Atlas does not render a non-entitled record', async ({ page }) => {
+    await fixtureSession(page);
+    const fixture=publishedFixture();
+    fixture.records[0].accessClass='PUBLIC';
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route=>
+        route.fulfill({json:fixture,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}}));
+    await page.goto('/pages/repository/open-positions.html');
+    await expect(page.locator('#op-total')).toHaveText('0');
+    await expect(page.getByRole('heading',{name:'Synthetic QA role',includeHidden:true})).toHaveCount(0);
+});
+
+
+test('Career Atlas clears cards and prompts on denied subscriber access', async ({ page }) => {
+    await fixtureSession(page);
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route =>
+        route.fulfill({status:403,json:{error:'ENTITLEMENT_REQUIRED'},headers:{
+            'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}}));
+    await page.goto('/pages/repository/open-positions.html');
+    await expect(page.getByText('ENTITLED · A GPIR subscription is required to view opportunities.')).toBeVisible();
+    await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
+    await expect(page.locator('#op-total')).toHaveText('0');
 });
