@@ -143,6 +143,8 @@ jobs:
         run: node --test tests/gpir-cms-autonomy.test.mjs
       - name: Verify Open Positions lifecycle and feed contracts
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs
+      - name: Verify governed vacancy activation and Reader rotation
+        run: node --test tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs
       - name: Verify genuine vacancy inventories without publication
         if: github.event_name == 'pull_request'
         shell: bash
