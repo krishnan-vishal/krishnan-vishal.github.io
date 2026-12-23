@@ -2259,3 +2259,7 @@ PR #1105 branch `copilot/gpir-open-positions-career-atlas` continues from `b90b2
 ## 2026-12-23 — PR #1105 reader expiry and rotation target
 
 The existing PR #1105 candidate now removes an expiring Career Atlas card and its counts without waiting for a relay refresh (focused desktop and mobile fixtures passed). GitHub repository Agents secret destination and encryption-key availability are verified; protected Reader issuance, revocation and App binding remain unverified. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-reader-expiry-and-rotation-target).
+
+## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
+
+PR #1105 now has fixture-verified vacancy delivery and Reader rotation coordinators. The deployment gates remain closed pending actual vacancy authority bindings, private rotation bindings and owner release. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-governed-delivery-and-rotation-coordinators).

@@ -403,3 +403,7 @@ Local fixture evidence verifies the candidate delta safety correction. Secondary
 ## 2026-12-23 — PR #1105 reader expiry and rotation target
 
 PR #1105 focused fixture evidence verifies automatic removal of an expired Career Atlas card and its counts on desktop and mobile. This protects the tested reader boundary. Governed live publication and lifecycle acceptance remain pending.
+
+## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
+
+Focused fixtures verify the candidate sequencing of vacancy approval, signed readback and activation, and Reader replacement, three consumer audits and predecessor revocation. Preserve the existing fail-closed production boundaries pending real runtime bindings and deployment receipts.

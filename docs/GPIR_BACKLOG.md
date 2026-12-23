@@ -1161,3 +1161,7 @@ Delta safety is locally verified (61/61). Hosted CI and live delta receipt pendi
 ## 2026-12-23 — PR #1105 reader expiry and rotation target
 
 Candidate reader expiry is verified on both browser profiles. Automatic vacancy publication and live lifecycle remain open pending the AA/Core and signed CMS integration and owner release. Reader renewal remains open pending the existing protected runtime binding and an actual verified cutover.
+
+## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
+
+Candidate vacancy and Reader rotation orchestration tests passed (7/7 combined). Live Smart Cards remain open pending vacancy authority bindings and owner release. Rotation remains open pending private management bindings, secure App authentication and an observed replacement-to-revocation receipt.
