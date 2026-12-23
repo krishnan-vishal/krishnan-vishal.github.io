@@ -2,6 +2,11 @@ name: G1 R07 targeted tests
 on:
   pull_request:
     paths:
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'assets/js/open-positions*.mjs'
+      - 'assets/data/open-positions-sources.json'
+      - 'tests/open-positions*.test.mjs'
+      - 'scripts/verify-open-positions-live.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
@@ -126,6 +131,15 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
           node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs tests/m44-recovery.test.mjs tests/m44-pdf-evidence.test.mjs tests/m44-research-document-ask.test.mjs
+      - name: Verify Open Positions lifecycle and feed contracts
+        run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs
+      - name: Verify genuine vacancy inventories without publication
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if git diff --name-only HEAD^ HEAD | grep -E '(^assets/data/open-positions-sources\.json|^supabase/functions/_shared/gpir-open-positions|^scripts/verify-open-positions-live\.mjs)' >/dev/null; then
+            node scripts/verify-open-positions-live.mjs
+          fi
       - name: Select binary-runtime changes for speech acceptance
         id: binary_changes
         shell: bash

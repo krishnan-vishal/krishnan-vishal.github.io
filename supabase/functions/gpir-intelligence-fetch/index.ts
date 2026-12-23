@@ -1,3 +1,6 @@
+import { runOpenPositionsCycle } from '../_shared/gpir-open-positions-lifecycle.mjs';
+import vacancySources from '../../../assets/data/open-positions-sources.json' with { type: 'json' };
+import vacancyCountries from '../../../assets/data/fx/country-currency-registry.json' with { type: 'json' };
 import postgres from "npm:postgres@3.4.7";
 import { stageRawRecord, scopedStagingUrl } from "../_shared/gpir-m31-stage-raw.mjs";
 import { institutionalDiscoveryTarget, isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
@@ -799,6 +802,7 @@ export default {
         // ----------------------------------------------------
 
         let payload: {
+          open_positions_action?: string;
           source_id?: string;
           binary_evidence_action?: string;
           lead?: unknown;
@@ -832,6 +836,23 @@ export default {
           }
         } catch {
           payload = {};
+        }
+
+        if (payload.open_positions_action !== undefined) {
+          // Secret-authenticated internal scheduler only. No caller-supplied sources, RPC name, or credential.
+          if (req.method !== "POST" || payload.open_positions_action !== "cycle" ||
+              Object.keys(payload).some(key => key !== "open_positions_action")) return Response.json({error:"VACANCY_ACTION_INVALID"},{status:400});
+          const allowed = new Set(["gpir_open_positions_sync_source_registry","gpir_open_positions_retire_expired","gpir_open_positions_schedule_state","gpir_open_positions_active_records","gpir_open_positions_retire","gpir_open_positions_sync","gpir_open_positions_mark_schedule"]);
+          try {
+            const result = await runOpenPositionsCycle({sources: vacancySources.sources, countryRegistry: vacancyCountries.countries,
+              rpc: async (name: string, args: Record<string, unknown>) => {
+                if (!allowed.has(name)) throw Error("VACANCY_RPC_DENIED");
+                const {data,error} = await ctx.supabaseAdmin.rpc(name,args);
+                if(error) throw Error("VACANCY_RPC_UNAVAILABLE");
+                return data;
+              }});
+            return Response.json({status:"VACANCY_CYCLE_COMPLETE",...result});
+          } catch { return Response.json({error:"VACANCY_CYCLE_UNAVAILABLE"},{status:503}); }
         }
 
         if (payload.binary_evidence_action !== undefined) {

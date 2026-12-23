@@ -36,6 +36,7 @@ const publishedFixture = () => ({
         applicationUrl: 'https://apply.example.test/ROLE-TEST',
         status: 'ACTIVE',
         firstPublishedAt: new Date().toISOString(),
+        lastVerifiedAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 10 * 86400000).toISOString()
     }]
 });
@@ -55,8 +56,8 @@ test('Repository menu exposes Open Positions as a sibling destination', async ({
 });
 
 test('Career Atlas jointly filters and renders explicitly labeled, accessible opportunity cards', async ({ page }) => {
-    await page.route('**/assets/data/open-positions.json', route =>
-        route.fulfill({ contentType: 'application/json', body: JSON.stringify(publishedFixture()) }));
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route =>
+        route.fulfill({ contentType: 'application/json', headers: {'access-control-allow-origin':'*','access-control-allow-headers':'apikey'}, body: JSON.stringify(publishedFixture()) }));
     await page.route('**/assets/data/fx/country-currency-registry.json', route =>
         route.fulfill({ contentType: 'application/json', body: JSON.stringify({
             countries: [{ country: 'United Kingdom', countryCode: 'GB', region: 'EUROPE' }]

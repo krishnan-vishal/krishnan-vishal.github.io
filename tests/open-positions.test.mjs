@@ -171,7 +171,7 @@ test('Scoped Reader read verifies identity, audience, role, client, expiry, quot
     assert.equal(reads, 1);
 });
 
-test('Public route and source registry start without invented listings or unapproved feeds', async () => {
+test('Public route has documented employer adapters without invented listings', async () => {
     const [positions, sources, route, rootMenu, repositoryMenu] = await Promise.all([
         readFile(new URL('../assets/data/open-positions.json', import.meta.url), 'utf8').then(JSON.parse),
         readFile(new URL('../assets/data/open-positions-sources.json', import.meta.url), 'utf8').then(JSON.parse),
@@ -180,7 +180,14 @@ test('Public route and source registry start without invented listings or unappr
         readFile(new URL('../pages/intelligence/index.html', import.meta.url), 'utf8')
     ]);
     assert.deepEqual(positions.records, []);
-    assert.deepEqual(sources.sources, []);
+    assert.ok(sources.sources.length >= 3);
+    for (const source of sources.sources) {
+        assert.match(source.sourceId, /^[a-z0-9][a-z0-9-]{1,79}$/);
+        assert.equal(source.adapter, 'lever-postings-v0');
+        assert.equal(source.sourceType, 'OFFICIAL_EMPLOYER');
+        assert.equal(source.accessMethod, 'PERMITTED_API');
+        assert.ok(source.approvalReference.includes('github.com/lever/postings-api'));
+    }
     assert.match(route, /does not endorse employers or recruit/);
     for (const menu of [rootMenu, repositoryMenu]) {
         assert.match(menu, /href="\/pages\/repository\/open-positions\.html"><strong>Open Positions/);

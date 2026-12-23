@@ -1,4 +1,4 @@
-import { filterVacancies, sortVacancies, vacancyAggregates } from '../../supabase/functions/_shared/gpir-open-positions.mjs';
+import { filterVacancies, sortVacancies, vacancyAggregates } from './open-positions-model.mjs';
 
 const atlas = document.querySelector('#op-atlas');
 const form = document.querySelector('#op-filters');
@@ -16,6 +16,7 @@ const labels = {
 const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', NOT_STATED: '?' };
 let countries = [];
 let records = [];
+let configured = false;
 
 function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -141,7 +142,7 @@ function renderCountry(country, countryRecords) {
     section.style.setProperty('--country-hue', countryHue(country.countryCode));
     const summary = document.createElement('summary');
     const countryFlag = node('span', 'op-flag');
-    addFlag(countryFlag, country);
+    if (country.countryCode) addFlag(countryFlag, country);
     summary.append(countryFlag, node('span', 'op-country-name', country.country));
     addCount(summary, countryRecords.length, 'active');
     section.append(summary);
@@ -192,7 +193,7 @@ function renderAtlas() {
         body.append(regionLink);
         const grid = node('div', 'op-country-grid');
         for (const country of regionCountries) {
-            const countryRecords = filtered.filter(record => record.countryCode === country.countryCode);
+            const countryRecords = filtered.filter(record => record.region === country.region && (record.countryCode || '') === country.countryCode);
             grid.append(renderCountry(country, countryRecords));
         }
         body.append(grid);
@@ -205,8 +206,13 @@ function renderAtlas() {
 }
 
 async function loadData() {
+    const config = window.GPIR_SUPABASE_PUBLIC_CONFIG;
+    if (!config?.url || !config.publishableKey) throw Error('Vacancy relay unavailable');
+    const endpoint = new URL('/functions/v1/gpir-source-directory?catalog=open-positions',config.url);
+    if (endpoint.protocol !== 'https:' || !/^[a-z0-9]{20}\.supabase\.co$/.test(endpoint.hostname)) throw Error('Vacancy relay unavailable');
+    const headers = new Headers(); headers.set('apikey',config.publishableKey);
     const [positionsResponse, countriesResponse] = await Promise.all([
-        fetch('/assets/data/open-positions.json', { cache: 'no-store' }),
+        fetch(endpoint, { headers, cache: 'no-store', signal: AbortSignal.timeout(10000) }),
         fetch('/assets/data/fx/country-currency-registry.json', { cache: 'force-cache' })
     ]);
     if (!positionsResponse.ok || !countriesResponse.ok) throw new Error('Atlas data unavailable');
@@ -223,6 +229,7 @@ async function loadData() {
         } catch { return false; }
     };
     const now = Date.now();
+    countries.push({country:'Worldwide / location not confirmed',countryCode:'',region:'GLOBAL / UNSPECIFIED'});
     records = positions.records.filter(record => record?.status === 'ACTIVE' && record.id === record.dedupeKey &&
         record.source?.sourceId && record.source?.publisher && record.source?.evidence &&
         /^\d{4}-\d{2}-\d{2}$/.test(record.source?.validatedAt || '') &&
@@ -230,8 +237,8 @@ async function loadData() {
         Number.isFinite(Date.parse(record.firstPublishedAt)) && Date.parse(record.firstPublishedAt) <= now &&
         Number.isFinite(Date.parse(record.expiresAt)) && Date.parse(record.expiresAt) > now &&
         Date.parse(record.expiresAt) <= Date.parse(record.firstPublishedAt) + 14 * 86400000 &&
-        Array.isArray(record.skills));
-    configureFilters();
+        Number.isFinite(Date.parse(record.lastVerifiedAt)) && Date.parse(record.lastVerifiedAt) <= now && Date.parse(record.lastVerifiedAt) >= now - 86400000 && Array.isArray(record.skills));
+    if (!configured) { configureFilters(); configured = true; }
     renderAtlas();
 }
 
@@ -239,7 +246,10 @@ form.elements.region.addEventListener('change', () => { populateCountries(); ren
 countryFilter.addEventListener('change', renderAtlas);
 form.addEventListener('input', renderAtlas);
 form.addEventListener('reset', event => setTimeout(() => { populateCountries(); renderAtlas(); }, 0));
-loadData().catch(() => {
+function refresh() { return loadData().catch(() => {
+    records = []; setCount('op-total',0); setCount('op-new',0); setCount('op-employers',0);
     status.textContent = 'Verified opportunity data is temporarily unavailable; no estimated listings are shown.';
     atlas.replaceChildren(node('p', 'op-empty', 'The Career Atlas cannot load verified opportunity data right now.'));
-});
+}); }
+refresh();
+setInterval(refresh,120000);

@@ -214,7 +214,7 @@ begin
        or coalesce(work_mode,'') not in ('REMOTE','HYBRID','ONSITE','NOT_STATED')
        or coalesce(employment,'') not in ('FULL_TIME','PART_TIME','CONTRACT','FREELANCE','INTERNSHIP','TEMPORARY','NOT_STATED')
        or (p_listing->>'experienceYears' is not null and p_listing->>'experienceYears' <> 'null'
-           and p_listing->>'experienceYears' !~ '^(0|[1-5][0-9]|60)$')
+           and p_listing->>'experienceYears' !~ '^(0|[1-9]|[1-5][0-9]|60)$')
        or (p_listing->>'countryCode' is not null and p_listing->>'countryCode' <> 'null' and p_listing->>'countryCode' !~ '^[A-Z]{2}$')
        or (p_listing->>'hiringCountryCode' is not null and p_listing->>'hiringCountryCode' <> 'null' and p_listing->>'hiringCountryCode' !~ '^[A-Z]{2}$') then
         raise exception 'OPEN_POSITION_INVALID';
@@ -347,7 +347,7 @@ begin
         raise exception 'OPEN_POSITION_FILTER_INVALID';
     end if;
     return coalesce((select jsonb_agg(active.listing || jsonb_build_object(
-        'firstPublishedAt', first_published_at, 'expiresAt', expires_at)
+        'firstPublishedAt', first_published_at, 'expiresAt', expires_at, 'lastVerifiedAt', last_verified_at)
       order by
         case when sort_filter = 'OLDEST' then active.first_published_at end asc nulls last,
         case when sort_filter = 'NEWEST' then active.first_published_at end desc nulls last,
@@ -380,7 +380,7 @@ create function public.gpir_open_positions_schedule_state()
 returns jsonb language sql stable security definer set search_path = '' as $$
     select jsonb_build_object(
         'discoverDue', last_weekly_discovery_at is null or last_weekly_discovery_at <= now() - interval '7 days',
-        'validateDue', last_daily_validation_at is null or last_daily_validation_at <= now() - interval '1 day')
+        'validateDue', last_daily_validation_at is null or last_daily_validation_at <= now() - interval '12 hours')
     from public.gpir_open_positions_schedule where singleton
 $$;
 
