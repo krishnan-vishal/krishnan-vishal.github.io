@@ -1,4 +1,4 @@
-import { filterVacancies, sortVacancies, vacancyAggregates } from './open-positions-model.mjs';
+import { filterVacancies, sortVacancies, vacancyAggregates, vacancyExpiryReason } from './open-positions-model.mjs';
 
 const atlas = document.querySelector('#op-atlas');
 const form = document.querySelector('#op-filters');
@@ -17,6 +17,7 @@ const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', NOT_STATED: '?'
 let countries = [];
 let records = [];
 let configured = false;
+let expiryTimer;
 
 function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -165,9 +166,19 @@ function renderCountry(country, countryRecords) {
 }
 
 function renderAtlas() {
+    clearTimeout(expiryTimer);
+    const now = new Date();
+    records = records.filter(record => !vacancyExpiryReason(record, now));
+    let nextExpiry = Infinity;
+    for (const record of records) {
+        const deadline = record.deadline ? Date.parse(record.deadline + 'T00:00:00Z') + 86400000 : Infinity;
+        nextExpiry = Math.min(nextExpiry, Date.parse(record.expiresAt),
+            Date.parse(record.lastVerifiedAt) + 86400001, Number.isFinite(deadline) ? deadline : Infinity);
+    }
+    if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderAtlas, Math.max(0, nextExpiry - Date.now()));
     const filters = Object.fromEntries(new FormData(form).entries());
-    const filtered = sortVacancies(filterVacancies(records, filters), filters.sort);
-    const overall = vacancyAggregates(filtered);
+    const filtered = sortVacancies(filterVacancies(records, filters, now), filters.sort);
+    const overall = vacancyAggregates(filtered, now);
     setCount('op-total', overall.active);
     setCount('op-new', overall.newThisWeek);
     setCount('op-employers', overall.employers);
@@ -247,9 +258,11 @@ countryFilter.addEventListener('change', renderAtlas);
 form.addEventListener('input', renderAtlas);
 form.addEventListener('reset', event => setTimeout(() => { populateCountries(); renderAtlas(); }, 0));
 function refresh() { return loadData().catch(() => {
+    clearTimeout(expiryTimer);
     records = []; setCount('op-total',0); setCount('op-new',0); setCount('op-employers',0);
     status.textContent = 'Verified opportunity data is temporarily unavailable; no estimated listings are shown.';
     atlas.replaceChildren(node('p', 'op-empty', 'The Career Atlas cannot load verified opportunity data right now.'));
 }); }
 refresh();
+window.addEventListener('pageshow', event => { if (event.persisted && configured) renderAtlas(); });
 setInterval(refresh,120000);

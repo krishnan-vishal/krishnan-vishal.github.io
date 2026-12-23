@@ -91,3 +91,27 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
         expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
     }
 });
+
+test('Career Atlas removes an expired card and its counts without a relay refresh', async ({ page }) => {
+    const now = new Date('2026-12-23T12:00:00Z');
+    await page.clock.install({ time: now });
+    const fixture = publishedFixture();
+    Object.assign(fixture.records[0], {
+        firstPublishedAt: now.toISOString(),
+        lastVerifiedAt: now.toISOString(),
+        expiresAt: new Date(now.getTime() + 30000).toISOString()
+    });
+    let reads = 0;
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route => {
+        reads++;
+        return route.fulfill({ json: fixture, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await page.goto('/pages/repository/open-positions.html');
+    await expect(page.locator('#op-total')).toHaveText('1');
+    await expect(page.getByRole('heading', { name: 'Synthetic QA role', includeHidden: true })).toHaveCount(1);
+    await page.clock.fastForward(30000);
+    await expect(page.locator('#op-total')).toHaveText('0');
+    await expect(page.locator('#op-employers')).toHaveText('0');
+    await expect(page.getByRole('heading', { name: 'Synthetic QA role', includeHidden: true })).toHaveCount(0);
+    expect(reads).toBe(1);
+});

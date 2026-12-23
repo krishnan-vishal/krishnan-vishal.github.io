@@ -2255,3 +2255,7 @@ See [Red Book binding owner rule](GPIR_RED_BOOK.md#2026-12-23--binding-owner-rul
 ## 2026-12-23 — PR #1105 reconciled delta safety
 
 PR #1105 branch `copilot/gpir-open-positions-career-atlas` continues from `b90b261246855193a1dc7d0fa8f9d5ae34635aec`. The recovered delta safeguards passed 61 focused fixtures. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-reconciled-delta-safety) for scope, recovery and remaining acceptance. Owner review and production release remain pending.
+
+## 2026-12-23 — PR #1105 reader expiry and rotation target
+
+The existing PR #1105 candidate now removes an expiring Career Atlas card and its counts without waiting for a relay refresh (focused desktop and mobile fixtures passed). GitHub repository Agents secret destination and encryption-key availability are verified; protected Reader issuance, revocation and App binding remain unverified. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-reader-expiry-and-rotation-target).

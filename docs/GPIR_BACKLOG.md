@@ -1157,3 +1157,7 @@ See [Red Book binding owner rule](GPIR_RED_BOOK.md#2026-12-23--binding-owner-rul
 ## 2026-12-23 — PR #1105 reconciled delta safety
 
 Delta safety is locally verified (61/61). Hosted CI and live delta receipt pending. #1104 remains open for the vacancy-specific AA/Core and signed CMS path and unattended public lifecycle evidence. Reader rotation remains blocked on the authorized private management runtime and encrypted secret target.
+
+## 2026-12-23 — PR #1105 reader expiry and rotation target
+
+Candidate reader expiry is verified on both browser profiles. Automatic vacancy publication and live lifecycle remain open pending the AA/Core and signed CMS integration and owner release. Reader renewal remains open pending the existing protected runtime binding and an actual verified cutover.

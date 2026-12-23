@@ -399,3 +399,7 @@ Vishal Krishnan directs that previously approved, published and unchanged GPIR c
 ## 2026-12-23 — PR #1105 reconciled delta safety
 
 Local fixture evidence verifies the candidate delta safety correction. Secondary readback failures cannot authorize relay writes, and vacancy discovery skips already active keys while keeping daily freshness and Core retirement. Preserve signed readback, current release authority and the vacancy gates. Live acceptance remains pending.
+
+## 2026-12-23 — PR #1105 reader expiry and rotation target
+
+PR #1105 focused fixture evidence verifies automatic removal of an expired Career Atlas card and its counts on desktop and mobile. This protects the tested reader boundary. Governed live publication and lifecycle acceptance remain pending.
