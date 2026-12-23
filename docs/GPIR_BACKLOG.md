@@ -1114,3 +1114,7 @@ Dedicated public PKCE app registered; consent release candidate tested (9/9). Ow
 | Signed production deployment provenance | NOT IMPLEMENTED | Current GitHub Pages flow does not expose a distinct deploy artifact to attest. Preserve current release architecture; revisit only with owner-approved artifact model. |
 
 No previous milestone was reopened. Production acceptance and successful default-branch Scorecard publication remain pending; JTI eligibility confirmation and the outstanding legal/privacy review remain separately unresolved.
+
+### 2026-12-23 — Open Positions (#1104)
+
+**BLOCKED; not implemented.** Verify the current deployed Reader gateway authorization/data contract and handshake through the existing protected process before designing a vacancy-scoped read. PR #1097 merged, but does not itself prove backend deployment or a Reader handshake; the issue's reported MCP errors have no established cause. Source authorization, isolated vacancy lifecycle and restore-safe publication, licensed imagery and the single live acceptance gate also remain outstanding. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-dependency-assessment-1104). No scope expansion or bypass is authorized by this entry.

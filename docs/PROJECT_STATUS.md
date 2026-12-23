@@ -2208,3 +2208,7 @@ Owner-authorized branch: `feature/international-trust-centre`; base `main` at `e
 ## 2026-12-22 — OpenSSF Scorecard publication authorized
 
 Owner authorization now permits public publication and display of the genuine Scorecard badge. PR #1102 configures the existing Scorecard job to publish only after a push to `main`, with OIDC permission scoped to that job, and adds official API badge links in the Trust Centre and compact footer panel. The updated result will be considered published only after the post-merge hosted run succeeds. The assessment is not a certification; existing MCP, Reader, quota and audit boundaries remain unchanged.
+
+## 2026-12-23 — Open Positions handoff (#1104)
+
+**BLOCKED; not implemented.** Draft PR #1105 records a dependency assessment only. The deployed Reader gateway contract and a successful Reader handshake have not been verified for vacancy access. PR #1097 is merged, but backend deployment and handshake cannot be inferred from that merge. The reported MCP errors remain undiagnosed. Owner-provided or authorized read-only contract and deployment evidence is needed before a safe scoped extension; see the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-dependency-assessment-1104) for other acceptance prerequisites and boundaries. No vacancy data, publication or production access was changed.
