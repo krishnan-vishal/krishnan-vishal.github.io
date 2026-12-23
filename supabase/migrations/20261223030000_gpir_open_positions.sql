@@ -1,6 +1,6 @@
 begin;
 
-create table public.gpir_open_positions_sources (
+create table if not exists public.gpir_open_positions_sources (
     source_id text primary key check (source_id ~ '^[a-z0-9][a-z0-9-]{1,79}$'),
     publisher text not null,
     source_type text not null check (source_type in ('OFFICIAL_EMPLOYER','RECOGNIZED_PORTAL')),
@@ -20,7 +20,7 @@ create table public.gpir_open_positions_sources (
     check (not enabled or (approved and complete_snapshot))
 );
 
-create table public.gpir_open_positions_active (
+create table if not exists public.gpir_open_positions_active (
     dedupe_key text primary key,
     requisition_id text not null,
     source_id text not null references public.gpir_open_positions_sources(source_id),
@@ -31,7 +31,7 @@ create table public.gpir_open_positions_active (
     check (expires_at <= first_published_at + interval '14 days')
 );
 
-create table public.gpir_open_positions_retired (
+create table if not exists public.gpir_open_positions_retired (
     dedupe_key text primary key,
     first_published_at timestamptz not null,
     retired_at timestamptz not null default now(),
@@ -41,27 +41,27 @@ create table public.gpir_open_positions_retired (
     ))
 );
 
-create table public.gpir_open_positions_audit (
+create table if not exists public.gpir_open_positions_audit (
     audit_id bigint generated always as identity primary key,
     dedupe_key text not null,
-    action text not null check (action in ('PUBLISHED', 'UPDATED', 'RETIRED')),
+    action text not null check (action in ('CORE_APPROVED', 'CORE_UPDATED', 'RETIRED')),
     reason text,
     occurred_at timestamptz not null default now()
 );
 
-create table public.gpir_open_positions_source_audit (
+create table if not exists public.gpir_open_positions_source_audit (
     audit_id bigint generated always as identity primary key,
     source_id text not null,
     action text not null check (action in ('REGISTERED_OR_UPDATED','DISABLED')),
     occurred_at timestamptz not null default now()
 );
 
-create table public.gpir_open_positions_schedule (
+create table if not exists public.gpir_open_positions_schedule (
     singleton boolean primary key default true check (singleton),
     last_weekly_discovery_at timestamptz,
     last_daily_validation_at timestamptz
 );
-insert into public.gpir_open_positions_schedule(singleton) values (true);
+insert into public.gpir_open_positions_schedule(singleton) values (true) on conflict do nothing;
 
 alter table public.gpir_open_positions_sources enable row level security;
 alter table public.gpir_open_positions_active enable row level security;
@@ -74,7 +74,7 @@ revoke all on public.gpir_open_positions_sources, public.gpir_open_positions_act
     public.gpir_open_positions_source_audit,
     public.gpir_open_positions_schedule from public, anon, authenticated, service_role;
 
-create function public.gpir_open_positions_sync_source_registry(p_sources jsonb)
+create or replace function public.gpir_open_positions_sync_source_registry(p_sources jsonb)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
     item jsonb;
@@ -177,7 +177,7 @@ begin
 end;
 $$;
 
-create function public.gpir_open_positions_sync(p_listing jsonb)
+create or replace function public.gpir_open_positions_sync(p_listing jsonb)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare
     source_row public.gpir_open_positions_sources%rowtype;
@@ -269,14 +269,14 @@ begin
     returning 1 into inserted;
     if inserted is not null then
         insert into public.gpir_open_positions_audit(dedupe_key, action)
-        values (key, case when existing_first is null then 'PUBLISHED' else 'UPDATED' end);
+        values (key, case when existing_first is null then 'CORE_APPROVED' else 'CORE_UPDATED' end);
         return true;
     end if;
     return false;
 end;
 $$;
 
-create function public.gpir_open_positions_retire(p_dedupe_key text, p_reason text)
+create or replace function public.gpir_open_positions_retire(p_dedupe_key text, p_reason text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare
     first_at timestamptz;
@@ -294,7 +294,7 @@ begin
 end;
 $$;
 
-create function public.gpir_open_positions_retire_expired()
+create or replace function public.gpir_open_positions_retire_expired()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
     item record;
@@ -321,7 +321,7 @@ begin
 end;
 $$;
 
-create function public.gpir_open_positions_active_records()
+create or replace function public.gpir_open_positions_active_records()
 returns jsonb language sql stable security definer set search_path = '' as $$
     select coalesce(jsonb_agg(listing || jsonb_build_object(
         'firstPublishedAt', first_published_at, 'expiresAt', expires_at,
@@ -330,7 +330,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     where expires_at > now()
 $$;
 
-create function public.gpir_open_positions_reader(p_filters jsonb default '{}'::jsonb)
+create or replace function public.gpir_open_positions_reader(p_filters jsonb default '{}'::jsonb)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
     q text := left(coalesce(p_filters->>'q',''),120);
@@ -383,7 +383,7 @@ begin
 end;
 $$;
 
-create function public.gpir_open_positions_schedule_state()
+create or replace function public.gpir_open_positions_schedule_state()
 returns jsonb language sql stable security definer set search_path = '' as $$
     select jsonb_build_object(
         'discoverDue', last_weekly_discovery_at is null or last_weekly_discovery_at <= now() - interval '7 days',
@@ -391,7 +391,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     from public.gpir_open_positions_schedule where singleton
 $$;
 
-create function public.gpir_open_positions_mark_schedule(p_kind text)
+create or replace function public.gpir_open_positions_mark_schedule(p_kind text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
     if p_kind = 'weekly-discovery' then
@@ -418,3 +418,4 @@ grant execute on function public.gpir_open_positions_sync(jsonb),
     to service_role;
 
 commit;
+

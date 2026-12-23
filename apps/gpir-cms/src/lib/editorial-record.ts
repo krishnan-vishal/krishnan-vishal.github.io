@@ -11,6 +11,8 @@ export function guardEditorialRecord({ data, originalDoc, req, operation }: any)
   const next = { ...originalDoc, ...data }
   const oldKey = String(originalDoc?.sourceRecordKey || '')
   const newKey = String(next.sourceRecordKey || '')
+  if ([oldKey,newKey].some(key=>key.startsWith('gpir-vacancy:')||key.startsWith('bcp:vacancy:')))
+    throw new APIError('Current vacancy catalogue is managed exclusively by Core and the signed release service.',403)
   if (oldKey.startsWith(expertPrefix) || newKey.startsWith(expertPrefix)) {
     // Payload may supply an empty originalDoc on create. Only persisted edits
     // are subject to key immutability; every creation still starts in REVIEW.
@@ -46,3 +48,4 @@ export function guardEditorialRecord({ data, originalDoc, req, operation }: any)
   }
   return { ...data, sourceHash: sha256(stableJson(value)) }
 }
+

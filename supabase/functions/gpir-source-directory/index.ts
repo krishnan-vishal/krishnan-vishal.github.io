@@ -1,3 +1,4 @@
+import { publicVacancy } from '../_shared/gpir-open-positions.mjs';
 import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { expertDirectory } from "../_shared/gpir-expert-directory.mjs";
 import { resolveSubscriberAccess } from "../_shared/gpir-reader-entitlement.mjs";
@@ -36,9 +37,18 @@ Deno.serve(async (request) => {
             if (access.decision === "ERROR") return reply({error:'DIRECTORY_UNAVAILABLE'},503);
             if (access.decision === "UNAUTHENTICATED") return reply({error:'READER_REQUIRED'},401);
             if (access.decision !== "ALLOW") return reply({error:'ENTITLEMENT_REQUIRED'},403);
-            // Keep fail-closed until the existing signed Payload authority
-            // commits and independently verifies a vacancy projection.
-            return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
+            const databaseHeaders = new Headers({'content-type':'application/json',apikey:serviceKey});
+            if (!serviceKey.startsWith('sb_secret_')) databaseHeaders.set('Authorization','Bearer '+serviceKey);
+            const response=await fetch(projectUrl+'/rest/v1/rpc/gpir_open_positions_catalogue',{
+                method:'POST',headers:databaseHeaders,body:'{}',redirect:'error',signal:AbortSignal.timeout(8000)
+            });
+            if (!response.ok) return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
+            const catalogue=await response.json();
+            if(catalogue?.status!=='VERIFIED'||!Array.isArray(catalogue.records))
+                return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
+            const records=catalogue.records.filter((r: Record<string,unknown>)=>r.accessClass==='ENTITLED')
+                .map((r: Record<string,unknown>)=>({...publicVacancy(r),accessClass:'ENTITLED'}));
+            return reply({schemaVersion:'1.0',access:'ALLOW',records});
         }
         const experts = params.get('catalog') === 'experts';
         const fintech = params.get('catalog') === 'fintech';
@@ -147,4 +157,5 @@ Deno.serve(async (request) => {
         return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
     }
 });
+
 

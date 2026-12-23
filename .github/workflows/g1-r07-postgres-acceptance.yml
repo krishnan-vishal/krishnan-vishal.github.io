@@ -5,6 +5,7 @@ on:
       - 'supabase/migrations/**'
       - 'tests/g1-r07-postgres-acceptance.mjs'
       - 'tests/fixtures/gpir-reader-rotation-*.sql'
+      - 'tests/fixtures/gpir-vacancy-release-test.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
@@ -87,3 +88,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-test.sql
 
+
+      - name: Verify isolated vacancy approval, signed edition and delta in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          createdb gpir_vacancy_fixture
+          export PGDATABASE=gpir_vacancy_fixture
+          psql -X -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gpir_m31_stage_client') THEN CREATE ROLE gpir_m31_stage_client NOLOGIN; END IF; END \$\$;"
+          { echo 'BEGIN;'; sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql; echo 'COMMIT;'; } > "$RUNNER_TEMP/vacancy-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-vacancy-release-test.sql

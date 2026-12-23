@@ -1,3 +1,6 @@
+import { acquireVacancyCycle } from '../_shared/gpir-open-positions-cycle.mjs';
+import vacancyRegistry from '../../../assets/data/open-positions-sources.json' with { type: 'json' };
+import vacancyCountries from '../../../assets/data/fx/country-currency-registry.json' with { type: 'json' };
 import postgres from "npm:postgres@3.4.7";
 import { stageRawRecord, scopedStagingUrl } from "../_shared/gpir-m31-stage-raw.mjs";
 import { institutionalDiscoveryTarget, isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
@@ -757,13 +760,17 @@ async function sha256(value: string): Promise<string> {
 // Trusted coordinator retains its existing service client for run bookkeeping and
 // deterministic processing only. RAW staging uses a distinct authenticated login.
 let stagingDb: ReturnType<typeof postgres> | undefined;
-async function restrictedRawInsert(record: Record<string, unknown>): Promise<string> {
+function scopedRawClient() {
   if (!stagingDb) {
     const url = scopedStagingUrl(Deno.env.get("GPIR_M31_STAGE_DB_URL"), Deno.env.get("SUPABASE_URL"));
     stagingDb = postgres(url, { prepare: false, max: 1, idle_timeout: 10,
       connect_timeout: 5, ssl: { rejectUnauthorized: true } });
   }
+  return stagingDb;
+}
+async function restrictedRawInsert(record: Record<string, unknown>): Promise<string> {
   // Bind serialized JSON as TEXT first; server-inferred JSONB parameters can double-encode a string.
+  const stagingDb = scopedRawClient();
   const result = await stagingDb`select gpir_m31_private.insert_raw(${JSON.stringify(record)}::text::jsonb) as id`;
   return result[0]?.id;
 }
@@ -838,7 +845,23 @@ export default {
         if (payload.open_positions_action !== undefined) {
           if (req.method !== "POST" || payload.open_positions_action !== "cycle" ||
               Object.keys(payload).some(key => key !== "open_positions_action")) return Response.json({error:"VACANCY_ACTION_INVALID"},{status:400});
-          return Response.json({error:"VACANCY_PUBLICATION_NOT_AUTHORIZED"},{status:503});
+          try {
+            const result = await acquireVacancyCycle({
+              sources: vacancyRegistry.sources, countryRegistry: vacancyCountries.countries,
+              async rpc(name: string, args: Record<string, unknown>) {
+                const { data, error } = await ctx.supabaseAdmin.rpc(name, args);
+                if (error) throw Error("VACANCY_CORE_UNAVAILABLE");
+                return data;
+              },
+              async stage(batch: Record<string, unknown>) {
+                const rows = await scopedRawClient()`select gpir_vacancy_private.stage_cycle(${JSON.stringify(batch)}::text::jsonb) as id`;
+                return rows[0]?.id;
+              }
+            });
+            return Response.json(result);
+          } catch {
+            return Response.json({error:"VACANCY_CORE_WITHHELD"},{status:503});
+          }
         }
 
         if (payload.binary_evidence_action !== undefined) {
@@ -2328,3 +2351,4 @@ if (gate1Decision === "PASS") {
     },
   ),
 };
+

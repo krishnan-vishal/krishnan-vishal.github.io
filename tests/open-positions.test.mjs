@@ -207,7 +207,7 @@ test('Vacancy Supabase projection remains isolated and fail-closed in the migrat
     assert.doesNotMatch(sql, /to anon|to authenticated/);
     assert.match(sql, /previous\.first_published_at \+ interval '14 days'/);
     assert.match(sql, /last_verified_at >= now\(\) - interval '24 hours'/);
-    assert.match(sql, /create function public\.gpir_open_positions_active_records\(\)[\s\S]*?where expires_at > now\(\)\s+\$\$/);
+    assert.match(sql, /create or replace function public\.gpir_open_positions_active_records\(\)[\s\S]*?where expires_at > now\(\)\s+\$\$/);
     assert.match(sql, /approved_source\.source_id = active\.source_id and approved_source\.approved and[\s\S]*?approved_source\.enabled and approved_source\.complete_snapshot/);
     assert.match(sql, /coalesce\(role,''\) not in/);
     assert.match(sql, /gpir_open_positions_retired where dedupe_key = key/);
@@ -215,13 +215,16 @@ test('Vacancy Supabase projection remains isolated and fail-closed in the migrat
     assert.match(sql, /validatedAt}'\)::date <> \(now\(\) at time zone 'UTC'\)::date/);
 });
 
-test('Vacancy publication and public relay remain unavailable until governed integration exists', async () => {
+test('Vacancy publication and relay remain behind isolated Core and existing subscriber entitlement', async () => {
     const [fetchFunction, directory] = await Promise.all([
         readFile(new URL('../supabase/functions/gpir-intelligence-fetch/index.ts', import.meta.url), 'utf8'),
         readFile(new URL('../supabase/functions/gpir-source-directory/index.ts', import.meta.url), 'utf8')
     ]);
-    assert.match(fetchFunction, /if \(payload\.open_positions_action !== undefined\)[\s\S]*?VACANCY_PUBLICATION_NOT_AUTHORIZED/);
+    assert.match(fetchFunction, /if \(payload\.open_positions_action !== undefined\)[\s\S]*?gpir_vacancy_private\.stage_cycle/);
+    assert.match(fetchFunction, /auth: \["secret"\]/);
     assert.doesNotMatch(fetchFunction, /runOpenPositionsCycle/);
     assert.match(directory, /params\.get\('catalog'\) === 'open-positions'[\s\S]*?VACANCY_PUBLICATION_NOT_AUTHORIZED/);
-    assert.doesNotMatch(directory, /gpir_open_positions_reader/);
+    assert.match(directory, /access.decision !== "ALLOW"[\s\S]*?gpir_open_positions_catalogue/);
+    assert.doesNotMatch(directory, /gpir_open_positions_candidate_reader/);
 });
+

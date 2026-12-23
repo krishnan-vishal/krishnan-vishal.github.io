@@ -2,6 +2,10 @@ name: G1 R07 targeted tests
 on:
   pull_request:
     paths:
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
       - 'supabase/functions/_shared/gpir-open-positions*.mjs'
       - 'assets/js/open-positions*.mjs'
       - 'assets/data/open-positions-sources.json'
@@ -88,6 +92,13 @@ on:
   push:
     branches: [main]
     paths:
+      - 'assets/data/open-positions-sources.json'
+      - 'assets/js/open-positions-model.mjs'
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
       - 'assets/js/gpir-topic-intelligence.mjs'
       - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
       - 'scripts/m44/assessment-topic-context.sql'
@@ -160,7 +171,7 @@ jobs:
       - name: Verify Open Positions lifecycle and feed contracts
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs
       - name: Verify governed vacancy activation and Reader rotation
-        run: node --test tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
+        run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
       - name: Verify genuine vacancy inventories without publication
         if: github.event_name == 'pull_request'
         shell: bash
@@ -224,6 +235,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -246,10 +258,33 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.121.0
+      - name: Detect isolated vacancy deployment delta
+        id: vacancy_changes
+        run: |
+          if git diff --name-only HEAD^ HEAD -- supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql supabase/functions/gpir-source-directory supabase/functions/_shared/gpir-open-positions-cycle.mjs | grep -q .; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install isolated vacancy Core and signed release gate atomically
+        if: steps.vacancy_changes.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          { echo 'BEGIN;'; sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql; echo 'COMMIT;'; } > "$RUNNER_TEMP/vacancy.sql"
+          jq -Rs '{query: .}' "$RUNNER_TEMP/vacancy.sql" > "$RUNNER_TEMP/vacancy.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/vacancy.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
       - name: Deploy matching acquisition function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
+      - name: Deploy matching existing subscriber directory
+        if: steps.vacancy_changes.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
       - name: Deploy matching public reader API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
@@ -291,4 +326,5 @@ jobs:
             -H 'Content-Type: application/json' --data '{"action":"begin"}' \
             https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-reader-rotation)
           test "$code" = 401
+
 

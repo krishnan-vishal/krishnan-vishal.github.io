@@ -27,7 +27,7 @@ concurrency:
 jobs:
   draft-handoff:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: payload-production-cutover
     env:
       GPIR_CONTENTFUL_READ_ONLY: 'true'
@@ -51,6 +51,21 @@ jobs:
           node scripts/m40/sync-contentful-editorial-drafts.mjs
           ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run') && '--dry-run' || '' }}
           --report=m40-draft-handoff-report.json
+      - name: Release only changed approved vacancy editions on the existing cadence
+        if: github.ref == 'refs/heads/main' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync' && github.actor_id == '305315560'))
+        env:
+          GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
+        run: |
+          set -o pipefail
+          node scripts/reconcile-open-positions.mjs | tee "$RUNNER_TEMP/gpir-vacancy-release.json"
+      - name: Upload vacancy release receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-vacancy-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/gpir-vacancy-release.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Upload credential-free handoff report
         if: always()
         uses: actions/upload-artifact@v4
@@ -115,4 +130,5 @@ jobs:
         env:
           GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY: ${{ secrets.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY }}
         run: node scripts/rotate-reader-credential.mjs
+
 
