@@ -220,7 +220,8 @@ export const secondaryReadEndpoint: Endpoint = {
       return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
     try {
       const found = await readReplica(await replicaDB(), 'bcp:current:' + input.publicationId)
-      if (found.length !== 1) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+      if (found.length === 0) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+      if (found.length !== 1) return reply({ error: 'BCP_INTEGRITY_ERROR' }, 409)
       const doc = found[0]
       const p = decodeReplica(doc)
       if (p.publicationId !== input.publicationId || p.supabaseRecordId !== input.supabaseRecordId ||

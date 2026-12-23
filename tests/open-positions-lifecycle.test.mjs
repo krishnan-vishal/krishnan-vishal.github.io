@@ -54,12 +54,13 @@ function harness({ records = [], discovered = [listing], discovery = false, vali
     return { calls, rpc, fetchImpl, applicationLinksChecked };
 }
 
-test('Existing scheduler cycle shares the configured source snapshot and syncs verified updates', async () => {
+test('Daily and weekly cadences share one snapshot; an accepted active key is not rediscovered', async () => {
     const activeRecord = { ...listing, lastVerifiedAt: listing.firstPublishedAt };
     const h = harness({ records: [activeRecord], discovery: true, validation: true });
     const result = await runOpenPositionsCycle({ sources: [source], rpc: h.rpc, fetchImpl: h.fetchImpl, now });
-    assert.deepEqual(result, { discovery: 1, refreshed: 1, retired: 0, expired: 0 });
-    assert.equal(h.calls.filter(call => call.name === 'gpir_open_positions_sync').length, 2);
+    assert.deepEqual(result, { discovery: 0, refreshed: 1, retired: 0, expired: 0 });
+    assert.equal(h.calls.filter(call => call.name === 'gpir_open_positions_sync').length, 1);
+    assert.equal(h.applicationLinksChecked.length, 1);
     assert.equal(h.calls.filter(call => call.name === 'gpir_open_positions_mark_schedule').length, 2);
 });
 
@@ -102,4 +103,29 @@ test('Source failure leaves schedule unmarked so stale records fail closed at th
         fetchImpl: async () => { throw new Error('fixture upstream unavailable'); }
     }));
     assert.equal(calls.includes('gpir_open_positions_mark_schedule'), false);
+});
+
+test('Weekly discovery processes only new keys, never accepted active keys', async () => {
+    const second = { ...listing, requisitionId: 'TEST-2', id: 'approved-employer:TEST-2',
+        dedupeKey: 'approved-employer:TEST-2', applicationUrl: 'https://apply.example.test/2' };
+    const h = harness({ records: [listing], discovered: [listing, second], discovery: true });
+    const result = await runOpenPositionsCycle({ sources: [source], rpc: h.rpc, fetchImpl: h.fetchImpl, now });
+    assert.deepEqual(result, { discovery: 1, refreshed: 0, retired: 0, expired: 0 });
+    assert.deepEqual(h.applicationLinksChecked, [second.applicationUrl]);
+    assert.equal(h.calls.find(call => call.name === 'gpir_open_positions_sync').payload.p_listing.dedupeKey, second.dedupeKey);
+});
+
+test('An active key retired during validation cannot be rediscovered in the same cycle', async () => {
+    const h = harness({ records: [listing], discovery: true, validation: true, linkStatus: 302 });
+    const result = await runOpenPositionsCycle({ sources: [source], rpc: h.rpc, fetchImpl: h.fetchImpl, now });
+    assert.equal(result.retired, 1);
+    assert.equal(result.discovery, 0);
+    assert.equal(h.applicationLinksChecked.length, 1);
+    assert.equal(h.calls.filter(call => call.name === 'gpir_open_positions_sync').length, 0);
+});
+
+test('A duplicate key in the source inventory cannot trigger sync or retirement', async () => {
+    const h = harness({ records: [listing], discovered: [listing, listing], validation: true, discovery: true });
+    await assert.rejects(runOpenPositionsCycle({ sources: [source], rpc: h.rpc, fetchImpl: h.fetchImpl, now }), /VACANCY_DUPLICATE_INVENTORY/);
+    assert.equal(h.calls.filter(call => ['gpir_open_positions_sync','gpir_open_positions_retire','gpir_open_positions_mark_schedule'].includes(call.name)).length, 0);
 });

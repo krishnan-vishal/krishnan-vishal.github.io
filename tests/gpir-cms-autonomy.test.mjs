@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, createHmac } from 'node:crypto';
 import { reconcile } from '../scripts/m44/reconcile-payload-bcp.mjs';
 
-const workflow = readFileSync(new URL('../.github/workflows/m40-contentful-editorial-draft-handoff.yml', import.meta.url), 'utf8');
+const workflow = readFileSync(new URL('../.github/workflows/m40-contentful-editorial-draft-handoff.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 function job(name) {
     const start = workflow.indexOf('  ' + name + ':\n');
     assert.ok(start >= 0, 'missing independent CMS job: ' + name);
@@ -148,7 +148,7 @@ test('duplicate Primary publication identities fail closed before any relay atte
 });
 
 test('GPIR operational graph retains deterministic orchestration without model credentials', () => {
-    const graph = readFileSync(new URL('../supabase/functions/_shared/gpir-operational-graph.ts', import.meta.url), 'utf8');
+    const graph = readFileSync(new URL('../supabase/functions/_shared/gpir-operational-graph.ts', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
     assert.match(graph, /"x-gpir-operational-mode", "deterministic-no-llm"/);
     assert.match(graph, /pipeline\.validateAndPublish\(/);
     assert.match(graph, /"INTERPRET_NO_LLM"/);
@@ -157,7 +157,7 @@ test('GPIR operational graph retains deterministic orchestration without model c
 
 
 // Credential-free synthetic corpus; no production articles are read or republished.
-function deltaFixture({count = 43, changed = [], missing = [], refused = [], tampered = [], invalid = false, staleReceipt = false} = {}) {
+function deltaFixture({count = 43, changed = [], missing = [], refused = [], tampered = [], unavailableStatus = null, invalid = false, staleReceipt = false} = {}) {
     const current = new Map();
     const mirrored = new Map();
     const calls = [];
@@ -203,6 +203,10 @@ function deltaFixture({count = 43, changed = [], missing = [], refused = [], tam
         }
         assert.equal(target.hostname,'gpir-payload-bcp.fixture.workers.dev');
         assert.equal(request.headers.authorization,'Bearer '+env.GPIR_BCP_READ_SECRET);
+        if (unavailableStatus !== null) {
+            if (unavailableStatus === 'transport') throw Error('fixture outage');
+            return Response.json({error:'FIXTURE_UNAVAILABLE'}, {status:unavailableStatus});
+        }
         const item=current.get(input.publicationId), publication=mirrored.get(input.publicationId);
         if(!publication)return Response.json({error:'BCP_RECORD_UNAVAILABLE'},{status:404});
         assert.equal(input.supabaseRecordId,publication.supabaseRecordId);
@@ -241,6 +245,8 @@ test('delta retains neither denied authority nor tampered signature nor stale re
     const rt=await reconcile(env,tampered.fetchImpl);
     assert.equal(rt.retained,0);
     assert.equal(rt.verified,0);
+    assert.equal(rt.relayAttempts,0);
+    assert.equal(rt.receipts[0].reason,'BCP_INDEPENDENT_READBACK_INVALID');
     const stale=deltaFixture({count:1,changed:[1],staleReceipt:true});
     const rs=await reconcile(env,stale.fetchImpl);
     assert.equal(rs.verified,0);
@@ -251,4 +257,18 @@ test('malformed delta manifest fails closed before any mirror read or release ca
     const f=deltaFixture({count:1,invalid:true});
     await assert.rejects(reconcile(env,f.fetchImpl),/BCP_DELTA_CATALOGUE_INVALID/);
     assert.deepEqual(f.calls.map(x=>x.action),['candidates']);
+});
+
+test('unavailable or untrusted Secondary reads are not delta writes', async () => {
+    for (const unavailableStatus of [401,403,404,409,429,503,'transport']) {
+        const f=deltaFixture({ count: 43, unavailableStatus });
+        const r=await reconcile(env,f.fetchImpl);
+        assert.equal(r.canary,'FAILED');
+        assert.equal(r.relayAttempts,0);
+        assert.equal(r.verified,0);
+        assert.equal(r.deferred,42);
+        assert.equal(r.receipts[0].reason, unavailableStatus === 409 ?
+            'BCP_INDEPENDENT_READBACK_INVALID' : 'BCP_INDEPENDENT_READBACK_UNAVAILABLE');
+        assert.deepEqual(f.calls.map(x=>x.action), ['candidates','readback']);
+    }
 });

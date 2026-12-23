@@ -29,13 +29,26 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
     const schedule = await rpc('gpir_open_positions_schedule_state', {});
     const feeds = new Map();
     const getFeed = async source => {
-        if (!feeds.has(source.sourceId)) feeds.set(source.sourceId, await fetchStructuredSource(source, { fetchImpl, now, countryRegistry }));
+        if (!feeds.has(source.sourceId)) {
+            const records = await fetchStructuredSource(source, { fetchImpl, now, countryRegistry });
+            if (new Set(records.map(record => record.dedupeKey)).size !== records.length)
+                throw new Error('VACANCY_DUPLICATE_INVENTORY');
+            feeds.set(source.sourceId, records);
+        }
         return feeds.get(source.sourceId);
     };
 
+    // Weekly discovery and daily freshness must share the same initial
+    // inventory. A previously accepted active key is not a new publication,
+    // even if both cadences are due in the same cycle.
+    const existing = schedule.validateDue || schedule.discoverDue
+        ? await rpc('gpir_open_positions_active_records', {}) : [];
+    if (!Array.isArray(existing)) throw new Error('VACANCY_ACTIVE_READ_INVALID');
+    const existingKeys = new Set(existing.map(record => record.dedupeKey));
+    if (existingKeys.size !== existing.length || existingKeys.has(undefined))
+        throw new Error('VACANCY_ACTIVE_READ_INVALID');
+
     if (schedule.validateDue) {
-        const existing = await rpc('gpir_open_positions_active_records', {});
-        if (!Array.isArray(existing)) throw new Error('VACANCY_ACTIVE_READ_INVALID');
         const sourceById = new Map(enabled.map(source => [source.sourceId, source]));
         const snapshotBySource = new Map();
         for (const source of enabled) snapshotBySource.set(source.sourceId, new Map((await getFeed(source)).map(record => [record.dedupeKey, record])));
@@ -62,6 +75,9 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
     if (schedule.discoverDue && enabled.length) {
         for (const source of enabled) {
             for (const record of await getFeed(source)) {
+                // Includes any keys retired during daily validation above.
+                // The Core retired-key guard remains authoritative across cycles.
+                if (existingKeys.has(record.dedupeKey)) continue;
                 if (!await verifyApplicationLink(record, source, fetchImpl)) continue;
                 if (await rpc('gpir_open_positions_sync', { p_listing: record })) report.discovery++;
             }

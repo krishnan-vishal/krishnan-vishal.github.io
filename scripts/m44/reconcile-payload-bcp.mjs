@@ -2,7 +2,7 @@
 // No editorial generation, historical imports, or new scheduler.
 import { pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { readSecondary } from '../../supabase/functions/gpir-protected-publication/secondary-reader.mjs'
+import { inspectSecondary, readSecondary } from '../../supabase/functions/gpir-protected-publication/secondary-reader.mjs'
 const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, stable(value[k])])) : value
 const digest = value => createHash('sha256').update(JSON.stringify(stable(value))).digest('hex')
 const safeCode = value => typeof value === 'string' && /^(?:BCP_|RELEASE_AUTHORITY_|COMMITTED_BCP_|INVALID_|SECONDARY_|RELEASE_SERVICE_)[A-Z0-9_]{1,80}$/.test(value) ? value : null
@@ -65,9 +65,16 @@ export async function reconcile(env, fetchImpl = fetch) {
     // Signed, read-only integrity monitoring is not editorial revalidation.
     // Exact digest includes the full committed reader projection, not merely
     // the source fingerprint (which can survive an editorial correction).
-    const replica = await readSecondary(readerEnv, p, fetchImpl)
-    if (!replica || replica.fingerprint !== p.sourceFingerprint ||
-        digest(replica) !== p.expectedDigest) return null
+    const readback = await inspectSecondary(readerEnv, p, fetchImpl)
+    // Only an explicit absence or a verified changed edition is a delta.
+    // Auth failure, transport outage, invalid signature or identity mismatch
+    // are independent exceptions, not permission to rewrite accepted content.
+    if (readback.status === 'MISSING') return null
+    if (readback.status !== 'VERIFIED')
+      return { publicationId: p.publicationId, status: 'UNVERIFIED',
+        reason: readback.status === 'INVALID' ? 'BCP_INDEPENDENT_READBACK_INVALID' : 'BCP_INDEPENDENT_READBACK_UNAVAILABLE' }
+    const replica = readback.publication
+    if (replica.fingerprint !== p.sourceFingerprint || digest(replica) !== p.expectedDigest) return null
     return { publicationId: p.publicationId, status: 'VERIFIED',
       fingerprint: p.sourceFingerprint, digest: p.expectedDigest,
       independentReadback: true, deliveryStage: p.deliveryStage,
