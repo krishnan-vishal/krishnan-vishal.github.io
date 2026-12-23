@@ -70,6 +70,10 @@ on:
       - 'tests/m44-historical-evidence.test.mjs'
       - 'alerts_relay_graph.py'
       - 'tests/m44-assessment-taxonomy.test.mjs'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
   push:
     branches: [main]
@@ -99,6 +103,10 @@ on:
       - 'supabase/release/m44-workload-oidc.sql'
       - 'tests/m44-workload-oidc.test.mjs'
       - 'supabase/release/m44-binary-evidence.sql'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
   workflow_dispatch:
 jobs:
@@ -131,6 +139,8 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
           node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs tests/m44-recovery.test.mjs tests/m44-pdf-evidence.test.mjs tests/m44-research-document-ask.test.mjs
+      - name: Verify AI-independent CMS scheduling and signed readback
+        run: node --test tests/gpir-cms-autonomy.test.mjs
       - name: Verify Open Positions lifecycle and feed contracts
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs
       - name: Verify genuine vacancy inventories without publication

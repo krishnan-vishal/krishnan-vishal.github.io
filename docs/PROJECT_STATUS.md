@@ -2231,3 +2231,8 @@ Three documented direct-employer Lever inventories (Nium, Paytm and Tribe Paymen
 ## 2026-12-23 — Open Positions safety correction
 
 The preceding candidate's direct vacancy publication and separate job are superseded: the cycle and public catalog fail closed until AA approval and signed Payload projection are integrated, and the proposed additional scheduler has been removed. PostgreSQL migration and local lifecycle/concurrency checks passed; this environment could not refresh the live feed receipts. This is not a working public feed or production acceptance. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-safety-correction-pr-1105) for evidence and outstanding acceptance work.
+
+
+## 2026-12-23 — PR #1105 CMS autonomy checkpoint (scope preserved)
+
+Same work branch `copilot/gpir-open-positions-career-atlas`, prior head `8471904779efeaf64c9589b2deea557a07a43eee`. Existing M40 scheduled run [51229113950](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/51229113950) independently verified 43/43 approved Primary→Secondary Payload editions and zero deferred; the draft job ran with no eligible drafts. This is existing production CMS operation, not vacancy acceptance. Added [GPIR_SPEC](../GPIR_SPEC.md) and a credential-free three-test autonomy contract to the existing targeted CI; local tests and YAML parsing passed. No production mutation or new scheduler, hosted checks pending. Existing release authority, signed projection, M31 and BCP remain protected. #1104 vacancy-specific AA approval, signed Primary/Secondary projection, existing cadence, lifecycle readback and actual independent Reader handshake remain the single unfinished acceptance gate. Do not merge as accepted or enable bypass.

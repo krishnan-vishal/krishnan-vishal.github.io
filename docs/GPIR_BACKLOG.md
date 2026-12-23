@@ -1133,3 +1133,8 @@ Three documented direct-employer Lever inventories (Nium, Paytm and Tribe Paymen
 ### 2026-12-23 — Open Positions safety correction
 
 **IN PROGRESS; publication fail-closed.** AA-governed approval, signed Payload projection, reuse of an authorized existing schedule and end-to-end source/relay acceptance are outstanding. The separate proposed job was removed. Local PostgreSQL migration and lifecycle/concurrency checks passed; live feed fetches failed in this environment. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-safety-correction-pr-1105).
+
+
+### 2026-12-23 — CMS autonomy (existing operational baseline; guard candidate)
+
+Existing independent M40 draft handoff and 43/43 BCP reconciliation evidenced by run 51229113950. [GPIR_SPEC](../GPIR_SPEC.md) and focused autonomy CI guard prepared on existing PR #1105; local 3/3 and YAML PASS, hosted CI and owner review pending. No parallel integration or new paid service. Do not reopen established CMS/M31 controls. #1104 remains IN PROGRESS with fail-closed vacancy publication until its governed AA, signed projection, existing schedule and Reader acceptance are evidenced. Immediate universal after-save delivery and new-schema coverage are not implemented/claimed.
