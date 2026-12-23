@@ -1,4 +1,3 @@
-import { publicVacancy, vacancyExpiryReason } from '../_shared/gpir-open-positions.mjs';
 import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { expertDirectory } from "../_shared/gpir-expert-directory.mjs";
 import { resolveSubscriberAccess } from "../_shared/gpir-reader-entitlement.mjs";
@@ -26,22 +25,9 @@ Deno.serve(async (request) => {
 
     try {
         const params = new URL(request.url).searchParams;
-        // Public approved vacancies only; the existing MCP OAuth rejection and other catalog entitlements remain unchanged.
         if (params.get('catalog') === 'open-positions') {
             if ([...params.keys()].some(key => key !== 'catalog')) return reply({error:'VACANCY_FILTER_INVALID'},400);
-            const vacancyHeaders = new Headers();
-            vacancyHeaders.set('apikey', serviceKey);
-            vacancyHeaders.set('authorization', 'Bearer ' + serviceKey);
-            vacancyHeaders.set('content-type', 'application/json');
-            const result = await fetch(projectUrl + '/rest/v1/rpc/gpir_open_positions_reader', {
-                method:'POST',headers:vacancyHeaders,body:JSON.stringify({p_filters:{}}),redirect:'error',signal:AbortSignal.timeout(10000)
-            });
-            if (!result.ok) return reply({error:'VACANCY_RELAY_UNAVAILABLE'},503);
-            const rows = await result.json();
-            if (!Array.isArray(rows)) return reply({error:'VACANCY_RELAY_UNAVAILABLE'},503);
-            const now = Date.now();
-            const records = rows.filter(row => !vacancyExpiryReason(row) && Number.isFinite(Date.parse(row.lastVerifiedAt)) && Date.parse(row.lastVerifiedAt) <= now && Date.parse(row.lastVerifiedAt) >= now-86400000).map(publicVacancy);
-            return reply({schemaVersion:'1.0',records});
+            return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
         }
         const experts = params.get('catalog') === 'experts';
         const fintech = params.get('catalog') === 'fintech';

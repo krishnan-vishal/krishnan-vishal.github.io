@@ -64,6 +64,8 @@ test('Vacancy validation requires approved source identity and original applicat
     assert.throws(() => normalizeVacancy({ ...raw, applicationUrl: 'javascript:alert(1)' }, { source, now }), /SOURCE_INVALID/);
     assert.throws(() => normalizeVacancy({ ...raw, status: 'CLOSED' }, { source, now }), /NOT_ACTIVE/);
     assert.throws(() => normalizeVacancy({ ...raw, countryCode: 'US' }, { source, now }), /SOURCE_SCOPE_INVALID/);
+    assert.throws(() => normalizeVacancy({ ...raw, validatedAt: '2026-12-22' }, { source, now }), /EVIDENCE_STALE/);
+    assert.throws(() => normalizeVacancy({ ...raw, validatedAt: '2026-12-24' }, { source, now }), /EVIDENCE_STALE/);
     const unverifiedFirm = normalizeVacancy({ ...raw, hiringCountryEvidenceUrl: 'https://unapproved.example.test/about' }, { source, now });
     assert.equal(unverifiedFirm.hiringCountryCode, null);
     assert.equal(unverifiedFirm.firmCountryEvidence, null);
@@ -71,7 +73,7 @@ test('Vacancy validation requires approved source identity and original applicat
 
 test('Duplicate updates preserve the first publication clock and retired keys never restore', () => {
     const original = normalizeVacancy(raw, { source, now });
-    const updated = mergeVacancy(original, { ...original, summary: 'Updated explicitly.' }, {
+    const updated = mergeVacancy(original, { ...original, summary: 'Updated explicitly.', source: { ...original.source, validatedAt: '2026-12-27' } }, {
         source,
         now: new Date('2026-12-27T12:00:00.000Z')
     });
@@ -209,4 +211,17 @@ test('Vacancy Supabase projection remains isolated and fail-closed in the migrat
     assert.match(sql, /approved_source\.source_id = active\.source_id and approved_source\.approved and[\s\S]*?approved_source\.enabled and approved_source\.complete_snapshot/);
     assert.match(sql, /coalesce\(role,''\) not in/);
     assert.match(sql, /gpir_open_positions_retired where dedupe_key = key/);
+    assert.equal((sql.match(/pg_advisory_xact_lock\(pg_catalog\.hashtextextended/g) || []).length, 3);
+    assert.match(sql, /validatedAt}'\)::date <> \(now\(\) at time zone 'UTC'\)::date/);
+});
+
+test('Vacancy publication and public relay remain unavailable until governed integration exists', async () => {
+    const [fetchFunction, directory] = await Promise.all([
+        readFile(new URL('../supabase/functions/gpir-intelligence-fetch/index.ts', import.meta.url), 'utf8'),
+        readFile(new URL('../supabase/functions/gpir-source-directory/index.ts', import.meta.url), 'utf8')
+    ]);
+    assert.match(fetchFunction, /if \(payload\.open_positions_action !== undefined\)[\s\S]*?VACANCY_PUBLICATION_NOT_AUTHORIZED/);
+    assert.doesNotMatch(fetchFunction, /runOpenPositionsCycle/);
+    assert.match(directory, /params\.get\('catalog'\) === 'open-positions'[\s\S]*?VACANCY_PUBLICATION_NOT_AUTHORIZED/);
+    assert.doesNotMatch(directory, /gpir_open_positions_reader/);
 });

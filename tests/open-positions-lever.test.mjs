@@ -105,6 +105,20 @@ test('country mapping uses explicit Lever country or country names, never a city
     assert.equal(multiCountry.countryCode, null);
     assert.equal(multiCountry.region, 'GLOBAL / UNSPECIFIED');
     assert.match(multiCountry.location, /London/);
+
+    const [topLevelLocations] = await fetchStructuredSource(source, {
+        fetchImpl: feed([{
+            ...posting,
+            country: 'IN',
+            categories: { location: 'Noida', commitment: 'Full-time', team: 'Technology' },
+            allLocations: ['Noida, India', 'London, United Kingdom']
+        }]),
+        now,
+        countryRegistry
+    });
+    assert.equal(topLevelLocations.countryCode, null);
+    assert.equal(topLevelLocations.region, 'GLOBAL / UNSPECIFIED');
+    assert.match(topLevelLocations.location, /London/);
 });
 
 test('experience normalization rejects ranges and minimums instead of presenting them as exact years', async () => {

@@ -104,9 +104,9 @@ begin
            or coalesce(item->>'verifiedAt','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
            or coalesce(item_feed,'') !~ '^https://[^/:?#]+(/|$)'
            or coalesce(jsonb_typeof(item->'sourceHosts'),'') <> 'array'
-           or case when jsonb_typeof(item->'sourceHosts') = 'array' then jsonb_array_length(item->'sourceHosts') = 0 else true end
+           or (case when jsonb_typeof(item->'sourceHosts') = 'array' then jsonb_array_length(item->'sourceHosts') = 0 else true end)
            or coalesce(jsonb_typeof(item->'applicationHosts'),'') <> 'array'
-           or case when jsonb_typeof(item->'applicationHosts') = 'array' then jsonb_array_length(item->'applicationHosts') = 0 else true end
+           or (case when jsonb_typeof(item->'applicationHosts') = 'array' then jsonb_array_length(item->'applicationHosts') = 0 else true end)
            or coalesce(jsonb_typeof(item->'regions'),'') <> 'array'
            or coalesce(jsonb_typeof(item->'countries'),'') <> 'array'
            or (item ? 'employerCountryHosts' and coalesce(jsonb_typeof(item->'employerCountryHosts'),'') <> 'array')
@@ -224,7 +224,8 @@ begin
         deadline := (p_listing->>'deadline')::date;
         if to_char(deadline, 'YYYY-MM-DD') <> p_listing->>'deadline' then raise exception 'OPEN_POSITION_INVALID'; end if;
     end if;
-    if to_char((p_listing #>> '{source,validatedAt}')::date, 'YYYY-MM-DD') <> p_listing #>> '{source,validatedAt}' then
+    if to_char((p_listing #>> '{source,validatedAt}')::date, 'YYYY-MM-DD') <> p_listing #>> '{source,validatedAt}'
+       or (p_listing #>> '{source,validatedAt}')::date <> (now() at time zone 'UTC')::date then
         raise exception 'OPEN_POSITION_INVALID';
     end if;
     select * into source_row from public.gpir_open_positions_sources
@@ -241,11 +242,13 @@ begin
             to_char(firm_country_date::date, 'YYYY-MM-DD') <> firm_country_date)) then
         raise exception 'OPEN_POSITION_SOURCE_NOT_AUTHORIZED';
     end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(key, 0));
     if exists (select 1 from public.gpir_open_positions_retired where dedupe_key = key) then return false; end if;
     select first_published_at into existing_first from public.gpir_open_positions_active where dedupe_key = key;
     new_expiry := least(coalesce(existing_first, now()) + interval '14 days',
         case when deadline is null then 'infinity'::timestamptz else ((deadline + 1)::timestamp at time zone 'UTC') end);
     if new_expiry <= now() then
+        delete from public.gpir_open_positions_active where dedupe_key = key;
         insert into public.gpir_open_positions_retired(dedupe_key, first_published_at, reason)
         values (key, coalesce(existing_first, now()), case when deadline is not null then 'deadline-passed' else 'expired' end)
         on conflict (dedupe_key) do nothing;
@@ -280,6 +283,7 @@ declare
 begin
     if p_reason not in ('deadline-passed','expired','closed','withdrawn','absent-from-authoritative-feed',
         'original-application-link-unverified','source-not-authorized') then raise exception 'OPEN_POSITION_REASON_INVALID'; end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_dedupe_key, 0));
     delete from public.gpir_open_positions_active where dedupe_key = p_dedupe_key returning first_published_at into first_at;
     if first_at is null then return false; end if;
     insert into public.gpir_open_positions_retired(dedupe_key, first_published_at, reason)
@@ -297,8 +301,11 @@ declare
     reason text;
     total integer := 0;
 begin
-    for item in select dedupe_key, first_published_at, listing->>'deadline' as deadline
-        from public.gpir_open_positions_active where expires_at <= now() loop
+    for item in select dedupe_key from public.gpir_open_positions_active where expires_at <= now() order by dedupe_key loop
+        perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(item.dedupe_key, 0));
+        select dedupe_key, first_published_at, listing->>'deadline' as deadline into item
+        from public.gpir_open_positions_active where dedupe_key = item.dedupe_key and expires_at <= now();
+        if not found then continue; end if;
         reason := case when item.deadline is not null and item.deadline <> 'null' and
             ((item.deadline::date + 1)::timestamp at time zone 'UTC') <= now()
             then 'deadline-passed' else 'expired' end;

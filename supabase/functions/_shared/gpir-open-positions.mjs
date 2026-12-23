@@ -26,6 +26,8 @@ function sourceAllowsHost(source, value, field) {
 
 export function normalizeVacancy(raw, { source, now = new Date(), existing = null } = {}) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('VACANCY_RECORD_INVALID');
+    const nowTime = now instanceof Date ? now.getTime() : Date.parse(now);
+    if (!Number.isFinite(nowTime)) throw new Error('VACANCY_DATE_INVALID');
     const sourceId = cleanText(source?.sourceId, 80);
     const requisitionId = cleanText(raw.requisitionId, 160);
     const title = cleanText(raw.title, 180);
@@ -43,6 +45,7 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
         !applicationHost || !sourceAllowsHost(source, applicationUrl, 'applicationHosts')) {
         throw new Error('VACANCY_EVIDENCE_OR_SOURCE_INVALID');
     }
+    if (raw.validatedAt !== new Date(nowTime).toISOString().slice(0, 10)) throw new Error('VACANCY_EVIDENCE_STALE');
     if (raw.status !== 'ACTIVE') throw new Error('VACANCY_NOT_ACTIVE');
     if ((Array.isArray(source.regions) && source.regions.length && region && !source.regions.includes(region)) ||
         (Array.isArray(source.countries) && source.countries.length && raw.countryCode && !source.countries.includes(raw.countryCode))) {
@@ -66,7 +69,6 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
             checkedAt: raw.hiringCountryValidatedAt
         };
     }
-    const nowTime = now instanceof Date ? now.getTime() : Date.parse(now);
     const firstPublishedAt = existing?.firstPublishedAt || raw.firstPublishedAt || new Date(nowTime).toISOString();
     const firstTime = Date.parse(firstPublishedAt);
     if (!Number.isFinite(firstTime) || firstTime > nowTime) throw new Error('VACANCY_PUBLICATION_DATE_INVALID');

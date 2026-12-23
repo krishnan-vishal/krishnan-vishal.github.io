@@ -145,10 +145,11 @@ async function boundedJson(response, requestedUrl) {
     }
 }
 
-function locationLabels(categories) {
+function locationLabels(posting, categories) {
     return [...new Set([
         categories.location,
-        ...(Array.isArray(categories.allLocations) ? categories.allLocations : [])
+        ...(Array.isArray(categories.allLocations) ? categories.allLocations : []),
+        ...(Array.isArray(posting.allLocations) ? posting.allLocations : [])
     ].filter(value => typeof value === 'string').map(value => cleanText(value, 180)).filter(Boolean))];
 }
 
@@ -228,7 +229,7 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
             }
             seen.add(requisitionId);
 
-            const labels = locationLabels(categories);
+            const labels = locationLabels(posting, categories);
             const country = vacancyCountry(posting.country, labels, countryRegistry);
             const workplace = String(posting.workplaceType || '').trim().toLowerCase();
             const workMode = ({
