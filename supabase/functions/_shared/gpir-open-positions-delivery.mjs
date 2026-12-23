@@ -25,8 +25,11 @@ export function runGovernedOpenPositionsCycle({ authority, rpc, ...options }) {
             const decision = await authority.decide(raw.id);
             if (decision?.rawId !== raw.id || decision.dedupeKey !== raw.dedupeKey || decision.digest !== raw.digest)
                 throw Error('VACANCY_CORE_RECEIPT_INVALID');
-            if (decision.status === 'UNCHANGED') return false;
-            if (decision.status !== 'APPROVED' || decision.accessClass !== 'PUBLIC' || !decision.id)
+            if (decision.status === 'UNCHANGED') {
+                if (decision.accessClass !== 'ENTITLED') throw Error('VACANCY_CORE_APPROVAL_REQUIRED');
+                return false;
+            }
+            if (decision.status !== 'APPROVED' || decision.accessClass !== 'ENTITLED' || !decision.id)
                 throw Error('VACANCY_CORE_APPROVAL_REQUIRED');
 
             const edition = await authority.commitPrimary(decision.id);

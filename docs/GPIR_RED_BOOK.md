@@ -407,3 +407,7 @@ PR #1105 focused fixture evidence verifies automatic removal of an expired Caree
 ## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
 
 Focused fixtures verify the candidate sequencing of vacancy approval, signed readback and activation, and Reader replacement, three consumer audits and predecessor revocation. Preserve the existing fail-closed production boundaries pending real runtime bindings and deployment receipts.
+
+## 2026-12-23 — PR #1105 scoped continuation
+
+See [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-scoped-continuation-and-rotation-authority). The existing App key provisioning is accepted; no recurring credential rotation or live vacancy publication is certified. Preserve existing read-only Reader boundary, approval and ENTITLED visibility. Candidate rejection of non-ENTITLED decisions passed 3/3 focused fixtures. Any isolated keyless management action must be explicitly owner-authorized, least privilege and independently audited; never expose it to the Reader. No protection weakened or production modification made.

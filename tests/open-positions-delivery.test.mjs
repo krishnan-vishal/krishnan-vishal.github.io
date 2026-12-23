@@ -21,7 +21,7 @@ const dedupeKey = 'fixture-source:TEST-1';
 const sourceDigest = '1'.repeat(64);
 const editionDigest = '2'.repeat(64);
 
-function fixture({ decision = 'APPROVED', signatureMatches = true, active = [] } = {}) {
+function fixture({ decision = 'APPROVED', signatureMatches = true, active = [], accessClass = 'ENTITLED' } = {}) {
     const events = [];
     const authority = {
         retireExpired: async () => { events.push('expiry'); return 0; },
@@ -34,7 +34,7 @@ function fixture({ decision = 'APPROVED', signatureMatches = true, active = [] }
         decide: async rawId => {
             assert.equal(rawId, 'raw-id');
             events.push('core');
-            return { id: 'decision-id', rawId, dedupeKey, digest: sourceDigest, status: decision, accessClass: 'PUBLIC' };
+            return { id: 'decision-id', rawId, dedupeKey, digest: sourceDigest, status: decision, accessClass };
         },
         commitPrimary: async decisionId => {
             events.push('primary');
@@ -75,6 +75,11 @@ test('unchanged, refused and mismatched vacancies never activate', async () => {
     const refused = fixture({ decision: 'REFUSED' });
     await assert.rejects(refused.run(), /VACANCY_CORE_APPROVAL_REQUIRED/);
     assert.deepEqual(refused.events, ['expiry', 'raw', 'core']);
+    for (const decision of ['APPROVED', 'UNCHANGED']) {
+        const publicDecision = fixture({ decision, accessClass: 'PUBLIC' });
+        await assert.rejects(publicDecision.run(), /VACANCY_CORE_APPROVAL_REQUIRED/);
+        assert.deepEqual(publicDecision.events, ['expiry', 'raw', 'core']);
+    }
     const mismatched = fixture({ signatureMatches: false });
     await assert.rejects(mismatched.run(), /VACANCY_SIGNED_READBACK_REQUIRED/);
     assert.deepEqual(mismatched.events, ['expiry', 'raw', 'core', 'primary', 'secondary']);

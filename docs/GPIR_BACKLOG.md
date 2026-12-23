@@ -1165,3 +1165,7 @@ Candidate reader expiry is verified on both browser profiles. Automatic vacancy 
 ## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
 
 Candidate vacancy and Reader rotation orchestration tests passed (7/7 combined). Live Smart Cards remain open pending vacancy authority bindings and owner release. Rotation remains open pending private management bindings, secure App authentication and an observed replacement-to-revocation receipt.
+
+## 2026-12-23 — PR #1105 scoped continuation
+
+Keep #1104/#1105 as the single open assignment: actual governed Smart Card delivery, live delta receipt and private automatic credential cutover. App key provisioning is no longer the outstanding action. Scoped management-boundary decision and production authority bindings remain outstanding. Do not reopen accepted 43/43 BCP or general MCP accessibility.

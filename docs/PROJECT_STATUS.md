@@ -2263,3 +2263,7 @@ The existing PR #1105 candidate now removes an expiring Career Atlas card and it
 ## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
 
 PR #1105 now has fixture-verified vacancy delivery and Reader rotation coordinators. The deployment gates remain closed pending actual vacancy authority bindings, private rotation bindings and owner release. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-governed-delivery-and-rotation-coordinators).
+
+## 2026-12-23 — PR #1105 scoped continuation
+
+App key provisioning confirmed; existing automatic ingestion, accepted BCP and general Reader evidence carried forward without revalidation. Candidate ENTITLED guard passed focused tests 3/3. Private rotation management and actual vacancy CMS authority bindings remain outstanding, not configuration upload. See [master log](MASTER_PROJECT_LOG.md#2026-12-23--pr-1105-scoped-continuation-and-rotation-authority). Owner approval and live evidence required.
