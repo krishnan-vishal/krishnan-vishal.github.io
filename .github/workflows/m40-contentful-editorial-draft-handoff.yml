@@ -52,7 +52,7 @@ jobs:
           ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run') && '--dry-run' || '' }}
           --report=m40-draft-handoff-report.json
       - name: Release only changed approved vacancy editions on the existing cadence
-        if: github.ref == 'refs/heads/main' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync' && github.actor_id == '305315560'))
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'sync' && github.actor_id == '305315560'))
         env:
           GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
         run: |

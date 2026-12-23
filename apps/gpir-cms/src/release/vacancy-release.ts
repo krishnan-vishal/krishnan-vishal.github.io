@@ -18,7 +18,8 @@ async function rpc(env:Env,name:'gpir_open_positions_prepare_edition'|'gpir_open
   const origin=(env.GPIR_CORE_SUPABASE_URL||env.SUPABASE_URL||'').replace(/\/$/,'')
   const key=env.GPIR_CORE_SUPABASE_SECRET_KEY||env.GPIR_SUPABASE_SECRET_KEY
   if(origin!==coreOrigin||!key)throw Error('VACANCY_CORE_CONFIGURATION')
-  const headers=new Headers({'content-type':'application/json',apikey:key})
+  const headers=new Headers({'content-type':'application/json'})
+  headers.set('apikey',key)
   if(!key.startsWith('sb_secret_'))headers.set('authorization','Bearer '+key)
   const r=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(args),
     redirect:'manual',signal:AbortSignal.timeout(15000)})

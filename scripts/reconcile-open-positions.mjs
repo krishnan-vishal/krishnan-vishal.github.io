@@ -16,8 +16,10 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const secondary='https://'+origin.hostname.replace(/^gpir-payload-cms\./,'gpir-payload-bcp.')+'/api/bcp/read';
     const post=(url,headers,body,timeout=30000)=>fetchImpl(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(timeout),
         headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
-    const coreHeaders={apikey:coreKey};if(!coreKey.startsWith('sb_secret_'))coreHeaders.authorization='Bearer '+coreKey;
-    const acquired=await post(core+'/functions/v1/gpir-intelligence-fetch',coreHeaders,{open_positions_action:'cycle'},120000);
+    const coreHeaders=new Headers();
+    coreHeaders.set('apikey',coreKey);
+    if(!coreKey.startsWith('sb_secret_'))coreHeaders.set('authorization','Bearer '+coreKey);
+    const acquired=await post(core+'/functions/v1/gpir-intelligence-fetch',Object.fromEntries(coreHeaders),{open_positions_action:'cycle'},120000);
     if(!acquired.ok)throw Error('VACANCY_ACQUISITION_WITHHELD');
     const cycle=await acquired.json();
     if(!['CORE_APPROVED','NOT_DUE'].includes(cycle.status))throw Error('VACANCY_CORE_NOT_APPROVED');

@@ -37,7 +37,8 @@ Deno.serve(async (request) => {
             if (access.decision === "ERROR") return reply({error:'DIRECTORY_UNAVAILABLE'},503);
             if (access.decision === "UNAUTHENTICATED") return reply({error:'READER_REQUIRED'},401);
             if (access.decision !== "ALLOW") return reply({error:'ENTITLEMENT_REQUIRED'},403);
-            const databaseHeaders = new Headers({'content-type':'application/json',apikey:serviceKey});
+            const databaseHeaders = new Headers({'content-type':'application/json'});
+            databaseHeaders.set('apikey',serviceKey);
             if (!serviceKey.startsWith('sb_secret_')) databaseHeaders.set('Authorization','Bearer '+serviceKey);
             const response=await fetch(projectUrl+'/rest/v1/rpc/gpir_open_positions_catalogue',{
                 method:'POST',headers:databaseHeaders,body:'{}',redirect:'error',signal:AbortSignal.timeout(8000)
