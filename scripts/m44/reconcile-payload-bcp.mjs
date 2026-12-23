@@ -35,7 +35,7 @@ export async function reconcile(env, fetchImpl = fetch) {
     if (!result || typeof result !== 'object') throw Error('BCP_INVALID_RESPONSE')
     return result
   }
-  const catalogue = await call({ action: 'candidates' })
+  const catalogue = await call({ action: 'candidates', projection: 'bcp-delta-v1' })
   if (catalogue.status !== 'CANDIDATES' || !Array.isArray(catalogue.publications) ||
       catalogue.publications.length !== catalogue.count || catalogue.count > 600)
     throw Error('BCP_CATALOGUE_UNVERIFIED')
@@ -47,17 +47,44 @@ export async function reconcile(env, fetchImpl = fetch) {
     /^[a-f0-9]{64}$/.test(p.sourceFingerprint || ''))
   if (new Set(eligible.map(p => p.publicationId)).size !== eligible.length)
     throw Error('BCP_DUPLICATE_IDENTITY')
+  // During a coordinated Worker rollout, an older Primary may ignore the
+  // projection argument. Explicitly report legacy compatibility, preserving
+  // the previously accepted recovery path until the new contract is deployed.
+  const delta = catalogue.projection === 'bcp-delta-v1'
+  if (catalogue.projection !== undefined && !delta)
+    throw Error('BCP_DELTA_CATALOGUE_INVALID')
+  if (delta && (eligible.length !== catalogue.count || eligible.some(p =>
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.supabaseRecordId || '') ||
+      !/^[a-f0-9]{64}$/.test(p.expectedDigest || '') ||
+      !['ACTIVE_EVIDENCED','REFUSED','UNAVAILABLE'].includes(p.releasePolicy))))
+    throw Error('BCP_DELTA_CATALOGUE_INVALID')
   const receipts = []
+  let relayAttempts = 0
+  const retained = async p => {
+    if (!delta) return null
+    // Signed, read-only integrity monitoring is not editorial revalidation.
+    // Exact digest includes the full committed reader projection, not merely
+    // the source fingerprint (which can survive an editorial correction).
+    const replica = await readSecondary(readerEnv, p, fetchImpl)
+    if (!replica || replica.fingerprint !== p.sourceFingerprint ||
+        digest(replica) !== p.expectedDigest) return null
+    return { publicationId: p.publicationId, status: 'VERIFIED',
+      fingerprint: p.sourceFingerprint, digest: p.expectedDigest,
+      independentReadback: true, deliveryStage: p.deliveryStage,
+      disposition: 'RETAINED_UNCHANGED' }
+  }
   const attempt = async p => {
+    relayAttempts++
     try {
       const r = await call({ action: 'reconcile-payload-bcp', publicationId: p.publicationId })
       const verified = r.status === 'BCP_SECONDARY_VERIFIED' &&
         r.publicationId === p.publicationId && r.fingerprint === p.sourceFingerprint &&
         r.secondary?.outcome === 'PAYLOAD_SECONDARY_VERIFIED' &&
-        /^[a-f0-9]{64}$/.test(r.secondary?.digest || '')
+        /^[a-f0-9]{64}$/.test(r.secondary?.digest || '') &&
+        (!delta || r.secondary.digest === p.expectedDigest)
       if (!verified) return {
         publicationId: p.publicationId, status: 'UNVERIFIED',
-        reason: safeCode(r.status) || 'BCP_RECEIPT_MISMATCH',
+        reason: r.status === 'BCP_SECONDARY_VERIFIED' ? 'BCP_RECEIPT_MISMATCH' : safeCode(r.status) || 'BCP_RECEIPT_MISMATCH',
         stage: ['AUDIT_LOOKUP','CONFIGURATION','COMMITTED_READ','PAYLOAD_SECONDARY_SYNC','READBACK_VERIFY','AUDIT_WRITE'].includes(r.stage) ? r.stage : null,
         httpStatus: Number.isInteger(r.httpStatus) ? r.httpStatus : null,
       }
@@ -67,13 +94,30 @@ export async function reconcile(env, fetchImpl = fetch) {
       if (!replica || replica.fingerprint !== p.sourceFingerprint || digest(replica) !== r.secondary.digest)
         return { publicationId: p.publicationId, status: 'UNVERIFIED', reason: 'BCP_INDEPENDENT_READBACK_MISMATCH' }
       return { publicationId: p.publicationId, status: 'VERIFIED',
-        fingerprint: p.sourceFingerprint, digest: r.secondary.digest, independentReadback: true, deliveryStage: p.deliveryStage }
+        fingerprint: p.sourceFingerprint, digest: r.secondary.digest, independentReadback: true,
+        deliveryStage: p.deliveryStage, disposition: delta ? 'RELAYED_DELTA' : 'RELAYED_LEGACY' }
     } catch (error) {
       return { publicationId: p.publicationId, status: 'RETRY_NEXT_CYCLE',
         reason: safeCode(error?.reason) || safeCode(error?.message) || (error?.name === 'TimeoutError' ? 'BCP_TIMEOUT' : 'BCP_TRANSPORT_FAILURE'),
         httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null }
     }
   }
+  const evaluate = async p => {
+    if (delta && p.releasePolicy !== 'ACTIVE_EVIDENCED')
+      return { publicationId: p.publicationId, status: 'UNVERIFIED',
+        reason: p.releasePolicy === 'REFUSED' ? 'RELEASE_AUTHORITY_REFUSED' : 'RELEASE_AUTHORITY_UNAVAILABLE' }
+    return (await retained(p)) || attempt(p)
+  }
+  const summary = (canary, deferred = 0) => ({
+    eligible: eligible.length, verified: receipts.filter(r => r.status === 'VERIFIED').length,
+    // Preserve the existing M31/M43 attempted/eligible receipt contract:
+    // attempted counts evaluated records, not calls to the Primary writer.
+    attempted: receipts.length, deferred, canary, receipts,
+    mode: delta ? 'DELTA' : 'LEGACY_COMPATIBILITY',
+    retained: receipts.filter(r => r.disposition === 'RETAINED_UNCHANGED').length,
+    relayed: receipts.filter(r => ['RELAYED_DELTA','RELAYED_LEGACY'].includes(r.disposition)).length,
+    relayAttempts,
+  })
   // Explicit transient failures only: each retry returns to the Primary
   // release service to re-read the committed edition and recheck Core authority.
   // A Secondary compare-and-swap conflict never permits a direct mirror write;
@@ -84,14 +128,14 @@ export async function reconcile(env, fetchImpl = fetch) {
   // the batch. Do not treat malformed-request probes as persistence evidence.
   if (eligible.length) {
     const canary = eligible.find(p => p.publicationId === 'VK-GPIR-P-000000000094-3') || eligible[0]
-    let first = await attempt(canary)
+    let first = await evaluate(canary)
     if (retryable(first)) first = await attempt(canary)
     receipts.push(first)
     if (first.status !== 'VERIFIED')
-      return { eligible: eligible.length, verified: 0, attempted: 1, deferred: eligible.length - 1, canary: 'FAILED', receipts }
+      return summary('FAILED', eligible.length - 1)
     const remaining = eligible.filter(p => p.publicationId !== canary.publicationId)
     for (let i = 0; i < remaining.length; i += 4) {
-      receipts.push(...await Promise.all(remaining.slice(i, i + 4).map(attempt)))
+      receipts.push(...await Promise.all(remaining.slice(i, i + 4).map(evaluate)))
     }
     // Retry transient authority outages or compare-and-swap conflicts once
     // after processing the remaining approved publications. Never retry a
@@ -101,7 +145,7 @@ export async function reconcile(env, fetchImpl = fetch) {
         receipts[i] = await attempt(remaining.find(p => p.publicationId === receipts[i].publicationId))
     }
   }
-  return { eligible: eligible.length, verified: receipts.filter(r => r.status === 'VERIFIED').length, attempted: receipts.length, deferred: 0, canary: eligible.length ? 'VERIFIED' : 'NO_ELIGIBLE_PUBLICATIONS', receipts }
+  return summary(eligible.length ? 'VERIFIED' : 'NO_ELIGIBLE_PUBLICATIONS')
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

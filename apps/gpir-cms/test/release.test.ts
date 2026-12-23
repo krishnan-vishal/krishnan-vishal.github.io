@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { currentDashboardBcpFingerprint, buildReleaseBundle, legacyRecord, verifiedReaderResearchSources, releaseDecision, signArtifact } from '../src/release/release'
+import { buildPayloadSecondaryPackage, currentDashboardBcpFingerprint, buildReleaseBundle, legacyRecord, verifiedReaderResearchSources, releaseDecision, signArtifact } from '../src/release/release'
 
 const publication = {
   id: 'doc-1', contentfulEntryId: 'entry-1', gpirPublicationId: 'VK-GPIR-P-000000000001-8',
@@ -177,4 +177,17 @@ test('approved original BCP does not depend on M44 summary and cannot promote dr
   assert.equal(currentDashboardBcpFingerprint({...doc,gpirPublicationId:'VK-GPIR-P-000000000999-1'}),null)
   assert.equal(currentDashboardBcpFingerprint({...doc,sourceLineage:{...doc.sourceLineage,
     m44Editorial:{state:'PUBLISHED_EVIDENCED',sourceFingerprint:'d'.repeat(64)}}}),'d'.repeat(64))
+})
+
+
+test('exact BCP projection digest changes when content changes without a source-fingerprint change', () => {
+  const fp = 'd'.repeat(64)
+  const doc = {...publication, updatedAt:'2026-12-23T00:00:00Z',
+    sourceLineage:{m44Editorial:{state:'PUBLISHED_EVIDENCED',sourceFingerprint:fp}}}
+  const first = buildPayloadSecondaryPackage(doc, fp)
+  const edited = buildPayloadSecondaryPackage({...doc, executiveSummary:'Changed reader summary'}, fp)
+  assert.equal(first.fingerprint, edited.fingerprint)
+  assert.notEqual(signArtifact(first, 'x'.repeat(32)).sha256, signArtifact(edited, 'x'.repeat(32)).sha256)
+  assert.throws(() => buildPayloadSecondaryPackage({...doc,validationStatus:'FAIL'},fp), /BCP_SOURCE_NOT_APPROVED/)
+  assert.throws(() => buildPayloadSecondaryPackage({...doc,_status:'draft'},fp), /BCP_SOURCE_NOT_APPROVED/)
 })

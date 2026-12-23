@@ -154,3 +154,101 @@ test('GPIR operational graph retains deterministic orchestration without model c
     assert.match(graph, /"INTERPRET_NO_LLM"/);
     assert.doesNotMatch(graph, /(?:OPENAI|CHATGPT|GEMINI|OPENROUTER|ANTHROPIC|COPILOT|GROQ)[_A-Z]*_(?:KEY|TOKEN)|ChatOpenAI|ChatGoogleGenerativeAI|ChatGroq/);
 });
+
+
+// Credential-free synthetic corpus; no production articles are read or republished.
+function deltaFixture({count = 43, changed = [], missing = [], refused = [], tampered = [], invalid = false, staleReceipt = false} = {}) {
+    const current = new Map();
+    const mirrored = new Map();
+    const calls = [];
+    for (let n=1;n<=count;n++) {
+        const publicationId = 'VK-GPIR-P-' + String(n).padStart(12,'0') + '-1';
+        const supabaseRecordId = '00000000-0000-4000-8000-' + String(n).padStart(12,'0');
+        const publication = {
+            publicationId, supabaseRecordId, fingerprint: 'b'.repeat(64),
+            updatedAt:'2026-12-23T00:00:00Z',
+            record:{ fields:{gpirPublicationId:publicationId,supabaseRecordId,
+                validationStatus:'PASS',publicationStatus:'CURRENT',title:'Synthetic fixture '+n} },
+        };
+        current.set(publicationId,{ n, publication, descriptor: { publicationId,supabaseRecordId,
+            bcpFingerprint:publication.fingerprint, editorialState:'PUBLISHED_EVIDENCED',
+            expectedDigest:invalid && n===1 ? 'invalid' : hash(publication),
+            releasePolicy:refused.includes(n)?'REFUSED':'ACTIVE_EVIDENCED' } });
+        if (!missing.includes(n)) {
+            // Same source fingerprint and timestamp, but different reader
+            // content: digest comparison must still detect the change.
+            const prior=structuredClone(publication);
+            if(changed.includes(n))prior.record.fields.title='Earlier synthetic edition';
+            mirrored.set(publicationId, prior);
+        }
+    }
+    const fetchImpl=async (url, request)=>{
+        const target=new URL(url), input=JSON.parse(request.body);
+        calls.push({action:input.action||'readback',id:input.publicationId});
+        if(target.hostname==='gpir-payload-cms.fixture.workers.dev'){
+            assert.equal(request.headers.authorization,'users API-Key '+env.PAYLOAD_RELEASE_API_KEY);
+            if(input.action==='candidates'){
+                assert.equal(input.projection,'bcp-delta-v1');
+                return Response.json({status:'CANDIDATES',projection:'bcp-delta-v1',
+                    count:current.size,publications:[...current.values()].map(x=>x.descriptor)});
+            }
+            assert.equal(input.action,'reconcile-payload-bcp');
+            const item=current.get(input.publicationId);
+            assert.ok(item);
+            if(item.descriptor.releasePolicy!=='ACTIVE_EVIDENCED')throw Error('unauthorized relay');
+            mirrored.set(input.publicationId, item.publication);
+            return Response.json({status:'BCP_SECONDARY_VERIFIED',publicationId:input.publicationId,
+                fingerprint:item.publication.fingerprint,secondary:{outcome:'PAYLOAD_SECONDARY_VERIFIED',
+                    digest:staleReceipt?'c'.repeat(64):hash(item.publication)}});
+        }
+        assert.equal(target.hostname,'gpir-payload-bcp.fixture.workers.dev');
+        assert.equal(request.headers.authorization,'Bearer '+env.GPIR_BCP_READ_SECRET);
+        const item=current.get(input.publicationId), publication=mirrored.get(input.publicationId);
+        if(!publication)return Response.json({error:'BCP_RECORD_UNAVAILABLE'},{status:404});
+        assert.equal(input.supabaseRecordId,publication.supabaseRecordId);
+        const signature=createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body(publication)).digest('hex');
+        return Response.json({publication,integrity:{sha256:hash(publication),
+            signature:tampered.includes(item.n)?'0'.repeat(64):signature}});
+    };
+    return {calls,fetchImpl};
+}
+
+test('43 unchanged synthetic approved editions incur zero Primary release or mutation calls',async()=>{
+    const f=deltaFixture();
+    const r=await reconcile(env,f.fetchImpl);
+    assert.deepEqual([r.mode,r.eligible,r.verified,r.attempted,r.retained,r.relayed,r.relayAttempts],
+        ['DELTA',43,43,43,43,0,0]);
+    assert.equal(r.canary,'VERIFIED');
+    assert.ok(r.receipts.every(x=>x.status==='VERIFIED' && x.independentReadback===true && x.disposition==='RETAINED_UNCHANGED'));
+    assert.equal(f.calls.filter(x=>x.action==='reconcile-payload-bcp').length,0);
+});
+
+test('changed or missing editions alone traverse the existing Primary relay and signed readback',async()=>{
+    const f=deltaFixture({changed:[2],missing:[43]});
+    const r=await reconcile(env,f.fetchImpl);
+    assert.deepEqual([r.eligible,r.verified,r.retained,r.relayed,r.relayAttempts],[43,43,41,2,2]);
+    assert.deepEqual(f.calls.filter(x=>x.action==='reconcile-payload-bcp').map(x=>x.id),
+        ['VK-GPIR-P-000000000002-1','VK-GPIR-P-000000000043-1']);
+});
+
+test('delta retains neither denied authority nor tampered signature nor stale relay receipt',async()=>{
+    const denied=deltaFixture({count:2,refused:[1]});
+    const rd=await reconcile(env,denied.fetchImpl);
+    assert.equal(rd.verified,0);
+    assert.equal(rd.receipts[0].reason,'RELEASE_AUTHORITY_REFUSED');
+    assert.equal(denied.calls.length,1);
+    const tampered=deltaFixture({count:1,tampered:[1]});
+    const rt=await reconcile(env,tampered.fetchImpl);
+    assert.equal(rt.retained,0);
+    assert.equal(rt.verified,0);
+    const stale=deltaFixture({count:1,changed:[1],staleReceipt:true});
+    const rs=await reconcile(env,stale.fetchImpl);
+    assert.equal(rs.verified,0);
+    assert.equal(rs.receipts[0].reason,'BCP_RECEIPT_MISMATCH');
+});
+
+test('malformed delta manifest fails closed before any mirror read or release call',async()=>{
+    const f=deltaFixture({count:1,invalid:true});
+    await assert.rejects(reconcile(env,f.fetchImpl),/BCP_DELTA_CATALOGUE_INVALID/);
+    assert.deepEqual(f.calls.map(x=>x.action),['candidates']);
+});
