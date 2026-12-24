@@ -9,13 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry-run lists planned drafts; sync creates or refreshes unpublished drafts'
+        description: 'dry-run lists planned drafts; sync refreshes drafts; vacancy-sync performs only the governed vacancy release and due Reader renewal'
         required: true
         default: dry-run
         type: choice
         options:
           - dry-run
           - sync
+          - vacancy-sync
 
 permissions:
   contents: read
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   draft-handoff:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: payload-production-cutover
     env:
       GPIR_CONTENTFUL_READ_ONLY: 'true'
@@ -42,17 +43,34 @@ jobs:
         with:
           node-version: '22'
       - name: Validate the handoff and the existing editorial publication contract
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'vacancy-sync'
         run: >-
           node --test
           tests/m40/contentful-editorial-drafts.test.mjs
           tests/m39-t3-editorial-approval.test.mjs
       - name: Hand off eligible candidates to the primary CMS
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'vacancy-sync'
         run: >-
           node scripts/m40/sync-contentful-editorial-drafts.mjs
           ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run') && '--dry-run' || '' }}
           --report=m40-draft-handoff-report.json
-      - name: Upload credential-free handoff report
+      - name: Release only changed approved vacancy editions on the existing cadence
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'sync' || inputs.mode == 'vacancy-sync') && github.actor_id == '305315560'))
+        env:
+          GPIR_BCP_READ_SECRET: ${{ secrets.GPIR_BCP_READ_SECRET }}
+        run: |
+          set -o pipefail
+          node scripts/reconcile-open-positions.mjs | tee "$RUNNER_TEMP/gpir-vacancy-release.json"
+      - name: Upload vacancy release receipt
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-vacancy-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/gpir-vacancy-release.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Upload credential-free handoff report
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'vacancy-sync')
         uses: actions/upload-artifact@v4
         with:
           name: m40-draft-handoff-report-${{ github.run_id }}
@@ -90,3 +108,31 @@ jobs:
           path: ${{ runner.temp }}/gpir-payload-bcp-receipts.json
           if-no-files-found: warn
           retention-days: 30
+
+  rotate-independent-reader:
+    if: github.ref == 'refs/heads/main' && github.repository == 'krishnan-vishal/krishnan-vishal.github.io' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'sync' || inputs.mode == 'vacancy-sync') && github.actor_id == '305315560'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: gpir-oidc-verification
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: gpir-independent-reader-rotation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Confirm existing platform encryption library
+        run: python3 -c "import ctypes.util; assert ctypes.util.find_library('sodium')"
+      - name: Renew only the independent Reader credential when due
+        env:
+          GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY: ${{ secrets.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY }}
+        run: node scripts/rotate-reader-credential.mjs
+
+
+

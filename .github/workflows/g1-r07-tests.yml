@@ -2,6 +2,27 @@ name: G1 R07 targeted tests
 on:
   pull_request:
     paths:
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'assets/js/open-positions*.mjs'
+      - 'assets/data/open-positions-sources.json'
+      - 'tests/open-positions*.test.mjs'
+      - 'scripts/verify-open-positions-live.mjs'
+      - 'scripts/verify-open-positions-source-delta.mjs'
+      - 'tests/fixtures/open-positions-source-receipt.json'
+      - 'assets/data/fx/country-currency-registry.json'
+      - 'scripts/reader-rotation-runtime.mjs'
+      - 'scripts/rotate-reader-credential.mjs'
+      - 'scripts/seal-reader-secret.py'
+      - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
+      - 'supabase/functions/gpir-reader-rotation/**'
+      - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
+      - 'tests/gpir-reader-rotation*.test.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
@@ -65,10 +86,23 @@ on:
       - 'tests/m44-historical-evidence.test.mjs'
       - 'alerts_relay_graph.py'
       - 'tests/m44-assessment-taxonomy.test.mjs'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
   push:
     branches: [main]
     paths:
+      - 'assets/data/open-positions-sources.json'
+      - 'assets/js/open-positions-model.mjs'
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
       - 'assets/js/gpir-topic-intelligence.mjs'
       - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
       - 'scripts/m44/assessment-topic-context.sql'
@@ -94,7 +128,17 @@ on:
       - 'supabase/release/m44-workload-oidc.sql'
       - 'tests/m44-workload-oidc.test.mjs'
       - 'supabase/release/m44-binary-evidence.sql'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
+      - 'scripts/reader-rotation-runtime.mjs'
+      - 'scripts/rotate-reader-credential.mjs'
+      - 'scripts/seal-reader-secret.py'
+      - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
+      - 'supabase/functions/gpir-reader-rotation/**'
+      - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
   workflow_dispatch:
 jobs:
   targeted:
@@ -126,6 +170,17 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
           node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs tests/m44-recovery.test.mjs tests/m44-pdf-evidence.test.mjs tests/m44-research-document-ask.test.mjs
+      - name: Verify AI-independent CMS scheduling and signed readback
+        run: node --test tests/gpir-cms-autonomy.test.mjs
+      - name: Verify Open Positions lifecycle and feed contracts
+        run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
+      - name: Verify governed vacancy activation and Reader rotation
+        run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
+      - name: Verify genuine vacancy inventories without publication
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          node scripts/verify-open-positions-source-delta.mjs
       - name: Select binary-runtime changes for speech acceptance
         id: binary_changes
         shell: bash
@@ -184,14 +239,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select exact vacancy-only production delta
+        id: vacancy_only
+        run: |
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          import {appendFileSync} from 'node:fs';
+          const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          const allowed=/^(assets\/(js\/open-positions[^/]*|css\/open-positions\.css|branding\/career-atlas\/.*)|pages\/repository\/open-positions\.html|apps\/gpir-cms\/src\/release\/(vacancy-[^/]+|secondary-relay\.ts)|supabase\/functions\/(_shared\/gpir-open-positions[^/]*|gpir-source-directory\/[^/]+)|supabase\/release\/gpir-open-positions-continuation\.sql|scripts\/(reconcile-open-positions\.mjs|patch-native-gpir-vacancy-tool\.mjs)|tests\/(open-positions[^/]*|browser\/open-positions\.spec\.mjs|fixtures\/gpir-vacancy-release-test\.sql)|docs\/GPIR_1104_CONTINUATION\.md|\.github\/workflows\/(g1-r07-tests\.yml|g1-r07-postgres-acceptance\.yml|m40-contentful-editorial-draft-handoff\.yml))$/;
+          if(paths.includes('supabase/release/gpir-open-positions-continuation.sql')&&paths.includes('scripts/patch-native-gpir-vacancy-tool.mjs')&&paths.every(path=>allowed.test(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
+          NODE
       - name: Regenerate approved SQL
+        if: steps.vacancy_only.outputs.only != 'true'
         run: |
           node scripts/m44/sync-assessment-taxonomy.mjs
           node --test tests/m44-assessment-taxonomy.test.mjs
       - name: Apply scoped assessment SQL
+        if: steps.vacancy_only.outputs.only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: |
@@ -206,26 +274,120 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.121.0
+      - name: Detect isolated vacancy deployment delta
+        id: vacancy_changes
+        run: |
+          if git diff --name-only HEAD^ HEAD -- supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql supabase/functions/gpir-source-directory supabase/functions/_shared/gpir-open-positions-cycle.mjs supabase/release/gpir-open-positions-continuation.sql scripts/patch-native-gpir-vacancy-tool.mjs | grep -q .; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only HEAD^ HEAD -- supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql | grep -q .; then
+            echo 'base=true' >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-open-positions-continuation.sql | grep -q .; then
+            echo 'continuation=true' >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --name-only HEAD^ HEAD -- scripts/patch-native-gpir-vacancy-tool.mjs | grep -q .; then
+            echo 'gateway=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install isolated vacancy Core and signed release gate atomically
+        if: steps.vacancy_changes.outputs.base == 'true' || steps.vacancy_changes.outputs.continuation == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo 'BEGIN;'
+            if [ "${{ steps.vacancy_changes.outputs.base }}" = 'true' ]; then
+              sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql
+            fi
+            cat supabase/release/gpir-open-positions-continuation.sql
+            echo 'COMMIT;'
+          } > "$RUNNER_TEMP/vacancy.sql" 
+          jq -Rs '{query: .}' "$RUNNER_TEMP/vacancy.sql" > "$RUNNER_TEMP/vacancy.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/vacancy.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
       - name: Deploy matching acquisition function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
+      - name: Deploy matching existing subscriber directory
+        if: steps.vacancy_changes.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
+      - name: Extend existing private native MCP gateway with scoped entitled vacancy tool
+        if: steps.vacancy_changes.outputs.gateway == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          work="$(mktemp -d "$RUNNER_TEMP/gpir-native-vacancy.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          # Existing CLI management credential and native gateway only.
+          # Never commit/download a private gateway source into the public repository.
+          if supabase functions download --help | grep -q -- '--project-ref'; then
+            supabase functions download gpir-mcp-parallel --project-ref qlnvhfapctcpzqyuhhth --use-api
+          else
+            supabase functions download gpir-mcp-parallel --remote qlnvhfapctcpzqyuhhth --use-api
+          fi
+          test -f supabase/functions/gpir-mcp-parallel/index.ts
+          node "$root/scripts/patch-native-gpir-vacancy-tool.mjs" supabase/functions/gpir-mcp-parallel/index.ts de2bcba8a039296e44258721a316e45af2adfd78de8fa5baa4c13fbc248045ce
+          npx --yes deno@2.9.6 check --no-lock --node-modules-dir=none supabase/functions/gpir-mcp-parallel/index.ts
+          supabase functions deploy gpir-mcp-parallel --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
+          code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-mcp-parallel)
+          test "$code" = 401
       - name: Deploy matching public reader API
+        if: steps.vacancy_only.outputs.only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-public-intelligence --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
       - name: Deploy matching publisher
+        if: steps.vacancy_only.outputs.only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-publish --project-ref qlnvhfapctcpzqyuhhth --use-api
 
       - name: Deploy isolated GitHub OIDC evidence endpoint
+        if: steps.vacancy_only.outputs.only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-m44-workload --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
       - name: Confirm anonymous workload access is denied
+        if: steps.vacancy_only.outputs.only != 'true'
         run: |
           code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST \
             -H 'Content-Type: application/json' --data '{"binary_evidence_action":"queue"}' \
             https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-m44-workload)
           test "$code" = 401
+
+      - name: Install isolated Reader rotation management schema
+        if: steps.vacancy_only.outputs.only != 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          jq -Rs '{query: .}' supabase/migrations/20261223104403_gpir_reader_rotation.sql > "$RUNNER_TEMP/gpir-reader-rotation-schema.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/gpir-reader-rotation-schema.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - name: Deploy isolated Reader rotation OIDC action
+        if: steps.vacancy_only.outputs.only != 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-reader-rotation --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
+      - name: Confirm anonymous credential management is denied
+        if: steps.vacancy_only.outputs.only != 'true'
+        run: |
+          code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' --data '{"action":"begin"}' \
+            https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-reader-rotation)
+          test "$code" = 401
+
+
+

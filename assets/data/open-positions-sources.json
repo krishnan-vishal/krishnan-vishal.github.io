@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0",
+  "sources": [
+    {
+      "sourceId": "lever-nium",
+      "publisher": "Nium",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "nium",
+      "feedUrl": "https://api.lever.co/v0/postings/nium?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer careers: https://www.nium.com/careers; documented public postings: https://github.com/lever/postings-api",
+      "verifiedAt": "2026-12-23",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-paytm",
+      "publisher": "Paytm (One97 Communications)",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "paytm",
+      "feedUrl": "https://api.lever.co/v0/postings/paytm?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [
+        "paytm.com"
+      ],
+      "hiringCountryCode": "IN",
+      "hiringCountryEvidenceUrl": "https://paytm.com/contact-us",
+      "approvalReference": "Employer careers: https://jobs.lever.co/paytm; documented public postings: https://github.com/lever/postings-api",
+      "verifiedAt": "2026-12-23",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-tribe",
+      "publisher": "Tribe Payments",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "tribe-payments",
+      "feedUrl": "https://api.lever.co/v0/postings/tribe-payments?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer careers: https://jobs.lever.co/tribe-payments; documented public postings: https://github.com/lever/postings-api",
+      "verifiedAt": "2026-12-23",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    }
+  ]
+}

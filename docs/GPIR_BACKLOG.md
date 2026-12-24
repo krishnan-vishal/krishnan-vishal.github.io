@@ -1114,3 +1114,72 @@ Dedicated public PKCE app registered; consent release candidate tested (9/9). Ow
 | Signed production deployment provenance | NOT IMPLEMENTED | Current GitHub Pages flow does not expose a distinct deploy artifact to attest. Preserve current release architecture; revisit only with owner-approved artifact model. |
 
 No previous milestone was reopened. Production acceptance and successful default-branch Scorecard publication remain pending; JTI eligibility confirmation and the outstanding legal/privacy review remain separately unresolved.
+
+### 2026-12-23 — Open Positions (#1104)
+
+**BLOCKED; not implemented.** Verify the current deployed Reader gateway authorization/data contract and handshake through the existing protected process before designing a vacancy-scoped read. PR #1097 merged, but does not itself prove backend deployment or a Reader handshake; the issue's reported MCP errors have no established cause. Source authorization, isolated vacancy lifecycle and restore-safe publication, licensed imagery and the single live acceptance gate also remain outstanding. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-dependency-assessment-1104). No scope expansion or bypass is authorized by this entry.
+
+### 2026-12-23 — Open Positions candidate continuation (#1104; PR #1105)
+
+**IN PROGRESS; acceptance blocked.** Implemented and locally verified a no-fake-data static route and menu links, configuration-driven atlas renderer and joint filtering, structured-source validation, dedupe/14-day lifecycle candidates, a least-privilege Supabase migration candidate, and a feature-disabled step in the existing scheduler. The vacancy and source registries are deliberately empty. Focused Node/browser checks pass, but the migration and production contracts are not deployed or verified.
+
+**Remaining acceptance gates:** owner-approved global/country sources and actual receipts; coverage of 200+ countries with approved heritage/technology imagery; existing AA validation integration; signed Primary/Secondary Payload publication and safe daily closure relay; execution and review of the database migration; and read-only verification of the currently deployed Reader contract, identity/role/expiry/quota/audit behavior and handshake. Do not populate production data, widen Reader scopes, create an alternate public endpoint, or report issue acceptance until all evidence in #1104 is supplied. Continue only on the existing PR #1105; owner alone approves merge and deployment.
+
+
+## 2026-12-23 — Open Positions real-source and relay correction (PR #1105 candidate)
+
+Three documented direct-employer Lever inventories (Nium, Paytm and Tribe Payments) replace the empty source registry. Scoped secret-only acquisition uses the existing Intelligence Fetch runtime and existing Vault scheduler pattern; the provisional GitHub service-role credential path is removed. The existing Source Directory public read catalog returns only approved, active, fresh vacancy projections, preserving its MCP OAuth rejection and other catalog authorization. Browser smart cards consume that projection. The 1–9 experience-year SQL validation bug is repaired. Sixteen focused local Node tests passed; genuine live API canary, hosted checks, signed Payload managed-site reconciliation, approved Core migration, deployment of the two existing Edge functions, scheduler activation and production card/readback are outstanding. No production mutation or acceptance is claimed. Existing signed release checks are not waived. The three employer sources are an initial verified-documentation scope, not global coverage evidence. The read-only Cloud MCP enhancement is out of scope. Recovery: do not apply the scheduler SQL before migration and Edge deployment; unschedule only this new named job on rollback.
+
+### 2026-12-23 — Open Positions safety correction
+
+**IN PROGRESS; publication fail-closed.** AA-governed approval, signed Payload projection, reuse of an authorized existing schedule and end-to-end source/relay acceptance are outstanding. The separate proposed job was removed. Local PostgreSQL migration and lifecycle/concurrency checks passed; live feed fetches failed in this environment. See the [master log](MASTER_PROJECT_LOG.md#2026-12-23--open-positions-safety-correction-pr-1105).
+
+
+### 2026-12-23 — CMS autonomy (existing operational baseline; guard candidate)
+
+Existing independent M40 draft handoff and 43/43 BCP reconciliation evidenced by run 51229113950. [GPIR_SPEC](../GPIR_SPEC.md) and focused autonomy CI guard prepared on existing PR #1105; local 3/3 and YAML PASS, hosted CI and owner review pending. No parallel integration or new paid service. Do not reopen established CMS/M31 controls. #1104 remains IN PROGRESS with fail-closed vacancy publication until its governed AA, signed projection, existing schedule and Reader acceptance are evidenced. Immediate universal after-save delivery and new-schema coverage are not implemented/claimed.
+
+
+## 2026-12-23 — Owner-approved CMS operating-boundary clarification (PR #1105)
+
+Reconciled the three owner governance recommendations with the existing code. The M40 GitHub job authenticates only to the Primary release service for committed-edition reconciliation; Secondary access is independent readback. The established signed Secondary relay rejects stale/identity/version conflicts and performs atomic compare-and-swap, not a competing writer. Kept the verified recovery schedule, and added one bounded retry only for explicit `BCP_CONCURRENT_RETRY` through the same Primary endpoint; existing bounded transient authority retry, reread/approval and HMAC verification remain. Persistent conflict, denied authority, stale revision, duplicate identities and invalid/non-current/non-PASS readback fail closed. No afterChange remote write (uncommitted transaction risk), schedule, secret, role, collection, new route, AI provider or production mutation. Corrected the GPIR_SPEC diagram and locked the approval/entitlement boundary. Existing LangGraph operational graph is deterministic-no-llm; optional isolated Gemini/OpenRouter fallback is retained on governed transient errors, not expanded to Groq or quota bypass. Existing independent deployed Reader contract remains uninspected; no private Reader change/verification or vacancy acceptance is claimed. Local autonomy checks 8/8 passed and script syntax PASS using synthetic fixtures; prior exact head cdd4da809cf2fb1c08061411e9f0fabe71a8ae58 G1, PostgreSQL, Security and Integrity and BIS/GDELT passed; signed Payload verification skipped. New-head hosted checks pending. Recovery: reviewed revert of the retry/test/spec candidate, preserve protected architecture and existing scheduler. #1104 remains the single unfinished vacancy acceptance gate.
+
+
+## 2026-12-23 — Consolidated live autonomy and Independent Reader acceptance
+
+Protected baseline: [master log production evidence](MASTER_PROJECT_LOG.md#2026-12-23--consolidated-live-autonomy-and-independent-reader-acceptance). The existing acquisition and automatic publication route is operational (804 successful ingestion runs and five actual automatic T3 publications in 24h; 162 failed and four partial runs retained in evidence). Three scheduled M40 runs independently verified 43/43 approved Primary→Secondary Payload editions with zero deferred and verified canary; zero eligible new editorial drafts, so new-record end-to-end delivery not certified. Production cloud-agent MCP audit confirms successful health, search and fetch (238/227/224 ms), superseding the earlier general Reader accessibility exception. Preserve all existing controls and do not infer vacancy-specific delivery. Short-lived Reader credential rotation is BLOCKED awaiting owner-controlled authorized Agents secret write and verified safe cutover; expiry and current credential remain unchanged. No new PR, service, scheduler, paid dependency or production mutation. No parallel M44 or vacancy implementation.
+
+
+## 2026-12-23 — Delta-only owner governance and existing BCP automation candidate
+
+See [Red Book binding owner rule](GPIR_RED_BOOK.md#2026-12-23--binding-owner-rule-delta-based-validation-and-preservation-of-accepted-content) and [master log](MASTER_PROJECT_LOG.md#2026-12-23--owner-approved-permanent-delta-rule-and-existing-bcp-automation-correction-pr-1105). Preserve the verified 43/43 live BCP baseline and general Independent Reader 3/3 without repetitive content validation. Existing automation now has a candidate exact-digest, signed-readback delta path: zero Primary relay calls for 43 unchanged synthetic records, exactly two for two genuine synthetic changes/missing records. Local tests 12/12 plus 14/14; hosted checks and existing owner-approved deployment/live delta receipt are pending. Current Core policy and independent readback remain mandatory protective checks. Legacy compatibility during coordinated rollout is explicitly reported. No new PR, schedule, credentials, permission expansion, paid service or vacancy implementation. Rotation remains subject to the existing secure management dependency; #1104 live Smart Job Card acceptance remains separately assigned.
+
+## 2026-12-23 — PR #1105 reconciled delta safety
+
+Delta safety is locally verified (61/61). Hosted CI and live delta receipt pending. #1104 remains open for the vacancy-specific AA/Core and signed CMS path and unattended public lifecycle evidence. Reader rotation remains blocked on the authorized private management runtime and encrypted secret target.
+
+## 2026-12-23 — PR #1105 reader expiry and rotation target
+
+Candidate reader expiry is verified on both browser profiles. Automatic vacancy publication and live lifecycle remain open pending the AA/Core and signed CMS integration and owner release. Reader renewal remains open pending the existing protected runtime binding and an actual verified cutover.
+
+## 2026-12-23 — PR #1105 governed delivery and rotation coordinators
+
+Candidate vacancy and Reader rotation orchestration tests passed (7/7 combined). Live Smart Cards remain open pending vacancy authority bindings and owner release. Rotation remains open pending private management bindings, secure App authentication and an observed replacement-to-revocation receipt.
+
+## 2026-12-23 — PR #1105 scoped continuation
+
+Keep #1104/#1105 as the single open assignment: actual governed Smart Card delivery, live delta receipt and private automatic credential cutover. App key provisioning is no longer the outstanding action. Scoped management-boundary decision and production authority bindings remain outstanding. Do not reopen accepted 43/43 BCP or general MCP accessibility.
+
+## 2026-12-23 — PR #1105 authorized rotation and source delta
+
+Same consolidated assignment: hosted CI and owner release; production rotation replacement/consumer/revocation receipts; real CMS delta acceptance; actual vacancy AA/Core, signed Primary/BCP and scoped Reader delivery. No further GitHub App key provisioning required. Existing accepted 43/43 BCP and independent Reader 3/3 are not reopened. No new PR, schedule or paid service.
+
+## 2026-12-23 — PR #1105 vacancy-specific governed release binding
+
+Continuation of #1104 only. Exact predecessor 44110e6f008a8ce9209659862bf7ff74b16f0d9f: G1 51314463761, PostgreSQL 51314463425, M41 CMS 51314463407, BIS 51314463633 and Security 51314463432 completed SUCCESS; signed-edition run 51314463440 SKIPPED. Previously evidenced 43/43 BCP and existing independent MCP 3/3 remain accepted; source-contract receipt retained 229 candidates without rechecking unchanged sources. These are not live job cards.
+
+Candidate binds existing secret-authenticated AA acquisition and restricted M31 RAW identity to a separate vacancy Core decision; exact approved source registry, current-only candidate records and immutable pending release; existing Primary editorial service persists the current entitled package and signs the one-way BCP relay; independent read-secret verification precedes activation; subscriber directory serves only exact signed records still eligible under the existing daily-freshness, two-week expiry and no-resurrection rules. No new route URL, scheduler, AI inference, paid service or credential. Existing scheduled M40 job performs due-only acquisition, independent readback, and no relay on unchanged editions. Existing guarded main deployment applies the isolated migration atomically; Secondary rollout reuses the authorized existing ingress without turning off the established relay. Raw stage and subscriber or Reader identities cannot activate; the existing privileged Core service identity remains trusted. Independent MCP gateway protections are unchanged; vacancy-specific machine entitlement is not asserted or widened. Existing historical research is not republished or editorially revalidated.
+
+Local focused results: five deterministic release/orchestration tests and two existing isolation/integration contract tests passed, syntax and YAML parsed. Disposable PostgreSQL plus CMS runtime/types tests added; hosted final-head CI and owner-controlled deployment pending. No production write or production credential rotation executed from this chat. Required release receipts: Core approved current edition, Primary persisted, Secondary matching HMAC and independent readback, live entitled browser card, actual CMS delta acceptance, isolated Reader replacement/consumer/revocation receipts. Do not mark production complete on branch CI alone. Recovery: use reviewed branch revert and existing retained governance; never bypass the signed gate or revoke current Reader credential before verified consumer cutover.
+
+Candidate exact head c9996daeab2f8f53b51298437ac240f56ce41553: G1 targeted 51318478834 and BIS 51318478494 passed; PostgreSQL 51318479137 passed including twice-applied isolated migrations and new approval, signed edition, unchanged delta, retired-key and ACL acceptance. M41 51318478958 Primary and Secondary builds, CMS tests and typecheck passed at the time checked. Security run 51318479071 flagged three runtime-supplied API-key header variable references (no literal secret); standard Headers.set construction corrected without scanner exception, control change or credential change. Existing M40 vacancy release now runs independently of unrelated draft-handoff outcome, unless cancelled. Final exact-head hosted checks and production deployment still required; no production accomplishment inferred from fixtures.

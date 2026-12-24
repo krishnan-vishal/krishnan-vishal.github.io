@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 import { timingSafeEqual, randomUUID } from 'node:crypto'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { signArtifact } from './signing'
+import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, vacancySecondaryKey, vacancyItemPlan } from './vacancy-catalogue.mjs'
 
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
 const SHA = /^[a-f0-9]{64}$/
@@ -24,7 +25,9 @@ export function validSecondaryPackage(p: any) {
 }
 
 type ReplicaRow = { id: string; source_hash: string | null; source_payload: string | null }
+type ReplicaStatement = { all<T>():Promise<{results:T[];success:boolean}>;run():Promise<{success:boolean;meta:{changes:number}}> }
 type ReplicaDB = {
+  batch(statements:ReplicaStatement[]):Promise<Array<{success:boolean;meta:{changes:number}}>>;
   prepare(query: string): {
     bind(...values: (string | number | null)[]): {
       all<T>(): Promise<{ results: T[]; success: boolean }>
@@ -129,6 +132,78 @@ async function mirrorExpert(p: any, secret: string) {
   } catch { return reply({ error: 'BCP_EXPERT_PERSISTENCE_FAILED' }, 503) }
 }
 
+
+function decodeVacancyReplica(row:ReplicaRow,secret:string){
+  if(typeof row.source_payload!=='string'||!SHA.test(row.source_hash||''))throw Error('BCP_INTEGRITY_ERROR')
+  const value=JSON.parse(row.source_payload)
+  if(!validVacancyCatalogue(value,{allowLegacyDates:true})||signArtifact(value,secret).sha256!==row.source_hash)throw Error('BCP_INTEGRITY_ERROR')
+  return value
+}
+async function readVacancy(editionId:string,generation:string,relaySecret:string,readSecret:string){
+  if(!validVacancyEditionId(editionId)||!validVacancyGeneration(generation))return reply({error:'BCP_INVALID_IDENTITY'},400)
+  try{
+    const db=await replicaDB(),rows=await readReplica(db,vacancySecondaryKey)
+    if(!rows.length)return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
+    if(rows.length!==1)return reply({error:'BCP_INTEGRITY_ERROR'},409)
+    const p=decodeVacancyReplica(rows[0],relaySecret)
+    if(p.editionId!==editionId||p.generation!==generation)return reply({error:'BCP_VERSION_CONFLICT'},409)
+    if(!validVacancyCatalogue(p))return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
+    const plan=await vacancyPlan(db,p)
+    if(!plan.complete)return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
+    const itemReceipts=plan.target.map(item=>{
+      const integrity=signArtifact(item.publication,readSecret)
+      return {publicationId:item.publication.publicationId,digest:integrity.sha256,signature:integrity.signature}
+    })
+    return reply({status:'BCP_SECONDARY_VACANCY_VERIFIED',editionId,generation,digest:rows[0].source_hash,
+      publication:p,integrity:signArtifact(p,readSecret),itemReceipts})
+  }catch{return reply({error:'BCP_VACANCY_READ_FAILED'},503)}
+}
+async function vacancyPlan(db:ReplicaDB,p:any){
+  const rows=await db.prepare("select source_record_key,source_payload,source_hash from editorial_metadata where source_record_key like 'bcp:vacancy:item:%'").bind().all<{source_record_key:string;source_payload:string;source_hash:string|null}>()
+  if(!rows.success||!Array.isArray(rows.results))throw Error('BCP_PERSISTENCE_FAILED')
+  return vacancyItemPlan(p,'secondary',rows.results)
+}
+async function mirrorVacancy(p:any,secret:string){
+  if(!validVacancyCatalogue(p))return reply({error:'BCP_INVALID_PACKAGE'},400)
+  const integrity=signArtifact(p,secret)
+  try{
+    const db=await replicaDB(),rows=await readReplica(db,vacancySecondaryKey)
+    if(rows.length>1)return reply({error:'BCP_IDENTITY_CONFLICT'},409)
+    const existing=rows[0]
+    if(existing){
+      const prior=decodeVacancyReplica(existing,secret)
+      if(BigInt(prior.generation)>BigInt(p.generation))return reply({error:'BCP_STALE_SOURCE'},409)
+      if(prior.generation===p.generation&&existing.source_hash!==integrity.sha256)
+        return reply({error:'BCP_VERSION_CONFLICT'},409)
+    }
+    const delta=await vacancyPlan(db,p),statements:ReplicaStatement[]=[]
+    if(!existing){
+      statements.push(db.prepare(
+        'INSERT INTO editorial_metadata (id, source_record_key, source_payload, source_hash, source_validation_summary, migration_status) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source_record_key) DO NOTHING'
+      ).bind(randomUUID(),vacancySecondaryKey,JSON.stringify(p),integrity.sha256,'Signed current entitled vacancy catalogue.','RECONCILED'))
+    }else if(existing.source_hash!==integrity.sha256){
+      statements.push(db.prepare(
+        "UPDATE editorial_metadata SET source_payload = ?, source_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND source_record_key = ? AND source_hash = ?"
+      ).bind(JSON.stringify(p),integrity.sha256,existing.id,vacancySecondaryKey,existing.source_hash))
+    }
+    // Only the exact committed catalogue hash may authorize these scoped item
+    // writes. D1 batch is atomic; a stale concurrent request cannot mutate
+    // the individual projections of a newer catalogue.
+    if(delta.changes.length)statements.push(db.prepare(`
+      INSERT INTO editorial_metadata(id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status)
+      SELECT json_extract(value,'$.id'),json_extract(value,'$.key'),json_extract(value,'$.publication'),json_extract(value,'$.digest'),'Signed current entitled vacancy.','RECONCILED'
+      FROM json_each(?) WHERE EXISTS(SELECT 1 FROM editorial_metadata WHERE source_record_key=? AND source_hash=?)
+      ON CONFLICT(source_record_key) DO UPDATE SET source_payload=excluded.source_payload,source_hash=excluded.source_hash,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      WHERE editorial_metadata.source_hash<>excluded.source_hash
+      `).bind(JSON.stringify(delta.changes.map(item=>({...item,id:randomUUID()}))),vacancySecondaryKey,integrity.sha256))
+    if(delta.retire.length)statements.push(db.prepare(
+      'DELETE FROM editorial_metadata WHERE source_record_key IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM editorial_metadata WHERE source_record_key=? AND source_hash=?)'
+    ).bind(JSON.stringify(delta.retire),vacancySecondaryKey,integrity.sha256))
+    if(statements.length&&(await db.batch(statements)).some(r=>!r.success))return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)
+    return await readVacancy(p.editionId,p.generation,secret,secret)
+  }catch{return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)}
+}
+
 // Only the authenticated primary release service may submit signed current
 // reader packages. Store them by stable identity; do not import draft history.
 export const secondaryRelayEndpoint: Endpoint = {
@@ -140,12 +215,18 @@ export const secondaryRelayEndpoint: Endpoint = {
     if (!equal(token, 'Bearer ' + secret)) return reply({ error: 'BCP_AUTH_REQUIRED' }, 401)
     let input: any
     try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if(input?.action==='verify-vacancy'){
+      if(Object.keys(input).some(k=>!['action','editionId','generation'].includes(k)))return reply({error:'BCP_INVALID_IDENTITY'},400)
+      return readVacancy(input.editionId,input.generation,secret,secret)
+    }
     const p = input?.publication
+    const vacancy=p?.kind==='gpir-vacancy-catalogue'
     const expert = p?.kind === 'gpir-domain-expert'
-    if (expert ? !validExpertPackage(p) : !validSecondaryPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
+    if (vacancy ? !validVacancyCatalogue(p) : expert ? !validExpertPackage(p) : !validSecondaryPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
     const integrity = signArtifact(p, secret)
     if (!SHA.test(input?.integrity?.signature || '') || !equal(input.integrity.signature, integrity.signature) ||
         input.integrity.sha256 !== integrity.sha256) return reply({ error: 'BCP_SIGNATURE_INVALID' }, 403)
+    if (vacancy) return mirrorVacancy(p,secret)
     if (expert) return mirrorExpert(p, secret)
     const key = 'bcp:current:' + p.publicationId
     let stage = 'BCP_PERSISTENCE_UNAVAILABLE'
@@ -205,6 +286,10 @@ export const secondaryReadEndpoint: Endpoint = {
       return reply({ error: 'BCP_AUTH_REQUIRED' }, 401)
     let input: any
     try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if(input?.vacancyEditionId!==undefined){
+      if(Object.keys(input).some(k=>!['vacancyEditionId','generation'].includes(k)))return reply({error:'BCP_INVALID_IDENTITY'},400)
+      return readVacancy(input.vacancyEditionId,input.generation,relaySecret,secret)
+    }
     if (input?.expertId !== undefined) {
       if (!EXPERT_ID.test(input.expertId) || Object.keys(input).length !== 1) return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
       try {
@@ -220,7 +305,8 @@ export const secondaryReadEndpoint: Endpoint = {
       return reply({ error: 'BCP_INVALID_IDENTITY' }, 400)
     try {
       const found = await readReplica(await replicaDB(), 'bcp:current:' + input.publicationId)
-      if (found.length !== 1) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+      if (found.length === 0) return reply({ error: 'BCP_RECORD_UNAVAILABLE' }, 404)
+      if (found.length !== 1) return reply({ error: 'BCP_INTEGRITY_ERROR' }, 409)
       const doc = found[0]
       const p = decodeReplica(doc)
       if (p.publicationId !== input.publicationId || p.supabaseRecordId !== input.supabaseRecordId ||
@@ -230,3 +316,5 @@ export const secondaryReadEndpoint: Endpoint = {
     } catch { return reply({ error: 'BCP_READ_FAILED' }, 503) }
   },
 }
+
+

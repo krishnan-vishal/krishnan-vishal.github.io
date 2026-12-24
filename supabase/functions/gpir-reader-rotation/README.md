@@ -1,0 +1,2 @@
+# Isolated GPIR Reader credential rotation
+Deploy only after reviewed migration and owner-authorized release. Set platform JWT verification false **for this function only** (the handler independently checks signed GitHub OIDC with exact repository, main workflow, protected environment, audience and replay checks). No changes to the MCP gateway. Do not log request bodies, credentials or keys. No new secret required; existing GitHub App PEM stays in the existing protected environment.

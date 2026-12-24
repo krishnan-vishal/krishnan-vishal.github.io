@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { stableJson, legacyRecord } from './release'
 import { allNative, nativeReady, nativeBackupRecords, referenceBackupRecords, resolvedEditorialRecords } from './editorial-source'
 import { roleOf } from '../lib/access'
+import { releaseVacancyCatalogue } from './vacancy-release'
 import { contentfulToLexical } from '../lib/richText'
 
 export const editorialEndpoint: Endpoint = {
@@ -12,6 +13,7 @@ export const editorialEndpoint: Endpoint = {
     let input: any
     try { input = await req.json!() } catch { return Response.json({ error: 'INVALID_JSON' }, { status: 400 }) }
     const action = input.action || 'published'
+    if(action==='vacancy-prepare'||action==='vacancy-activate')return releaseVacancyCatalogue(input)
 
     if (action === 'hydrate-existing-research-chapters') {
       // Fixed owner-authorized recovery scope. This action cannot approve or publish.
@@ -259,3 +261,4 @@ export const editorialEndpoint: Endpoint = {
     return Response.json({ entry: legacy(saved) })
   },
 }
+

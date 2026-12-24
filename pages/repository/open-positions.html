@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Positions | FINTECHOISIS GPIR</title>
+<meta name="description" content="Explore verified global payments and financial technology career opportunities published by GPIR.">
+<link rel="stylesheet" href="/assets/css/open-positions.css?v=2">
+</head>
+<body>
+<a class="open-positions-skip" href="#main-content">Skip to open positions</a>
+<header class="op-mast">
+    <a class="op-brand" href="/" aria-label="FINTECHOISIS GPIR home">
+        <img src="/assets/branding/logos/fo-mark.svg" width="46" height="46" alt="">
+        <span><strong>GPIR</strong><small>FINTECHOISIS</small></span>
+    </a>
+    <div>
+        <p class="op-eyebrow">Repository · Career Atlas</p>
+        <h1>Open Positions</h1>
+        <p>Verified opportunities across global payments and financial technology.</p>
+    </div>
+</header>
+<main id="main-content" tabindex="-1">
+    <nav class="op-breadcrumb" aria-label="Repository navigation">
+        <a href="/#repository">Repository</a>
+        <span aria-current="page">Open Positions</span>
+        <a href="/pages/intelligence/domain-experts.html">Domain Experts</a>
+    </nav>
+    <section class="op-intro" aria-labelledby="atlas-heading">
+        <div>
+            <p class="op-eyebrow">World → region → country → opportunity</p>
+            <h2 id="atlas-heading">GPIR Career Atlas</h2>
+            <p>Browse verified listings by region and country. Country coverage is configuration-driven; opportunities appear only after source and vacancy validation.</p>
+        </div>
+        <p class="op-status" id="op-status" role="status">Loading verified opportunities…</p>
+    </section>
+    <section class="op-summary" aria-label="Current verified opportunity totals">
+        <div><strong id="op-total">—</strong><span>Active opportunities</span></div>
+        <div><strong id="op-new">—</strong><span>New this week</span></div>
+        <div><strong id="op-employers">—</strong><span>Hiring organizations</span></div>
+    </section>
+    <section id="op-master" class="op-master" aria-label="Country Career Atlas regions"></section>
+    <p id="op-asof" class="op-asof">Data as of: —</p>
+    <form class="op-filters" id="op-filters" aria-label="Filter open positions">
+        <label>Keyword <input name="q" type="search" maxlength="120" autocomplete="off"></label>
+        <label>Region <select name="region"><option value="">All regions</option></select></label>
+        <label>Country <select name="countryCode" disabled><option value="">All countries</option></select></label>
+        <label>Role family
+            <select name="roleFamily">
+                <option value="">All roles</option>
+                <option value="BUSINESS_LEADERSHIP">Business / leadership</option>
+                <option value="IT_FRONTEND">IT · frontend</option><option value="IT_BACKEND">IT · backend</option>
+                <option value="IT_FULL_STACK">IT · full-stack</option><option value="IT_OTHER">IT · other</option>
+                <option value="BANKING_PAYMENTS">Banking / payments</option><option value="PRODUCT_OPERATIONS">Product / operations</option>
+                <option value="AML_RISK_COMPLIANCE">AML / risk / compliance</option><option value="FINANCE_TREASURY">Finance / treasury</option>
+                <option value="CYBER_AI_DATA">Cyber / AI / data</option><option value="OTHER">Other</option>
+            </select>
+        </label>
+        <label>Experience
+            <select name="experience"><option value="">Any experience</option><option value="FRESHER">Fresher</option><option value="UNKNOWN">Not stated</option>
+                <option value="1">1+ years</option><option value="3">3+ years</option><option value="5">5+ years</option><option value="10">10+ years</option>
+            </select>
+        </label>
+        <label>Work arrangement
+            <select name="workMode"><option value="">Any arrangement</option><option value="REMOTE">Remote</option><option value="HYBRID">Hybrid</option><option value="ONSITE">On-site</option><option value="NOT_STATED">Not stated</option></select>
+        </label>
+        <label>Employment
+            <select name="employmentType"><option value="">Any type</option><option value="FULL_TIME">Full-time</option><option value="PART_TIME">Part-time</option><option value="CONTRACT">Contract</option><option value="FREELANCE">Freelancer</option><option value="INTERNSHIP">Internship</option><option value="TEMPORARY">Temporary</option><option value="NOT_STATED">Not stated</option></select>
+        </label>
+        <label>Sort by
+            <select name="sort"><option value="NEWEST">Newest first</option><option value="OLDEST">Oldest first</option><option value="EMPLOYER">Organization A–Z</option><option value="ROLE">Role A–Z</option><option value="LOCATION">Location A–Z</option></select>
+        </label>
+        <button type="reset">Clear filters</button>
+        <button type="button" id="op-save-preferences" disabled>Save my requirements</button>
+        <button type="button" id="op-reset-preferences" disabled>Clear saved requirements</button>
+    </form>
+    <p class="op-muted" id="op-preference-status" role="status"></p>
+    <p class="op-disclaimer">GPIR verifies the listing and its source; GPIR does not endorse employers or recruit. GPIR never collects application fees, CVs or payments. Apply only through the original employer or portal destination.</p>
+    <section id="op-atlas" class="op-atlas" aria-label="Career Atlas by region and country"></section>
+    <noscript><p>Enable JavaScript to browse currently verified opportunities.</p></noscript>
+</main>
+<footer>FINTECHOISIS · Global Payments Intelligence Repository</footer>
+<script src="/assets/js/gpir-supabase-public-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
+<script src="/scripts/m34/supabase-browser-client.js"></script>
+<script src="/assets/js/gpir-reader-auth.js"></script>
+<script type="module" src="/assets/js/open-positions.mjs?v=5"></script>
+</body>
+</html>
+
+

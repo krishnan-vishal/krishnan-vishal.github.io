@@ -149,6 +149,25 @@ export function legacyRecord(publication: any) {
   }
 }
 
+// The exact same committed projection is fingerprinted for delta comparison and
+// signed by the established Primary-owned relay. Never substitute a title,
+// source fingerprint alone, or timestamp for the complete delivery digest.
+export function buildPayloadSecondaryPackage(doc: any, fingerprint: string) {
+  if (!/^[a-f0-9]{64}$/.test(fingerprint) || doc?._status !== 'published' ||
+      doc.validationStatus !== 'PASS' || doc.publicationStatus !== 'CURRENT' ||
+      doc.migrationStatus === 'MIGRATION_BLOCKED' ||
+      currentDashboardBcpFingerprint(doc) !== fingerprint)
+    throw new Error('BCP_SOURCE_NOT_APPROVED')
+  const originalOnly = doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED'
+  if (originalOnly && (typeof doc.dashboardAsset !== 'object' ||
+      doc.dashboardAsset?.sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase()))
+    throw new Error('BCP_SOURCE_NOT_APPROVED')
+  return JSON.parse(JSON.stringify({
+    publicationId: doc.gpirPublicationId, supabaseRecordId: doc.supabaseRecordId,
+    fingerprint, updatedAt: doc.updatedAt, record: legacyRecord(doc),
+  }))
+}
+
 export function buildReleaseBundle(publications: any[], decisions: ReleaseDecision[], generatedAt: string) {
   // Never let an ineligible, unmatched, or migration-blocked publication enter a
   // delivery artifact. A decision is valid only for the exact GPIR/Supabase pair.
