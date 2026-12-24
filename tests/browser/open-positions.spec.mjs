@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const publishedFixture = () => ({
+const publishedFixture = (now = new Date()) => ({
     schemaVersion: '1.0',
     access: 'ALLOW',
     records: [{
@@ -28,19 +28,19 @@ const publishedFixture = () => ({
             url: 'https://jobs.example.test/ROLE-TEST',
             publisher: 'Synthetic fixture',
             evidence: 'Browser test fixture',
-            validatedAt: new Date().toISOString().slice(0, 10),
-            postedAt: new Date().toISOString().slice(0, 10)
+            validatedAt: now.toISOString().slice(0, 10),
+            postedAt: now.toISOString().slice(0, 10)
         },
         firmCountryEvidence: {
             url: 'https://jobs.example.test/employer',
-            checkedAt: new Date().toISOString().slice(0, 10)
+            checkedAt: now.toISOString().slice(0, 10)
         },
         applicationUrl: 'https://apply.example.test/ROLE-TEST',
         status: 'ACTIVE',
         accessClass: 'ENTITLED',
-        firstPublishedAt: new Date().toISOString(),
-        lastVerifiedAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 10 * 86400000).toISOString()
+        firstPublishedAt: now.toISOString(),
+        lastVerifiedAt: now.toISOString(),
+        expiresAt: new Date(now.getTime() + 10 * 86400000).toISOString()
     }]
 });
 
@@ -109,7 +109,8 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
 test('Career Atlas removes an expired card and its counts without a relay refresh', async ({ page }) => {
     const now = new Date('2026-12-23T12:00:00Z');
     await page.clock.install({ time: now });
-    const fixture = publishedFixture();
+    // The Node-side fixture and browser-side clock must share the same date.
+    const fixture = publishedFixture(now);
     Object.assign(fixture.records[0], {
         firstPublishedAt: now.toISOString(),
         lastVerifiedAt: now.toISOString(),
