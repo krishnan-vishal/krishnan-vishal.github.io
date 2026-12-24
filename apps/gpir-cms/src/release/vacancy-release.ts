@@ -3,7 +3,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { Pool } from 'pg'
 import { cmsDatabasePool } from '../lib/database'
 import { signArtifact, stableJson } from './signing'
-import { validVacancyCatalogue, validVacancyDigest, validVacancyEditionId, validVacancyGeneration, vacancyPrimaryKey } from './vacancy-catalogue.mjs'
+import { validVacancyCatalogue, validVacancyDigest, validVacancyEditionId, validVacancyGeneration, vacancyPrimaryKey, vacancyItemPlan, vacancyPublicationRows } from './vacancy-catalogue.mjs'
 
 type Env = Record<string,string|undefined>
 const coreOrigin='https://qlnvhfapctcpzqyuhhth.supabase.co'
@@ -32,8 +32,9 @@ async function withPrimaryStore<T>(run:(store:Store)=>Promise<T>):Promise<T>{
   // versioned editorial API; that would create a historical job body archive.
   // The fixed key is writable ONLY by this reviewed, Core-driven action.
   const pool=new Pool({...cmsDatabasePool(),max:1})
-  const read=async()=>{
-    const result=await pool.query('select id,source_hash,source_payload from payload.editorial_metadata where source_record_key=$1 limit 2',[vacancyPrimaryKey])
+  const client=await pool.connect()
+  const readCatalogue=async()=>{
+    const result=await client.query('select id,source_hash,source_payload from payload.editorial_metadata where source_record_key=$1 limit 2',[vacancyPrimaryKey])
     if(result.rows.length>1)throw Error('VACANCY_PRIMARY_DUPLICATE')
     const row=result.rows[0]
     if(!row)return null
@@ -41,25 +42,47 @@ async function withPrimaryStore<T>(run:(store:Store)=>Promise<T>):Promise<T>{
     if(!validVacancyCatalogue(value)||digest(value)!==row.source_hash)throw Error('VACANCY_PRIMARY_INTEGRITY')
     return {id:row.id,package:value,digest:row.source_hash}
   }
+  const plan=async(p:any)=>vacancyItemPlan(p,'primary',(await client.query(
+    "select source_record_key,source_hash,source_payload from payload.editorial_metadata where source_record_key like 'gpir-vacancy:item:%'"
+  )).rows)
+  const read=async()=>{
+    const saved=await readCatalogue()
+    return saved&&(await plan(saved.package)).complete?saved:null
+  }
   try {
     return await run({read,commit:async(p,hash)=>{
-      const prior=await read()
-      if(prior&&BigInt(prior.package.generation)>BigInt(p.generation))throw Error('VACANCY_PRIMARY_STALE')
-      if(prior&&prior.package.generation===p.generation&&prior.digest!==hash)throw Error('VACANCY_PRIMARY_CONFLICT')
-      if(prior?.digest!==hash){
-        const r=prior?await pool.query(
-          'update payload.editorial_metadata set source_payload=$1::jsonb,source_hash=$2,updated_at=now() where source_record_key=$3 and id=$4 and source_hash=$5',
-          [JSON.stringify(p),hash,vacancyPrimaryKey,prior.id,prior.digest]):
-          await pool.query('insert into payload.editorial_metadata(id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status,created_at,updated_at) values($1,$2,$3::jsonb,$4,$5,$6,now(),now()) on conflict(source_record_key) do nothing',
-            [randomUUID(),vacancyPrimaryKey,JSON.stringify(p),hash,'Core-approved current entitled vacancy catalogue.','RECONCILED'])
-        if(r.rowCount!==1)throw Error('VACANCY_PRIMARY_CONCURRENT_RETRY')
-      }
-      const saved=await read()
-      if(!saved||saved.digest!==hash||stableJson(saved.package)!==stableJson(p))throw Error('VACANCY_PRIMARY_READBACK')
-      return saved
+      await client.query('begin')
+      try{
+        await client.query('select pg_advisory_xact_lock(771810503203::bigint)')
+        const prior=await readCatalogue()
+        if(prior&&BigInt(prior.package.generation)>BigInt(p.generation))throw Error('VACANCY_PRIMARY_STALE')
+        if(prior&&prior.package.generation===p.generation&&prior.digest!==hash)throw Error('VACANCY_PRIMARY_CONFLICT')
+        const delta=await plan(p)
+        if(delta.changes.length)await client.query(
+          `insert into payload.editorial_metadata(id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status,created_at,updated_at)
+           select x.id,x.key,x.publication,x.digest,'Core-approved current entitled vacancy.','RECONCILED',now(),now()
+           from jsonb_to_recordset($1::jsonb) as x(id uuid,key text,publication jsonb,digest text)
+           on conflict(source_record_key) do update set source_payload=excluded.source_payload,source_hash=excluded.source_hash,updated_at=now()
+           where editorial_metadata.source_hash is distinct from excluded.source_hash`,
+          [JSON.stringify(delta.changes.map(item=>({...item,id:randomUUID()})))])
+        if(delta.retire.length)await client.query('delete from payload.editorial_metadata where source_record_key=any($1::text[])',[delta.retire])
+        if(prior?.digest!==hash){
+          const r=prior?await client.query(
+            'update payload.editorial_metadata set source_payload=$1::jsonb,source_hash=$2,updated_at=now() where source_record_key=$3 and id=$4 and source_hash=$5',
+            [JSON.stringify(p),hash,vacancyPrimaryKey,prior.id,prior.digest]):
+            await client.query('insert into payload.editorial_metadata(id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status,created_at,updated_at) values($1,$2,$3::jsonb,$4,$5,$6,now(),now()) on conflict(source_record_key) do nothing',
+              [randomUUID(),vacancyPrimaryKey,JSON.stringify(p),hash,'Core-approved current entitled vacancy catalogue.','RECONCILED'])
+          if(r.rowCount!==1)throw Error('VACANCY_PRIMARY_CONCURRENT_RETRY')
+        }
+        const saved=await read()
+        if(!saved||saved.digest!==hash||stableJson(saved.package)!==stableJson(p))throw Error('VACANCY_PRIMARY_READBACK')
+        await client.query('commit')
+        return saved
+      }catch(error){await client.query('rollback');throw error}
     }})
-  }finally{await pool.end()}
+  }finally{client.release();await pool.end()}
 }
+
 async function secondary(env:Env,p:any,operation:'relay'|'verify'){
   const secret=env.GPIR_BCP_RELAY_SECRET||''
   const url=new URL(env.GPIR_BCP_RELAY_URL||'https://invalid.invalid')
@@ -78,6 +101,13 @@ async function secondary(env:Env,p:any,operation:'relay'|'verify'){
       v.digest!==integrity.sha256||!validVacancyCatalogue(v.publication)||
       stableJson(v.publication)!==stableJson(p)||v.integrity?.sha256!==integrity.sha256||
       !equal(v.integrity?.signature||'',integrity.signature))throw Error('VACANCY_BCP_SIGNED_READBACK')
+  const items=vacancyPublicationRows(p,'secondary')
+  if(!Array.isArray(v.itemReceipts)||v.itemReceipts.length!==items.length)throw Error('VACANCY_ITEM_READBACK')
+  const receipts=new Map(v.itemReceipts.map((r:any)=>[r.publicationId,r]))
+  for(const item of items){
+    const receipt:any=receipts.get(item.publication.publicationId),signed=signArtifact(item.publication,secret)
+    if(!receipt||receipt.digest!==signed.sha256||!equal(receipt.signature||'',signed.signature))throw Error('VACANCY_ITEM_READBACK')
+  }
   return v.digest as string
 }
 
@@ -136,3 +166,4 @@ export async function releaseVacancyCatalogue(input:any,dependencies?:{
     })
   }catch{return reply({error:'VACANCY_RELEASE_WITHHELD'},503)}
 }
+

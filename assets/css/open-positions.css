@@ -79,3 +79,55 @@ footer { padding: 1.5rem; text-align: center; color: var(--op-muted); }
     .op-summary { grid-template-columns: 1fr; }
     .op-filters { grid-template-columns: 1fr; }
 }
+
+
+/* Owner-approved 24 December 2026: Ivory World Atlas, Country Smart Card,
+   Option A ENTITLED Career Passport. Live values remain DOM text. */
+:root { --op-paper:#f5f0e4; --op-ink:#142b48; --op-gold:#aa9259; }
+.op-intro h2 { font-weight:800;font-size:clamp(2rem,4vw,3rem);letter-spacing:-.035em; }
+.op-master { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem; }
+.op-master-region { display:flex; flex-direction:column; gap:.7rem; padding:1.25rem; background:#fff; border:1px solid #e1d5bb;border-left:5px solid var(--region-color);border-radius:1rem; box-shadow:0 9px 18px #202a3612; min-width:0; }
+.op-master-region h3 { margin:0;font-size:1.45rem; }
+.op-master-region p { margin:0; }
+.op-master-region-head { display:flex;gap:.5rem;justify-content:space-between;align-items:start; flex-wrap:wrap; }
+.op-master-state,.op-chip { border:1px solid #e1d5bb;border-radius:.55rem;background:#fff;color:var(--op-ink);font:inherit;font-size:.72rem;padding:.38rem .5rem; }
+.op-country-chips { display:flex;flex-wrap:wrap;gap:.35rem; }
+.op-chip { cursor:pointer; }
+.op-chip:disabled { cursor:default; }
+.op-more-countries { max-width:100%; }
+.op-region-metrics,.op-country-metrics,.op-passport-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;padding:.85rem 0 0;border-top:1px solid #e1d5bb;margin-top:auto; }
+.op-metric { display:grid; gap:.3rem; min-width:0; overflow-wrap:anywhere; }
+.op-metric strong { font-size:1.25rem;line-height:1.2; }
+.op-metric span { color:#52657a;font-size:.72rem; }
+.op-region-metrics .op-metric span { text-transform:uppercase;letter-spacing:.035em; }
+.op-asof { margin:.6rem 0 1.3rem;text-align:right;font-size:.8rem;font-weight:650; }
+.op-country-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.op-country { border:1px solid #c6b47c;border-radius:1rem;background:#fff; }
+.op-country > summary.op-country-hero { display:grid;place-items:center;min-height:170px;padding:1rem;background:radial-gradient(ellipse at 80% 15%,hsl(var(--country-hue) 42% 51%),#102c38 75%); }
+.op-country.op-country-ae > summary.op-country-hero { background:linear-gradient(#102c3830,#102c3830),url('/assets/branding/career-atlas/ae-heritage.webp') center/cover; }
+.op-country-hero-label { display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;background:#102c38;color:white;border-radius:.75rem;padding:.8rem;max-width:100%; }
+.op-country-subtitle { flex-basis:100%;font-size:.65rem;color:#dfc58c; }
+.op-country-body { padding:1rem; }
+.op-country-metrics,.op-passport-metrics { grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;border-bottom:1px solid #e4e1d9;padding:.25rem 0 .9rem; }
+.op-mode-metrics { grid-template-columns:repeat(auto-fit,minmax(60px,1fr));border-top:1px solid #e4e1d9;padding:1rem 0; }
+.op-country-body h4 { margin:1rem 0 .7rem; }
+.op-role-row { display:grid;gap:.45rem;margin:.6rem 0; }
+.op-role-label { display:flex;justify-content:space-between;gap:.4rem;font-size:.83rem; }
+.op-role-meter { height:6px;border-radius:6px;background:#eeefed;overflow:hidden; }
+.op-role-fill { background:#aa9259;height:100%;border-radius:6px; }
+.op-passport { padding:0;border:1px solid #c6b47c;border-radius:1rem;overflow:hidden; }
+.op-passport-head { display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.85rem 1rem;color:white;background:#102c38;border-bottom:2px solid #bda66b; }
+.op-passport-prefix { display:grid;gap:.3rem;text-transform:uppercase;font-size:.78rem;font-weight:700; }
+.op-passport-head .op-eyebrow { color:#e0bf70; }
+.op-passport-logo { background:#fff;border-radius:.35rem; }
+.op-passport-body { padding:1rem;background:#faf9f6; }
+.op-passport-body h4 { margin:.5rem 0 .3rem;font-size:1.45rem;line-height:1.2; }
+.op-passport-body h5 { margin:1rem 0 .45rem; }
+.op-passport-body p { line-height:1.45;margin:.45rem 0; }
+.op-passport-details { display:grid;grid-template-columns:1fr 1fr;gap:.55rem;border-top:1px solid #e4e1d9;padding-top:.6rem;font-size:.83rem; }
+.op-passport-details dt { color:#52657a; }
+.op-passport-details dd { margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere; }
+.op-passport-evidence { display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.75rem;background:#edf3ec;border:1px solid #dce4d9;border-radius:.55rem;color:#245c40;font-size:.8rem; }
+.op-job-apply { display:block;background:#102c38;color:#fff;text-align:center;text-decoration:none;padding:1rem;border-radius:.65rem;margin:.9rem 0 .4rem; }
+.op-passport-stream { display:grid;gap:.7rem; }
+@media(max-width:760px) { .op-master,.op-country-grid{grid-template-columns:1fr;} .op-master-region{padding:1rem;} .op-country > summary.op-country-hero{min-height:200px;} }

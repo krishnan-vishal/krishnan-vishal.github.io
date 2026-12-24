@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto';
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const stable=value=>Array.isArray(value)?value.map(stable):
+    value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
+const canonical=value=>JSON.stringify(stable(value));
 export const vacancyPrimaryKey='gpir-vacancy:current';
 export const vacancySecondaryKey='bcp:vacancy:current';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,4 +33,38 @@ export function validVacancyCatalogue(p){
         const first=Date.parse(r.firstPublishedAt),expiry=Date.parse(r.expiresAt),verified=Date.parse(r.lastVerifiedAt);
         return Number.isFinite(first)&&Number.isFinite(expiry)&&Number.isFinite(verified)&&expiry>first&&expiry<=first+14*86400000&&verified>=first;
     });
+}
+
+
+// Individual current-only publication identity is independent of the catalogue
+// generation. The approved catalogue still gates the whole live edition.
+export function vacancyPublicationRows(p,namespace) {
+    if(!validVacancyCatalogue(p)||!['primary','secondary'].includes(namespace))
+        throw Error('VACANCY_ITEM_PACKAGE_INVALID');
+    const prefix=namespace==='primary'?'gpir-vacancy:item:':'bcp:vacancy:item:';
+    return p.records.map(record=>{
+        const publicationId='gpir-vacancy:'+hash(record.dedupeKey);
+        const publication={kind:'gpir-vacancy-publication',publicationId,accessClass:'ENTITLED',record};
+        return {key:prefix+hash(record.dedupeKey),publication,digest:hash(canonical(publication))};
+    });
+}
+export function vacancyItemPlan(p,namespace,rows) {
+    const target=vacancyPublicationRows(p,namespace);
+    const expected=new Map(target.map(item=>[item.key,item]));
+    const observed=new Map();
+    for(const row of rows){
+        const value=typeof row.source_payload==='string'?JSON.parse(row.source_payload):row.source_payload;
+        if(observed.has(row.source_record_key)||value?.kind!=='gpir-vacancy-publication'||
+           value.accessClass!=='ENTITLED'||typeof value.record?.dedupeKey!=='string'||
+           value.publicationId!=='gpir-vacancy:'+hash(value.record.dedupeKey)||
+           row.source_record_key!==(namespace==='primary'?'gpir-vacancy:item:':'bcp:vacancy:item:')+hash(value.record.dedupeKey)||
+           hash(canonical(value))!==row.source_hash)throw Error('VACANCY_ITEM_INTEGRITY');
+        observed.set(row.source_record_key,row.source_hash);
+    }
+    return {
+        target,
+        changes:target.filter(item=>observed.get(item.key)!==item.digest),
+        retire:[...observed.keys()].filter(key=>!expected.has(key)),
+        complete:target.length===observed.size&&target.every(item=>observed.get(item.key)===item.digest)
+    };
 }

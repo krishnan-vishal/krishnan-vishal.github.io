@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash, createHmac } from 'node:crypto';
 import { reconcileVacancies } from '../scripts/reconcile-open-positions.mjs';
-import { validVacancyCatalogue } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
+import { validVacancyCatalogue, vacancyItemPlan, vacancyPublicationRows } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
 import { acquireVacancyCycle } from '../supabase/functions/_shared/gpir-open-positions-cycle.mjs';
 const env={SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_fixture',
     PAYLOAD_PUBLIC_SERVER_URL:'https://gpir-payload-cms.fixture.workers.dev',PAYLOAD_RELEASE_API_KEY:'fixture',
@@ -12,7 +12,7 @@ const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fro
 const body=JSON.stringify(stable(p));
 const digest=createHash('sha256').update(body).digest('hex');
 const receipt={editionId:p.editionId,generation:p.generation,digest,recordCount:0};
-const signed={status:'BCP_SECONDARY_VACANCY_VERIFIED',...receipt,publication:p,integrity:{sha256:digest,signature:createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body).digest('hex')}};
+const signed={status:'BCP_SECONDARY_VACANCY_VERIFIED',...receipt,publication:p,itemReceipts:[],integrity:{sha256:digest,signature:createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body).digest('hex')}};
 function scenario({unchanged=false,missing=false,denied=false,tampered=false}={}){
     const calls=[];let reads=0;
     const fetchImpl=async(url,init)=>{
@@ -66,4 +66,46 @@ test('not due: no source requests, no raw writes and no Core mutation', async()=
         return {generation:'2',sourceChanged:false,schedule:{discoverDue:false,validateDue:false},active:[],hasExpired:false};},
         stage:()=>assert.fail('RAW write'),fetchImpl:()=>assert.fail('source request')});
     assert.equal(result.status,'NOT_DUE');assert.equal(calls,1);
+});
+
+
+test('individual current-only publications have stable identities, distinct signed digests and delta retirement',()=>{
+    const record=id=>({id:'fixture:'+id,dedupeKey:'fixture:'+id,requisitionId:id,title:'Synthetic '+id,employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'});
+    for(const namespace of ['primary','secondary']){
+        const initial={...p,records:[record('a'),record('b')]};
+        const plan=vacancyItemPlan(initial,namespace,[]);
+        assert.equal(plan.changes.length,2);
+        assert.notEqual(plan.target[0].key,plan.target[1].key);
+        const rows=plan.target.map(item=>({source_record_key:item.key,source_hash:item.digest,source_payload:item.publication}));
+        assert.equal(vacancyItemPlan({...initial,generation:'3'},namespace,rows).complete,true);
+        const next={...initial,records:[{...record('a'),title:'Updated fixture'},record('c')]};
+        const change=vacancyItemPlan(next,namespace,rows);
+        assert.equal(change.changes.length,2);
+        assert.deepEqual(change.retire,[plan.target[1].key]);
+        assert.equal(change.target[0].key,plan.target[0].key);
+        assert.notEqual(change.target[0].digest,plan.target[0].digest);
+        assert.throws(()=>vacancyItemPlan(next,namespace,[{...rows[0],source_hash:'0'.repeat(64)}]),/INTEGRITY/);
+    }
+});
+
+test('independent receipt rejects missing or forged individual signature',async()=>{
+    const record={id:'fixture:1',dedupeKey:'fixture:1',requisitionId:'1',title:'Synthetic fixture',employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'};
+    const pkg={...p,records:[record]},body=JSON.stringify(stable(pkg)),digest=createHash('sha256').update(body).digest('hex');
+    const common={editionId:pkg.editionId,generation:pkg.generation,digest,recordCount:1};
+    const [item]=vacancyPublicationRows(pkg,'secondary');
+    const sig=createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(JSON.stringify(stable(item.publication))).digest('hex');
+    const good={publicationId:item.publication.publicationId,digest:item.digest,signature:sig};
+    for(const itemReceipts of [[good],[],[{...good,signature:'0'.repeat(64)}]]){
+        let activation=0;
+        const fetchImpl=async(url,init)=>{
+            const request=JSON.parse(init.body);
+            if(url.includes('/functions/v1/'))return Response.json({status:'NOT_DUE'});
+            if(url.includes('/bcp/read'))return Response.json({...common,status:'BCP_SECONDARY_VACANCY_VERIFIED',publication:pkg,itemReceipts,
+                integrity:{sha256:digest,signature:createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body).digest('hex')}});
+            if(request.action==='vacancy-prepare')return Response.json({...common,status:'MIRRORED_PENDING_ACTIVATION'});
+            activation++;return Response.json({...common,status:'VERIFIED'});
+        };
+        if(itemReceipts[0]===good){assert.equal((await reconcileVacancies(env,fetchImpl)).status,'VERIFIED');assert.equal(activation,1);}
+        else{await assert.rejects(reconcileVacancies(env,fetchImpl),/VACANCY_SECONDARY_ITEM/);assert.equal(activation,0);}
+    }
 });

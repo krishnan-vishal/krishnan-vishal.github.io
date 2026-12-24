@@ -19,7 +19,7 @@ export function filterVacancies(records, filters = {}, now = new Date()) {
         (!filters.region || record.region === filters.region) &&
         (!filters.countryCode || record.countryCode === filters.countryCode) &&
         (!filters.roleFamily || record.roleFamily === filters.roleFamily) &&
-        (filters.experience === undefined || (filters.experience === 'UNKNOWN' ? record.experienceYears === null :
+        (!filters.experience || (filters.experience === 'UNKNOWN' ? record.experienceYears === null :
             filters.experience === 'FRESHER' ? record.experienceYears === 0 :
                 record.experienceYears !== null && record.experienceYears >= Number(filters.experience))) &&
         (!filters.workMode || record.workMode === filters.workMode) &&
@@ -47,4 +47,5 @@ export function vacancyAggregates(records, now = new Date()) {
         workModes: Object.fromEntries([...workModes].map(mode => [mode, active.filter(record => record.workMode === mode).length]))
     };
 }
+
 

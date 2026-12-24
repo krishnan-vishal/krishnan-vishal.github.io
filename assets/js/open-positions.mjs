@@ -17,6 +17,79 @@ const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', NOT_STATED: '?'
 let countries = [];
 let records = [];
 let configured = false;
+let verified = false;
+let asOf = '';
+const regionDesign = [
+    ['SA','South Asia','Real-time scale and inbound flows','#ef8729'],
+    ['SEA','Southeast Asia','Linked instant rails and wallets','#d64054'],
+    ['EAP','East Asia & Pacific','Deep markets and digital acquiring','#9671d6'],
+    ['MEA','Middle East & Africa','Outbound corridors and mobile money','#189a73'],
+    ['EU','Europe','Open banking and instant euro','#3465d8'],
+    ['AM','Americas','Major send markets and fast-growing rails','#1ba0b0']
+];
+const regionGroup = c => c.region === 'SOUTH ASIA' ? 'SA' :
+    c.region === 'APAC' ? (/south.?east asia/i.test(c.subregion||'') ? 'SEA' : 'EAP') :
+    c.region === 'OCEANIA' ? 'EAP' :
+    ['AFRICA','GCC / MIDDLE EAST'].includes(c.region) ? 'MEA' :
+    ['EUROPE','CIS'].includes(c.region) ? 'EU' :
+    ['LATAM','NORTH AMERICA'].includes(c.region) ? 'AM' : '';
+function metric(value,label) {
+    const metric=node('div','op-metric');
+    metric.append(node('strong','',verified?String(value):'—'),node('span','',label));
+    return metric;
+}
+function selectCountry(country) {
+    form.elements.region.value=country.region;
+    populateCountries(country.countryCode);
+    renderAtlas();
+    const card=atlas.querySelector('.op-country');
+    if(card){card.open=true;card.scrollIntoView({block:'start'});}
+}
+function renderMaster(current) {
+    const master=document.querySelector('#op-master');
+    master.replaceChildren();
+    for(const [key,name,description,color] of regionDesign){
+        const list=countries.filter(c=>regionGroup(c)===key);
+        const codes=new Set(list.map(c=>c.countryCode));
+        const totals=vacancyAggregates(current.filter(r=>codes.has(r.countryCode)));
+        const card=node('article','op-master-region');
+        card.style.setProperty('--region-color',color);
+        const heading=node('div','op-master-region-head');
+        heading.append(node('span','op-eyebrow','REGION · '+key),node('span','op-master-state',verified?'Verified feed':'Awaiting verification'));
+        card.append(heading,node('h3','',name),node('p','op-muted',description));
+        const chips=node('div','op-country-chips');
+        for(const c of list.slice(0,3)){
+            const button=node('button','op-chip',c.countryCode+' '+c.country);
+            button.type='button';button.disabled=!verified;
+            button.addEventListener('click',()=>selectCountry(c));
+            chips.append(button);
+        }
+        if(list.length>3){
+            const more=node('details','op-more-countries');
+            more.append(node('summary','op-chip','+'+(list.length-3)));
+            for(const c of list.slice(3)){
+                const button=node('button','op-chip',c.countryCode+' '+c.country);
+                button.type='button';button.disabled=!verified;
+                button.addEventListener('click',()=>selectCountry(c));
+                more.append(button);
+            }
+            chips.append(more);
+        }
+        card.append(chips);
+        const metrics=node('div','op-region-metrics');
+        metrics.append(metric(totals.active,'Roles'),metric(totals.newThisWeek,'New'),metric(totals.employers,'Employers'));
+        const coverage=node('div','op-metric');
+        coverage.append(node('strong','',String(list.length)),node('span','','Countries'));
+        metrics.append(coverage);card.append(metrics);master.append(card);
+    }
+    document.querySelector('#op-asof').textContent='Verified feed read at: '+(verified&&asOf?asOf:'—');
+}
+function unavailableCounts() {
+    verified=false;
+    for(const id of ['op-total','op-new','op-employers'])setCount(id,'—');
+    renderMaster([]);
+}
+
 let expiryTimer;
 
 function node(tag, className, text) {
@@ -92,77 +165,89 @@ function employerFlag(record) {
 }
 
 function renderJob(record) {
-    const article = node('article', 'op-job');
-    const title = node('h4', '', record.title);
-    const employer = node('p', '', record.employer);
-    article.append(node('span', 'op-work-mode', 'ENTITLED'), title, employer);
-    const meta = node('div', 'op-job-meta');
-    const firm = employerFlag(record);
-    if (firm) {
-        const firmLabel = node('span', 'op-firm-country');
-        addFlag(firmLabel, firm);
-        firmLabel.append(document.createTextNode(`Hiring organization · ${firm.country}`));
-        meta.append(firmLabel);
+    const article=node('article','op-job op-passport');
+    const header=node('div','op-passport-head');
+    const prefix=node('div','op-passport-prefix');
+    prefix.append(node('span','op-eyebrow','ENTITLED'),node('span','',labels[record.roleFamily]||'CAREER OPPORTUNITY'));
+    const brand=node('img','op-passport-logo');brand.src='/assets/branding/logos/fo-mark.svg';brand.alt='GPIR';brand.width=38;brand.height=38;
+    header.append(prefix,brand);article.append(header);
+    const body=node('div','op-passport-body');
+    const firm=employerFlag(record);
+    if(firm){
+        const firmLabel=node('span','op-firm-country');addFlag(firmLabel,firm);
+        firmLabel.append(document.createTextNode('Hiring organization · '+firm.country));body.append(firmLabel);
     }
-    meta.append(node('span', '', `Location · ${record.location}`));
-    meta.append(node('span', '', `Experience · ${record.experienceYears === null ? 'Not stated' : record.experienceYears === 0 ? 'Fresher' : `${record.experienceYears}+ years`}`));
-    meta.append(node('span', '', `Role · ${labels[record.roleFamily] || 'Other'}`));
-    meta.append(node('span', '', `Employment · ${labels[record.employmentType] || 'Not stated'}`));
-    const mode = node('span', 'op-work-mode', `${workIcons[record.workMode] || '?'} ${labels[record.workMode] || 'Not stated'}`);
-    meta.append(mode);
-    article.append(meta);
-    if (record.summary) article.append(node('p', '', record.summary));
-    const details = node('details');
-    details.append(node('summary', '', 'Role details and evidence'));
-    const detailList = document.createElement('dl');
-    for (const [label, value] of [
-        ['Skills', Array.isArray(record.skills) ? record.skills.join(', ') : ''],
-        ['Compensation', record.compensation], ['Visa', record.visa], ['Relocation', record.relocation],
-        ['Validated', record.source?.validatedAt], ['Source', record.source?.publisher],
-        ['Evidence', record.source?.evidence]
-    ]) {
-        if (!value) continue;
-        detailList.append(node('dt', '', label), node('dd', '', value));
+    body.append(node('h4','',record.title),node('p','op-job-employer',record.employer),node('p','op-muted','Location · '+record.location));
+    const metrics=node('div','op-passport-metrics');
+    metrics.append(metric(record.experienceYears===null?'Not stated':record.experienceYears===0?'Fresher':record.experienceYears+'+ years','Experience'),
+        metric((workIcons[record.workMode]||'?')+' '+(labels[record.workMode]||'Not stated'),'Workplace'),
+        metric(labels[record.employmentType]||'Not stated','Employment'));
+    body.append(metrics);
+    if(record.summary)body.append(node('h5','op-eyebrow','Professional mandate'),node('p','',record.summary));
+    if(record.skills?.length){
+        body.append(node('h5','op-eyebrow','Core expertise'));
+        const skills=node('ul','op-job-skills');for(const skill of record.skills)skills.append(node('li','',skill));body.append(skills);
     }
-    const remaining = Math.max(0, Math.ceil((Date.parse(record.expiresAt) - Date.now()) / 86400000));
-    detailList.append(node('dt', '', 'GPIR visibility remaining'), node('dd', '', `${remaining} day${remaining === 1 ? '' : 's'}`));
-    details.append(detailList);
-    article.append(details);
-    const link = document.createElement('a');
-    link.className = 'op-job-apply';
-    link.href = record.applicationUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'Apply at original listing';
-    article.append(link);
-    return article;
+    const details=node('dl','op-passport-details');
+    for(const [label,value] of [['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
+        if(value){details.append(node('dt','',label),node('dd','',value));}
+    }
+    body.append(details);
+    const remaining=Math.max(0,Math.ceil((Date.parse(record.expiresAt)-Date.now())/86400000));
+    const evidence=node('div','op-passport-evidence');
+    evidence.append(node('strong','','✓ Source validated'),node('span','',remaining+' day'+(remaining===1?'':'s')+' remaining on GPIR'));
+    body.append(evidence);
+    const detailsDisclosure=node('details','op-job-evidence');detailsDisclosure.append(node('summary','','Source evidence'),node('p','',record.source?.evidence),node('p','op-muted','Validated '+record.source?.validatedAt));
+    body.append(detailsDisclosure);
+    const link=node('a','op-job-apply','Apply at original listing');link.href=record.applicationUrl;link.target='_blank';link.rel='noopener noreferrer';
+    body.append(link,node('p','op-muted','Career Passport · active while the position remains live'));article.append(body);return article;
 }
 
-function renderCountry(country, countryRecords) {
-    const section = node('details', 'op-country');
-    section.style.setProperty('--country-hue', countryHue(country.countryCode));
-    const summary = document.createElement('summary');
-    const countryFlag = node('span', 'op-flag');
-    if (country.countryCode) addFlag(countryFlag, country);
-    summary.append(countryFlag, node('span', 'op-country-name', country.country));
-    addCount(summary, countryRecords.length, 'active');
-    section.append(summary);
-    const body = node('div', 'op-country-body');
-    const aggregate = vacancyAggregates(countryRecords);
-    const roleMix = Object.entries(aggregate.roles).filter(([, count]) => count)
-        .map(([role, count]) => `${labels[role] || role}: ${count}`).join(' · ') || 'None';
-    const modeMix = Object.entries(aggregate.workModes).filter(([, count]) => count)
-        .map(([mode, count]) => `${labels[mode] || mode}: ${count}`).join(' · ') || 'None';
-    body.append(node('p', 'op-muted', `${aggregate.employers} hiring organizations · ${aggregate.newThisWeek} new this week`));
-    body.append(node('p', 'op-distribution', `Roles · ${roleMix} | Work arrangements · ${modeMix}`));
-    const scopedLink = document.createElement('a');
-    scopedLink.href = `/pages/repository/open-positions.html?${new URLSearchParams({ region: country.region, countryCode: country.countryCode })}`;
-    scopedLink.textContent = `View ${country.country} opportunity stream`;
-    body.append(scopedLink);
-    if (!countryRecords.length) body.append(node('p', 'op-empty', 'No verified active opportunities currently published for this country.'));
-    else for (const record of countryRecords) body.append(renderJob(record));
-    section.append(body);
-    return section;
+function renderCountry(country,countryRecords) {
+    const section=node('details','op-country');
+    section.style.setProperty('--country-hue',countryHue(country.countryCode));
+    if(country.countryCode==='AE')section.classList.add('op-country-ae');
+    const summary=node('summary','op-country-hero');
+    const label=node('span','op-country-hero-label');
+    if(country.countryCode)addFlag(label,country);
+    label.append(node('span','op-country-name',country.country));
+    label.append(node('span','op-country-subtitle',country.region+' · COUNTRY CAREER INTELLIGENCE'));
+    summary.append(label);section.append(summary);
+    const body=node('div','op-country-body');
+    const aggregate=vacancyAggregates(countryRecords);
+    const totals=node('div','op-country-metrics');
+    totals.append(metric(aggregate.active,'Active positions'),metric(aggregate.newThisWeek,'New this week'),metric(aggregate.employers,'Employers'));body.append(totals);
+    body.append(node('h4','','Opportunity distribution'));
+    const buckets=[
+        ['Business & leadership',r=>r.roleFamily==='BUSINESS_LEADERSHIP'],
+        ['Technology & development',r=>String(r.roleFamily||'').startsWith('IT_')||r.roleFamily==='CYBER_AI_DATA'],
+        ['Banking & payments',r=>r.roleFamily==='BANKING_PAYMENTS'],
+        ['AML, risk & compliance',r=>r.roleFamily==='AML_RISK_COMPLIANCE'],
+        ['Operations & treasury',r=>['PRODUCT_OPERATIONS','FINANCE_TREASURY'].includes(r.roleFamily)],
+        ['Graduate opportunities',r=>r.experienceYears===0],
+        ['Other',r=>r.roleFamily==='OTHER']
+    ].map(([label,test])=>[label,countryRecords.filter(r=>r.experienceYears===0?label==='Graduate opportunities':label!=='Graduate opportunities'&&test(r)).length]);
+    for(const [label,count] of buckets){
+        if(label==='Other'&&!count)continue;
+        const row=node('div','op-role-row');const text=node('div','op-role-label');text.append(node('span','',label),node('strong','',String(count)));
+        const meter=node('div','op-role-meter');const fill=node('div','op-role-fill');fill.style.width=(aggregate.active?100*count/aggregate.active:0)+'%';meter.append(fill);row.append(text,meter);body.append(row);
+    }
+    const modes=node('div','op-country-metrics op-mode-metrics');
+    for(const mode of ['ONSITE','REMOTE','HYBRID','NOT_STATED']){
+        if(mode==='NOT_STATED'&&!aggregate.workModes[mode])continue;
+        modes.append(metric(aggregate.workModes[mode],labels[mode]));
+    }
+    body.append(modes);
+    const scopedLink=node('a','op-job-apply','Explore '+country.country+' opportunities');
+    scopedLink.href='/pages/repository/open-positions.html?'+new URLSearchParams({region:country.region,countryCode:country.countryCode});
+    body.append(scopedLink,node('p','op-muted','Dynamically calculated from verified live opportunities.'));
+    if(!countryRecords.length)body.append(node('p','op-empty','No verified active opportunities currently published for this country.'));
+    else{
+        const stream=node('div','op-passport-stream');
+        for(const record of countryRecords)stream.append(renderJob(record));
+        body.append(stream);
+    }
+    section.append(body);return section;
 }
 
 function renderAtlas() {
@@ -176,12 +261,16 @@ function renderAtlas() {
             Date.parse(record.lastVerifiedAt) + 86400001, Number.isFinite(deadline) ? deadline : Infinity);
     }
     if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderAtlas, Math.max(0, nextExpiry - Date.now()));
+    if(!verified)return;
+    renderMaster(records);
     const filters = Object.fromEntries(new FormData(form).entries());
     const filtered = sortVacancies(filterVacancies(records, filters, now), filters.sort);
     const overall = vacancyAggregates(filtered, now);
     setCount('op-total', overall.active);
     setCount('op-new', overall.newThisWeek);
     setCount('op-employers', overall.employers);
+    const openRegions=new Set([...atlas.querySelectorAll('.op-region[open]')].map(e=>e.dataset.region));
+    const openCountries=new Set([...atlas.querySelectorAll('.op-country[open]')].map(e=>e.dataset.country));
     atlas.replaceChildren();
     const regionChoices = [...new Set(countries.map(country => country.region))].sort();
     for (const region of regionChoices) {
@@ -192,7 +281,8 @@ function renderAtlas() {
         const regionRecords = filtered.filter(record => record.region === region);
         const regionAggregate = vacancyAggregates(regionRecords);
         const disclosure = node('details', 'op-region');
-        if (region === form.elements.region.value || location.hash === `#${region.toLowerCase()}`) disclosure.open = true;
+        disclosure.dataset.region=region;
+        if (openRegions.has(region)||region === form.elements.region.value || location.hash === `#${region.toLowerCase()}`) disclosure.open = true;
         const heading = document.createElement('summary');
         heading.append(node('h3', '', region.replaceAll('_', ' ')));
         heading.append(node('span', 'op-muted', `${regionAggregate.active} active · ${regionAggregate.newThisWeek} new this week · ${regionAggregate.employers} employers`));
@@ -205,7 +295,10 @@ function renderAtlas() {
         const grid = node('div', 'op-country-grid');
         for (const country of regionCountries) {
             const countryRecords = filtered.filter(record => record.region === country.region && (record.countryCode || '') === country.countryCode);
-            grid.append(renderCountry(country, countryRecords));
+            const countryCard=renderCountry(country,countryRecords);
+            countryCard.dataset.country=country.countryCode;
+            if(openCountries.has(country.countryCode)||(countryFilter.value===country.countryCode&&countryFilter.value))countryCard.open=true;
+            grid.append(countryCard);
         }
         body.append(grid);
         disclosure.append(body);
@@ -217,7 +310,7 @@ function renderAtlas() {
 }
 
 function showEntitledGate(signedIn) {
-    records = []; setCount('op-total',0); setCount('op-new',0); setCount('op-employers',0);
+    records = []; unavailableCounts();
     status.textContent = 'ENTITLED · A GPIR subscription is required to view opportunities.';
     const action = node('a','op-empty',signedIn ? 'Manage subscription in My GPIR' : 'Sign in to GPIR');
     action.href = signedIn ? '/reader/my-gpir/' : '/reader/sign-in/?returnTo='+encodeURIComponent(location.pathname+location.search);
@@ -229,24 +322,23 @@ async function loadData() {
     if (!config?.url || !config.publishableKey) throw Error('Vacancy relay unavailable');
     const endpoint = new URL('/functions/v1/gpir-source-directory?catalog=open-positions',config.url);
     if (endpoint.protocol !== 'https:' || !/^[a-z0-9]{20}\.supabase\.co$/.test(endpoint.hostname)) throw Error('Vacancy relay unavailable');
+    const countriesResponse=await fetch('/assets/data/fx/country-currency-registry.json',{cache:'force-cache'});
+    if(!countriesResponse.ok)throw Error('Atlas configuration unavailable');
+    const countryRegistry=await countriesResponse.json();
+    if(!Array.isArray(countryRegistry.countries))throw Error('Atlas configuration invalid');
+    countries=countryRegistry.countries.filter(country=>/^[A-Z]{2}$/.test(country.countryCode||'')&&country.country&&country.region)
+      .map(({country,countryCode,region,subregion})=>({country,countryCode,region,subregion}));
+    countries.push({country:'Worldwide / location not confirmed',countryCode:'',region:'GLOBAL / UNSPECIFIED'});
+    if(!configured){configureFilters();configured=true;}
     const session = await window.GPIRReaderAuth?.getSession?.();
     if (!session?.access_token) { showEntitledGate(false); return; }
     const headers = new Headers(); headers.set('apikey',config.publishableKey);
     headers.set('Authorization', 'Bearer '+session.access_token);
-    const [positionsResponse, countriesResponse] = await Promise.all([
-        fetch(endpoint, { headers, cache: 'no-store', signal: AbortSignal.timeout(10000) }),
-        fetch('/assets/data/fx/country-currency-registry.json', { cache: 'force-cache' })
-    ]);
-    if (positionsResponse.status === 401 || positionsResponse.status === 403) {
-        showEntitledGate(positionsResponse.status === 403); return;
-    }
-    if (!positionsResponse.ok || !countriesResponse.ok) throw new Error('Atlas data unavailable');
-    const [positions, countryRegistry] = await Promise.all([positionsResponse.json(), countriesResponse.json()]);
-    if (positions.schemaVersion !== '1.0' || positions.access !== 'ALLOW' || !Array.isArray(positions.records) ||
-        !Array.isArray(countryRegistry.countries)) throw new Error('Atlas data invalid');
-    countries = countryRegistry.countries
-        .filter(country => /^[A-Z]{2}$/.test(country.countryCode || '') && country.country && country.region)
-        .map(country => ({ country: country.country, countryCode: country.countryCode, region: country.region }));
+    const positionsResponse=await fetch(endpoint,{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(positionsResponse.status===401||positionsResponse.status===403){showEntitledGate(positionsResponse.status===403);return;}
+    if(!positionsResponse.ok)throw Error('Atlas data unavailable');
+    const positions=await positionsResponse.json();
+    if(positions.schemaVersion!=='1.0'||positions.access!=='ALLOW'||!Array.isArray(positions.records))throw Error('Atlas data invalid');
     const safeHttps = value => {
         try {
             const url = new URL(value);
@@ -254,7 +346,6 @@ async function loadData() {
         } catch { return false; }
     };
     const now = Date.now();
-    countries.push({country:'Worldwide / location not confirmed',countryCode:'',region:'GLOBAL / UNSPECIFIED'});
     records = positions.records.filter(record => record?.accessClass === 'ENTITLED' && record?.status === 'ACTIVE' && record.id === record.dedupeKey &&
         record.source?.sourceId && record.source?.publisher && record.source?.evidence &&
         /^\d{4}-\d{2}-\d{2}$/.test(record.source?.validatedAt || '') &&
@@ -263,7 +354,7 @@ async function loadData() {
         Number.isFinite(Date.parse(record.expiresAt)) && Date.parse(record.expiresAt) > now &&
         Date.parse(record.expiresAt) <= Date.parse(record.firstPublishedAt) + 14 * 86400000 &&
         Number.isFinite(Date.parse(record.lastVerifiedAt)) && Date.parse(record.lastVerifiedAt) <= now && Date.parse(record.lastVerifiedAt) >= now - 86400000 && Array.isArray(record.skills));
-    if (!configured) { configureFilters(); configured = true; }
+    verified=true;asOf=new Date().toISOString();
     renderAtlas();
 }
 
@@ -273,11 +364,13 @@ form.addEventListener('input', renderAtlas);
 form.addEventListener('reset', event => setTimeout(() => { populateCountries(); renderAtlas(); }, 0));
 function refresh() { return loadData().catch(() => {
     clearTimeout(expiryTimer);
-    records = []; setCount('op-total',0); setCount('op-new',0); setCount('op-employers',0);
+    records = []; unavailableCounts();
     status.textContent = 'Verified opportunity data is temporarily unavailable; no estimated listings are shown.';
     atlas.replaceChildren(node('p', 'op-empty', 'The Career Atlas cannot load verified opportunity data right now.'));
 }); }
+renderMaster([]);
 refresh();
 window.addEventListener('pageshow', event => { if (event.persisted && configured) renderAtlas(); });
 setInterval(refresh,120000);
+
 

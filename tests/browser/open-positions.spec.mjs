@@ -81,7 +81,8 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.getByText('ENTITLED', {exact:true})).toBeVisible();
     await expect(page.getByText('Hiring organization · United Kingdom')).toBeVisible();
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
-    await expect(page.getByText('◫ Hybrid')).toBeVisible();
+    await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
+    await expect(page.locator('#op-master .op-master-region')).toHaveCount(6);
     await expect(page.getByText('Location · London')).toBeVisible();
     const application = page.getByRole('link', { name: 'Apply at original listing' });
     await expect(application).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
@@ -149,5 +150,6 @@ test('Career Atlas clears cards and prompts on denied subscriber access', async 
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.getByText('ENTITLED · A GPIR subscription is required to view opportunities.')).toBeVisible();
     await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
-    await expect(page.locator('#op-total')).toHaveText('0');
+    await expect(page.locator('#op-total')).toHaveText('—');
 });
+
