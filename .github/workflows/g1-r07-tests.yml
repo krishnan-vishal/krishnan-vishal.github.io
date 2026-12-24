@@ -2,6 +2,25 @@ name: G1 R07 targeted tests
 on:
   pull_request:
     paths:
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'assets/js/open-positions*.mjs'
+      - 'assets/data/open-positions-sources.json'
+      - 'tests/open-positions*.test.mjs'
+      - 'scripts/verify-open-positions-live.mjs'
+      - 'scripts/verify-open-positions-source-delta.mjs'
+      - 'tests/fixtures/open-positions-source-receipt.json'
+      - 'assets/data/fx/country-currency-registry.json'
+      - 'scripts/reader-rotation-runtime.mjs'
+      - 'scripts/rotate-reader-credential.mjs'
+      - 'scripts/seal-reader-secret.py'
+      - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
+      - 'supabase/functions/gpir-reader-rotation/**'
+      - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
+      - 'tests/gpir-reader-rotation*.test.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
       - 'supabase/functions/_shared/gpir-document-evidence.mjs'
@@ -65,10 +84,21 @@ on:
       - 'tests/m44-historical-evidence.test.mjs'
       - 'alerts_relay_graph.py'
       - 'tests/m44-assessment-taxonomy.test.mjs'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
   push:
     branches: [main]
     paths:
+      - 'assets/data/open-positions-sources.json'
+      - 'assets/js/open-positions-model.mjs'
+      - 'supabase/functions/_shared/gpir-open-positions*.mjs'
+      - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
+      - 'supabase/functions/gpir-source-directory/**'
+      - 'scripts/reconcile-open-positions.mjs'
+      - 'apps/gpir-cms/src/release/vacancy-*'
       - 'assets/js/gpir-topic-intelligence.mjs'
       - 'supabase/functions/_shared/gpir-topic-intelligence.mjs'
       - 'scripts/m44/assessment-topic-context.sql'
@@ -94,7 +124,17 @@ on:
       - 'supabase/release/m44-workload-oidc.sql'
       - 'tests/m44-workload-oidc.test.mjs'
       - 'supabase/release/m44-binary-evidence.sql'
+      - 'tests/gpir-cms-autonomy.test.mjs'
+      - '.github/workflows/m40-contentful-editorial-draft-handoff.yml'
+      - 'scripts/m44/reconcile-payload-bcp.mjs'
+      - 'supabase/functions/gpir-protected-publication/secondary-reader.mjs'
       - '.github/workflows/g1-r07-tests.yml'
+      - 'scripts/reader-rotation-runtime.mjs'
+      - 'scripts/rotate-reader-credential.mjs'
+      - 'scripts/seal-reader-secret.py'
+      - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
+      - 'supabase/functions/gpir-reader-rotation/**'
+      - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
   workflow_dispatch:
 jobs:
   targeted:
@@ -126,6 +166,17 @@ jobs:
           node scripts/m44/sync-assessment-taxonomy.mjs --check
           node --test tests/m44-assessment-taxonomy.test.mjs
           node --test tests/m44-binary-worker.test.mjs tests/m44-workload-oidc.test.mjs tests/m44-recovery.test.mjs tests/m44-pdf-evidence.test.mjs tests/m44-research-document-ask.test.mjs
+      - name: Verify AI-independent CMS scheduling and signed readback
+        run: node --test tests/gpir-cms-autonomy.test.mjs
+      - name: Verify Open Positions lifecycle and feed contracts
+        run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs
+      - name: Verify governed vacancy activation and Reader rotation
+        run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
+      - name: Verify genuine vacancy inventories without publication
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          node scripts/verify-open-positions-source-delta.mjs
       - name: Select binary-runtime changes for speech acceptance
         id: binary_changes
         shell: bash
@@ -184,6 +235,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -206,10 +258,33 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.121.0
+      - name: Detect isolated vacancy deployment delta
+        id: vacancy_changes
+        run: |
+          if git diff --name-only HEAD^ HEAD -- supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql supabase/functions/gpir-source-directory supabase/functions/_shared/gpir-open-positions-cycle.mjs | grep -q .; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install isolated vacancy Core and signed release gate atomically
+        if: steps.vacancy_changes.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          { echo 'BEGIN;'; sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql; echo 'COMMIT;'; } > "$RUNNER_TEMP/vacancy.sql"
+          jq -Rs '{query: .}' "$RUNNER_TEMP/vacancy.sql" > "$RUNNER_TEMP/vacancy.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/vacancy.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
       - name: Deploy matching acquisition function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
+      - name: Deploy matching existing subscriber directory
+        if: steps.vacancy_changes.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
       - name: Deploy matching public reader API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
@@ -229,3 +304,27 @@ jobs:
             -H 'Content-Type: application/json' --data '{"binary_evidence_action":"queue"}' \
             https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-m44-workload)
           test "$code" = 401
+
+      - name: Install isolated Reader rotation management schema
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          jq -Rs '{query: .}' supabase/migrations/20261223104403_gpir_reader_rotation.sql > "$RUNNER_TEMP/gpir-reader-rotation-schema.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/gpir-reader-rotation-schema.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - name: Deploy isolated Reader rotation OIDC action
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: supabase functions deploy gpir-reader-rotation --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
+      - name: Confirm anonymous credential management is denied
+        run: |
+          code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' --data '{"action":"begin"}' \
+            https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-reader-rotation)
+          test "$code" = 401
+
+

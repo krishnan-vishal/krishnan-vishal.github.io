@@ -1,4 +1,4 @@
-import { legacyRecord, releaseDecision, currentDashboardBcpFingerprint } from './release'
+import { buildPayloadSecondaryPackage, releaseDecision } from './release'
 import { signArtifact } from './signing'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 
@@ -11,7 +11,6 @@ async function boundRelay(request: Request): Promise<Response> {
 }
 
 type Env = Record<string, string | undefined>
-const SHA = /^[a-f0-9]{64}$/
 
 export async function relayPayloadSecondary(doc: any, fingerprint: string, env: Env, fetchImpl: typeof fetch = fetch, transport: RelayTransport = boundRelay) {
   const secret = env.GPIR_BCP_RELAY_SECRET || ''
@@ -20,23 +19,11 @@ export async function relayPayloadSecondary(doc: any, fingerprint: string, env: 
   const url = new URL(endpoint)
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
       url.pathname !== '/api/bcp/relay') throw new Error('BCP_INVALID_ENDPOINT')
-  if (!SHA.test(fingerprint) || doc?._status !== 'published' ||
-      doc.validationStatus !== 'PASS' || doc.publicationStatus !== 'CURRENT' ||
-      doc.migrationStatus === 'MIGRATION_BLOCKED' ||
-      currentDashboardBcpFingerprint(doc) !== fingerprint)
-    throw new Error('BCP_SOURCE_NOT_APPROVED')
-  const originalOnly = doc.sourceLineage?.m44Editorial?.state !== 'PUBLISHED_EVIDENCED'
-  if (originalOnly && (typeof doc.dashboardAsset !== 'object' ||
-      doc.dashboardAsset?.sourceSha256?.toLowerCase() !== doc.sourceHash.toLowerCase()))
-    throw new Error('BCP_SOURCE_NOT_APPROVED')
+  const publication = buildPayloadSecondaryPackage(doc, fingerprint)
   const decision = await releaseDecision(doc, env, fetchImpl)
   if (!decision.releaseEligible || decision.reviewState !== 'EVIDENCED' ||
       decision.policyStatus !== 'ACTIVE' || decision.accessClass !== doc.accessClass)
     throw new Error('BCP_RELEASE_AUTHORITY_REFUSED')
-  const publication = JSON.parse(JSON.stringify({
-    publicationId: doc.gpirPublicationId, supabaseRecordId: doc.supabaseRecordId,
-    fingerprint, updatedAt: doc.updatedAt, record: legacyRecord(doc),
-  }))
   const integrity = signArtifact(publication, secret)
   const response = await transport(new Request(url.href, {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(20000),

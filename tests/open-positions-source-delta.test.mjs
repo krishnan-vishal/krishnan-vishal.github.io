@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { verifyChangedSourceContract } from '../scripts/verify-open-positions-source-delta.mjs';
+const receipt=JSON.parse(await readFile(new URL('./fixtures/open-positions-source-receipt.json',import.meta.url)));
+const sample=Buffer.from('fixture');
+const hashes=Object.fromEntries(Object.keys(receipt.sha256).map(p=>[p,createHash('sha256').update(sample).digest('hex')]));
+test('exact accepted source contract uses receipt without live requests; changed and missing source input rechecks',async()=>{
+    let checks=0;
+    const verifyLive=async()=>{checks++};
+    const r={...receipt,sha256:hashes};
+    assert.equal((await verifyChangedSourceContract({receipt:r,read:async()=>sample,verifyLive})).status,'SOURCE_CONTRACT_RETAINED');
+    assert.equal(checks,0);
+    const first=Object.keys(hashes)[0];
+    assert.equal((await verifyChangedSourceContract({receipt:r,read:async p=>p===first?Buffer.from('changed'):sample,verifyLive})).status,'SOURCE_CONTRACT_REVALIDATED');
+    assert.equal(checks,1);
+    await assert.rejects(verifyChangedSourceContract({receipt:r,read:async p=>{if(p===first)throw Error();return sample},verifyLive:async()=>{throw Error('SOURCE_UNAVAILABLE')}}),/SOURCE_UNAVAILABLE/);
+    await verifyChangedSourceContract({receipt:null,read:async()=>sample,verifyLive});
+    assert.equal(checks,2);
+});
