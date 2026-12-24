@@ -11,8 +11,8 @@ const qaReaderId = Deno.env.get("GPIR_SOURCE_DIRECTORY_QA_READER_ID");
 Deno.serve(async (request) => {
     const headers = {
         "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, apikey",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
         "Cache-Control": "private, no-store",
         "Content-Type": "application/json"
     };
@@ -21,13 +21,16 @@ Deno.serve(async (request) => {
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (isGpirMcpOAuthRequest(request)) return reply({ error: "MCP_GATEWAY_REQUIRED" }, 403);
-    if (request.method !== "GET") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
+    const routeParams=new URL(request.url).searchParams;
+    const preferenceWrite=request.method==="POST"&&routeParams.get("catalog")==="open-positions"&&routeParams.get("preferences")==="1";
+    if(request.method!=="GET"&&!preferenceWrite)return reply({error:"METHOD_NOT_ALLOWED"},405);
+    if(preferenceWrite&&request.headers.get("origin")!==origin)return reply({error:"ORIGIN_DENIED"},403);
     if (!projectUrl || !serviceKey) return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
 
     try {
         const params = new URL(request.url).searchParams;
         if (params.get('catalog') === 'open-positions') {
-            if ([...params.keys()].some(key => key !== 'catalog')) return reply({error:'VACANCY_FILTER_INVALID'},400);
+            if ([...params.keys()].some(key => key !== 'catalog' && !(preferenceWrite&&key==='preferences'))) return reply({error:'VACANCY_FILTER_INVALID'},400);
             // The existing subscriber authorization is authoritative; never
             // use a browser flag or the directory QA exception for job cards.
             const token = request.headers.get("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
@@ -40,6 +43,36 @@ Deno.serve(async (request) => {
             const databaseHeaders = new Headers({'content-type':'application/json'});
             databaseHeaders.set('apikey',serviceKey);
             if (!serviceKey.startsWith('sb_secret_')) databaseHeaders.set('Authorization','Bearer '+serviceKey);
+            // No user identity or subscription claim arrives in the body.
+            // The same verified human subscriber boundary controls preferences.
+            const preferences=async(action:string,filters:Record<string,unknown>|null=null)=>{
+                if(!access.userId)throw Error('PREFERENCE_READER_REQUIRED');
+                const response=await fetch(projectUrl+'/rest/v1/rpc/gpir_open_positions_preferences',{
+                    method:'POST',headers:databaseHeaders,body:JSON.stringify({p_user_id:access.userId,p_action:action,p_filters:filters}),
+                    redirect:'error',signal:AbortSignal.timeout(5000)
+                });
+                if(!response.ok)throw Error('PREFERENCES_UNAVAILABLE');
+                const value=await response.json();
+                if(!value||typeof value!=='object'||Array.isArray(value))throw Error('PREFERENCES_UNAVAILABLE');
+                return value;
+            };
+            if(preferenceWrite){
+                if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return reply({error:'PREFERENCE_INVALID'},400);
+                const reader=request.body?.getReader();
+                if(!reader)return reply({error:'PREFERENCE_INVALID'},400);
+                let body='',size=0;const decoder=new TextDecoder();
+                try{for(;;){
+                    const {done,value}=await reader.read();
+                    if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return reply({error:'PREFERENCE_INVALID'},413);}
+                    body+=decoder.decode(value,{stream:true});
+                }body+=decoder.decode();}finally{reader.releaseLock();}
+                let input:any;try{input=JSON.parse(body);}catch{return reply({error:'PREFERENCE_INVALID'},400);}
+                if(!input||!['save','reset'].includes(input.action)||Object.keys(input).some(k=>!['action','filters'].includes(k))||
+                    (input.action==='save'&&(!input.filters||typeof input.filters!=='object'||Array.isArray(input.filters)))||
+                    (input.action==='reset'&&input.filters!==undefined))return reply({error:'PREFERENCE_INVALID'},400);
+                try{return reply({preferences:await preferences(input.action,input.action==='save'?input.filters:null)});}
+                catch{return reply({error:'PREFERENCE_NOT_SAVED'},503);}
+            }
             const response=await fetch(projectUrl+'/rest/v1/rpc/gpir_open_positions_catalogue',{
                 method:'POST',headers:databaseHeaders,body:'{}',redirect:'error',signal:AbortSignal.timeout(8000)
             });
@@ -49,7 +82,9 @@ Deno.serve(async (request) => {
                 return reply({error:'VACANCY_PUBLICATION_NOT_AUTHORIZED'},503);
             const records=catalogue.records.filter((r: Record<string,unknown>)=>r.accessClass==='ENTITLED')
                 .map((r: Record<string,unknown>)=>({...publicVacancy(r),accessClass:'ENTITLED'}));
-            return reply({schemaVersion:'1.0',access:'ALLOW',records});
+            let savedPreferences=null;
+            try{savedPreferences=await preferences('read');}catch{/* independent optional account preference read; never block approved inventory */}
+            return reply({schemaVersion:'1.0',access:'ALLOW',records,preferences:savedPreferences});
         }
         const experts = params.get('catalog') === 'experts';
         const fintech = params.get('catalog') === 'fintech';
@@ -158,5 +193,6 @@ Deno.serve(async (request) => {
         return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
     }
 });
+
 
 

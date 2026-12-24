@@ -263,6 +263,7 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
                 compensation: '',
                 visa: '',
                 relocation: '',
+                datePosted: posting.datePosted,
                 deadline: null,
                 sourceUrl: posting.hostedUrl,
                 applicationUrl: posting.applyUrl,
@@ -276,3 +277,4 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
     }
     throw new Error('LEVER_INVENTORY_LIMIT_EXCEEDED');
 }
+

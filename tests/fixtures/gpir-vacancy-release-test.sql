@@ -19,7 +19,7 @@ begin
       'requisitionId','ROLE-1','title','Synthetic vacancy','employer','Synthetic fixture','location','London',
       'status','ACTIVE','roleFamily','BANKING_PAYMENTS','workMode','HYBRID','employmentType','FULL_TIME',
       'skills','[]'::jsonb,'source',jsonb_build_object('sourceId','fixture-employer','url','https://jobs.example.test/role',
-      'publisher','Synthetic fixture','evidence','Synthetic test only','validatedAt',(now() at time zone 'UTC')::date::text),
+      'publisher','Synthetic fixture','evidence','Synthetic test only','postedAt',(now() at time zone 'UTC')::date::text,'validatedAt',(now() at time zone 'UTC')::date::text),
       'applicationUrl','https://jobs.example.test/apply');
     batch:=jsonb_build_object('baseGeneration','0','sources',source,'listings',jsonb_build_array(listing),'retirements','[]'::jsonb,'marks','["daily-validation","weekly-discovery"]'::jsonb);
     raw_id:=gpir_vacancy_private.stage_cycle(batch);
@@ -39,12 +39,15 @@ begin
     end;
     v:=public.gpir_open_positions_activate_edition(pending,repeat('a',64),repeat('a',64));
     if v->>'status'<>'VERIFIED' or public.gpir_open_positions_reader('{}')#>>'{0,accessClass}'<>'ENTITLED' then raise exception 'ACTIVATION_MISSING'; end if;
+    if jsonb_array_length(public.gpir_open_positions_mcp('{}',5)->'records')<>1 then raise exception 'MCP_SIGNED_READ_MISSING'; end if;
+    if has_function_privilege('anon','public.gpir_open_positions_mcp(jsonb,integer)','EXECUTE')
+       or has_function_privilege('authenticated','public.gpir_open_positions_preferences(uuid,text,jsonb)','EXECUTE') then raise exception 'VACANCY_GATEWAY_BYPASS'; end if;
     unchanged:=public.gpir_open_positions_prepare_edition();
     if unchanged->>'status'<>'UNCHANGED' or unchanged->'package'<>pending then raise exception 'UNCHANGED_REPUBLISHED'; end if;
     g:=public.gpir_open_positions_cycle_state(source)->>'generation';
     batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings','[]'::jsonb,'retirements','[{"dedupeKey":"fixture-employer:ROLE-1","reason":"closed"}]'::jsonb,'marks','[]'::jsonb);
     v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch),source);
-    if v->>'retired'<>'1' or jsonb_array_length(public.gpir_open_positions_reader('{}'))<>0 then raise exception 'RETIRED_RECORD_LEAK'; end if;
+    if v->>'retired'<>'1' or jsonb_array_length(public.gpir_open_positions_mcp('{}',5)->'records')<>0 or jsonb_array_length(public.gpir_open_positions_reader('{}'))<>0 then raise exception 'RETIRED_RECORD_LEAK'; end if;
     v:=public.gpir_open_positions_prepare_edition(); pending:=v->'package';
     if jsonb_array_length(pending->'records')<>0 then raise exception 'RETIRED_SNAPSHOT'; end if;
     perform public.gpir_open_positions_activate_edition(pending,repeat('b',64),repeat('b',64));
@@ -54,4 +57,21 @@ begin
     batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings',jsonb_build_array(listing),'retirements','[]'::jsonb,'marks','[]'::jsonb);
     v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch),source);
     if v->>'status'<>'APPROVED' or v->>'accepted'<>'0' then raise exception 'RETIRED_RESURRECTION'; end if;
+end $$;
+
+
+do $$
+declare a uuid:='11111111-1111-4111-8111-111111111111'; b uuid:='22222222-2222-4222-8222-222222222222';
+begin
+    if public.gpir_open_positions_preferences(a,'save','{"q":"payments","sort":"NEWEST"}')->>'q'<>'payments' then raise exception 'PREFERENCE_SAVE'; end if;
+    if public.gpir_open_positions_preferences(b,'read','{}')<>'{}'::jsonb then raise exception 'PREFERENCE_ISOLATION'; end if;
+    perform public.gpir_open_positions_preferences(b,'save','{"countryCode":"GB"}');
+    if public.gpir_open_positions_preferences(a,'read','{}')->>'q'<>'payments' then raise exception 'PREFERENCE_RESTORE'; end if;
+    if public.gpir_open_positions_preferences(a,'reset',null)<>'{}'::jsonb then raise exception 'PREFERENCE_RESET'; end if;
+    if public.gpir_open_positions_preferences(b,'read',null)->>'countryCode'<>'GB' then raise exception 'PREFERENCE_RESET_ISOLATION'; end if;
+    begin perform public.gpir_open_positions_preferences(a,'save','{"user_id":"forbidden"}');raise exception 'UNSAFE_PREFERENCE_ACCEPTED';
+    exception when others then if sqlerrm<>'VACANCY_PREFERENCE_INVALID' then raise; end if;end;
+    insert into public.mcp_audit_logs values('search_open_positions');
+    begin insert into public.mcp_audit_logs values('unapproved');raise exception 'AUDIT_SCOPE_WIDENED';
+    exception when check_violation then null;end;
 end $$;

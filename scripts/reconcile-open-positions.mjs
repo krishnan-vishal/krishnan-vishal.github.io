@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, validVacancyDigest } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
+import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, validVacancyDigest, vacancyPublicationRows } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
 
 const core='https://qlnvhfapctcpzqyuhhth.supabase.co';
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
@@ -45,6 +45,15 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
         const sig=createHmac('sha256',readKey).update(body).digest('hex');
         if(hash!==edition.digest||v.integrity?.sha256!==hash||!validVacancyDigest(v.integrity?.signature)||
            !timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(v.integrity.signature,'hex')))throw Error('VACANCY_SECONDARY_SIGNATURE');
+        const items=vacancyPublicationRows(p,'secondary');
+        if(!Array.isArray(v.itemReceipts)||v.itemReceipts.length!==items.length)throw Error('VACANCY_SECONDARY_ITEM_RECEIPTS');
+        const receipts=new Map(v.itemReceipts.map(receipt=>[receipt.publicationId,receipt]));
+        for(const item of items){
+            const receipt=receipts.get(item.publication.publicationId);
+            const signature=createHmac('sha256',readKey).update(JSON.stringify(stable(item.publication))).digest('hex');
+            if(receipt?.digest!==item.digest||!validVacancyDigest(receipt.signature)||
+               !timingSafeEqual(Buffer.from(signature,'hex'),Buffer.from(receipt.signature,'hex')))throw Error('VACANCY_SECONDARY_ITEM_SIGNATURE');
+        }
         return 'VERIFIED';
     };
     const proposed=await call({action:'vacancy-prepare'});
@@ -68,3 +77,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     try{console.log(JSON.stringify(await reconcileVacancies(process.env)));}
     catch(error){console.error(/^VACANCY_[A-Z_]+$/.test(error?.message)?error.message:'VACANCY_RELEASE_WITHHELD');process.exitCode=1;}
 }
+

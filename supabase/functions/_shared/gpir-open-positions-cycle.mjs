@@ -1,3 +1,4 @@
+import { scopeOriginalPostingDates } from './gpir-open-positions-freshness.mjs';
 import { runOpenPositionsCycle } from './gpir-open-positions-lifecycle.mjs';
 
 // Plan with the existing source-verification/lifecycle contract. No per-item
@@ -16,14 +17,15 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
         switch(name){
             case 'gpir_open_positions_sync_source_registry': return 0;
             case 'gpir_open_positions_retire_expired': return 0;
-            case 'gpir_open_positions_schedule_state': return {discoverDue,validateDue};
+            case 'gpir_open_positions_schedule_state': return {discoverDue:discoverDue||validateDue,validateDue};
             case 'gpir_open_positions_active_records': return state.active;
             case 'gpir_open_positions_sync': batch.listings.push(args.p_listing);return true;
             case 'gpir_open_positions_retire': batch.retirements.push({dedupeKey:args.p_dedupe_key,reason:args.p_reason});return true;
-            case 'gpir_open_positions_mark_schedule': batch.marks.push(args.p_kind);return true;
+            case 'gpir_open_positions_mark_schedule': if(args.p_kind!=='weekly-discovery'||discoverDue)batch.marks.push(args.p_kind);return true;
             default: throw Error('VACANCY_CYCLE_OPERATION_DENIED');
         }
     }});
+    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl});
     const id=await stage(batch);
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('VACANCY_RAW_RECEIPT_INVALID');
     const decision=await rpc('gpir_open_positions_decide_cycle',{p_raw_id:id,p_approved_sources:enabled});
@@ -32,3 +34,4 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     return {status:'CORE_APPROVED',generation:decision.generation,accepted:decision.accepted,
         retired:decision.retired,expired:decision.expired};
 }
+

@@ -6,6 +6,7 @@ on:
       - 'tests/g1-r07-postgres-acceptance.mjs'
       - 'tests/fixtures/gpir-reader-rotation-*.sql'
       - 'tests/fixtures/gpir-vacancy-release-test.sql'
+      - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
@@ -98,4 +99,10 @@ jobs:
           { echo 'BEGIN;'; sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql; echo 'COMMIT;'; } > "$RUNNER_TEMP/vacancy-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          create table public.mcp_audit_logs(tool_name text not null constraint mcp_audit_logs_tool_name_check check(tool_name in ('search_gpir','fetch_gpir_record','get_relay_health')));
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
+          psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-vacancy-release-test.sql
+
