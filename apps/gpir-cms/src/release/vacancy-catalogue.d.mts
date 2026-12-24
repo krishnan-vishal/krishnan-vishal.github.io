@@ -3,7 +3,7 @@ export const vacancySecondaryKey: string;
 export function validVacancyGeneration(value: unknown): value is string;
 export function validVacancyEditionId(value: unknown): value is string;
 export function validVacancyDigest(value: unknown): value is string;
-export function validVacancyCatalogue(value: unknown): boolean;
+export function validVacancyCatalogue(value: unknown,options?:{allowLegacyDates?:boolean}): boolean;
 
 
 export type VacancyItem={key:string;publication:any;digest:string}

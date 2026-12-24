@@ -16,7 +16,7 @@ const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.
 export const validVacancyGeneration=value=>typeof value==='string'&&gen.test(value);
 export const validVacancyEditionId=value=>typeof value==='string'&&uuid.test(value);
 export const validVacancyDigest=value=>typeof value==='string'&&sha.test(value);
-export function validVacancyCatalogue(p){
+export function validVacancyCatalogue(p,{allowLegacyDates=false}={}){
     if(!p||p.kind!=='gpir-vacancy-catalogue'||p.accessClass!=='ENTITLED'||
        !validVacancyEditionId(p.editionId)||!validVacancyGeneration(p.generation)||
        Object.keys(p).some(k=>!['kind','editionId','generation','accessClass','records'].includes(k))||
@@ -31,6 +31,9 @@ export function validVacancyCatalogue(p){
            !Array.isArray(r.skills))return false;
         seen.add(r.id);
         const first=Date.parse(r.firstPublishedAt),expiry=Date.parse(r.expiresAt),verified=Date.parse(r.lastVerifiedAt);
+        const postedDate=r.source?.postedAt,posted=Date.parse(postedDate+'T00:00:00Z');
+        if(!(allowLegacyDates&&postedDate===undefined)&&(!/^\d{4}-\d{2}-\d{2}$/.test(postedDate||'')||!Number.isFinite(posted)||
+           new Date(posted).toISOString().slice(0,10)!==postedDate||posted>first||expiry>posted+14*86400000))return false;
         return Number.isFinite(first)&&Number.isFinite(expiry)&&Number.isFinite(verified)&&expiry>first&&expiry<=first+14*86400000&&verified>=first;
     });
 }

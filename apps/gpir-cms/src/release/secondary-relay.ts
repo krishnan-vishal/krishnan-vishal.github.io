@@ -136,7 +136,7 @@ async function mirrorExpert(p: any, secret: string) {
 function decodeVacancyReplica(row:ReplicaRow,secret:string){
   if(typeof row.source_payload!=='string'||!SHA.test(row.source_hash||''))throw Error('BCP_INTEGRITY_ERROR')
   const value=JSON.parse(row.source_payload)
-  if(!validVacancyCatalogue(value)||signArtifact(value,secret).sha256!==row.source_hash)throw Error('BCP_INTEGRITY_ERROR')
+  if(!validVacancyCatalogue(value,{allowLegacyDates:true})||signArtifact(value,secret).sha256!==row.source_hash)throw Error('BCP_INTEGRITY_ERROR')
   return value
 }
 async function readVacancy(editionId:string,generation:string,relaySecret:string,readSecret:string){
@@ -147,6 +147,7 @@ async function readVacancy(editionId:string,generation:string,relaySecret:string
     if(rows.length!==1)return reply({error:'BCP_INTEGRITY_ERROR'},409)
     const p=decodeVacancyReplica(rows[0],relaySecret)
     if(p.editionId!==editionId||p.generation!==generation)return reply({error:'BCP_VERSION_CONFLICT'},409)
+    if(!validVacancyCatalogue(p))return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
     const plan=await vacancyPlan(db,p)
     if(!plan.complete)return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
     const itemReceipts=plan.target.map(item=>{

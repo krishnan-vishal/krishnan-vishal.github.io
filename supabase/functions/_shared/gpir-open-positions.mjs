@@ -1,3 +1,4 @@
+import { postingDay } from './gpir-open-positions-freshness.mjs';
 import { fetchLeverPostings } from './gpir-open-positions-lever.mjs';
 import { vacancyExpiryReason } from '../../../assets/js/open-positions-model.mjs';
 export { vacancyExpiryReason, filterVacancies, sortVacancies, vacancyAggregates } from '../../../assets/js/open-positions-model.mjs';
@@ -98,7 +99,7 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
         visa: cleanText(raw.visa, 180),
         relocation: cleanText(raw.relocation, 180),
         deadline: raw.deadline,
-        source: { sourceId, url: sourceUrl, publisher: cleanText(source.publisher, 180), evidence, validatedAt: raw.validatedAt },
+        source: { sourceId, url: sourceUrl, publisher: cleanText(source.publisher, 180), evidence, validatedAt: raw.validatedAt, ...(postingDay(raw.datePosted) ? {postedAt:postingDay(raw.datePosted)} : {}) },
         applicationUrl,
         status: 'ACTIVE',
         firstPublishedAt,
@@ -227,6 +228,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             compensation: item.compensation || '',
             visa: item.visa || '',
             relocation: item.relocation || '',
+            datePosted: item.datePosted,
             deadline: item.deadline || (item.validThrough ? String(item.validThrough).slice(0, 10) : null),
             sourceUrl: item.sourceUrl || item.url,
             applicationUrl: item.applicationUrl || item.directApplyUrl,
@@ -262,3 +264,4 @@ export async function readVacanciesThroughReader({
     const records = rows.filter(row => !vacancyExpiryReason(row, now)).map(publicVacancy);
     return { status: 200, body: { access: 'reader', records } };
 }
+

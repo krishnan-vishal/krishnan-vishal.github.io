@@ -28,7 +28,8 @@ const publishedFixture = () => ({
             url: 'https://jobs.example.test/ROLE-TEST',
             publisher: 'Synthetic fixture',
             evidence: 'Browser test fixture',
-            validatedAt: new Date().toISOString().slice(0, 10)
+            validatedAt: new Date().toISOString().slice(0, 10),
+            postedAt: new Date().toISOString().slice(0, 10)
         },
         firmCountryEvidence: {
             url: 'https://jobs.example.test/employer',
@@ -43,11 +44,11 @@ const publishedFixture = () => ({
     }]
 });
 
-async function fixtureSession(page) {
+async function fixtureSession(page, readerId = null) {
     await page.route('**/supabase-js@2.117.1/dist/umd/supabase.min.js', route => route.fulfill({contentType:'application/javascript',body:''}));
     await page.route('**/assets/js/gpir-reader-auth.js',route=>route.fulfill({
         contentType:'application/javascript',
-        body:'window.GPIRReaderAuth={getSession:async()=>({access_token:"synthetic-browser-fixture"})};'
+        body:'window.GPIRReaderAuth={getSession:async()=>('+JSON.stringify({access_token:'synthetic-browser-fixture',user:readerId?{id:readerId}:undefined})+')};'
     }));
 }
 
@@ -153,3 +154,32 @@ test('Career Atlas clears cards and prompts on denied subscriber access', async 
     await expect(page.locator('#op-total')).toHaveText('—');
 });
 
+
+test('authenticated reader restores and explicitly saves or clears scoped requirements', async ({page})=>{
+    await fixtureSession(page,'11111111-1111-4111-8111-111111111111');
+    let prefs={q:'Synthetic',workMode:'HYBRID'},writes=0;
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization, content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions*',route=>{
+        if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+        if(route.request().method()==='POST'){
+            const body=route.request().postDataJSON();
+            expect(Object.keys(body).every(k=>['action','filters'].includes(k))).toBeTruthy();
+            prefs=body.action==='reset'?{}:body.filters;writes++;
+            return route.fulfill({json:{preferences:prefs},headers});
+        }
+        return route.fulfill({json:{...publishedFixture(),preferences:prefs},headers});
+    });
+    await page.goto('/pages/repository/open-positions.html');
+    await expect(page.locator('#op-filters input[name=q]')).toHaveValue('Synthetic');
+    await expect(page.locator('#op-save-preferences')).toBeEnabled();
+    await page.locator('#op-filters input[name=q]').fill('different');
+    expect(writes).toBe(0);
+    await page.locator('#op-save-preferences').click();
+    await expect(page.locator('#op-preference-status')).toHaveText('Your requirements are saved to your GPIR account.');
+    await page.reload();
+    await expect(page.locator('#op-filters input[name=q]')).toHaveValue('different');
+    await page.locator('#op-reset-preferences').click();
+    await expect(page.locator('#op-preference-status')).toHaveText('Saved requirements cleared.');
+    await expect(page.locator('#op-filters input[name=q]')).toHaveValue('');
+    expect(writes).toBe(2);
+});

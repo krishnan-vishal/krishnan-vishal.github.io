@@ -54,7 +54,7 @@ test('only explicit missing edition is recoverable; wrong auth or signature neve
 });
 test('catalogue rejects public or duplicate vacancy identities',()=>{
     const r={id:'fixture:1',dedupeKey:'fixture:1',requisitionId:'1',title:'Fixture',employer:'Fixture',skills:[],status:'ACTIVE',
-        accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture'},
+        accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture',postedAt:'2026-12-23'},
         applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'};
     assert.equal(validVacancyCatalogue({...p,records:[r]}),true);
     assert.equal(validVacancyCatalogue({...p,records:[r,r]}),false);
@@ -70,7 +70,7 @@ test('not due: no source requests, no raw writes and no Core mutation', async()=
 
 
 test('individual current-only publications have stable identities, distinct signed digests and delta retirement',()=>{
-    const record=id=>({id:'fixture:'+id,dedupeKey:'fixture:'+id,requisitionId:id,title:'Synthetic '+id,employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'});
+    const record=id=>({id:'fixture:'+id,dedupeKey:'fixture:'+id,requisitionId:id,title:'Synthetic '+id,employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture',postedAt:'2026-12-23'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'});
     for(const namespace of ['primary','secondary']){
         const initial={...p,records:[record('a'),record('b')]};
         const plan=vacancyItemPlan(initial,namespace,[]);
@@ -89,7 +89,7 @@ test('individual current-only publications have stable identities, distinct sign
 });
 
 test('independent receipt rejects missing or forged individual signature',async()=>{
-    const record={id:'fixture:1',dedupeKey:'fixture:1',requisitionId:'1',title:'Synthetic fixture',employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'};
+    const record={id:'fixture:1',dedupeKey:'fixture:1',requisitionId:'1',title:'Synthetic fixture',employer:'Fixture',skills:[],status:'ACTIVE',accessClass:'ENTITLED',source:{sourceId:'fixture',url:'https://example.test/source',evidence:'Fixture',postedAt:'2026-12-23'},applicationUrl:'https://example.test/apply',firstPublishedAt:'2026-12-23T00:00:00Z',expiresAt:'2027-01-06T00:00:00Z',lastVerifiedAt:'2026-12-23T00:00:00Z'};
     const pkg={...p,records:[record]},body=JSON.stringify(stable(pkg)),digest=createHash('sha256').update(body).digest('hex');
     const common={editionId:pkg.editionId,generation:pkg.generation,digest,recordCount:1};
     const [item]=vacancyPublicationRows(pkg,'secondary');

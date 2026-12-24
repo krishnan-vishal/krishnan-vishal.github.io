@@ -18,6 +18,47 @@ let countries = [];
 let records = [];
 let configured = false;
 let verified = false;
+let preferenceOwner = null;
+let preferenceLoaded = false;
+let preferenceAvailable = false;
+let loadSequence=0;
+const preferenceMessage=document.querySelector('#op-preference-status');
+const savePreferences=document.querySelector('#op-save-preferences');
+const resetPreferences=document.querySelector('#op-reset-preferences');
+function preferenceState(available){
+    preferenceAvailable=available;
+    savePreferences.disabled=!available;resetPreferences.disabled=!available;
+}
+function restorePreferences(filters){
+    const query=new URLSearchParams(location.search);
+    for(const name of ['q','region','roleFamily','workMode','employmentType','experience','sort']){
+        const el=form.elements[name],value=filters[name];
+        if(query.has(name)||typeof value!=='string')continue;
+        if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===value))continue;
+        el.value=value;
+    }
+    populateCountries(query.get('countryCode')||(!query.has('region')?filters.countryCode:'')||'');
+}
+async function writePreferences(action){
+    if(!verified||!preferenceAvailable)return;
+    const owner=preferenceOwner;
+    preferenceMessage.textContent='Saving…';
+    try{
+        const config=window.GPIR_SUPABASE_PUBLIC_CONFIG,session=await window.GPIRReaderAuth?.getSession?.();
+        if(!config?.url||!session?.access_token||!session?.user?.id||session.user.id!==owner)throw Error('SESSION_CHANGED');
+        const url=new URL('/functions/v1/gpir-source-directory?catalog=open-positions&preferences=1',config.url);
+        if(url.protocol!=='https:'||! /^[a-z0-9]{20}\.supabase\.co$/.test(url.hostname))throw Error('PREFERENCE_UNAVAILABLE');
+        const headers=new Headers({'content-type':'application/json'});headers.set('apikey',config.publishableKey);headers.set('Authorization','Bearer '+session.access_token);
+        const body=action==='save'?{action,filters:Object.fromEntries(new FormData(form).entries())}:{action};
+        const response=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(8000)});
+        if(!response.ok||preferenceOwner!==owner)throw Error('PREFERENCE_NOT_SAVED');
+        preferenceMessage.textContent=action==='save'?'Your requirements are saved to your GPIR account.':'Saved requirements cleared.';
+        if(action==='reset'){form.reset();populateCountries();renderAtlas();}
+    }catch{preferenceMessage.textContent='Requirements were not saved. Verify your GPIR session and try again.';}
+}
+savePreferences.addEventListener('click',()=>writePreferences('save'));
+resetPreferences.addEventListener('click',()=>writePreferences('reset'));
+
 let asOf = '';
 const regionDesign = [
     ['SA','South Asia','Real-time scale and inbound flows','#ef8729'],
@@ -85,7 +126,7 @@ function renderMaster(current) {
     document.querySelector('#op-asof').textContent='Verified feed read at: '+(verified&&asOf?asOf:'—');
 }
 function unavailableCounts() {
-    verified=false;
+    verified=false;preferenceState(false);preferenceOwner=null;preferenceLoaded=false;
     for(const id of ['op-total','op-new','op-employers'])setCount(id,'—');
     renderMaster([]);
 }
@@ -318,6 +359,7 @@ function showEntitledGate(signedIn) {
 }
 
 async function loadData() {
+    const sequence=++loadSequence;
     const config = window.GPIR_SUPABASE_PUBLIC_CONFIG;
     if (!config?.url || !config.publishableKey) throw Error('Vacancy relay unavailable');
     const endpoint = new URL('/functions/v1/gpir-source-directory?catalog=open-positions',config.url);
@@ -325,19 +367,24 @@ async function loadData() {
     const countriesResponse=await fetch('/assets/data/fx/country-currency-registry.json',{cache:'force-cache'});
     if(!countriesResponse.ok)throw Error('Atlas configuration unavailable');
     const countryRegistry=await countriesResponse.json();
+    if(sequence!==loadSequence)return;
     if(!Array.isArray(countryRegistry.countries))throw Error('Atlas configuration invalid');
     countries=countryRegistry.countries.filter(country=>/^[A-Z]{2}$/.test(country.countryCode||'')&&country.country&&country.region)
       .map(({country,countryCode,region,subregion})=>({country,countryCode,region,subregion}));
     countries.push({country:'Worldwide / location not confirmed',countryCode:'',region:'GLOBAL / UNSPECIFIED'});
     if(!configured){configureFilters();configured=true;}
     const session = await window.GPIRReaderAuth?.getSession?.();
+    if(sequence!==loadSequence)return;
     if (!session?.access_token) { showEntitledGate(false); return; }
+    if(preferenceOwner!==session.user?.id){preferenceOwner=session.user?.id||null;preferenceLoaded=false;preferenceState(false);}
     const headers = new Headers(); headers.set('apikey',config.publishableKey);
     headers.set('Authorization', 'Bearer '+session.access_token);
     const positionsResponse=await fetch(endpoint,{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(sequence!==loadSequence)return;
     if(positionsResponse.status===401||positionsResponse.status===403){showEntitledGate(positionsResponse.status===403);return;}
     if(!positionsResponse.ok)throw Error('Atlas data unavailable');
     const positions=await positionsResponse.json();
+    if(sequence!==loadSequence)return;
     if(positions.schemaVersion!=='1.0'||positions.access!=='ALLOW'||!Array.isArray(positions.records))throw Error('Atlas data invalid');
     const safeHttps = value => {
         try {
@@ -350,10 +397,17 @@ async function loadData() {
         record.source?.sourceId && record.source?.publisher && record.source?.evidence &&
         /^\d{4}-\d{2}-\d{2}$/.test(record.source?.validatedAt || '') &&
         safeHttps(record.source?.url) && safeHttps(record.applicationUrl) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(record.source?.postedAt||'') &&
+        Number.isFinite(Date.parse(record.source.postedAt)) && Date.parse(record.source.postedAt)<=now &&
+        Date.parse(record.source.postedAt)+14*86400000>now &&
+        Date.parse(record.expiresAt)<=Date.parse(record.source.postedAt)+14*86400000 &&
         Number.isFinite(Date.parse(record.firstPublishedAt)) && Date.parse(record.firstPublishedAt) <= now &&
         Number.isFinite(Date.parse(record.expiresAt)) && Date.parse(record.expiresAt) > now &&
         Date.parse(record.expiresAt) <= Date.parse(record.firstPublishedAt) + 14 * 86400000 &&
         Number.isFinite(Date.parse(record.lastVerifiedAt)) && Date.parse(record.lastVerifiedAt) <= now && Date.parse(record.lastVerifiedAt) >= now - 86400000 && Array.isArray(record.skills));
+    const prefs=positions.preferences;
+    preferenceState(Boolean(preferenceOwner&&prefs&&typeof prefs==='object'&&!Array.isArray(prefs)));
+    if(!preferenceLoaded&&preferenceAvailable){restorePreferences(prefs);preferenceLoaded=true;}
     verified=true;asOf=new Date().toISOString();
     renderAtlas();
 }
@@ -370,7 +424,10 @@ function refresh() { return loadData().catch(() => {
 }); }
 renderMaster([]);
 refresh();
-window.addEventListener('pageshow', event => { if (event.persisted && configured) renderAtlas(); });
+window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
+window.GPIR_SUPABASE_CLIENT?.auth?.onAuthStateChange?.(event=>{
+    if(event==='SIGNED_OUT'||event==='SIGNED_IN'){++loadSequence;records=[];unavailableCounts();atlas.replaceChildren();setTimeout(refresh,0);}
+});
 setInterval(refresh,120000);
 
 

@@ -39,7 +39,7 @@ async function withPrimaryStore<T>(run:(store:Store)=>Promise<T>):Promise<T>{
     const row=result.rows[0]
     if(!row)return null
     const value=typeof row.source_payload==='string'?JSON.parse(row.source_payload):row.source_payload
-    if(!validVacancyCatalogue(value)||digest(value)!==row.source_hash)throw Error('VACANCY_PRIMARY_INTEGRITY')
+    if(!validVacancyCatalogue(value,{allowLegacyDates:true})||digest(value)!==row.source_hash)throw Error('VACANCY_PRIMARY_INTEGRITY')
     return {id:row.id,package:value,digest:row.source_hash}
   }
   const plan=async(p:any)=>vacancyItemPlan(p,'primary',(await client.query(
@@ -47,7 +47,7 @@ async function withPrimaryStore<T>(run:(store:Store)=>Promise<T>):Promise<T>{
   )).rows)
   const read=async()=>{
     const saved=await readCatalogue()
-    return saved&&(await plan(saved.package)).complete?saved:null
+    return saved&&validVacancyCatalogue(saved.package)&&(await plan(saved.package)).complete?saved:null
   }
   try {
     return await run({read,commit:async(p,hash)=>{
