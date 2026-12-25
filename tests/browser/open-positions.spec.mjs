@@ -76,17 +76,25 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
         }) }));
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
-    await page.locator('.op-region').filter({ hasText: 'EUROPE' }).locator(':scope > summary').click();
-    await page.locator('.op-country').filter({ hasText: 'United Kingdom' }).locator(':scope > summary').click();
+    await page.locator('#op-master').getByRole('link', { name: 'Europe', exact: true }).click();
+    await expect(page).toHaveURL(/atlasRegion=EU/);
+    await page.locator('#op-master').getByRole('link', { name: 'GB United Kingdom', exact: true }).click();
+    await expect(page).toHaveURL(/countryCode=GB/);
+    await expect(page.locator('.op-country[open]')).toHaveCount(1);
+    const countryCTA = page.getByRole('link', { name: 'Explore United Kingdom opportunities →', exact: true });
+    await expect(countryCTA).toHaveAttribute('href', '#op-jobs-gb');
+    await countryCTA.click();
+    await expect(page.locator('#op-jobs-gb')).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Synthetic QA role' })).toBeVisible();
     await expect(page.getByText('ENTITLED', {exact:true})).toBeVisible();
     await expect(page.getByText('Hiring organization · United Kingdom')).toBeVisible();
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
     await expect(page.locator('#op-master .op-master-region')).toHaveCount(6);
-    await expect(page.getByText('Location · London')).toBeVisible();
+    await expect(page.locator('.op-passport .op-job-employer')).toHaveText('Fixture Bank · London');
     const application = page.getByRole('link', { name: 'Apply at original listing' });
     await expect(application).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
+    await expect(page.getByRole('link', { name: 'Synthetic QA role', exact: true })).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
     await expect(application).toHaveAttribute('rel', 'noopener noreferrer');
     const filters = page.locator('#op-filters');
     await filters.getByLabel('Role family').selectOption('BANKING_PAYMENTS');
@@ -95,7 +103,10 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await filters.getByLabel('Country').selectOption('GB');
     await expect(page.locator('#op-total')).toHaveText('1');
     await filters.getByLabel('Keyword').fill('not a match');
-    await expect(page.locator('#op-total')).toHaveText('0');
+    // The approved Master World card remains a global intelligence summary;
+    // filtering the stream does not change the actual worldwide total.
+    await expect(page.locator('#op-total')).toHaveText('1');
+    await expect(page.locator('.op-passport')).toHaveCount(0);
     await expect(page.getByText('No verified active opportunities match these filters.')).toBeVisible();
     if (test.info().project.name === 'mobile') {
         const dimensions = await page.evaluate(() => ({
@@ -144,7 +155,7 @@ test('Career Atlas does not render a non-entitled record', async ({ page }) => {
 });
 
 
-test('Career Atlas clears cards and prompts on denied subscriber access', async ({ page }) => {
+test('Career Atlas preserves the country shell and withholds vacancy data on denied subscriber access', async ({ page }) => {
     await fixtureSession(page);
     await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route =>
         route.fulfill({status:403,json:{error:'ENTITLEMENT_REQUIRED'},headers:{
@@ -153,6 +164,14 @@ test('Career Atlas clears cards and prompts on denied subscriber access', async 
     await expect(page.getByText('ENTITLED · A GPIR subscription is required to view opportunities.')).toBeVisible();
     await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
     await expect(page.locator('#op-total')).toHaveText('—');
+    await expect(page.locator('#op-master .op-region-title')).toHaveCount(6);
+    await expect(page.locator('.op-passport')).toHaveCount(0);
+    await page.locator('#op-master .op-chip').filter({hasText:'IN India'}).click();
+    await expect(page.locator('.op-country[data-country="IN"]')).toHaveAttribute('open','');
+    await expect(page.locator('.op-country[data-country="IN"] .op-role-label strong').first()).toHaveText('—');
+    await page.getByRole('link',{name:'Explore India opportunities →'}).click();
+    await expect(page.locator('#op-jobs-in')).toBeFocused();
+    await expect(page.locator('.op-passport')).toHaveCount(0);
 });
 
 
