@@ -103,6 +103,18 @@ function selectCountry(country) {
     populateCountries(country.countryCode);
     updateRoute({region:country.region,countryCode:country.countryCode});renderAtlas();showStream();
 }
+// This seal is a display of the existing entitled, active, signed catalogue.
+// It never grants access, overrides original-date evidence, or endorses employers.
+function endorsementSeal() {
+    const seal=node('span','op-ask-seal');
+    seal.title='ASK ENDORSED: GPIR-validated vacancy intelligence, not an endorsement of the employer.';
+    const mark=node('span','op-ask-seal-mark','✓');
+    mark.setAttribute('aria-hidden','true');
+    const words=node('span','op-ask-seal-words');
+    words.append(node('strong','','ASK'),node('small','','ENDORSED'));
+    seal.append(mark,words);
+    return seal;
+}
 function renderMaster(current) {
     const master=document.querySelector('#op-master');
     master.replaceChildren();
@@ -115,7 +127,7 @@ function renderMaster(current) {
         const card=node('article','op-master-region');
         card.style.setProperty('--region-color',color);card.setAttribute('data-atlas-region',key);
         const heading=node('div','op-master-region-head');
-        heading.append(node('span','op-eyebrow','REGION · '+key),node('span','op-master-state',verified?(totals.active?'Verified feed':'No active roles'):'Awaiting verification'));
+        heading.append(node('span','op-eyebrow','REGION · '+key),verified&&totals.active?endorsementSeal():node('span','op-master-state',verified?'No active roles':'Awaiting verification'));
         const title=node('h3');const regionLink=node('a','op-region-title',name);regionLink.href=regionHref(key);
         regionLink.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectRegion(key);}});
         title.append(regionLink);const banner=node('div','op-region-art');banner.setAttribute('aria-hidden','true');card.append(banner,heading,title,node('p','op-muted',description));
@@ -273,7 +285,7 @@ function renderJob(record) {
     panel.append(details);
     const remaining=Math.max(0,Math.ceil((Date.parse(record.expiresAt)-Date.now())/86400000));
     const evidence=node('div','op-passport-evidence');
-    evidence.append(node('strong','','✓ Source validated'),node('span','',remaining+' day'+(remaining===1?'':'s')+' remaining on GPIR'));
+    evidence.append(endorsementSeal(),node('span','',remaining+' day'+(remaining===1?'':'s')+' remaining on GPIR'));
     body.append(evidence);
     const detailsDisclosure=node('details','op-job-evidence');detailsDisclosure.append(node('summary','','Source evidence'),node('p','',record.source?.evidence),node('p','op-muted','Validated '+record.source?.validatedAt));
     if(record.source?.url){const original=node('a','op-original-listing','View original source listing ↗');original.href=record.source.url;original.target='_blank';original.rel='noopener noreferrer';detailsDisclosure.append(original);}
@@ -292,6 +304,7 @@ function renderCountry(country,countryRecords) {
     if(country.countryCode)addFlag(label,country);
     label.append(node('span','op-country-name',country.countryCode==='AE'?'UAE':country.country));
     label.append(node('span','op-country-subtitle',regionLabel(country)+' · COUNTRY CAREER INTELLIGENCE'));
+    if(verified&&countryRecords.length)summary.append(endorsementSeal());
     summary.append(label,node('span','op-country-expand','View country intelligence ↕'));section.append(summary);
     const body=node('div','op-country-body');
     const aggregate=vacancyAggregates(countryRecords);
