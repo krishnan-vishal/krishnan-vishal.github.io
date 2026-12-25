@@ -216,7 +216,8 @@ test('Career Atlas renders neighboring compact passports with accessible role de
     const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();
     if(page.viewportSize().width>650){expect(second.x).toBeGreaterThan(first.x);expect(Math.abs(second.y-first.y)).toBeLessThan(2);}
     else expect(second.y).toBeGreaterThan(first.y);
-    await expect(cards.nth(1).locator('.op-title-link')).toHaveAttribute('href','https://apply.example.test/ROLE-SECOND');
+    await expect(cards.getByRole('link',{name:'Second synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-SECOND');
+    await expect(cards.getByRole('link',{name:'Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
     await cards.first().locator('.op-job-detail-panel>summary').click();
     await expect(cards.first().getByText('Professional mandate')).toBeVisible();
     await expect(page.locator('.op-region-art')).toHaveCount(6);
