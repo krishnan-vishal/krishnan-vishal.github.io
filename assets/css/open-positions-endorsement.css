@@ -1,0 +1,8 @@
+/* #1104: miniature GPIR endorsement seal, conditional on current governed data. */
+.op-ask-seal{display:inline-flex;align-items:center;gap:.28rem;flex:none;width:max-content;max-width:100%;padding:.25rem .43rem;background:#102c38;color:#fffdfa;border:1px solid #d5b86e;border-radius:999px;line-height:1.04;vertical-align:middle;box-shadow:0 1px 4px #102c3820}
+.op-ask-seal-mark{display:grid;place-items:center;width:18px;height:18px;border:1px solid #e5c578;border-radius:50%;color:#e5c578;font-size:.71rem;font-weight:800}
+.op-ask-seal-words{display:grid;gap:.12rem;text-align:left}
+.op-ask-seal-words strong{font-size:.65rem;letter-spacing:.13em;color:#fffdfa;line-height:1}
+.op-ask-seal-words small{font-size:.48rem;letter-spacing:.08em;color:#e5c578;font-weight:700;line-height:1}
+.op-country>summary.op-country-hero>.op-ask-seal{position:absolute;top:.5rem;right:.5rem}
+.op-passport-evidence .op-ask-seal{flex-shrink:0}
