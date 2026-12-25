@@ -256,9 +256,11 @@ jobs:
           const acquisitionPaths=new Set([
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
             'assets/css/open-positions-endorsement.css','pages/repository/open-positions.html',
+            'assets/branding/career-atlas/signature-sans.woff','assets/branding/career-atlas/signature-display-regular.woff2','assets/branding/career-atlas/signature-display-bold.woff2',
+            'supabase/functions/_shared/gpir-open-positions.mjs','supabase/functions/_shared/gpir-open-positions-lever.mjs','supabase/functions/_shared/gpir-open-positions-lifecycle.mjs','supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs','scripts/verify-open-positions-source-delta.mjs',
             'supabase/functions/_shared/gpir-open-positions-cycle.mjs',
             'supabase/functions/_shared/gpir-open-positions-freshness.mjs',
-            'tests/open-positions-continuation.test.mjs','tests/open-positions-template-delta.test.mjs',
+            'tests/open-positions-continuation.test.mjs','tests/open-positions-template-delta.test.mjs','tests/open-positions-source-delta.test.mjs','tests/open-positions.test.mjs',
             'tests/browser/open-positions.spec.mjs','docs/GPIR_1104_CONTINUATION.md',
             '.github/workflows/g1-r07-tests.yml'
           ]);

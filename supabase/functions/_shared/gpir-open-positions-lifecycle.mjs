@@ -1,4 +1,5 @@
 import { fetchStructuredSource } from './gpir-open-positions.mjs';
+import { isSmartRecruitersPostingLink } from './gpir-open-positions-smartrecruiters.mjs';
 import { isLeverPostingLink } from './gpir-open-positions-lever.mjs';
 
 function applicationUrlAllowed(value, source) {
@@ -13,6 +14,7 @@ async function verifyApplicationLink(record, source, fetchImpl) {
     if (!applicationUrlAllowed(record.applicationUrl, source)) return false;
     // An exact matching apply URL exposed by the active official employer inventory is authoritative.
     if (source.adapter === 'lever-postings-v0') return isLeverPostingLink(record, source);
+    if (source.adapter === 'smartrecruiters-postings-v1') return isSmartRecruitersPostingLink(record,source);
     try {
         const response = await fetchImpl(record.applicationUrl, {
             method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000)
@@ -21,7 +23,7 @@ async function verifyApplicationLink(record, source, fetchImpl) {
     } catch { return false; }
 }
 
-export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, now = new Date(), countryRegistry = [] }) {
+export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null }) {
     const enabled = sources.filter(source => source.approved === true && source.enabled === true && source.completeSnapshot === true);
     const report = { discovery: 0, refreshed: 0, retired: 0, expired: 0 };
     await rpc('gpir_open_positions_sync_source_registry', { p_sources: enabled });
@@ -30,7 +32,7 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
     const feeds = new Map();
     const getFeed = async source => {
         if (!feeds.has(source.sourceId)) {
-            const records = await fetchStructuredSource(source, { fetchImpl, now, countryRegistry });
+            const records = await fetchStructuredSource(source, { fetchImpl, now, countryRegistry, lookupHints });
             if (new Set(records.map(record => record.dedupeKey)).size !== records.length)
                 throw new Error('VACANCY_DUPLICATE_INVENTORY');
             feeds.set(source.sourceId, records);
@@ -91,4 +93,5 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
     }
     return report;
 }
+
 

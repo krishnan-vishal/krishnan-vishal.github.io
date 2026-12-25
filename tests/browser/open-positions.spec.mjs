@@ -90,7 +90,7 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.getByText('Hiring organization · United Kingdom')).toBeVisible();
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
-    await expect(page.locator('#op-master .op-master-region')).toHaveCount(9);
+    await expect(page.locator('#op-master .op-master-region')).toHaveCount(8);
     await expect(page.locator('#op-master [data-atlas-region="UK"] .op-ask-seal')).toHaveCount(1);
     await expect(page.locator('#op-master .op-ask-seal')).toHaveCount(1);
     await expect(page.locator('.op-country[open] .op-ask-seal')).toBeVisible();
@@ -99,12 +99,12 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.locator('.op-passport .op-job-employer')).toHaveText('Fixture Bank · London');
     const application = page.getByRole('link', { name: 'Apply at original listing' });
     await expect(application).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
-    await expect(page.getByRole('link', { name: 'Synthetic QA role', exact: true })).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
+    await expect(page.getByRole('button', { name: 'Synthetic QA role', exact: true })).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(application).toHaveAttribute('rel', 'noopener noreferrer');
     const filters = page.locator('#op-filters');
     await filters.getByLabel('Role family').selectOption('BANKING_PAYMENTS');
     await filters.getByLabel('Work arrangement').selectOption('HYBRID');
-    await filters.getByLabel('Region').selectOption('EUROPE');
+    await filters.getByLabel('Region').selectOption('UK');
     await filters.getByLabel('Country').selectOption('GB');
     await expect(page.locator('#op-total')).toHaveText('1');
     await filters.getByLabel('Keyword').fill('not a match');
@@ -140,6 +140,8 @@ test('Career Atlas removes an expired card and its counts without a relay refres
     });
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
+    await page.locator('#op-master').getByRole('link',{name:'United Kingdom',exact:true}).click();
+    await page.locator('.op-signature-country').filter({hasText:'United Kingdom'}).click();
     await expect(page.getByRole('heading', { name: 'Synthetic QA role', includeHidden: true })).toHaveCount(1);
     await page.clock.fastForward(30000);
     await expect(page.locator('#op-total')).toHaveText('0');
@@ -170,11 +172,12 @@ test('Career Atlas preserves the country shell and withholds vacancy data on den
     await expect(page.getByText('ENTITLED · A GPIR subscription is required to view opportunities.')).toBeVisible();
     await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
     await expect(page.locator('#op-total')).toHaveText('—');
-    await expect(page.locator('#op-master .op-region-title')).toHaveCount(9);
+    await expect(page.locator('#op-master .op-region-title')).toHaveCount(8);
     await expect(page.locator('.op-passport')).toHaveCount(0);
     await expect(page.locator('.op-ask-seal')).toHaveCount(0);
     await page.locator('#op-master .op-chip').filter({hasText:'IN India'}).click();
     await expect(page.locator('.op-country[data-country="IN"]')).toHaveAttribute('open','');
+    await page.locator('.op-country[data-country="IN"] .op-signature-distribution>summary').click();
     await expect(page.locator('.op-country[data-country="IN"] .op-role-label strong').first()).toHaveText('—');
     await page.getByRole('link',{name:'Explore India opportunities →'}).click();
     await expect(page.locator('#op-jobs-in')).toBeFocused();
@@ -223,9 +226,14 @@ test('Career Atlas renders neighboring compact passports with accessible role de
     const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();
     if(page.viewportSize().width>650){expect(second.x).toBeGreaterThan(first.x);expect(Math.abs(second.y-first.y)).toBeLessThan(2);}
     else expect(second.y).toBeGreaterThan(first.y);
-    await expect(cards.getByRole('link',{name:'Second synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-SECOND');
-    await expect(cards.getByRole('link',{name:'Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
-    await cards.first().locator('.op-job-detail-panel>summary').click();
-    await expect(cards.first().getByText('Professional mandate')).toBeVisible();
-    await expect(page.locator('.op-region-art')).toHaveCount(9);
+    await expect(cards.getByRole('button',{name:'Second synthetic QA role',exact:true})).toHaveAttribute('aria-haspopup','dialog');
+    await expect(cards.getByRole('button',{name:'Synthetic QA role',exact:true})).toHaveAttribute('aria-haspopup','dialog');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await cards.getByRole('button',{name:'Synthetic QA role',exact:true}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('dialog',{name:'Synthetic QA role'}).getByText('Professional mandate')).toBeVisible();
+    await expect(page.getByRole('dialog',{name:'Synthetic QA role'}).getByRole('link',{name:'Apply at original listing: Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
+    await page.getByRole('button',{name:'Close role'}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(cards).toHaveCount(2);
 });

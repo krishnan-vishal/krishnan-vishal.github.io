@@ -71,3 +71,33 @@ test('bounded authoritative lookup can qualify 100+ distinct dated candidates wi
     assert.equal(accepted.find(r=>r.dedupeKey===retained.dedupeKey).source.postedAt,'2026-12-20');
     assert.ok(!accepted.some(r=>r.dedupeKey===rejected.dedupeKey));
 });
+
+test('provider creation metadata prioritizes recent lookup only and is never accepted as a posting date',async()=>{
+    const older=record('older'),candidate=record('recent');
+    const requested=[];
+    const result=await scopeOriginalPostingDates([older,candidate],{
+        active:[],sourceRegistry:[src],now,maxLookups:1,lookupHints:new Map([[older.dedupeKey,+now-60*86400000],[candidate.dedupeKey,+now-86400000]]),
+        fetchImpl:async url=>{requested.push(url);return new Response('<html>No authoritative datePosted</html>',{headers:{'content-type':'text/html'}});}
+    });
+    assert.deepEqual(requested,[candidate.source.url]);
+    assert.deepEqual(result,[]);
+});
+
+test('SmartRecruiters public inventory uses explicitly released date, validates exact detail and link, withholds stale/unknown/closed roles',async()=>{
+    const {fetchSmartRecruitersPostings,isSmartRecruitersPostingLink}=await import('../supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs');
+    const source={sourceId:'smartrecruiters-fixture',publisher:'Fixture Bank',adapter:'smartrecruiters-postings-v1',site:'Fixture',feedUrl:'https://api.smartrecruiters.com/v1/companies/Fixture/postings',approved:true,enabled:true,completeSnapshot:true};
+    const row=(id,date)=>({id,uuid:'uuid-'+id,jobAdId:'ad-'+id,name:'Payment Manager',releasedDate:date,visibility:'PUBLIC',company:{identifier:'Fixture'},location:{country:'gb'},ref:source.feedUrl+'/'+id});
+    const fresh=row('123','2026-12-23T12:00:00Z'),old=row('124','2026-11-23T00:00:00Z'),unknown=row('125',null),closed=row('126','2026-12-23T12:00:00Z');
+    const detail=r=>({...r,active:r!==closed,postingUrl:'https://jobs.smartrecruiters.com/Fixture/'+r.id+'-payment-manager',applyUrl:'https://jobs.smartrecruiters.com/Fixture/'+r.id+'-payment-manager?oga=true',location:{country:'gb',city:'London',hybrid:true}});
+    const req=[];const res=v=>new Response(JSON.stringify(v),{headers:{'content-type':'application/json'}});
+    const result=await fetchSmartRecruitersPostings(source,{now,countryRegistry:[{country:'United Kingdom',countryCode:'GB',region:'EUROPE'}],fetchImpl:async url=>{
+        req.push(url);if(url.includes('?limit='))return res({totalFound:4,content:[fresh,old,unknown,closed]});
+        return res(detail(url.endsWith('/123')?fresh:closed));
+    }});
+    assert.equal(req.length,3);assert.equal(result.length,1);assert.equal(result[0].datePosted,'2026-12-23');
+    assert.equal(result[0].countryCode,'GB');assert.equal(result[0].workMode,'HYBRID');
+    const record={requisitionId:'123',source:{url:result[0].sourceUrl},applicationUrl:result[0].applicationUrl};
+    assert.equal(isSmartRecruitersPostingLink(record,source),true);
+    assert.equal(isSmartRecruitersPostingLink({...record,applicationUrl:'https://jobs.smartrecruiters.com/Other/123-payment-manager?oga=true'},source),false);
+    await assert.rejects(fetchSmartRecruitersPostings(source,{now,fetchImpl:async()=>res({totalFound:4,content:[fresh]})}),/INCOMPLETE_INVENTORY/);
+});

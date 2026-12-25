@@ -41,7 +41,7 @@ function vacancyCountry(explicitCode, labels, registry) {
     return null;
 }
 
-function roleFor(title, team) {
+export function roleFor(title, team) {
     const value = `${title} ${team}`.toLowerCase();
     for (const [pattern, role] of [
         [/\b(front[- ]?end|ui engineer)\b/, 'IT_FRONTEND'],
@@ -60,7 +60,7 @@ function roleFor(title, team) {
     return 'OTHER';
 }
 
-function experienceFor(value) {
+export function experienceFor(value) {
     if (/\b\d{1,2}\s*(?:\+|[-–]\s*\d{1,2})\s+years?\s+(?:of\s+)?(?:(?:relevant|professional|work)\s+)?experience\b/i.test(value)) {
         return null;
     }
@@ -175,7 +175,7 @@ function summaryFor(posting, team, location) {
     ].filter(Boolean).join(' · '), 800);
 }
 
-function employmentTypeFor(commitment) {
+export function employmentTypeFor(commitment) {
     const normalized = String(commitment || '').toLowerCase().replace(/[\s-]+/g, '');
     return ({
         fulltime: 'FULL_TIME',
@@ -264,6 +264,7 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
                 visa: '',
                 relocation: '',
                 datePosted: posting.datePosted,
+                sourceLookupCreatedAt: Number.isSafeInteger(posting.createdAt) ? posting.createdAt : null,
                 deadline: null,
                 sourceUrl: posting.hostedUrl,
                 applicationUrl: posting.applyUrl,
