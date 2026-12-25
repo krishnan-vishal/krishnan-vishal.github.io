@@ -25,7 +25,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
             default: throw Error('VACANCY_CYCLE_OPERATION_DENIED');
         }
     }});
-    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl});
+    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl,maxLookups:240,maxParallel:12,lookupBudgetMs:48000});
     const id=await stage(batch);
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('VACANCY_RAW_RECEIPT_INVALID');
     const decision=await rpc('gpir_open_positions_decide_cycle',{p_raw_id:id,p_approved_sources:enabled});

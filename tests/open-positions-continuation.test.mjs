@@ -49,3 +49,25 @@ test('native private gateway patch is exact-base bound, additive, and retains cl
     assert.match(patch,/get_relay_health/);
     assert.throws(()=>patchGateway(fixture+'\n// unexpected drift',gatewayDigest(fixture)),/BASE_CHANGED/);
 });
+
+
+test('bounded authoritative lookup can qualify 100+ distinct dated candidates without resetting dates or rechecking accepted evidence',async()=>{
+    const now=new Date('2026-12-25T12:00:00Z');
+    const rows=Array.from({length:144},(_,i)=>record('fresh-'+i));
+    const retained=record('retained','2026-12-20');
+    const rejected=record('undated');
+    const prior=[retained];
+    const requests=[];
+    const accepted=await scopeOriginalPostingDates([...rows,retained,rejected],{
+        active:prior,sourceRegistry:[src],now,maxLookups:240,maxParallel:12,
+        fetchImpl:async url=>{
+            requests.push(url);const current=[...rows,rejected].find(r=>r.source.url===url);
+            return new Response(current===rejected?'<html>No original posting date</html>':html(current,'2026-12-24'),{headers:{'content-type':'text/html'}});
+        }
+    });
+    assert.equal(accepted.length,145);
+    assert.equal(requests.length,145);
+    assert.ok(!requests.includes(retained.source.url));
+    assert.equal(accepted.find(r=>r.dedupeKey===retained.dedupeKey).source.postedAt,'2026-12-20');
+    assert.ok(!accepted.some(r=>r.dedupeKey===rejected.dedupeKey));
+});

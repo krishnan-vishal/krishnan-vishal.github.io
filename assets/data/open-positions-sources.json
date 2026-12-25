@@ -314,6 +314,110 @@
       "completeSnapshot": true,
       "regions": [],
       "countries": []
+    },
+    {
+      "sourceId": "lever-dlocal",
+      "publisher": "dLocal",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "dlocal",
+      "feedUrl": "https://api.lever.co/v0/postings/dlocal?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Original employer ATS board: https://jobs.lever.co/dlocal; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-mamamoney",
+      "publisher": "Mama Money",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "mamamoney",
+      "feedUrl": "https://api.lever.co/v0/postings/mamamoney?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Original employer ATS board: https://jobs.lever.co/mamamoney; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-payjoy",
+      "publisher": "PayJoy",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "payjoy",
+      "feedUrl": "https://api.lever.co/v0/postings/payjoy?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Original employer ATS board: https://jobs.lever.co/payjoy; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-xsolla",
+      "publisher": "Xsolla",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "xsolla",
+      "feedUrl": "https://api.lever.co/v0/postings/xsolla?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Original employer ATS board: https://jobs.lever.co/xsolla; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
     }
   ]
 }
