@@ -91,7 +91,7 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
     await expect(page.locator('#op-master .op-master-region')).toHaveCount(6);
-    await expect(page.getByText('Location · London')).toBeVisible();
+    await expect(page.locator('.op-passport .op-job-employer')).toHaveText('Fixture Bank · London');
     const application = page.getByRole('link', { name: 'Apply at original listing' });
     await expect(application).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
     await expect(page.getByRole('link', { name: 'Synthetic QA role', exact: true })).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
