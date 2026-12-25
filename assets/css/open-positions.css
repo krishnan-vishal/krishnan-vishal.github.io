@@ -131,3 +131,98 @@ footer { padding: 1.5rem; text-align: center; color: var(--op-muted); }
 .op-job-apply { display:block;background:#102c38;color:#fff;text-align:center;text-decoration:none;padding:1rem;border-radius:.65rem;margin:.9rem 0 .4rem; }
 .op-passport-stream { display:grid;gap:.7rem; }
 @media(max-width:760px) { .op-master,.op-country-grid{grid-template-columns:1fr;} .op-master-region{padding:1rem;} .op-country > summary.op-country-hero{min-height:200px;} }
+
+/* 24 Dec approved card repair: all live numbers remain data-bound, no artwork
+   is used as a static card or contains illustrative vacancy values. */
+:root{--op-paper:#f8f4ea;--op-card:#fffcf6;--op-ink:#102c38;--op-gold:#ae975c;--op-line:#d8ccac}
+main{max-width:1360px;padding:1.2rem clamp(.65rem,2vw,2rem)}
+.op-world-card{border:1px solid #c9b47c;border-radius:22px;background:linear-gradient(135deg,#fffdf8 0%,#f7f1e4 100%);padding:clamp(1rem,3vw,2.4rem);box-shadow:0 10px 35px #1a302717;margin-bottom:1.4rem}
+.op-world-brand{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding-bottom:1.1rem;border-bottom:1px solid #dbcfb3}
+.op-world-logo,.op-passport-brand{display:flex;align-items:center;gap:.65rem;text-decoration:none;color:inherit}
+.op-world-logo img{object-fit:contain;background:#fff;border-radius:50%}
+.op-world-logo span,.op-passport-brand span{display:grid;line-height:1.1;letter-spacing:.1em}
+.op-world-logo strong{font-size:1.65rem}
+.op-world-logo small,.op-passport-brand small{font-size:.57rem;letter-spacing:.13em;color:var(--op-gold);margin-top:.18rem}
+.op-world-brand>.op-eyebrow{text-align:right;margin:0;color:#90743b}
+.op-world-overview{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1.4rem;padding:1.4rem 0 1.65rem}
+.op-world-overview .op-intro{display:block;min-width:0}
+.op-world-overview .op-intro h2{color:#142b48;font-size:clamp(2rem,3.5vw,3.4rem);line-height:1.05;margin:0 0 .55rem}
+.op-world-overview .op-intro p{margin:.4rem 0;font-size:.96rem;color:#4c5e69}
+.op-world-overview .op-intro .op-status{text-align:left;font-size:.82rem}
+.op-world-overview .op-summary{margin:0;gap:.55rem}
+.op-world-overview .op-summary>div{background:#fffdf8;border:1px solid #d8caab;border-radius:10px;padding:1.05rem .8rem;min-height:88px}
+.op-world-overview .op-summary strong{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1;color:#142b48}
+.op-world-overview .op-summary>div:first-child strong{color:#a18745}
+.op-world-overview .op-summary span{font-size:.76rem}
+.op-master{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.op-master-region{background:#fffdf9;border:1px solid #d9cdb1;border-left:6px solid var(--region-color);border-radius:14px;box-shadow:0 8px 18px #23362b15;padding:1.15rem;gap:.75rem}
+.op-region-title{color:#132b45;text-decoration:none}
+.op-region-title:hover,.op-title-link:hover{text-decoration:underline;text-underline-offset:.18em}
+.op-master-region h3{font-size:1.37rem;line-height:1.2}
+.op-master-state{color:#52655b;background:#f8f6ed}
+.op-chip{display:inline-block;text-decoration:none;white-space:normal;background:#fffdf9;border-color:#ded2b8;color:#243a47}
+.op-chip:hover{background:#f0e9d8}
+.op-more-countries[open]{display:flex;flex-wrap:wrap;gap:.25rem}
+.op-region-metrics{gap:.35rem}
+.op-world-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-top:1px solid #d9cdb1;margin-top:1.35rem;padding-top:1rem;font-size:.77rem;color:#59665f}
+.op-world-foot .op-asof{margin:0;white-space:normal}
+.op-region{background:transparent;overflow:visible}
+.op-region>summary{border-radius:.75rem}
+.op-country-grid{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:1.4rem;justify-items:center}
+.op-country{border:1px solid #c1ac73;border-radius:20px;background:#fffcf7;width:100%;max-width:880px;box-shadow:0 7px 20px #26363710}
+.op-country-shell{width:100%;max-width:880px;min-width:0}.op-country-shell:has(.op-country[open]){grid-column:1/-1}.op-country-shell>.op-country:not([open])+.op-passport-stream{display:none}
+.op-country>summary.op-country-hero{display:grid;place-items:center;justify-items:center;align-content:center;min-height:0;aspect-ratio:16/9;padding:1.3rem;background:#102c38;cursor:pointer}
+.op-country.op-country-photo>summary.op-country-hero{background:linear-gradient(#102c381c,#102c3830),var(--op-country-photo) center/cover}
+.op-country-hero-label{display:flex;align-items:center;justify-content:flex-start;gap:.55rem;background:#102c38;border-radius:15px;padding:1.2rem 1.15rem;max-width:95%;width:max-content;box-shadow:0 5px 16px #0002}
+.op-country-name{font-size:clamp(1.15rem,3vw,1.65rem);line-height:1.25}
+.op-country-subtitle{font-size:clamp(.65rem,1.4vw,.86rem);line-height:1.35;color:#e2cc91;margin-top:.4rem}
+.op-country-body{padding:clamp(1rem,2.3vw,1.6rem);color:#1c282b}
+.op-country-metrics{padding:.25rem 0 1.45rem;gap:1rem;margin:0}
+.op-country-metrics .op-metric strong{font-size:clamp(1.55rem,3vw,2.15rem)}
+.op-country-metrics:not(.op-mode-metrics) .op-metric:first-child strong{color:#a38b50}
+.op-country-metrics .op-metric span{font-size:.9rem;color:#576161}
+.op-country-body>h4{font-size:1.17rem;margin:1.4rem 0 1rem}
+.op-role-row{margin:.85rem 0;gap:.5rem}
+.op-role-label{font-size:.96rem}
+.op-role-meter{height:7px;background:#edebe6}
+.op-role-fill{background:#b39b59}
+.op-mode-metrics{margin-top:1.4rem;border-top:1px solid #e0dacf;border-bottom:0;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.15rem 0 .6rem}
+.op-mode-metrics .op-mode-icon{font-size:1.25rem;color:#a38b50}
+.op-job-apply{background:#102c38;color:#fff;border-radius:12px;padding:1.05rem;min-height:56px;font-weight:700;text-align:center}
+.op-job-apply:hover{background:#1c4350}
+.op-artwork-credit{font-size:.7rem;color:#65716c;margin:.35rem 0}
+.op-passport-stream{scroll-margin-top:1rem;margin-top:1.5rem;gap:1.2rem;outline:none}
+.op-jobs-heading{font-size:1rem;color:#94783d;letter-spacing:.03em;margin:0}
+.op-passport{padding:0;background:#fffcf6;max-width:780px;width:100%;margin:0 auto;border-radius:18px;box-shadow:0 8px 17px #24312f10}
+.op-passport-head{padding:1rem 1.3rem;min-height:78px;background:#102c38;border-bottom:2px solid #b49c5e}
+.op-passport-prefix .op-eyebrow{font-size:.84rem;color:#e5ca7d}
+.op-passport-prefix{font-size:.84rem;letter-spacing:.04em}
+.op-passport-logo{object-fit:contain;padding:3px}
+.op-passport-brand{flex-shrink:0}
+.op-passport-brand strong{color:#fff;font-size:1.05rem}
+.op-passport-body{padding:1.35rem;background:#fffdf7;color:#152b35}
+.op-passport-identity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:start}
+.op-passport-identity-copy{min-width:0}
+.op-job-country{display:flex;align-items:center;gap:.5rem;color:#92783f;font-size:.73rem;font-weight:700;letter-spacing:.06em}
+.op-job-country img{width:32px;height:22px}
+.op-passport-body h4{font-size:clamp(1.45rem,3vw,2.1rem);line-height:1.13;margin:.8rem 0 .45rem}
+.op-title-link{color:#132d3b;text-decoration:none}
+.op-job-employer{color:#526369;font-size:1rem}
+.op-firm-country{font-size:.71rem;color:#65716c}
+.op-job-landmark{position:relative;width:120px;height:115px;overflow:hidden;border-radius:10px;background:#102c38}
+.op-job-landmark>img{width:100%;height:100%;object-fit:cover}
+.op-job-landmark-label{position:absolute;bottom:0;left:0;right:0;background:#102c38a8;color:#fff;display:flex;align-items:center;gap:.35rem;padding:.4rem;font-size:.73rem}
+.op-passport-metrics{margin-top:1rem;border-block:1px solid #e0dacf;padding:1rem 0;gap:.8rem}
+.op-passport-metrics .op-metric{border-right:1px solid #e0dacf;padding-right:.45rem}
+.op-passport-metrics .op-metric:last-child{border:0}
+.op-passport-metrics .op-metric:first-child strong{color:#a38b50}
+.op-passport-body h5{color:#92783f;font-size:.78rem;letter-spacing:.08em;margin:1.25rem 0 .45rem}
+.op-job-skills li{background:#f2eee3;border:1px solid #e2d9c2;border-radius:99px;padding:.4rem .65rem;color:#263a3c}
+.op-passport-details{gap:.8rem;padding-top:.9rem;font-size:.88rem}
+.op-passport-evidence{background:#f0f3eb;border:1px solid #dce4d3;padding:.9rem;color:#436546}
+.op-passport-body .op-muted{font-size:.8rem}
+.op-job-evidence summary{font-size:.8rem;color:#526369}
+.op-atlas{scroll-margin-top:1rem;outline:none}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #b59857;outline-offset:3px}
+@media(max-width:900px){.op-world-overview{grid-template-columns:1fr}.op-master{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.op-master{grid-template-columns:1fr}.op-world-brand{align-items:flex-start}.op-world-brand>.op-eyebrow{font-size:.62rem}.op-world-brand .op-world-logo strong{font-size:1.1rem}.op-world-logo img{width:37px;height:37px}.op-world-foot{flex-direction:column;align-items:flex-start}.op-world-overview .op-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.op-world-overview .op-summary>div{padding:.65rem .4rem}.op-world-overview .op-summary span{font-size:.65rem}.op-country>summary.op-country-hero{aspect-ratio:16/10}.op-country-metrics .op-metric span{font-size:.76rem}.op-passport-head{padding:.9rem}.op-passport-body{padding:.95rem}.op-job-landmark{width:74px;height:86px}.op-job-country{font-size:.64rem}.op-job-country img{width:24px;height:16px}.op-passport-identity{gap:.65rem}.op-passport-brand{gap:.3rem}.op-passport-brand strong{font-size:.84rem}.op-passport-brand small{font-size:.47rem}.op-passport-metrics .op-metric strong{font-size:1rem}.op-role-label{font-size:.82rem}}
