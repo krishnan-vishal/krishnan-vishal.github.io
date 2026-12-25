@@ -146,3 +146,22 @@ test('Teamtailor public RSS qualification requires matching employer, original d
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,rss.replace(ad,'https://elsewhere.test/jobs/123-payment-manager'))}),/INVENTORY_IDENTITY/);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,'<!DOCTYPE rss>'+rss)}),/RSS_INVALID/);
 });
+
+test('Lever permits one bounded transport retry, still rejects second failure and non-transport response errors',async()=>{
+    const {fetchLeverPostings}=await import('../supabase/functions/_shared/gpir-open-positions-lever.mjs');
+    const source={sourceId:'lever-fixture',publisher:'Fixture Payments',site:'fixture',feedUrl:'https://api.lever.co/v0/postings/fixture?mode=json',approved:true,enabled:true,completeSnapshot:true};
+    const requested=[];
+    const data=options=>new Response(JSON.stringify([]),{headers:{'content-type':'application/json'},...options});
+    const rows=await fetchLeverPostings(source,{now,fetchImpl:async(url,opt)=>{
+        requested.push(url);assert.equal(opt.method,'GET');assert.equal(opt.redirect,'error');
+        if(requested.length===1)throw new DOMException('timeout','TimeoutError');
+        return data();
+    }});
+    assert.deepEqual(rows,[]);assert.equal(requested.length,2);assert.equal(requested[0],requested[1]);
+    let failed=0;
+    await assert.rejects(fetchLeverPostings(source,{now,fetchImpl:async()=>{failed++;throw new DOMException('timeout','TimeoutError');}}),/timeout/);
+    assert.equal(failed,2);
+    let bad=0;
+    await assert.rejects(fetchLeverPostings(source,{now,fetchImpl:async()=>{bad++;return data({status:503});}}),/LEVER_SOURCE_UNAVAILABLE|LEVER_FEED_UNAVAILABLE|LEVER_INVENTORY_UNAVAILABLE|LEVER_HTTP/);
+    assert.equal(bad,1);
+});
