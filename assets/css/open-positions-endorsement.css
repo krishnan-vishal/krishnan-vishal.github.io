@@ -235,3 +235,114 @@ main{padding-block:.75rem;text-align:left}
  .op-world-brand-meta .op-eyebrow{font-size:.62rem}
  .op-filter-actions button{flex:1 1 8rem}
 }
+
+/* #1104 single integrated career atlas shell. This stylesheet is loaded only
+   by Open Positions: shared homepage, FX and other Smart Cards are untouched. */
+.op-workspace{
+ max-width:1360px;margin:clamp(.5rem,1.5vw,1.25rem) auto;
+ border:2px solid transparent;border-radius:18px;overflow:hidden;
+ background:radial-gradient(ellipse at 82% 22%,#241f57,#11192e 45%,#0d1729) padding-box,
+ linear-gradient(130deg,#e4c681,#785cbe 37%,#78cfc8 62%,#e4c681) border-box;
+ color:#fff;
+}
+.op-workspace .op-mast{display:block;padding:.85rem clamp(.7rem,2vw,1.5rem) .65rem;background:transparent;border-bottom:1px solid #ffffff28;color:#fff}
+.op-header-title{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
+.op-header-title .op-brand{gap:.55rem;min-width:0}
+.op-header-title .op-brand strong{font-size:1.05rem;letter-spacing:.08em}
+.op-header-title .op-brand small{font-size:.67rem;letter-spacing:0;white-space:normal;line-height:1.3}
+.op-workspace .op-breadcrumb{margin:0;display:flex;align-items:center;gap:.35rem .9rem;flex-wrap:wrap}
+.op-workspace .op-breadcrumb a{color:#e5eef7;text-decoration:none;font-size:.79rem}
+.op-workspace .op-breadcrumb a:hover,.op-workspace .op-breadcrumb a[aria-current]{color:#ffe3a1;text-decoration:underline;text-underline-offset:.2em}
+.op-page-title{margin:.65rem 0 .55rem}
+.op-page-title h1{font-size:clamp(1.5rem,2.5vw,2.1rem);margin:0;text-align:left}
+.op-page-title p{font-size:.83rem;margin:.2rem 0}
+.op-workspace .op-filters{background:transparent;border:0;border-top:1px solid #ffffff25;border-radius:0;padding:.6rem 0 0;gap:.4rem .6rem}
+.op-workspace .op-filter-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .65rem}
+.op-workspace .op-filter-heading h2{color:#ffe3a1;font-size:.98rem}
+.op-workspace .op-filter-heading p,.op-workspace .op-filters label{color:#e5edf5}
+.op-workspace .op-filters label{font-size:.75rem}
+.op-workspace .op-filters input,.op-workspace .op-filters select,.op-workspace .op-filters button{min-height:32px;padding:.32rem .5rem}
+.op-workspace .op-filters button{font-size:.75rem;background:#ffffff10;color:#e9f1f7;border-color:#ffffff60}
+.op-workspace .op-filters button:hover:not(:disabled){background:#ffffff25}
+.op-workspace main{max-width:none;padding:.65rem clamp(.7rem,2vw,1.5rem) .75rem;margin:0;text-align:left}
+.op-workspace #op-status,.op-workspace #op-preference-status,.op-workspace .op-legal{color:#d8e3ed}
+.op-workspace .op-world-card{margin:0;padding:.1rem 0 .5rem;background:transparent;border:0;box-shadow:none;border-radius:0}
+.op-workspace .op-world-brand{padding:.1rem 0 .25rem}
+.op-workspace .op-region-directory{margin:.5rem 0 0;gap:1px;padding:1px;background:#ffffff30;border-radius:11px;overflow:hidden}
+.op-workspace .op-region-directory .op-master-region{border:0;border-left:3px solid var(--region-color);border-radius:0;box-shadow:none;background:linear-gradient(100deg,var(--region-base),#111a2c);padding:.55rem .7rem;gap:.25rem}
+.op-workspace .op-region-directory .op-master-region h3{font-size:1rem}
+.op-workspace .op-region-directory .op-master-region .op-region-metrics{padding:.25rem 0 0}
+.op-workspace .op-region-directory .op-master-region .op-muted{font-size:.68rem}
+.op-workspace .op-scope-nav{color:#e5edf5;margin:.1rem 0 .5rem}
+.op-workspace .op-scope-nav a{color:#ffe3a1;border-color:#baaa7c;background:#ffffff0a}
+.op-workspace .op-signature-region{border:0;border-radius:0;padding:.25rem 0 .5rem;background:transparent;box-shadow:none}
+.op-workspace .op-signature-region-overview{margin:.2rem 0 .5rem}
+.op-workspace .op-signature-region .op-signature-country{border-radius:8px}
+.op-country-workspace{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,2fr);gap:.8rem;align-items:start;border-top:1px solid #ffffff38;padding-top:.5rem}
+.op-country-workspace>.op-country{margin:0;min-width:0;border-color:#ffffff35;background:radial-gradient(ellipse at 80% 0%,var(--region-base),#111b2d 80%)}
+.op-country-workspace>.op-country>summary.op-country-hero{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;padding:.7rem;gap:.45rem}
+.op-country-workspace .op-country-hero-label{flex:none;max-width:100%;width:100%;justify-content:flex-start}
+.op-country-workspace .op-country-hero-label .op-country-subtitle{flex:1 0 100%;font-size:.65rem}
+.op-country-workspace .op-country-summary-meta{gap:.4rem}
+.op-country-workspace .op-country-expand{justify-self:start}
+.op-country-workspace .op-country-body{padding:.65rem}
+.op-country-workspace .op-country-metrics{gap:.3rem}
+.op-country-workspace .op-passport-stream{margin:0;min-width:0;border-left:1px solid #ffffff25;padding-left:.65rem}
+.op-workspace .op-jobs-heading{color:#ffe3a1;font-size:.95rem}
+.op-workspace .op-stream-heading{margin:0 0 .4rem}
+.op-workspace .op-passport-stream .op-signature-vacancies{max-height:clamp(330px,64vh,650px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:.3rem;gap:.35rem}
+.op-workspace .op-signature-job.op-passport{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto;gap:.5rem;padding:.5rem .65rem}
+.op-workspace .op-signature-job .op-title-link{font-size:.95rem;line-height:1.25;overflow-wrap:anywhere}
+.op-job-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.16rem .4rem}
+.op-job-fact,.op-job-compact-skills{font-size:.67rem;line-height:1.25;color:#38465a;overflow-wrap:anywhere}
+.op-job-fact strong,.op-job-compact-skills strong{color:#142b48}
+.op-job-compact-skills span{display:inline}
+.op-workspace .op-compact-summary{font-size:.72rem;-webkit-line-clamp:2}
+.op-workspace .op-legal{border-color:#ffffff30;margin:.4rem 0 0;padding:.5rem 0 0}
+.op-workspace .op-empty{color:#142b48;background:#fffdfa}
+.op-workspace .op-ask-seal,.op-signature-dialog .op-ask-seal{
+ display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:0;
+ width:62px;height:62px;min-width:62px;padding:4px;
+ border:1.5px solid #d6b46d;border-radius:50%;background:#101c31;color:#e1c27e;
+ box-shadow:inset 0 0 0 3px #101c31,inset 0 0 0 4px #b89a5e;box-sizing:border-box;
+ font-family:Georgia,serif;text-align:center;line-height:1;
+}
+.op-workspace .op-ask-seal .op-ask-seal-mark,.op-signature-dialog .op-ask-seal .op-ask-seal-mark{
+ display:grid;place-items:center;border:1px solid #e1c27e;border-radius:4px 4px 8px 8px;width:14px;height:15px;font-size:.65rem;line-height:1;margin:0 0 1px
+}
+.op-workspace .op-ask-seal-words,.op-signature-dialog .op-ask-seal-words{display:grid;justify-items:center;gap:1px}
+.op-workspace .op-ask-seal-words strong,.op-signature-dialog .op-ask-seal-words strong{color:#e1c27e;font-size:.72rem;letter-spacing:.08em}
+.op-workspace .op-ask-seal-words small,.op-signature-dialog .op-ask-seal-words small{color:#e1c27e;font-size:.31rem;letter-spacing:.035em}
+.op-ask-seal-gpir{border-top:1px solid #9d864e;padding-top:2px;color:#fff;font-size:.37rem;letter-spacing:.14em}
+.op-workspace .op-signature-job .op-ask-seal,.op-workspace .op-signature-country .op-ask-seal,.op-workspace .op-master-region .op-ask-seal{width:53px;height:53px;min-width:53px}
+.op-workspace .op-signature-job .op-ask-seal-mark,.op-workspace .op-signature-country .op-ask-seal-mark,.op-workspace .op-master-region .op-ask-seal-mark{width:11px;height:12px;font-size:.53rem}
+@media(max-width:900px){
+ .op-workspace{margin:.45rem}
+ .op-country-workspace{grid-template-columns:minmax(0,1fr)}
+ .op-country-workspace>.op-country>summary.op-country-hero{display:flex;flex-wrap:wrap;align-items:center}
+ .op-country-workspace .op-country-hero-label{flex:1 1 12rem;width:auto}
+ .op-country-workspace .op-passport-stream{border-left:0;padding-left:0}
+ .op-workspace .op-passport-stream .op-signature-vacancies{max-height:none;overflow:visible;scrollbar-gutter:auto;padding-right:0}
+}
+@media(max-width:600px){
+ .op-header-title{display:grid;gap:.45rem}
+ .op-workspace .op-breadcrumb{gap:.25rem .55rem}
+ .op-workspace .op-breadcrumb a{font-size:.7rem}
+ .op-workspace .op-signature-job.op-passport{grid-template-columns:minmax(0,1fr) auto}
+ .op-workspace .op-compact-detail{grid-column:1/-1;grid-row:2}
+ .op-workspace .op-signature-actions{grid-column:2;grid-row:1}
+ .op-workspace .op-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .op-workspace .op-filter-actions{gap:.3rem}
+ .op-workspace .op-filter-actions button{flex:1 1 auto}
+}
+
+/* Render the owner's exact approved seal artwork, retaining original bytes.
+   The image contains surrounding white canvas; the round display crops it. */
+.op-workspace .op-ask-seal,.op-signature-dialog .op-ask-seal{
+ background:#101c31 url('/assets/branding/career-atlas/ask-endorsed-approved.webp') 39.1% 50%/270% auto no-repeat;
+ border:0;box-shadow:none;overflow:hidden;position:relative;
+}
+.op-workspace .op-ask-seal>.op-ask-seal-mark,.op-workspace .op-ask-seal>.op-ask-seal-words,
+.op-signature-dialog .op-ask-seal>.op-ask-seal-mark,.op-signature-dialog .op-ask-seal>.op-ask-seal-words{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}

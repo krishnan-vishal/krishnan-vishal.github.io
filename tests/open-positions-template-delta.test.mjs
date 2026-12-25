@@ -21,7 +21,7 @@ const walk=(el,pred)=>[...(el instanceof Element&&pred(el)?[el]:[]),...(el insta
 const cls=(el,name)=>walk(el,e=>e.className.split(' ').includes(name));
 const text=el=>typeof el==='string'?el:el.textContent+el.children.map(text).join('');
 const now=new Date();const timestamp=now.toISOString();
-const india={country:'India',countryCode:'IN',region:'SOUTH ASIA'};
+const india={country:'India',countryCode:'IN',region:'SOUTH ASIA',currencyCode:'INR'};
 const uae={country:'United Arab Emirates',countryCode:'AE',region:'GCC / MIDDLE EAST'};
 const fixture={id:'test-role',dedupeKey:'test-role',title:'Synthetic vacancy',employer:'Synthetic employer',location:'Mumbai',region:'SOUTH ASIA',countryCode:'IN',hiringCountryCode:'IN',
   experienceYears:3,roleFamily:'BANKING_PAYMENTS',workMode:'HYBRID',employmentType:'FULL_TIME',summary:'Synthetic QA only',skills:['Payments'],source:{sourceId:'fixture',url:'https://example.test/source',publisher:'Official portal',evidence:'Synthetic',validatedAt:timestamp.slice(0,10),postedAt:timestamp.slice(0,10)},firmCountryEvidence:{url:'https://example.test/employer',checkedAt:timestamp.slice(0,10)},applicationUrl:'https://example.test/apply',status:'ACTIVE',accessClass:'ENTITLED',firstPublishedAt:timestamp,lastVerifiedAt:timestamp,expiresAt:new Date(+now+86400000).toISOString()};
@@ -36,8 +36,10 @@ function harness(verifiedState=true,registry=[india,uae]){
   const renderer=source.slice(source.indexOf('\n\n')+2,source.indexOf("form.elements.region.addEventListener('change'"));
   const factory=new Function('document','window','location','history','filterVacancies','sortVacancies','vacancyAggregates','vacancyExpiryReason',
     renderer+"\ncountries=[...arguments[8]];verified=arguments[9];const FormData=class{constructor(f){this.f=f;}entries(){return Object.entries(this.f.elements).map(([k,v])=>[k,v.value]);}};const Option=class{constructor(text,value){this.textContent=text;this.value=value;}};const setTimeout=()=>0;const clearTimeout=()=>{};return {renderMaster,renderCountry,renderJob,renderAtlas,selectWorld,selectRegion,selectCountry,populateCountries,setRecords:items=>{records=items;}};");
-  const api=factory(doc,{}, {search:'',hash:''},{replaceState(){}},filterVacancies,sortVacancies,vacancyAggregates,vacancyExpiryReason,registry,verifiedState);
-  return {api,master,atlas,doc,form,world,nav,sealHost};
+  const location={pathname:'/pages/repository/open-positions.html',search:'',hash:''};
+  const routes=[];const setRoute=(mode,url)=>{routes.push([mode,url]);const u=new URL(url,'https://example.test');Object.assign(location,{pathname:u.pathname,search:u.search,hash:u.hash});};
+  const api=factory(doc,{},location,{replaceState:(_s,_t,url)=>setRoute('replace',url),pushState:(_s,_t,url)=>setRoute('push',url)},filterVacancies,sortVacancies,vacancyAggregates,vacancyExpiryReason,registry,verifiedState);
+  return {api,master,atlas,doc,form,world,nav,sealHost,routes,location};
 }
 test('Signature Master exposes separate region routes; country links only appear after region selection',()=>{
   const {api,master}=harness(false);api.renderMaster([]);
@@ -71,7 +73,11 @@ test('Country and Option A card stream use separate containers, a country-specif
   assert.equal(cls(job,'op-job-detail-panel').length,0);
   assert.equal(cls(job,'op-job-apply')[0].href,fixture.applicationUrl);
   assert.equal(cls(job,'op-job-apply')[0].rel,'noopener noreferrer');
-  assert.ok(text(cls(job,'op-compact-location')[0]).includes('Vacancy location · India'));
+  assert.ok(text(cls(job,'op-compact-location')[0]).includes('Vacancy location · India · INR'));
+  assert.ok(text(cls(job,'op-job-facts')[0]).includes(fixture.source.postedAt));
+  assert.ok(text(cls(job,'op-job-facts')[0]).includes('Not classified'));
+  assert.ok(text(cls(job,'op-job-facts')[0]).includes('Not disclosed'));
+  assert.ok(text(cls(job,'op-job-compact-skills')[0]).includes('Payments'));
   assert.ok(text(cls(job,'op-firm-country')[0]).includes('Hiring organization · India'));
   assert.ok(text(cls(job,'op-signature-tags')[0]).includes('◫ Hybrid'));
   assert.ok(text(cls(job,'op-compact-summary')[0]).includes(fixture.summary));
@@ -114,7 +120,7 @@ test('world groups are disjoint, UK/CIS/Africa are independent and only matching
 });
 
 test('explicit geographic navigation replaces the previous card; filters do not reopen country details',()=>{
-  const {api,atlas,world,form,nav,master,sealHost}=harness();
+  const {api,atlas,world,form,nav,master,sealHost,routes}=harness();
   api.setRecords([fixture]);api.populateCountries();api.renderAtlas();
   assert.equal(form.elements.countryCode.disabled,true);assert.equal(master.hidden,false);
   assert.equal(cls(sealHost,'op-ask-seal').length,1);assert.equal(cls(atlas,'op-signature-job').length,0);
@@ -126,6 +132,8 @@ test('explicit geographic navigation replaces the previous card; filters do not 
   assert.equal(cls(atlas,'op-country').length,0);
   assert.equal(cls(atlas,'op-signature-country').flatMap(tile=>cls(tile,'op-ask-seal')).length,1);
   api.selectCountry(india);
+  assert.ok(routes.some(([method,url])=>method==='push'&&url.includes('atlasRegion=APAC')));
+  assert.ok(routes.some(([method,url])=>method==='push'&&url.includes('countryCode=IN')));
   assert.equal(cls(atlas,'op-signature-region').length,0);
   assert.ok(!cls(atlas,'op-country')[0].open);
   assert.equal(cls(atlas,'op-signature-job').length,1);
@@ -160,4 +168,16 @@ test('function selection alone opens a scoped job stream; keywords alone do not 
   api.selectWorld();
   assert.equal(form.elements.roleFamily.value,'');assert.equal(world.hidden,false);
   assert.equal(cls(atlas,'op-signature-job').length,0);
+});
+
+test('compact job summary exposes only evidenced optional organization classification and source-supplied consultant',()=>{
+  const {api}=harness();
+  const evidence={url:'https://example.test/employer-category',checkedAt:timestamp.slice(0,10)};
+  const verifiedRole={...fixture,organizationCategory:'PSP',organizationCategoryEvidence:evidence,hiringConsultant:'Synthetic recruiter'};
+  const card=cls(api.renderCountry(india,[verifiedRole]),'op-passport')[0];
+  assert.ok(text(cls(card,'op-job-facts')[0]).includes('PSP'));
+  assert.ok(text(cls(card,'op-job-facts')[0]).includes('Synthetic recruiter'));
+  const unknown=cls(api.renderCountry(india,[{...fixture,organizationCategory:'PSP'}]),'op-passport')[0];
+  assert.ok(text(cls(unknown,'op-job-facts')[0]).includes('Not classified'));
+  assert.ok(!text(cls(unknown,'op-job-facts')[0]).includes('PSP'));
 });
