@@ -72,15 +72,15 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
         route.fulfill({ contentType: 'application/json', headers: {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}, body: JSON.stringify(publishedFixture()) }));
     await page.route('**/assets/data/fx/country-currency-registry.json', route =>
         route.fulfill({ contentType: 'application/json', body: JSON.stringify({
-            countries: [{ country: 'United Kingdom', countryCode: 'GB', region: 'EUROPE' }]
+            countries: [{ country: 'United Kingdom', countryCode: 'GB', region: 'EUROPE', currencyCode:'GBP' }]
         }) }));
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
     await expect(page.locator('#op-master-seal .op-ask-seal')).toBeVisible();
     await expect(page.locator('#op-filters').getByLabel('Country')).toBeDisabled();
     await expect(page.locator('.op-signature-job')).toHaveCount(0);
-    const panelOrder=await page.evaluate(()=>{const form=document.querySelector('#op-filters'),world=document.querySelector('#op-world'),master=document.querySelector('#op-master');const f=form.getBoundingClientRect(),w=world.getBoundingClientRect();return {first:f.bottom<=w.top,aligned:Math.abs(f.left-w.left)<2,separate:!world.contains(master),colors:new Set([...master.children].map(c=>getComputedStyle(c).backgroundImage)).size};});
-    expect(panelOrder).toEqual({first:true,aligned:true,separate:true,colors:8});
+    const panelOrder=await page.evaluate(()=>{const form=document.querySelector('#op-filters'),world=document.querySelector('#op-world'),master=document.querySelector('#op-master');const f=form.getBoundingClientRect(),w=world.getBoundingClientRect();return {first:f.bottom<=w.top,aligned:Math.abs(f.left-w.left)<2,integrated:world.contains(master)&&form.closest('.op-workspace')===world.closest('.op-workspace')&&!!form.closest('header'),colors:new Set([...master.children].map(c=>getComputedStyle(c).backgroundImage)).size};});
+    expect(panelOrder).toEqual({first:true,aligned:true,integrated:true,colors:8});
     await page.locator('#op-filters').getByLabel('Role family').selectOption('BANKING_PAYMENTS');
     await expect(page.locator('#op-jobs-function .op-signature-job')).toHaveCount(1);
     await expect(page.locator('#op-master')).toBeHidden();
@@ -269,11 +269,20 @@ test('Signature outline wraps the entire card and selected scope navigates witho
     await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions',route=>route.fulfill({json:publishedFixture(),headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}}));
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
-    const frame=await page.locator('#op-world').evaluate(el=>({before:getComputedStyle(el,'::before').content,after:getComputedStyle(el,'::after').content,background:getComputedStyle(el).backgroundImage}));
+    const frame=await page.locator('.op-workspace').evaluate(el=>({before:getComputedStyle(el,'::before').content,after:getComputedStyle(el,'::after').content,background:getComputedStyle(el).backgroundImage}));
     expect(frame.before).toBe('none');expect(frame.after).toBe('none');expect(frame.background).toContain('linear-gradient');
     await page.locator('#op-master').getByRole('link',{name:'United Kingdom',exact:true}).click();
     await page.locator('.op-signature-country').filter({hasText:'United Kingdom'}).click();
     await expect(page.locator('.op-country[open]')).toHaveCount(0);
+    await expect(page.locator('.op-signature-job')).toBeVisible();
+    await expect(page.locator('.op-country-workspace .op-passport-stream')).toBeVisible();
+    await expect(page.locator('.op-job-facts')).toContainText('Published');
+    await expect(page.locator('.op-job-compact-skills')).toContainText('SQL');
+    expect(await page.locator('.op-signature-job .op-ask-seal').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('ask-endorsed-approved.webp');
+    await page.goBack();
+    await expect(page.locator('.op-signature-region')).toBeVisible();
+    await expect(page.locator('.op-signature-job')).toHaveCount(0);
+    await page.goForward();
     await expect(page.locator('.op-signature-job')).toBeVisible();
     await page.getByRole('button',{name:'Synthetic QA role',exact:true}).click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -282,7 +291,7 @@ test('Signature outline wraps the entire card and selected scope navigates witho
     await page.locator('#op-scope-nav').getByRole('link',{name:'United Kingdom',exact:true}).click();
     await expect(page.locator('.op-country')).toHaveCount(0);
     await expect(page.locator('.op-signature-job')).toHaveCount(0);
-    await page.locator('#op-scope-nav').getByRole('link',{name:'World',exact:true}).click();
+    await page.locator('#op-home-link').click();
     await expect(page.locator('#op-world')).toBeVisible();
     await expect(page.locator('.op-signature-region,.op-country,.op-signature-job')).toHaveCount(0);
 });

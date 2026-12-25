@@ -56,7 +56,7 @@ async function writePreferences(action){
         const response=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(8000)});
         if(!response.ok||preferenceOwner!==owner)throw Error('PREFERENCE_NOT_SAVED');
         preferenceMessage.textContent=action==='save'?'Your requirements are saved to your GPIR account.':'Saved requirements cleared.';
-        if(action==='reset'){form.reset();selectedGroup='';populateCountries();renderAtlas();}
+        if(action==='reset'){form.reset();selectedGroup='';functionShortcut=null;populateCountries();updateRoute();renderAtlas();}
     }catch{preferenceMessage.textContent='Requirements were not saved. Verify your GPIR session and try again.';}
 }
 savePreferences.addEventListener('click',()=>writePreferences('save'));
@@ -75,13 +75,25 @@ const countryArtwork=country=>featureArtwork[country?.countryCode]||'';
 function countryHref(country){return atlasPath+'?'+new URLSearchParams({region:country.region,countryCode:country.countryCode})+'#op-atlas';}
 function regionHref(group){return atlasPath+'?'+new URLSearchParams({atlasRegion:group})+'#op-atlas';}
 function routeToStream(){if(initialScroll)return;initialScroll=true;if(location.hash==='#op-atlas')requestAnimationFrame(showStream);}
-function updateRoute(params){history.replaceState(null,'',atlasPath+'?'+new URLSearchParams(params)+'#op-atlas');}
+const routeFilters=['q','roleFamily','workMode','employmentType','experience','sort'];
+function routeURL(){
+    const country=countries.find(c=>c.countryCode===countryFilter.value&&matchesGroup(c,selectedGroup));
+    const params=new URLSearchParams(country?{region:country.region,countryCode:country.countryCode}:selectedGroup?{atlasRegion:selectedGroup}:{});
+    for(const name of routeFilters){const value=form.elements[name].value;if(value&&(name!=='sort'||value!=='NEWEST'))params.set(name,value);}
+    if(functionShortcut)params.set('function',functionShortcut.label);
+    return atlasPath+(params.size?'?'+params:'')+(country||selectedGroup||form.elements.roleFamily.value||functionShortcut?'#op-atlas':'');
+}
+function updateRoute(mode='push'){
+    const url=routeURL();
+    if(url===location.pathname+location.search+location.hash)return;
+    if(mode==='replace')history.replaceState(null,'',url);else history.pushState(null,'',url);
+}
 function showStream(){const nav=document.querySelector('#op-scope-nav');(nav&&!nav.hidden?nav:atlas).scrollIntoView({block:'start'});atlas.focus({preventScroll:true});}
 // Keep the non-geographic filters when changing cards. The selected country
 // and selected role are never carried into an incompatible region.
 function selectWorld(){
     selectedGroup='';form.elements.region.value='';form.elements.roleFamily.value='';functionShortcut=null;populateCountries();
-    history.replaceState(null,'',atlasPath);renderAtlas();
+    updateRoute();renderAtlas();
     document.querySelector('#op-world')?.scrollIntoView({block:'start'});
 }
 function renderScopeNav(chosen,group,functionName=''){
@@ -99,7 +111,7 @@ function renderScopeNav(chosen,group,functionName=''){
     const current=node('span','op-scope-current',chosen?chosen.country:group?groupName(group):'Function: '+functionName);current.setAttribute('aria-current','page');nav.append(current);
 }
 function selectRegion(group){
-    selectedGroup=group;functionShortcut=null;form.elements.region.value=group;populateCountries();updateRoute({atlasRegion:group});renderAtlas();showStream();
+    selectedGroup=group;functionShortcut=null;form.elements.region.value=group;populateCountries();updateRoute();renderAtlas();showStream();
 }
 const regionDesign = [
     ['APAC','APAC','Asia Pacific, including Oceania','#f8d47c','#17314e'],
@@ -174,28 +186,29 @@ function selectCountry(country) {
     selectedGroup=regionGroup(country);
     form.elements.region.value=selectedGroup;
     populateCountries(country.countryCode);
-    updateRoute({region:country.region,countryCode:country.countryCode});renderAtlas();showStream();
+    updateRoute();renderAtlas();showStream();
 }
 // This seal is a display of the existing entitled, active, signed catalogue.
 // It never grants access, overrides original-date evidence, or endorses employers.
 function endorsementSeal() {
     const seal=node('span','op-ask-seal');
     seal.title='ASK ENDORSED: GPIR-validated vacancy intelligence, not an endorsement of the employer.';
-    const mark=node('span','op-ask-seal-mark','✓');
-    mark.setAttribute('aria-hidden','true');
+    seal.setAttribute('aria-label','ASK ENDORSED · GPIR');
+    const mark=node('span','op-ask-seal-mark','✓');mark.setAttribute('aria-hidden','true');
     const words=node('span','op-ask-seal-words');
-    words.append(node('strong','','ASK'),node('small','','ENDORSED'));
+    words.append(node('strong','','ASK'),node('small','','ENDORSED'),node('span','op-ask-seal-gpir','GPIR'));
     seal.append(mark,words);
     return seal;
 }
+const globeFunctions=[['Partnerships','partnership','',27,8],['Data & security','','CYBER_AI_DATA',76,3],['Real-time rails','real-time','',84,36],['Product','','PRODUCT_OPERATIONS',91,54],['Treasury','','FINANCE_TREASURY',78,92],['Open APIs','API','',27,92],['Compliance','','AML_RISK_COMPLIANCE',14,55],['Digital currencies','digital currency','',13,40]];
 function renderHeroActions(){
     const host=document.querySelector('#op-signature-actions');if(!host)return;host.replaceChildren();
     for(const [code,x,y] of [['IN',18,26],['GB',48,9],['US',82,20],['SG',90,68],['AE',18,74],['PH',54,91]]){
         const country=countries.find(c=>c.countryCode===code);if(!country)continue;
         const link=node('a','op-orbit-flag');link.href=regionHref(regionGroup(country));link.setAttribute('aria-label','Explore '+groupName(regionGroup(country))+' region');link.style.setProperty('--x',x+'%');link.style.setProperty('--y',y+'%');addFlag(link,country);link.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectRegion(regionGroup(country));}});host.append(link);
     }
-    for(const [label,query,role,x,y] of [['Partnerships','partnership','',27,8],['Data & security','','CYBER_AI_DATA',76,3],['Real-time rails','real-time','',84,36],['Product','','PRODUCT_OPERATIONS',91,54],['Treasury','','FINANCE_TREASURY',78,92],['Open APIs','API','',27,92],['Compliance','','AML_RISK_COMPLIANCE',14,55],['Digital currencies','digital currency','',13,40]]){
-        const b=node('button','op-orbit-pill',label);b.type='button';b.style.setProperty('--x',x+'%');b.style.setProperty('--y',y+'%');b.addEventListener('click',()=>{form.elements.q.value=query;form.elements.roleFamily.value=role;functionShortcut=role?null:{label,query};renderAtlas();document.querySelector('#op-filters').scrollIntoView({block:'start'});form.elements.q.focus();});host.append(b);
+    for(const [label,query,role,x,y] of globeFunctions){
+        const b=node('button','op-orbit-pill',label);b.type='button';b.style.setProperty('--x',x+'%');b.style.setProperty('--y',y+'%');b.addEventListener('click',()=>{form.elements.q.value=query;form.elements.roleFamily.value=role;functionShortcut=role?null:{label,query};updateRoute();renderAtlas();document.querySelector('#op-filters').scrollIntoView({block:'start'});form.elements.q.focus();});host.append(b);
     }
 }
 function renderMaster(current) {
@@ -279,14 +292,22 @@ function groupForSaved(value,countryCode){
     return ({'SOUTH ASIA':'APAC',OCEANIA:'APAC','GCC / MIDDLE EAST':'GCC',AFRICA:'AF',EUROPE:'SEPA','NORTH AMERICA':'NA'})[value]||'';
 }
 function configureFilters() {
-    const requested=new URLSearchParams(location.search);
     for(const [key,name] of regionDesign)option(form.elements.region,key,name);
+    applyRoute();
+}
+function applyRoute(){
+    const requested=new URLSearchParams(location.search);
     const group=requested.get('atlasRegion');
     selectedGroup=recognizedGroup(group)?group:groupForSaved(requested.get('region'),requested.get('countryCode'));
-    if(legacyGroups[selectedGroup])option(form.elements.region,selectedGroup,groupName(selectedGroup));
-    form.elements.region.value=selectedGroup;
-    populateCountries(requested.get('countryCode')||'');
-    if(requested.has('q'))form.elements.q.value=requested.get('q').slice(0,120);
+    if(legacyGroups[selectedGroup]&&![...form.elements.region.options].some(o=>o.value===selectedGroup))option(form.elements.region,selectedGroup,groupName(selectedGroup));
+    form.elements.region.value=selectedGroup;populateCountries(requested.get('countryCode')||'');
+    for(const name of routeFilters){
+        const field=form.elements[name],value=requested.get(name)||'';
+        if(name==='q')field.value=value.slice(0,120);
+        else field.value=[...field.options].some(o=>o.value===value)?value:name==='sort'?'NEWEST':'';
+    }
+    const shortcut=globeFunctions.find(([label,query,role])=>!role&&label===requested.get('function')&&query===form.elements.q.value);
+    functionShortcut=!selectedGroup&&shortcut?{label:shortcut[0],query:shortcut[1]}:null;
 }
 function populateCountries(selected='') {
     const group=selectedGroup||form.elements.region.value;
@@ -321,17 +342,35 @@ function compactModes(aggregate){
     }
     return modes;
 }
+function vacancyMetadata(record){
+    // Only the governed record can supply a hiring consultant or organization
+    // classification. A role's vertical is not evidence of employer category.
+    const safeText=value=>typeof value==='string'&&value.trim()?value.trim().slice(0,160):'';
+    const classification=safeText(record.organizationCategory||record.employerCategory);
+    const categoryEvidence=record.organizationCategoryEvidence||record.employerCategoryEvidence;
+    const verifiedCategory=classification&&categoryEvidence?.url&&/^https:\/\//i.test(categoryEvidence.url)&&/^\d{4}-\d{2}-\d{2}$/.test(categoryEvidence.checkedAt||'');
+    return {published:record.source?.postedAt||'Not disclosed',consultant:safeText(record.hiringConsultant)||'Not disclosed',classification:verifiedCategory?classification:'Not classified',source:safeText(record.source?.publisher)||'Not disclosed'};
+}
 function renderJobTile(record){
     const card=node('article','op-job op-passport op-signature-job');
     const identity=node('div','op-compact-identity');
     const prefix=node('p','op-eyebrow');prefix.append(node('span','','ENTITLED'),document.createTextNode(' · '+(labels[record.roleFamily]||'Career opportunity')));const lockup=node('div','op-compact-lockup');lockup.append(miniBrand(),prefix);identity.append(lockup);
     const title=node('h4');const button=node('button','op-title-link',record.title);button.type='button';button.setAttribute('aria-haspopup','dialog');title.append(button);identity.append(title,node('p','op-job-employer',record.employer+' · '+record.location));
     const country=countries.find(c=>c.countryCode===record.countryCode&&c.region===record.region);
-    if(country){const location=node('span','op-compact-location');addFlag(location,country);location.append(document.createTextNode('Vacancy location · '+country.country));identity.append(location);}
+    if(country){const location=node('span','op-compact-location');addFlag(location,country);location.append(document.createTextNode('Vacancy location · '+country.country+(country.currencyCode?' · '+country.currencyCode:'')));identity.append(location);}
     const firm=employerFlag(record);if(firm){const label=node('span','op-firm-country');addFlag(label,firm);label.append(document.createTextNode('Hiring organization · '+firm.country));identity.append(label);}
     card.append(identity);
     const detail=node('div','op-compact-detail');
     const tags=node('div','op-signature-tags');for(const t of [(workIcons[record.workMode]||'?')+' '+(labels[record.workMode]||'Not stated'),record.experienceYears===null?'Experience not stated':record.experienceYears===0?'Fresher':record.experienceYears+'+ years',labels[record.employmentType]||'Not stated'])tags.append(node('span','',t));detail.append(tags);
+    const metadata=vacancyMetadata(record);
+    const facts=node('div','op-job-facts');
+    for(const [name,value] of [['Published',metadata.published],['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Source',metadata.source]]){
+        const fact=node('span','op-job-fact');fact.append(node('strong','',name+' · '),node('span','',value));facts.append(fact);
+    }
+    detail.append(facts);
+    const skills=node('div','op-job-compact-skills');skills.append(node('strong','','Skills · '));
+    const required=Array.isArray(record.skills)?record.skills.filter(x=>typeof x==='string'&&x.trim()):[];
+    skills.append(node('span','',required.length?required.slice(0,4).join(' · ')+(required.length>4?' +' +(required.length-4):''):'Not stated by employer'));detail.append(skills);
     if(record.summary)detail.append(node('p','op-compact-summary',record.summary));
     card.append(detail);
     const actions=node('div','op-signature-actions');actions.append(endorsementSeal());
@@ -362,7 +401,7 @@ function renderJob(record) {
     const identity=node('div','op-passport-identity');
     const copy=node('div','op-passport-identity-copy');
     if(country?.countryCode){
-        const locationLabel=node('div','op-job-country');addFlag(locationLabel,country);locationLabel.append(document.createTextNode(country.country.toUpperCase()+' · '+regionLabel(country)));
+        const locationLabel=node('div','op-job-country');addFlag(locationLabel,country);locationLabel.append(document.createTextNode(country.country.toUpperCase()+' · '+regionLabel(country)+(country.currencyCode?' · '+country.currencyCode:'')));
         copy.append(locationLabel);
     }
     const title=node('h4');const titleLink=node('a','op-title-link',record.title);
@@ -392,7 +431,8 @@ function renderJob(record) {
     }
     else panel.append(node('h5','op-eyebrow','Requirements / core expertise'),node('p','op-muted','Not stated by the employer.'));
     const details=node('dl','op-passport-details');
-    for(const [label,value] of [['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
+    const metadata=vacancyMetadata(record);
+    for(const [label,value] of [['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
         if(value){details.append(node('dt','',label),node('dd','',value));}
     }
     panel.append(details);
@@ -457,7 +497,7 @@ function renderCountry(country,countryRecords) {
     if(country.countryCode==='IN')body.append(node('p','op-artwork-credit','Country illustration · India'));
     const stream=renderJobStream(streamId,country.country,countryRecords);
     section.append(body);
-    const shell=node('div','op-country-shell');shell.append(section,stream);return shell;
+    const shell=node('div','op-country-shell op-country-workspace');applyRegionTheme(shell,regionGroup(country));shell.append(section,stream);return shell;
 }
 
 function renderJobStream(id,scope,matching){
@@ -590,10 +630,16 @@ async function loadData() {
     renderAtlas();routeToStream();
 }
 
-form.elements.region.addEventListener('change', () => { selectedGroup=form.elements.region.value;functionShortcut=null;populateCountries();if(selectedGroup)updateRoute({atlasRegion:selectedGroup});else history.replaceState(null,'',atlasPath);renderAtlas(); });
-countryFilter.addEventListener('change',()=>{const country=countries.find(c=>c.countryCode===countryFilter.value);if(country){selectedGroup=regionGroup(country);form.elements.region.value=selectedGroup;updateRoute({region:country.region,countryCode:country.countryCode});}else if(selectedGroup)updateRoute({atlasRegion:selectedGroup});else history.replaceState(null,'',atlasPath);renderAtlas();});
-form.addEventListener('input',event=>{if(event.target!==form.elements.region&&event.target!==countryFilter){if(event.target===form.elements.q||event.target===form.elements.roleFamily)functionShortcut=null;renderAtlas();}});
-form.addEventListener('reset', event => setTimeout(() => { selectedGroup='';functionShortcut=null;populateCountries();history.replaceState(null,'',atlasPath);renderAtlas(); }, 0));
+form.elements.region.addEventListener('change',()=>{selectedGroup=form.elements.region.value;functionShortcut=null;populateCountries();updateRoute();renderAtlas();});
+countryFilter.addEventListener('change',()=>{const country=countries.find(c=>c.countryCode===countryFilter.value);if(country){selectedGroup=regionGroup(country);form.elements.region.value=selectedGroup;}updateRoute();renderAtlas();});
+form.addEventListener('input',event=>{
+    if(event.target===form.elements.region||event.target===countryFilter)return;
+    if(event.target===form.elements.q||event.target===form.elements.roleFamily)functionShortcut=null;
+    updateRoute(event.target===form.elements.roleFamily?'push':'replace');renderAtlas();
+});
+form.addEventListener('reset',()=>setTimeout(()=>{selectedGroup='';functionShortcut=null;populateCountries();updateRoute();renderAtlas();},0));
+document.querySelector('#op-home-link')?.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectWorld();}});
+window.addEventListener('popstate',()=>{if(configured){applyRoute();renderAtlas();}});
 function refresh() { return loadData().catch(() => {
     clearTimeout(expiryTimer);
     records=[];gateState='unavailable';unavailableCounts();renderAtlas();routeToStream();

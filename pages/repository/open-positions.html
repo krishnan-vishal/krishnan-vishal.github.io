@@ -6,29 +6,30 @@
 <title>Open Positions | FINTECHOISIS GPIR</title>
 <meta name="description" content="Explore verified global payments and financial technology career opportunities published by GPIR.">
 <link rel="stylesheet" href="/assets/css/open-positions.css?v=20261225-card5">
-<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature3">
+<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature4">
 </head>
 <body>
 <a class="open-positions-skip" href="#main-content">Skip to open positions</a>
+<div class="op-workspace">
 <header class="op-mast">
-    <a class="op-brand" href="/" aria-label="FINTECHOISIS GPIR home">
-        <img src="/assets/branding/logos/fo-mark.svg" width="46" height="46" alt="">
-        <span><strong>GPIR</strong><small>FINTECHOISIS</small></span>
-    </a>
-    <div>
-        <p class="op-eyebrow">Repository · Career Atlas</p>
-        <h1>Open Positions</h1>
-        <p>Verified opportunities across global payments and financial technology.</p>
+    <div class="op-header-title">
+        <a class="op-brand" href="/" aria-label="FINTECHOISIS GPIR home">
+            <img src="/assets/branding/logos/fo-mark.svg" width="46" height="46" alt="">
+            <span><strong>FINTECHOISIS</strong><small>GPIR · Global Payments Intelligence Repository</small></span>
+        </a>
+        <nav class="op-breadcrumb" aria-label="Repository navigation">
+            <a href="/">GPIR Home</a>
+            <a href="/#repository">Repository</a>
+            <a id="op-home-link" href="/pages/repository/open-positions.html" aria-current="page">Open Positions</a>
+            <a href="/pages/intelligence/domain-experts.html">Domain Experts</a>
+            <a href="/industry-participant-analysis-banks-fintechs-networks-wallets-gpir-research-fintechoisis/">Industry Participants</a>
+        </nav>
     </div>
-</header>
-<main id="main-content" tabindex="-1">
-    <nav class="op-breadcrumb" aria-label="Repository navigation">
-        <a href="/#repository">Repository</a>
-        <span aria-current="page">Open Positions</span>
-        <a href="/pages/intelligence/domain-experts.html">Domain Experts</a>
-    </nav>
+    <div class="op-page-title">
+        <h1>Open Positions</h1><p>Verified opportunities across global payments and financial technology.</p>
+    </div>
     <form class="op-filters" id="op-filters" aria-label="Filter open positions">
-        <div class="op-filter-heading"><h2>Find open positions</h2><p>Choose a region and then a country, or select a role family. Refine your selection below.</p></div>
+        <div class="op-filter-heading"><h2>Find open positions</h2><p>Choose a region and then a country, or select a function.</p></div>
         <label>Region <select name="region"><option value="">Choose region</option></select></label>
         <label>Country <select name="countryCode" disabled><option value="">Choose region first</option></select></label>
         <label>Role family / function
@@ -61,6 +62,8 @@
         <button type="button" id="op-save-preferences" disabled>Save my requirements</button>
         <button type="button" id="op-reset-preferences" disabled>Clear saved requirements</button></div>
     </form>
+</header>
+<main id="main-content" tabindex="-1">
     <p class="op-muted" id="op-preference-status" role="status"></p>
     <p class="op-status" id="op-status" role="status">Loading verified opportunities…</p>
     <nav id="op-scope-nav" class="op-scope-nav" aria-label="Career Atlas navigation" hidden></nav>
@@ -86,18 +89,19 @@
                 <div><strong id="op-employers">—</strong><span>Hiring organizations</span></div>
             </section>
         </div>
+        <section id="op-master" class="op-master op-region-directory" aria-label="Select a region"></section>
     </section>
-    <section id="op-master" class="op-master op-region-directory" aria-label="Select a region"></section>
     <section id="op-atlas" class="op-atlas" tabindex="-1" aria-label="Career Atlas by region and country"></section>
     <div class="op-world-foot op-legal"><span>ASK ENDORSED verifies vacancy intelligence; GPIR does not endorse employers or recruit.</span><span>GPIR never collects CVs, fees or payments. Apply only at the original listing.</span></div>
     <noscript><p>Enable JavaScript to browse currently verified opportunities.</p></noscript>
 </main>
+</div>
 <footer>FINTECHOISIS · Global Payments Intelligence Repository</footer>
 <script src="/assets/js/gpir-supabase-public-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
 <script src="/scripts/m34/supabase-browser-client.js"></script>
 <script src="/assets/js/gpir-reader-auth.js"></script>
-<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature3"></script>
+<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature4"></script>
 </body>
 </html>
 
