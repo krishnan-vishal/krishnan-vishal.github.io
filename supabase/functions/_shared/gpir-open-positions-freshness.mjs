@@ -43,7 +43,7 @@ async function readPostingDay(record,source,fetchImpl){
         return originalPostingDay(html,record);
     }catch{return null;}
 }
-export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,now,fetchImpl,maxLookups=240, maxParallel=12, lookupBudgetMs=48000}){
+export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,now,fetchImpl,maxLookups=240, maxParallel=12, lookupBudgetMs=48000,lookupHints=new Map()}){
     const approved=new Map(sourceRegistry.map(s=>[s.sourceId,s]));
     const existing=new Map(active.map(r=>[r.dedupeKey,r]));
     const accepted=[],unknown=new Map();
@@ -62,10 +62,19 @@ export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,
     // Same daily inventory, bounded lookup budget and rotation across sources.
     // Do not rescan already verified original-date evidence.
     const dayIndex=Math.floor(new Date(now).getTime()/86400000);
+    // Recent provider creation metadata prioritizes scarce listing-page reads only.
+    // It is NOT a posting date; every selected candidate still requires matching
+    // authoritative datePosted and the unchanged original/first-publication cap.
+    // Keep one in four reads available for older/unknown hints (rotating fairness).
+    const recentCutoff=new Date(now).getTime()-14*86400000;
     const queues=[...unknown.values()].map(rows=>{
         rows.sort((a,b)=>a.dedupeKey.localeCompare(b.dedupeKey));
-        const cursor=(dayIndex*Math.max(1,Math.floor(maxLookups/Math.max(1,unknown.size))))%rows.length;
-        return [...rows.slice(cursor),...rows.slice(0,cursor)];
+        const recent=rows.filter(r=>(lookupHints.get(r.dedupeKey)||0)>=recentCutoff).sort((a,b)=>lookupHints.get(b.dedupeKey)-lookupHints.get(a.dedupeKey)||a.dedupeKey.localeCompare(b.dedupeKey));
+        const others=rows.filter(r=>!((lookupHints.get(r.dedupeKey)||0)>=recentCutoff));
+        const cursor=others.length?(dayIndex*Math.max(1,Math.floor(maxLookups/Math.max(1,unknown.size))))%others.length:0;
+        const rotating=[...others.slice(cursor),...others.slice(0,cursor)],ordered=[];
+        while(recent.length||rotating.length){for(let n=0;n<3&&recent.length;n++)ordered.push(recent.shift());if(rotating.length)ordered.push(rotating.shift());}
+        return ordered;
     });
     const lookups=[];
     while(lookups.length<maxLookups&&queues.some(q=>q.length)){

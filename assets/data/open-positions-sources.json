@@ -418,6 +418,84 @@
       "completeSnapshot": true,
       "regions": [],
       "countries": []
+    },
+    {
+      "sourceId": "smartrecruiters-wise",
+      "publisher": "Wise",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "smartrecruiters-postings-v1",
+      "site": "Wise",
+      "feedUrl": "https://api.smartrecruiters.com/v1/companies/Wise/postings",
+      "sourceHosts": [
+        "api.smartrecruiters.com",
+        "jobs.smartrecruiters.com"
+      ],
+      "applicationHosts": [
+        "jobs.smartrecruiters.com"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer careers: https://wise.jobs/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "smartrecruiters-experian",
+      "publisher": "Experian",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "smartrecruiters-postings-v1",
+      "site": "Experian",
+      "feedUrl": "https://api.smartrecruiters.com/v1/companies/Experian/postings",
+      "sourceHosts": [
+        "api.smartrecruiters.com",
+        "jobs.smartrecruiters.com"
+      ],
+      "applicationHosts": [
+        "jobs.smartrecruiters.com"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer careers: https://www.experian.com/careers/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "smartrecruiters-exinity",
+      "publisher": "Exinity",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "smartrecruiters-postings-v1",
+      "site": "exinity",
+      "feedUrl": "https://api.smartrecruiters.com/v1/companies/exinity/postings",
+      "sourceHosts": [
+        "api.smartrecruiters.com",
+        "jobs.smartrecruiters.com"
+      ],
+      "applicationHosts": [
+        "jobs.smartrecruiters.com"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS: https://jobs.smartrecruiters.com/exinity/744000162659789; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
     }
   ]
 }

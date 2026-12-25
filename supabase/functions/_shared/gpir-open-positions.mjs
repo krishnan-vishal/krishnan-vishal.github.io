@@ -1,4 +1,5 @@
 import { postingDay } from './gpir-open-positions-freshness.mjs';
+import { fetchSmartRecruitersPostings } from './gpir-open-positions-smartrecruiters.mjs';
 import { fetchLeverPostings } from './gpir-open-positions-lever.mjs';
 import { vacancyExpiryReason } from '../../../assets/js/open-positions-model.mjs';
 export { vacancyExpiryReason, filterVacancies, sortVacancies, vacancyAggregates } from '../../../assets/js/open-positions-model.mjs';
@@ -153,10 +154,17 @@ export function normalizeVacancyFilters(filters = {}) {
     return { q: text(filters.q), region, countryCode, roleFamily, workMode, employmentType, experience, sort };
 }
 
-export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [] } = {}) {
+export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null } = {}) {
+    if (source?.adapter === 'smartrecruiters-postings-v1') {
+        return (await fetchSmartRecruitersPostings(source,{fetchImpl,now,countryRegistry})).map(row=>normalizeVacancy(row,{source,now}));
+    }
     if (source?.adapter === 'lever-postings-v0') {
         const rows = await fetchLeverPostings(source, { fetchImpl, now, countryRegistry });
-        return rows.map(row => normalizeVacancy(row, { source, now }));
+        return rows.map(row => {
+            const record=normalizeVacancy(row,{source,now});
+            if(lookupHints instanceof Map&&Number.isSafeInteger(row.sourceLookupCreatedAt)&&row.sourceLookupCreatedAt<=new Date(now).getTime())lookupHints.set(record.dedupeKey,row.sourceLookupCreatedAt);
+            return record;
+        });
     }
     const feed = safeHttps(source?.feedUrl);
     const sourceHosts = Array.isArray(source?.sourceHosts) ? source.sourceHosts.map(host => host.toLowerCase()) : [];
