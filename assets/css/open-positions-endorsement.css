@@ -99,3 +99,85 @@
 .op-signature-distribution>summary{cursor:pointer;color:#ffe3a1}
 .op-country-shell .op-country-body .op-job-apply{max-width:18rem;background:#ffe3a1;color:#12113a;padding:.6rem}
 .op-country-shell .op-job-apply:focus-visible,.op-signature-distribution summary:focus-visible{outline:3px solid #8ff0e4;outline-offset:3px}
+
+/* #1104: compact Signature navigation, one active geographic view.
+   Replace the inherited Ivory pseudo-element geometry, which otherwise
+   constrains the Signature outline to a fraction of the actual card. */
+.op-world-card{
+  background:radial-gradient(ellipse at 77% 35%,#2b2476,#110f33 55%,#07071a) padding-box,
+    linear-gradient(125deg,#ffe3a1,#7c5cff 28%,#22d3c5 52%,#ff7eb6 74%,#ffe3a1) border-box;
+  border:2px solid transparent;
+  padding:clamp(.75rem,1.55vw,1.25rem);
+  margin-bottom:.9rem;
+}
+.op-world-card::before,.op-world-card::after{content:none}
+.op-world-card[hidden],.op-scope-nav[hidden]{display:none}
+.op-world-overview{gap:.55rem .9rem;padding:.6rem 0}
+.op-world-logo img{width:36px;height:36px;object-fit:contain;border-radius:50%;background:#fff}
+.op-world-overview .op-intro h2{font-size:clamp(1.75rem,3vw,3rem);letter-spacing:-.025em}
+.op-world-overview .op-intro p{font-size:.88rem}
+.op-signature-chip{margin-bottom:.35rem;gap:.65rem;font-size:1.4rem}
+.op-signature-chip span{width:47px;height:33px;border-radius:6px}
+#op-signature-globe .op-signature-map{max-height:220px}
+.op-world-overview .op-summary>div{min-height:0;padding:.5rem .65rem}
+.op-world-overview .op-summary strong{font-size:clamp(1.2rem,2.2vw,1.75rem)}
+.op-master{grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.op-master-region,.op-master-region:nth-last-child(2){grid-column:auto;gap:.35rem;padding:.6rem}
+.op-master-region h3{font-size:1.03rem}
+.op-master-region .op-muted{font-size:.72rem}
+.op-master-region .op-region-metrics{padding:.35rem 0 0;gap:.25rem}
+.op-master-region .op-metric strong{font-size:.92rem}
+.op-master-region .op-metric span{font-size:.61rem;overflow-wrap:anywhere}
+.op-master-region .op-chip{font-size:.7rem;padding:.2rem .35rem;max-width:100%}
+.op-mast{padding-block:.6rem}.op-breadcrumb{margin:.45rem 0 .75rem}
+.op-filters{gap:.45rem;padding:.6rem}
+.op-filters input,.op-filters select,.op-filters button{min-height:36px;padding:.4rem}
+#op-status{margin:.55rem 0;text-align:left;font-size:.84rem}
+.op-scope-nav{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.45rem 0 .65rem;font-size:.85rem}
+.op-scope-current{font-weight:700}
+.op-signature-back{padding:.35rem .6rem}
+.op-signature-region{padding:.75rem 1rem;border-radius:15px}
+.op-signature-region-overview{gap:.5rem;margin:.3rem 0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.op-signature-region-overview>.op-signature-map{max-height:135px}
+.op-signature-region h3{margin:.2rem 0;font-size:clamp(1.4rem,2.5vw,2.25rem)}
+.op-signature-region .op-region-metrics{padding-top:.4rem}
+.op-signature-countries{grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.op-signature-country{padding:.55rem;gap:.25rem}
+.op-signature-country strong{font-size:1rem}
+.op-compact-modes{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
+.op-compact-mode{font-size:.68rem;white-space:nowrap;color:#cad5e4;border:1px solid #ffffff30;border-radius:6px;padding:.15rem .3rem}
+.op-country-shell>.op-country>summary.op-country-hero{aspect-ratio:auto;min-height:0;gap:.75rem;padding:.7rem .9rem;flex-wrap:wrap;align-items:center}
+.op-country-shell>.op-country.op-country-photo>summary.op-country-hero{background:linear-gradient(90deg,#0a111df5,#0a111dcd 63%,#0a111d75),var(--op-country-photo) center/cover!important}
+.op-country-shell .op-country-hero-label{max-width:none;flex:1 1 14rem;box-shadow:none;padding:0;gap:.35rem}
+.op-country-shell .op-country-name{font-size:clamp(1.35rem,2.4vw,2rem)}
+.op-country-shell .op-country-expand{display:inline-block;flex:none;color:#ffe3a1;border:1px solid #ae975c;border-radius:999px;position:static;font-size:.72rem;padding:.3rem .5rem}
+.op-country-shell .op-country-expand::after{content:" +"}
+.op-country-shell .op-country[open] .op-country-expand::after{content:" −"}
+.op-country-summary-meta{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.op-country-summary-meta .op-metric strong{color:#ffe3a1}
+.op-country-summary-meta .op-metric span{color:#cad5e4}
+.op-country-shell>.op-country:not([open])+.op-passport-stream{display:block}
+.op-passport-stream{margin-top:.65rem}
+.op-jobs-heading{margin:.5rem 0;color:#142b48}
+.op-signature-vacancies{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
+.op-signature-job.op-passport{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.65rem .8rem;border-radius:10px}
+.op-compact-identity,.op-compact-detail{min-width:0;display:grid;gap:.25rem}
+.op-signature-job .op-title-link{text-decoration:underline;text-underline-offset:.15em;font-size:1.12rem}
+.op-compact-location,.op-signature-job .op-firm-country{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;color:#4b5066}
+.op-compact-location img,.op-signature-job .op-firm-country img{width:18px;height:12px}
+.op-compact-summary{font-size:.77rem;line-height:1.35;margin:0;color:#4b5066;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.op-signature-actions{margin:0;display:flex;flex-direction:column;align-items:flex-end}
+.op-signature-actions .op-job-apply{min-height:36px;padding:.45rem .65rem;white-space:nowrap}
+.op-legal{display:grid;gap:.2rem;color:var(--op-muted);border-top:1px solid var(--op-line);font-size:.76rem;margin:.75rem 0;padding:.6rem 0}
+.op-country-shell summary:focus-visible,.op-scope-nav a:focus-visible{outline:3px solid #c69532;outline-offset:2px}
+@media(max-width:1000px){.op-master{grid-template-columns:repeat(2,minmax(0,1fr))}.op-signature-countries{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.op-world-overview,.op-signature-region-overview{grid-template-columns:1fr}.op-signature-vacancies{grid-template-columns:1fr}.op-signature-job.op-passport{grid-template-columns:minmax(0,1fr) auto}.op-compact-detail{grid-column:1/-1;grid-row:2}.op-signature-actions{grid-column:2;grid-row:1}.op-signature-job .op-title-link{font-size:1rem}.op-signature-countries{grid-template-columns:repeat(2,minmax(0,1fr))}.op-country-summary-meta{gap:.35rem}}
+@media(max-width:400px){.op-master{grid-template-columns:1fr}.op-world-overview .op-summary span{font-size:.63rem}.op-signature-countries{grid-template-columns:1fr}.op-signature-job.op-passport{gap:.35rem;padding:.55rem}.op-signature-actions .op-job-apply{white-space:normal}}
+.op-world-title-link,.op-signature-region h3>.op-region-title{color:inherit;text-decoration:none}
+.op-world-title-link:hover,.op-signature-region h3>.op-region-title:hover{text-decoration:underline;text-underline-offset:.15em}
+.op-mini-brand{display:inline-flex;align-items:center;gap:.25rem;font-size:.7rem;letter-spacing:.08em;flex:none}
+.op-mini-brand img{width:20px;height:20px;object-fit:contain;border-radius:50%;background:#fff}
+.op-compact-lockup{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.op-country-shell .op-mini-brand,.op-signature-region .op-mini-brand{color:#ffe3a1}
+.op-signature-country-top>.op-flag-art{width:24px;height:24px;border:1px solid #fff;border-radius:50%;object-fit:cover}
+.op-signature-region h3>.op-region-title{color:#ffe3a1}

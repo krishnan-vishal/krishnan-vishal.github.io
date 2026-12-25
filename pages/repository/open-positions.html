@@ -6,7 +6,7 @@
 <title>Open Positions | FINTECHOISIS GPIR</title>
 <meta name="description" content="Explore verified global payments and financial technology career opportunities published by GPIR.">
 <link rel="stylesheet" href="/assets/css/open-positions.css?v=20261225-card5">
-<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature1">
+<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature2">
 </head>
 <body>
 <a class="open-positions-skip" href="#main-content">Skip to open positions</a>
@@ -27,9 +27,10 @@
         <span aria-current="page">Open Positions</span>
         <a href="/pages/intelligence/domain-experts.html">Domain Experts</a>
     </nav>
-    <section class="op-world-card" aria-labelledby="atlas-heading">
+    <section id="op-world" class="op-world-card" aria-labelledby="atlas-heading">
         <div class="op-world-brand">
             <a class="op-world-logo" href="/" aria-label="GPIR home">
+                <img src="/assets/branding/logos/fo-mark.svg" width="36" height="36" alt="">
                 <span><strong>GPIR</strong><small>FINTECHOISIS</small></span>
             </a>
             <p class="op-eyebrow">World → Region → Country → Opportunity</p>
@@ -38,19 +39,17 @@
             <div class="op-intro">
                 <div class="op-signature-chip" aria-hidden="true"><span></span><b>)))</b></div>
                 <p class="op-eyebrow">Career intelligence card</p>
-                <h2 id="atlas-heading">Your role in the <em>future of payments.</em></h2>
+                <h2 id="atlas-heading"><a class="op-world-title-link" href="#op-master">Your role in the <em>future of payments.</em></a></h2>
                 <p>Roles, countries and technology on one card. Choose a region to open it.</p>
-                <p class="op-status" id="op-status" role="status">Loading verified opportunities…</p>
             </div>
             <div id="op-signature-globe"><div id="op-signature-actions" aria-label="Country and role navigation"></div></div>
             <section class="op-summary" aria-label="Current verified opportunity totals">
-                <div><strong id="op-total">—</strong><span>Active opportunities</span></div>
+                <div><strong id="op-total">—</strong><span>Global active opportunities</span></div>
                 <div><strong id="op-new">—</strong><span>New this week</span></div>
                 <div><strong id="op-employers">—</strong><span>Hiring organizations</span></div>
             </section>
         </div>
         <section id="op-master" class="op-master" aria-label="Country Career Atlas regions"></section>
-        <div class="op-world-foot"><span>ASK ENDORSED identifies GPIR-validated vacancy intelligence. GPIR does not endorse employers or recruit. GPIR never collects application fees, CVs or payments. Apply only through the original employer or portal destination.</span></div>
     </section>
     <form class="op-filters" id="op-filters" aria-label="Filter open positions">
         <label>Keyword <input name="q" type="search" maxlength="120" autocomplete="off"></label>
@@ -86,7 +85,10 @@
         <button type="button" id="op-reset-preferences" disabled>Clear saved requirements</button>
     </form>
     <p class="op-muted" id="op-preference-status" role="status"></p>
+    <p class="op-status" id="op-status" role="status">Loading verified opportunities…</p>
+    <nav id="op-scope-nav" class="op-scope-nav" aria-label="Career Atlas navigation" hidden></nav>
     <section id="op-atlas" class="op-atlas" tabindex="-1" aria-label="Career Atlas by region and country"></section>
+    <div class="op-world-foot op-legal"><span>ASK ENDORSED verifies vacancy intelligence; GPIR does not endorse employers or recruit.</span><span>GPIR never collects CVs, fees or payments. Apply only at the original listing.</span></div>
     <noscript><p>Enable JavaScript to browse currently verified opportunities.</p></noscript>
 </main>
 <footer>FINTECHOISIS · Global Payments Intelligence Repository</footer>
@@ -94,7 +96,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
 <script src="/scripts/m34/supabase-browser-client.js"></script>
 <script src="/assets/js/gpir-reader-auth.js"></script>
-<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature1"></script>
+<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature2"></script>
 </body>
 </html>
 
