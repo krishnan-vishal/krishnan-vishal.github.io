@@ -203,3 +203,22 @@ test('authenticated reader restores and explicitly saves or clears scoped requir
     await expect(page.locator('#op-filters input[name=q]')).toHaveValue('');
     expect(writes).toBe(2);
 });
+
+test('Career Atlas renders neighboring compact passports with accessible role details and direct links', async ({page})=>{
+    await fixtureSession(page);
+    const fixture=publishedFixture();
+    fixture.records.push({...fixture.records[0],id:'fixture-employer:ROLE-SECOND',dedupeKey:'fixture-employer:ROLE-SECOND',title:'Second synthetic QA role',applicationUrl:'https://apply.example.test/ROLE-SECOND'});
+    await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions',route=>route.fulfill({json:fixture,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey, authorization','access-control-allow-methods':'GET, OPTIONS'}}));
+    await page.goto('/pages/repository/open-positions.html?region=EUROPE&countryCode=GB');
+    const cards=page.locator('.op-passport');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toBeVisible();
+    const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();
+    if(page.viewportSize().width>650){expect(second.x).toBeGreaterThan(first.x);expect(Math.abs(second.y-first.y)).toBeLessThan(2);}
+    else expect(second.y).toBeGreaterThan(first.y);
+    await expect(cards.getByRole('link',{name:'Second synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-SECOND');
+    await expect(cards.getByRole('link',{name:'Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
+    await cards.first().locator('.op-job-detail-panel>summary').click();
+    await expect(cards.first().getByText('Professional mandate')).toBeVisible();
+    await expect(page.locator('.op-region-art')).toHaveCount(6);
+});

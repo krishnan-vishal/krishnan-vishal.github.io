@@ -80,6 +80,240 @@
       "completeSnapshot": true,
       "regions": [],
       "countries": []
+    },
+    {
+      "sourceId": "lever-unlimit",
+      "publisher": "Unlimit",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "unlimit",
+      "feedUrl": "https://api.lever.co/v0/postings/unlimit?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/unlimit; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-paytmpayments",
+      "publisher": "Paytm Payments Services",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "paytmpayments",
+      "feedUrl": "https://api.lever.co/v0/postings/paytmpayments?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/paytmpayments; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
+      "verifiedAt": "2026-12-25",
+      "approved": false,
+      "enabled": false,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-tryjeeves",
+      "publisher": "Jeeves",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "tryjeeves",
+      "feedUrl": "https://api.lever.co/v0/postings/tryjeeves?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/tryjeeves; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
+      "verifiedAt": "2026-12-25",
+      "approved": false,
+      "enabled": false,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-caliza-financial-technologies",
+      "publisher": "Caliza",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "caliza-financial-technologies",
+      "feedUrl": "https://api.lever.co/v0/postings/caliza-financial-technologies?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/caliza-financial-technologies; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-versapay",
+      "publisher": "Versapay",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "versapay",
+      "feedUrl": "https://api.lever.co/v0/postings/versapay?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/versapay; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-swile",
+      "publisher": "Swile",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "swile",
+      "feedUrl": "https://api.lever.co/v0/postings/swile?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/swile; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-checker",
+      "publisher": "Checker",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "checker",
+      "feedUrl": "https://api.lever.co/v0/postings/checker?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/checker; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-amarbank",
+      "publisher": "Amar Bank",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "amarbank",
+      "feedUrl": "https://api.lever.co/v0/postings/amarbank?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/amarbank; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
+    },
+    {
+      "sourceId": "lever-coins",
+      "publisher": "Coins.ph",
+      "sourceType": "OFFICIAL_EMPLOYER",
+      "accessMethod": "PERMITTED_API",
+      "adapter": "lever-postings-v0",
+      "site": "coins",
+      "feedUrl": "https://api.lever.co/v0/postings/coins?mode=json",
+      "sourceHosts": [
+        "api.lever.co",
+        "jobs.lever.co"
+      ],
+      "applicationHosts": [
+        "jobs.lever.co"
+      ],
+      "employerCountryHosts": [],
+      "hiringCountryCode": null,
+      "hiringCountryEvidenceUrl": null,
+      "approvalReference": "Employer ATS board: https://jobs.lever.co/coins; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+      "verifiedAt": "2026-12-25",
+      "approved": true,
+      "enabled": true,
+      "completeSnapshot": true,
+      "regions": [],
+      "countries": []
     }
   ]
 }
