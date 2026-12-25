@@ -193,7 +193,7 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
     if (source?.approved !== true ||
         source.enabled !== true ||
         source.completeSnapshot !== true ||
-        !/^[a-z0-9-]+$/.test(source.site || '') ||
+        !/^[a-zA-Z0-9-]+$/.test(source.site || '') ||
         source.feedUrl !== `https://api.lever.co/v0/postings/${source.site}?mode=json`) {
         throw new Error('LEVER_SOURCE_NOT_AUTHORIZED');
     }
