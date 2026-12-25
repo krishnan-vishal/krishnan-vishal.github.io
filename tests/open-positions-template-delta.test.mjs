@@ -26,28 +26,28 @@ const uae={country:'United Arab Emirates',countryCode:'AE',region:'GCC / MIDDLE 
 const fixture={id:'test-role',dedupeKey:'test-role',title:'Synthetic vacancy',employer:'Synthetic employer',location:'Mumbai',region:'SOUTH ASIA',countryCode:'IN',hiringCountryCode:'IN',
   experienceYears:3,roleFamily:'BANKING_PAYMENTS',workMode:'HYBRID',employmentType:'FULL_TIME',summary:'Synthetic QA only',skills:['Payments'],source:{sourceId:'fixture',url:'https://example.test/source',publisher:'Official portal',evidence:'Synthetic',validatedAt:timestamp.slice(0,10),postedAt:timestamp.slice(0,10)},firmCountryEvidence:{url:'https://example.test/employer',checkedAt:timestamp.slice(0,10)},applicationUrl:'https://example.test/apply',status:'ACTIVE',accessClass:'ENTITLED',firstPublishedAt:timestamp,lastVerifiedAt:timestamp,expiresAt:new Date(+now+86400000).toISOString()};
 function harness(verifiedState=true,registry=[india,uae]){
-  const master=new Element(),asof=new Element(),atlas=new Element(),world=new Element(),nav=new Element(),form=new Element('form');
+  const master=new Element(),asof=new Element(),atlas=new Element(),world=new Element(),nav=new Element(),sealHost=new Element(),form=new Element('form');
   const inputs={};for(const name of ['q','region','countryCode','roleFamily','experience','workMode','employmentType','sort'])inputs[name]=new Element(name==='countryCode'||name==='region'?'select':'input');
   form.elements=inputs;
-  const ids=new Map([['#op-master',master],['#op-asof',asof],['#op-atlas',atlas],['#op-filters',form],['#op-world',world],['#op-scope-nav',nav]]);
+  const ids=new Map([['#op-master',master],['#op-asof',asof],['#op-atlas',atlas],['#op-filters',form],['#op-world',world],['#op-scope-nav',nav],['#op-master-seal',sealHost]]);
   const doc={querySelector:k=>k==='#op-selected-job'?null:(ids.get(k)||new Element()),createElement:t=>new Element(t),createElementNS:(ns,t)=>Object.assign(new Element(t),{namespaceURI:ns}),createTextNode:s=>s,getElementById:id=>walk(atlas,e=>e.id===id)[0]||new Element()};
   const source=readFileSync(new URL('../assets/js/open-positions.mjs',import.meta.url),'utf8');
   // Execute the actual renderer and event creation code with no network startup.
   const renderer=source.slice(source.indexOf('\n\n')+2,source.indexOf("form.elements.region.addEventListener('change'"));
   const factory=new Function('document','window','location','history','filterVacancies','sortVacancies','vacancyAggregates','vacancyExpiryReason',
-    renderer+"\ncountries=[...arguments[8]];verified=arguments[9];const FormData=class{constructor(f){this.f=f;}entries(){return Object.entries(this.f.elements).map(([k,v])=>[k,v.value]);}};const Option=class{constructor(text,value){this.textContent=text;this.value=value;}};const setTimeout=()=>0;const clearTimeout=()=>{};return {renderMaster,renderCountry,renderJob,renderAtlas,selectWorld,selectRegion,selectCountry,setRecords:items=>{records=items;}};");
+    renderer+"\ncountries=[...arguments[8]];verified=arguments[9];const FormData=class{constructor(f){this.f=f;}entries(){return Object.entries(this.f.elements).map(([k,v])=>[k,v.value]);}};const Option=class{constructor(text,value){this.textContent=text;this.value=value;}};const setTimeout=()=>0;const clearTimeout=()=>{};return {renderMaster,renderCountry,renderJob,renderAtlas,selectWorld,selectRegion,selectCountry,populateCountries,setRecords:items=>{records=items;}};");
   const api=factory(doc,{}, {search:'',hash:''},{replaceState(){}},filterVacancies,sortVacancies,vacancyAggregates,vacancyExpiryReason,registry,verifiedState);
-  return {api,master,atlas,doc,form,world,nav};
+  return {api,master,atlas,doc,form,world,nav,sealHost};
 }
-test('Signature Master region and country anchors have stable scoped routes, even without a subscription',()=>{
+test('Signature Master exposes separate region routes; country links only appear after region selection',()=>{
   const {api,master}=harness(false);api.renderMaster([]);
   assert.equal(cls(master,'op-master-region').length,8);
   const regional=cls(master,'op-region-title').find(e=>text(e)==='APAC');
   assert.equal(regional.href,'/pages/repository/open-positions.html?atlasRegion=APAC#op-atlas');
   assert.deepEqual(cls(master,'op-region-title').map(text),['APAC','GCC & Middle East','CIS','Africa','LATAM','SEPA','United Kingdom','North America']);
-  const country=cls(master,'op-chip').find(e=>text(e)==='IN India');
-  assert.equal(country.tagName,'A');
-  assert.equal(country.href,'/pages/repository/open-positions.html?region=SOUTH+ASIA&countryCode=IN#op-atlas');
+  assert.equal(cls(master,'op-chip').length,0);
+  assert.equal(new Set(cls(master,'op-master-region').map(e=>e.style['--region-color'])).size,8);
+  assert.equal(new Set(cls(master,'op-master-region').map(e=>e.style['--region-base'])).size,8);
   assert.ok(cls(master,'op-metric').some(e=>text(e).startsWith('—')));
 });
 test('Country and Option A card stream use separate containers, a country-specific image, live metrics and real application link',()=>{
@@ -108,17 +108,20 @@ test('world groups are disjoint, UK/CIS/Africa are independent and only matching
   const active=cards.map(c=>Number(cls(c,'op-metric')[0].children[0].textContent));
   assert.deepEqual(active,[2,1,1,1,1,1,1,1]);
   const uk=cards.find(c=>c.attributes['data-atlas-region']==='UK');
-  assert.equal(cls(uk,'op-chip').some(c=>text(c)==='GB United Kingdom'),true);
+  assert.equal(cls(uk,'op-metric').at(-1).children[0].textContent,'1');
   api.renderMaster([positions[0]]);
   assert.equal(cls(master,'op-ask-seal').length,1);
 });
 
 test('explicit geographic navigation replaces the previous card; filters do not reopen country details',()=>{
-  const {api,atlas,world,form,nav}=harness();
-  api.setRecords([fixture]);api.renderAtlas();
+  const {api,atlas,world,form,nav,master,sealHost}=harness();
+  api.setRecords([fixture]);api.populateCountries();api.renderAtlas();
+  assert.equal(form.elements.countryCode.disabled,true);assert.equal(master.hidden,false);
+  assert.equal(cls(sealHost,'op-ask-seal').length,1);assert.equal(cls(atlas,'op-signature-job').length,0);
   assert.equal(world.hidden,false);assert.equal(nav.hidden,true);
   api.selectRegion('APAC');
-  assert.equal(world.hidden,true);assert.equal(nav.hidden,false);
+  assert.equal(world.hidden,true);assert.equal(nav.hidden,false);assert.equal(master.hidden,true);
+  assert.equal(form.elements.countryCode.disabled,false);assert.equal(cls(atlas,'op-signature-job').length,0);
   assert.equal(cls(atlas,'op-signature-region').length,1);
   assert.equal(cls(atlas,'op-country').length,0);
   assert.equal(cls(atlas,'op-signature-country').flatMap(tile=>cls(tile,'op-ask-seal')).length,1);
@@ -139,4 +142,22 @@ test('explicit geographic navigation replaces the previous card; filters do not 
   assert.equal(nav.hidden,true);
   assert.equal(cls(atlas,'op-signature-region').length,0);
   assert.equal(form.elements.q.value,'unmatched');
+});
+
+test('function selection alone opens a scoped job stream; keywords alone do not bypass navigation',()=>{
+  const {api,atlas,form,master,world,nav}=harness();
+  api.setRecords([fixture]);api.populateCountries();
+  form.elements.q.value='Synthetic';api.renderAtlas();
+  assert.equal(world.hidden,false);assert.equal(cls(atlas,'op-signature-job').length,0);
+  form.elements.roleFamily.value='BANKING_PAYMENTS';api.renderAtlas();
+  assert.equal(world.hidden,true);assert.equal(master.hidden,true);
+  assert.equal(cls(atlas,'op-signature-job').length,1);
+  assert.equal(text(nav).includes('Function: Banking / payments'),true);
+  api.selectRegion('APAC');
+  assert.equal(cls(atlas,'op-signature-job').length,0);
+  api.selectCountry(india);
+  assert.equal(cls(atlas,'op-signature-job').length,1);
+  api.selectWorld();
+  assert.equal(form.elements.roleFamily.value,'');assert.equal(world.hidden,false);
+  assert.equal(cls(atlas,'op-signature-job').length,0);
 });

@@ -6,7 +6,7 @@
 <title>Open Positions | FINTECHOISIS GPIR</title>
 <meta name="description" content="Explore verified global payments and financial technology career opportunities published by GPIR.">
 <link rel="stylesheet" href="/assets/css/open-positions.css?v=20261225-card5">
-<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature2">
+<link rel="stylesheet" href="/assets/css/open-positions-endorsement.css?v=20261225-signature3">
 </head>
 <body>
 <a class="open-positions-skip" href="#main-content">Skip to open positions</a>
@@ -27,37 +27,13 @@
         <span aria-current="page">Open Positions</span>
         <a href="/pages/intelligence/domain-experts.html">Domain Experts</a>
     </nav>
-    <section id="op-world" class="op-world-card" aria-labelledby="atlas-heading">
-        <div class="op-world-brand">
-            <a class="op-world-logo" href="/" aria-label="GPIR home">
-                <img src="/assets/branding/logos/fo-mark.svg" width="36" height="36" alt="">
-                <span><strong>GPIR</strong><small>FINTECHOISIS</small></span>
-            </a>
-            <p class="op-eyebrow">World → Region → Country → Opportunity</p>
-        </div>
-        <div class="op-world-overview">
-            <div class="op-intro">
-                <div class="op-signature-chip" aria-hidden="true"><span></span><b>)))</b></div>
-                <p class="op-eyebrow">Career intelligence card</p>
-                <h2 id="atlas-heading"><a class="op-world-title-link" href="#op-master">Your role in the <em>future of payments.</em></a></h2>
-                <p>Roles, countries and technology on one card. Choose a region to open it.</p>
-            </div>
-            <div id="op-signature-globe"><div id="op-signature-actions" aria-label="Country and role navigation"></div></div>
-            <section class="op-summary" aria-label="Current verified opportunity totals">
-                <div><strong id="op-total">—</strong><span>Global active opportunities</span></div>
-                <div><strong id="op-new">—</strong><span>New this week</span></div>
-                <div><strong id="op-employers">—</strong><span>Hiring organizations</span></div>
-            </section>
-        </div>
-        <section id="op-master" class="op-master" aria-label="Country Career Atlas regions"></section>
-    </section>
     <form class="op-filters" id="op-filters" aria-label="Filter open positions">
-        <label>Keyword <input name="q" type="search" maxlength="120" autocomplete="off"></label>
-        <label>Region <select name="region"><option value="">All regions</option></select></label>
-        <label>Country <select name="countryCode" disabled><option value="">All countries</option></select></label>
-        <label>Role family
+        <div class="op-filter-heading"><h2>Find open positions</h2><p>Choose a region and then a country, or select a role family. Refine your selection below.</p></div>
+        <label>Region <select name="region"><option value="">Choose region</option></select></label>
+        <label>Country <select name="countryCode" disabled><option value="">Choose region first</option></select></label>
+        <label>Role family / function
             <select name="roleFamily">
-                <option value="">All roles</option>
+                <option value="">Choose function or all roles</option>
                 <option value="BUSINESS_LEADERSHIP">Business / leadership</option>
                 <option value="IT_FRONTEND">IT · frontend</option><option value="IT_BACKEND">IT · backend</option>
                 <option value="IT_FULL_STACK">IT · full-stack</option><option value="IT_OTHER">IT · other</option>
@@ -66,6 +42,7 @@
                 <option value="CYBER_AI_DATA">Cyber / AI / data</option><option value="OTHER">Other</option>
             </select>
         </label>
+        <label>Keyword <input name="q" type="search" maxlength="120" autocomplete="off" placeholder="Refine by title or skill"></label>
         <label>Experience
             <select name="experience"><option value="">Any experience</option><option value="FRESHER">Fresher</option><option value="UNKNOWN">Not stated</option>
                 <option value="1">1+ years</option><option value="3">3+ years</option><option value="5">5+ years</option><option value="10">10+ years</option>
@@ -80,13 +57,37 @@
         <label>Sort by
             <select name="sort"><option value="NEWEST">Newest first</option><option value="OLDEST">Oldest first</option><option value="EMPLOYER">Organization A–Z</option><option value="ROLE">Role A–Z</option><option value="LOCATION">Location A–Z</option></select>
         </label>
-        <button type="reset">Clear filters</button>
+        <div class="op-filter-actions"><button type="reset">Clear filters</button>
         <button type="button" id="op-save-preferences" disabled>Save my requirements</button>
-        <button type="button" id="op-reset-preferences" disabled>Clear saved requirements</button>
+        <button type="button" id="op-reset-preferences" disabled>Clear saved requirements</button></div>
     </form>
     <p class="op-muted" id="op-preference-status" role="status"></p>
     <p class="op-status" id="op-status" role="status">Loading verified opportunities…</p>
     <nav id="op-scope-nav" class="op-scope-nav" aria-label="Career Atlas navigation" hidden></nav>
+    <section id="op-world" class="op-world-card" aria-labelledby="atlas-heading">
+        <div class="op-world-brand">
+            <a class="op-world-logo" href="/" aria-label="GPIR home">
+                <img src="/assets/branding/logos/fo-mark.svg" width="36" height="36" alt="">
+                <span><strong>GPIR</strong><small>FINTECHOISIS</small></span>
+            </a>
+            <div class="op-world-brand-meta"><p class="op-eyebrow">World → Region → Country → Opportunity</p><span id="op-master-seal"></span></div>
+        </div>
+        <div class="op-world-overview">
+            <div class="op-intro">
+                <div class="op-signature-chip" aria-hidden="true"><span></span><b>)))</b></div>
+                <p class="op-eyebrow">Career intelligence card</p>
+                <h2 id="atlas-heading"><a class="op-world-title-link" href="#op-master">Your role in the <em>future of payments.</em></a></h2>
+                <p>Choose a region, then a country, or explore a function using the filters above.</p>
+            </div>
+            <div id="op-signature-globe"><div id="op-signature-actions" aria-label="Country and role navigation"></div></div>
+            <section class="op-summary" aria-label="Current verified opportunity totals">
+                <div><strong id="op-total">—</strong><span>Global active opportunities</span></div>
+                <div><strong id="op-new">—</strong><span>New this week</span></div>
+                <div><strong id="op-employers">—</strong><span>Hiring organizations</span></div>
+            </section>
+        </div>
+    </section>
+    <section id="op-master" class="op-master op-region-directory" aria-label="Select a region"></section>
     <section id="op-atlas" class="op-atlas" tabindex="-1" aria-label="Career Atlas by region and country"></section>
     <div class="op-world-foot op-legal"><span>ASK ENDORSED verifies vacancy intelligence; GPIR does not endorse employers or recruit.</span><span>GPIR never collects CVs, fees or payments. Apply only at the original listing.</span></div>
     <noscript><p>Enable JavaScript to browse currently verified opportunities.</p></noscript>
@@ -96,7 +97,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
 <script src="/scripts/m34/supabase-browser-client.js"></script>
 <script src="/assets/js/gpir-reader-auth.js"></script>
-<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature2"></script>
+<script type="module" src="/assets/js/open-positions.mjs?v=20261225-signature3"></script>
 </body>
 </html>
 

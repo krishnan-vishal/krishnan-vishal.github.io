@@ -181,3 +181,57 @@
 .op-country-shell .op-mini-brand,.op-signature-region .op-mini-brand{color:#ffe3a1}
 .op-signature-country-top>.op-flag-art{width:24px;height:24px;border:1px solid #fff;border-radius:50%;object-fit:cover}
 .op-signature-region h3>.op-region-title{color:#ffe3a1}
+
+/* #1104 approved selection-first Signature layout. Each navigation level is
+   an independent card; region accents are UI-only, not catalogue metadata. */
+#op-world[hidden],#op-master[hidden],#op-scope-nav[hidden]{display:none}
+main{padding-block:.75rem;text-align:left}
+.op-mast{padding-inline:max(clamp(.65rem,2vw,2rem),calc((100% - 1360px)/2 + clamp(.65rem,2vw,2rem)));justify-content:flex-start}
+.op-filters{background:#fffdfa;border:1px solid #cdbb91;padding:.8rem;gap:.6rem;border-radius:12px}
+.op-filter-heading{grid-column:1/-1;display:grid;gap:.2rem}
+.op-filter-heading h2{margin:0;color:#142b48;font-size:1.15rem}
+.op-filter-heading p{margin:0;color:#52616f;font-size:.82rem}
+.op-filters label{color:#142b48}
+.op-filters select:disabled{background:#edf0f2;color:#52616f;cursor:not-allowed}
+.op-filter-actions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;justify-content:flex-start}
+.op-filter-actions button{padding-inline:.8rem}
+.op-filter-actions button:disabled{opacity:.55;cursor:not-allowed}
+.op-world-brand-meta{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;flex-wrap:wrap}
+.op-world-brand-meta .op-eyebrow{color:#ffe3a1;text-align:right;margin:0}
+#op-master-seal:empty{display:none}
+.op-region-directory{margin:.65rem 0 1rem}
+.op-region-directory .op-master-region{background:linear-gradient(135deg,var(--region-base),#101827);border:1px solid var(--region-color);border-left:4px solid var(--region-color);color:#fff;box-shadow:0 4px 12px #142b4818;padding:.75rem;gap:.4rem}
+.op-region-directory .op-master-region h3{font-size:1.15rem;line-height:1.2}
+.op-region-directory .op-master-region .op-region-title,.op-region-directory .op-eyebrow,.op-region-directory .op-metric strong{color:var(--region-color)}
+.op-region-directory .op-muted,.op-region-directory .op-metric span{color:#e0e7ee}
+.op-region-directory .op-master-state{border-color:#ffffff50;background:#ffffff0c;color:#fff}
+.op-region-directory .op-region-metrics{border-color:#ffffff35;margin-top:auto}
+.op-region-directory .op-region-title:focus-visible{outline:3px solid var(--region-color);outline-offset:3px}
+.op-signature-region{background:radial-gradient(ellipse at 80% 12%,var(--region-base),#0a111d 70%);border-color:var(--region-color);text-align:left}
+.op-region-brand,.op-stream-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.op-region-brand{margin-bottom:.25rem}
+.op-signature-region-overview{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:1rem;margin:.4rem 0 .8rem}
+.op-signature-region-overview>.op-signature-map{max-height:240px;width:100%;height:auto}
+.op-signature-region h3>.op-region-title,.op-signature-region .op-eyebrow,.op-signature-region .op-metric strong,.op-signature-region .op-mini-brand{color:var(--region-color)}
+.op-signature-region .op-signature-country{background:#ffffff08;border-color:#ffffff40;text-align:left}
+.op-signature-region .op-signature-country:hover,.op-signature-region .op-signature-country:focus-visible{border-color:var(--region-color);background:#ffffff12}
+.op-signature-country-top>.op-flag-art{width:26px;height:18px;border-radius:3px;object-fit:contain}
+.op-country-shell>.op-country{background:radial-gradient(ellipse at 80% 12%,var(--region-base),#0a111d 75%);border-color:var(--region-color)}
+.op-country-shell>.op-country>summary.op-country-hero{height:auto;min-height:0;max-height:none;align-content:center;justify-items:start;text-align:left}
+.op-country-shell .op-country-hero-label .op-country-subtitle{text-align:left}
+.op-country-shell .op-country-body{background:transparent;color:#f5f8ff}
+.op-country-shell .op-country-body .op-metric strong,.op-country-shell .op-country-summary-meta .op-metric strong,.op-country-shell .op-country-name,.op-country-shell .op-mini-brand{color:var(--region-color)}
+.op-country-shell .op-country-body .op-role-label{color:#e5edf5}
+.op-country-shell .op-country-body .op-mode-metrics{background:transparent}
+.op-country-shell .op-country-body .op-role-meter{background:#ffffff25}
+.op-country-shell .op-country-body .op-role-fill{background:var(--region-color)}
+.op-stream-heading{margin:.5rem 0}
+.op-stream-heading .op-jobs-heading{margin:0}
+@media(max-width:680px){
+ .op-mast{padding-inline:clamp(.65rem,2vw,2rem)}
+ .op-signature-region-overview{grid-template-columns:1fr;gap:.4rem}
+ .op-signature-region-overview>.op-signature-map{max-height:180px}
+ .op-world-brand-meta{justify-content:flex-end}
+ .op-world-brand-meta .op-eyebrow{font-size:.62rem}
+ .op-filter-actions button{flex:1 1 8rem}
+}
