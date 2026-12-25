@@ -1,5 +1,6 @@
 import { fetchStructuredSource } from './gpir-open-positions.mjs';
 import { isSmartRecruitersPostingLink } from './gpir-open-positions-smartrecruiters.mjs';
+import { isTeamtailorPostingLink } from './gpir-open-positions-teamtailor.mjs';
 import { isLeverPostingLink } from './gpir-open-positions-lever.mjs';
 
 function applicationUrlAllowed(value, source) {
@@ -13,6 +14,7 @@ function applicationUrlAllowed(value, source) {
 async function verifyApplicationLink(record, source, fetchImpl) {
     if (!applicationUrlAllowed(record.applicationUrl, source)) return false;
     // An exact matching apply URL exposed by the active official employer inventory is authoritative.
+    if (source.adapter === 'teamtailor-rss-v1') return isTeamtailorPostingLink(record,source);
     if (source.adapter === 'lever-postings-v0') return isLeverPostingLink(record, source);
     if (source.adapter === 'smartrecruiters-postings-v1') return isSmartRecruitersPostingLink(record,source);
     try {
