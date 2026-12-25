@@ -67,9 +67,10 @@ export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,
     // authoritative datePosted and the unchanged original/first-publication cap.
     // Keep one in four reads available for older/unknown hints (rotating fairness).
     const recentCutoff=new Date(now).getTime()-14*86400000;
+    const priorityCutoff=new Date(now).getTime()-48*3600000;
     const queues=[...unknown.values()].map(rows=>{
         rows.sort((a,b)=>a.dedupeKey.localeCompare(b.dedupeKey));
-        const recent=rows.filter(r=>(lookupHints.get(r.dedupeKey)||0)>=recentCutoff).sort((a,b)=>lookupHints.get(b.dedupeKey)-lookupHints.get(a.dedupeKey)||a.dedupeKey.localeCompare(b.dedupeKey));
+        const recent=rows.filter(r=>(lookupHints.get(r.dedupeKey)||0)>=recentCutoff).sort((a,b)=>Number(lookupHints.get(b.dedupeKey)>=priorityCutoff)-Number(lookupHints.get(a.dedupeKey)>=priorityCutoff)||lookupHints.get(b.dedupeKey)-lookupHints.get(a.dedupeKey)||a.dedupeKey.localeCompare(b.dedupeKey));
         const others=rows.filter(r=>!((lookupHints.get(r.dedupeKey)||0)>=recentCutoff));
         const cursor=others.length?(dayIndex*Math.max(1,Math.floor(maxLookups/Math.max(1,unknown.size))))%others.length:0;
         const rotating=[...others.slice(cursor),...others.slice(0,cursor)],ordered=[];
