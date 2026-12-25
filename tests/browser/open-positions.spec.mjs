@@ -91,6 +91,11 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
     await expect(page.locator('#op-master .op-master-region')).toHaveCount(6);
+    await expect(page.locator('#op-master [data-atlas-region="EU"] .op-ask-seal')).toHaveCount(1);
+    await expect(page.locator('#op-master .op-ask-seal')).toHaveCount(1);
+    await expect(page.locator('.op-country[open] .op-ask-seal')).toBeVisible();
+    await expect(page.locator('.op-passport .op-ask-seal')).toBeVisible();
+    await expect(page.locator('.op-passport .op-ask-seal')).toContainText('ENDORSED');
     await expect(page.locator('.op-passport .op-job-employer')).toHaveText('Fixture Bank · London');
     const application = page.getByRole('link', { name: 'Apply at original listing' });
     await expect(application).toHaveAttribute('href', 'https://apply.example.test/ROLE-TEST');
@@ -140,6 +145,7 @@ test('Career Atlas removes an expired card and its counts without a relay refres
     await expect(page.locator('#op-total')).toHaveText('0');
     await expect(page.locator('#op-employers')).toHaveText('0');
     await expect(page.getByRole('heading', { name: 'Synthetic QA role', includeHidden: true })).toHaveCount(0);
+    await expect(page.locator('.op-ask-seal')).toHaveCount(0);
     expect(reads).toBe(1);
 });
 
@@ -166,6 +172,7 @@ test('Career Atlas preserves the country shell and withholds vacancy data on den
     await expect(page.locator('#op-total')).toHaveText('—');
     await expect(page.locator('#op-master .op-region-title')).toHaveCount(6);
     await expect(page.locator('.op-passport')).toHaveCount(0);
+    await expect(page.locator('.op-ask-seal')).toHaveCount(0);
     await page.locator('#op-master .op-chip').filter({hasText:'IN India'}).click();
     await expect(page.locator('.op-country[data-country="IN"]')).toHaveAttribute('open','');
     await expect(page.locator('.op-country[data-country="IN"] .op-role-label strong').first()).toHaveText('—');
