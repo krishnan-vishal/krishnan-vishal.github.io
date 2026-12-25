@@ -6,6 +6,8 @@ import { runOpenPositionsCycle } from './gpir-open-positions-lifecycle.mjs';
 // applies the exact batch in one transaction. Counts here are approvals only.
 export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage, fetchImpl=fetch, now=new Date() }) {
     const enabled = sources.filter(s=>s.approved===true&&s.enabled===true&&s.completeSnapshot===true);
+    // The production registry must not activate a bank or an uncorroborated recruiter.
+    if(enabled.some(s=>s.paymentScope?.startsWith('EXCLUDED_')||s.sourceType==='RECOGNIZED_PORTAL'))throw Error('VACANCY_SOURCE_OUT_OF_SCOPE');
     const state=await rpc('gpir_open_positions_cycle_state',{p_sources:enabled});
     if(!state||!/^\d{1,18}$/.test(state.generation||'')||!state.schedule||!Array.isArray(state.active))
         throw Error('VACANCY_CYCLE_STATE_INVALID');
