@@ -43,7 +43,7 @@ async function readPostingDay(record,source,fetchImpl){
         return originalPostingDay(html,record);
     }catch{return null;}
 }
-export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,now,fetchImpl,maxLookups=48}){
+export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,now,fetchImpl,maxLookups=240, maxParallel=12, lookupBudgetMs=48000}){
     const approved=new Map(sourceRegistry.map(s=>[s.sourceId,s]));
     const existing=new Map(active.map(r=>[r.dedupeKey,r]));
     const accepted=[],unknown=new Map();
@@ -71,8 +71,9 @@ export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,
     while(lookups.length<maxLookups&&queues.some(q=>q.length)){
         for(const q of queues){if(q.length&&lookups.length<maxLookups)lookups.push(q.shift());}
     }
-    for(let i=0;i<lookups.length;i+=6){
-        const verified=await Promise.all(lookups.slice(i,i+6).map(async record=>{
+    const deadline=Date.now()+lookupBudgetMs;
+    for(let i=0;i<lookups.length&&Date.now()+4000<=deadline;i+=maxParallel){
+        const verified=await Promise.all(lookups.slice(i,i+maxParallel).map(async record=>{
             const verified=await readPostingDay(record,approved.get(record.source.sourceId),fetchImpl);
             const priorDay=postingDay(existing.get(record.dedupeKey)?.source?.postedAt);
             const day=verified?[priorDay,verified].filter(Boolean).sort()[0]:null;

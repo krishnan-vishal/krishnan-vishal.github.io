@@ -6,3 +6,11 @@
 .op-ask-seal-words small{font-size:.48rem;letter-spacing:.08em;color:#e5c578;font-weight:700;line-height:1}
 .op-country>summary.op-country-hero>.op-ask-seal{position:absolute;top:.5rem;right:.5rem}
 .op-passport-evidence .op-ask-seal{flex-shrink:0}
+
+/* The retained authorized skyline art is used only for the corresponding broad market.
+   New regions without an approved skyline use a neutral geographic accent, not a false photo. */
+.op-master-region[data-atlas-region="APAC"] .op-region-art{background-position:0 0}
+.op-master-region[data-atlas-region="GCC"] .op-region-art{background-position:0 100%}
+.op-master-region:is([data-atlas-region="AF"],[data-atlas-region="CIS"],[data-atlas-region="UK"],[data-atlas-region="OC"],[data-atlas-region="GL"]) .op-region-art{
+  background-image:radial-gradient(ellipse at 22% 30%,var(--region-color),transparent 62%),linear-gradient(130deg,#102c38,#17374d 65%,#102c38);background-size:cover;background-position:center;
+}

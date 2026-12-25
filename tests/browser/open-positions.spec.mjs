@@ -76,8 +76,8 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
         }) }));
     await page.goto('/pages/repository/open-positions.html');
     await expect(page.locator('#op-total')).toHaveText('1');
-    await page.locator('#op-master').getByRole('link', { name: 'Europe', exact: true }).click();
-    await expect(page).toHaveURL(/atlasRegion=EU/);
+    await page.locator('#op-master').getByRole('link', { name: 'United Kingdom', exact: true }).click();
+    await expect(page).toHaveURL(/atlasRegion=UK/);
     await page.locator('#op-master').getByRole('link', { name: 'GB United Kingdom', exact: true }).click();
     await expect(page).toHaveURL(/countryCode=GB/);
     await expect(page.locator('.op-country[open]')).toHaveCount(1);
@@ -90,8 +90,8 @@ test('Career Atlas jointly filters and renders explicitly labeled, accessible op
     await expect(page.getByText('Hiring organization · United Kingdom')).toBeVisible();
     await expect(page.locator('.op-firm-country img')).toHaveAttribute('src', '/assets/icons/flags/gb.svg');
     await expect(page.getByText('◫ Hybrid', {exact:true})).toBeVisible();
-    await expect(page.locator('#op-master .op-master-region')).toHaveCount(6);
-    await expect(page.locator('#op-master [data-atlas-region="EU"] .op-ask-seal')).toHaveCount(1);
+    await expect(page.locator('#op-master .op-master-region')).toHaveCount(9);
+    await expect(page.locator('#op-master [data-atlas-region="UK"] .op-ask-seal')).toHaveCount(1);
     await expect(page.locator('#op-master .op-ask-seal')).toHaveCount(1);
     await expect(page.locator('.op-country[open] .op-ask-seal')).toBeVisible();
     await expect(page.locator('.op-passport .op-ask-seal')).toBeVisible();
@@ -170,7 +170,7 @@ test('Career Atlas preserves the country shell and withholds vacancy data on den
     await expect(page.getByText('ENTITLED · A GPIR subscription is required to view opportunities.')).toBeVisible();
     await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
     await expect(page.locator('#op-total')).toHaveText('—');
-    await expect(page.locator('#op-master .op-region-title')).toHaveCount(6);
+    await expect(page.locator('#op-master .op-region-title')).toHaveCount(9);
     await expect(page.locator('.op-passport')).toHaveCount(0);
     await expect(page.locator('.op-ask-seal')).toHaveCount(0);
     await page.locator('#op-master .op-chip').filter({hasText:'IN India'}).click();
@@ -227,5 +227,5 @@ test('Career Atlas renders neighboring compact passports with accessible role de
     await expect(cards.getByRole('link',{name:'Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
     await cards.first().locator('.op-job-detail-panel>summary').click();
     await expect(cards.first().getByText('Professional mandate')).toBeVisible();
-    await expect(page.locator('.op-region-art')).toHaveCount(6);
+    await expect(page.locator('.op-region-art')).toHaveCount(9);
 });

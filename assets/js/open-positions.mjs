@@ -65,7 +65,7 @@ let asOf = '';
 let selectedGroup = '';
 let initialScroll = false;
 const atlasPath='/pages/repository/open-positions.html';
-const priorityCountries={SA:['IN','PK','BD'],SEA:['SG','PH','VN'],EAP:['HK','JP','AU'],MEA:['AE','SA','QA'],EU:['GB','DE'],AM:['US','CA','BR']};
+const priorityCountries={APAC:['IN','SG','JP','PH','HK','ID'],AM:['US','CA','BR','MX'],AF:['ZA','NG','KE','EG'],CIS:['KZ','UZ','AM'],EU:['DE','FR','NL'],UK:['GB'],GCC:['AE','SA','QA'],OC:['AU','NZ']};
 const featureArtwork={AE:'/assets/branding/career-atlas/ae-heritage.webp',IN:'/assets/branding/career-atlas/in-heritage.png'};
 const regionLabel=country=>country.region==='GCC / MIDDLE EAST'&&country.countryCode==='AE'?'GCC':country.region;
 const countryArtwork=country=>featureArtwork[country?.countryCode]||'';
@@ -79,19 +79,31 @@ function selectRegion(group){
     selectedGroup=group;clearScope();form.elements.region.value='';populateCountries();updateRoute({atlasRegion:group});renderAtlas();showStream();
 }
 const regionDesign = [
-    ['SA','South Asia','Real-time scale and inbound flows','#ef8729'],
-    ['SEA','Southeast Asia','Linked instant rails and wallets','#d64054'],
-    ['EAP','East Asia & Pacific','Deep markets and digital acquiring','#9671d6'],
-    ['MEA','Middle East & Africa','Outbound corridors and mobile money','#189a73'],
-    ['EU','Europe','Open banking and instant euro','#3465d8'],
-    ['AM','Americas','Major send markets and fast-growing rails','#1ba0b0']
+    ['APAC','Asia Pacific (APAC)','South Asia, Southeast Asia & East Asia','#ef8729'],
+    ['AM','Americas','North America, Latin America & Caribbean','#1ba0b0'],
+    ['AF','Africa','African payments and financial technology','#189a73'],
+    ['CIS','CIS','Central Asia & regional markets','#9671d6'],
+    ['EU','Continental Europe','European payments and financial infrastructure','#3465d8'],
+    ['UK','United Kingdom','UK payments and financial technology','#ac8641'],
+    ['GCC','GCC & Middle East','Gulf and Middle Eastern markets','#d64054'],
+    ['OC','Oceania','Australia, New Zealand & Pacific markets','#397d98'],
+    ['GL','Global / location not confirmed','Worldwide or unspecified vacancy location','#657386']
 ];
-const regionGroup = c => c.region === 'SOUTH ASIA' ? 'SA' :
-    c.region === 'APAC' ? (['BN','KH','ID','LA','MY','MM','PH','SG','TH','TL','VN'].includes(c.countryCode) ? 'SEA' : 'EAP') :
-    c.region === 'OCEANIA' ? 'EAP' :
-    ['AFRICA','GCC / MIDDLE EAST'].includes(c.region) ? 'MEA' :
-    ['EUROPE','CIS'].includes(c.region) ? 'EU' :
-    ['LATAM','NORTH AMERICA'].includes(c.region) ? 'AM' : '';
+// A disjoint world projection, with old deep links retained for existing readers.
+const regionGroup = c => ['SOUTH ASIA','APAC'].includes(c.region) ? 'APAC' :
+    c.region==='EUROPE' ? (c.countryCode==='GB'?'UK':'EU') :
+    c.region==='AFRICA'?'AF':c.region==='CIS'?'CIS':
+    c.region==='GCC / MIDDLE EAST'?'GCC':c.region==='OCEANIA'?'OC':
+    ['LATAM','NORTH AMERICA'].includes(c.region)?'AM':'GL';
+const southeastCodes=new Set(['BN','KH','ID','LA','MY','MM','PH','SG','TH','TL','VN']);
+function matchesGroup(c,key){
+    if(key==='SA')return c.region==='SOUTH ASIA';
+    if(key==='SEA')return c.region==='APAC'&&southeastCodes.has(c.countryCode);
+    if(key==='EAP')return c.region==='OCEANIA'||c.region==='APAC'&&!southeastCodes.has(c.countryCode);
+    if(key==='MEA')return ['AFRICA','GCC / MIDDLE EAST'].includes(c.region);
+    return regionGroup(c)===key;
+}
+const recognizedGroup=key=>regionDesign.some(([code])=>code===key)||['SA','SEA','EAP','MEA'].includes(key);
 function metric(value,label) {
     const metric=node('div','op-metric');
     metric.append(node('strong','',verified?String(value):'—'),node('span','',label));
@@ -121,9 +133,10 @@ function renderMaster(current) {
     for(const [key,name,description,color] of regionDesign){
         const priority=priorityCountries[key]||[];
         const rank=c=>priority.includes(c.countryCode)?priority.indexOf(c.countryCode):priority.length;
-        const list=countries.filter(c=>regionGroup(c)===key).sort((a,b)=>rank(a)-rank(b)||a.country.localeCompare(b.country));
+        const list=countries.filter(c=>c.countryCode&&regionGroup(c)===key).sort((a,b)=>rank(a)-rank(b)||a.country.localeCompare(b.country));
         const codes=new Set(list.map(c=>c.countryCode));
-        const totals=vacancyAggregates(current.filter(r=>codes.has(r.countryCode)));
+        if(key==='GL')codes.add('');
+        const totals=vacancyAggregates(current.filter(r=>key==='GL'?!r.countryCode:codes.has(r.countryCode)&&matchesGroup(r,key)));
         const card=node('article','op-master-region');
         card.style.setProperty('--region-color',color);card.setAttribute('data-atlas-region',key);
         const heading=node('div','op-master-region-head');
@@ -137,7 +150,7 @@ function renderMaster(current) {
             link.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectCountry(c);}});
             return link;
         };
-        const visibleCount=key==='EU'?2:3;
+        const visibleCount=key==='APAC'?4:3;
         for(const c of list.slice(0,visibleCount))chips.append(linkFor(c));
         if(list.length>visibleCount){
             const more=node('details','op-more-countries');
@@ -207,7 +220,7 @@ function configureFilters() {
     const regionNames = [...new Set(countries.map(country => country.region))].sort();
     const requested = new URLSearchParams(location.search);
     for (const region of regionNames) option(form.elements.region, region, region.replaceAll('_', ' '));
-    if(regionDesign.some(([code])=>code===requested.get('atlasRegion')))selectedGroup=requested.get('atlasRegion');
+    if(recognizedGroup(requested.get('atlasRegion')))selectedGroup=requested.get('atlasRegion');
     if (regionNames.includes(requested.get('region'))) {form.elements.region.value = requested.get('region');selectedGroup='';}
     populateCountries(requested.get('countryCode') || '');
     if (requested.has('q')) form.elements.q.value = requested.get('q').slice(0, 120);
@@ -215,7 +228,7 @@ function configureFilters() {
 
 function populateCountries(selected = '') {
     const region = form.elements.region.value;
-    const available = countries.filter(country => (!region || country.region === region)&&(!selectedGroup||regionGroup(country)===selectedGroup));
+    const available = countries.filter(country => (!region || country.region === region)&&(!selectedGroup||matchesGroup(country,selectedGroup)));
     countryFilter.replaceChildren(new Option('All countries', ''));
     for (const country of available) option(countryFilter, country.countryCode, country.country);
     countryFilter.disabled = available.length === 0;
@@ -362,8 +375,8 @@ function renderAtlas() {
     if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderAtlas, Math.max(0, nextExpiry - Date.now()));
     renderMaster(verified?records:[]);
     const filters = Object.fromEntries(new FormData(form).entries());
-    const scope=selectedGroup?new Set(countries.filter(c=>regionGroup(c)===selectedGroup).map(c=>c.countryCode)):null;
-    const filtered = sortVacancies(filterVacancies(verified?records:[], filters, now).filter(r=>!scope||scope.has(r.countryCode)), filters.sort);
+    const scope=selectedGroup?new Set(countries.filter(c=>matchesGroup(c,selectedGroup)).map(c=>c.countryCode)):null;
+    const filtered = sortVacancies(filterVacancies(verified?records:[], filters, now).filter(r=>!scope||scope.has(r.countryCode||'')), filters.sort);
     const overall = vacancyAggregates(filtered, now);
     const world=vacancyAggregates(records,now);
     setCount('op-total', verified?world.active:'—');
@@ -381,6 +394,7 @@ function renderAtlas() {
         if (!regionCountries.length) continue;
         const regionRecords = filtered.filter(record => record.region === region);
         const regionAggregate = vacancyAggregates(regionRecords);
+        if(verified&&!selectedGroup&&!form.elements.region.value&&!countryFilter.value&&!regionAggregate.active)continue;
         const disclosure = node('details', 'op-region');
         disclosure.dataset.region=region;
         if (openRegions.has(region)||selectedGroup||countryFilter.value||region === form.elements.region.value || location.hash === `#${region.toLowerCase()}`) disclosure.open = true;
@@ -390,12 +404,13 @@ function renderAtlas() {
         disclosure.append(heading);
         const body = node('div', 'op-region-body');
         const regionLink = document.createElement('a');
-        regionLink.href = atlasPath+'?'+new URLSearchParams({region})+'#op-atlas';
+        regionLink.href = countryFilter.value?countryHref(countries.find(c=>c.countryCode===countryFilter.value)):selectedGroup?regionHref(selectedGroup):atlasPath+'?'+new URLSearchParams({region})+'#op-atlas';
         regionLink.textContent = `View ${region.replaceAll('_', ' ')} opportunity stream`;
         body.append(regionLink);
         const grid = node('div', 'op-country-grid');
         for (const country of regionCountries) {
             const countryRecords = filtered.filter(record => record.region === country.region && (record.countryCode || '') === country.countryCode);
+            if(verified&&!countryFilter.value&&!selectedGroup&&!form.elements.region.value&&!countryRecords.length)continue;
             const shell=renderCountry(country,countryRecords);
             const countryCard=shell.querySelector('.op-country');countryCard.dataset.country=country.countryCode;
             if(openCountries.has(country.countryCode)||countryRecords.length||(countryFilter.value===country.countryCode&&countryFilter.value))countryCard.open=true;
