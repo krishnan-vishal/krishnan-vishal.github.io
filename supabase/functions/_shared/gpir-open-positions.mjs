@@ -1,5 +1,6 @@
 import { postingDay } from './gpir-open-positions-freshness.mjs';
 import { fetchSmartRecruitersPostings } from './gpir-open-positions-smartrecruiters.mjs';
+import { fetchTeamtailorPostings } from './gpir-open-positions-teamtailor.mjs';
 import { fetchLeverPostings } from './gpir-open-positions-lever.mjs';
 import { vacancyExpiryReason } from '../../../assets/js/open-positions-model.mjs';
 export { vacancyExpiryReason, filterVacancies, sortVacancies, vacancyAggregates } from '../../../assets/js/open-positions-model.mjs';
@@ -26,6 +27,26 @@ function sourceAllowsHost(source, value, field) {
     return Boolean(url && Array.isArray(hosts) && hosts.includes(url.hostname.toLowerCase()));
 }
 
+// The repository registry classifies each actual employing organization.
+// Never infer eligibility from a recruiter name or generic fintech boilerplate.
+export function eligiblePaymentsVacancy(raw,source) {
+    if(source?.paymentScope==='EXCLUDED_BANK'||source?.paymentScope==='EXCLUDED_NON_PAYMENTS')return false;
+    const identity=String(raw?.employer||'');
+    // Recruiter advertisements are discovery leads until corroborated by the
+    // original eligible employer inventory; never publish standalone duplicates.
+    if(source?.sourceType==='RECOGNIZED_PORTAL')return false;
+    if(source?.paymentScope&&!['PAYMENTS','PAYMENT_ROLE_ONLY'].includes(source.paymentScope))return false;
+    if(source?.paymentScope&&identity!==source.publisher)return false;
+    if(!source?.paymentScope)return true; // legacy generic adapter / test contract
+    const context=String(raw.title||'')+' '+String(raw.vertical||'');
+    if(/\b(?:microfinance bank|mfb|payments bank|commercial bank|retail banking|business banking|personal banking|core banking|bank branch)\b/i.test(context))return false;
+    if(/\b(?:future opportunities|talent pool|talent community|expressions? of interest|general application|open application)\b/i.test(context))return false;
+    const roleEvidence=String(raw.summary||'');
+    if(/\b(?:join|work for|at|within)\s+(?:the\s+)?(?:[\w-]+\s+){0,3}(?:microfinance bank|mfb|payments bank)\b/i.test(roleEvidence))return false;
+    if(source.paymentScope==='PAYMENT_ROLE_ONLY'&&!/\b(?:payments?|remittances?|wallets?|acquiring|payouts?|money transfer|cross[- ]border|card issuing|payment gateways?|stablecoins?|merchant experience|merchant onboarding|merchant acceptance)\b/i.test(context)&&!/\b(?:build|develop|manage|operate|integrate|maintain|lead|design|deliver|implement|support|scale)\b[^.!?]{0,55}\b(?:payments?|remittances?|wallets?|acquiring|payouts?|money transfer|payment gateways?|stablecoins?)\b/i.test(roleEvidence))return false;
+    return true;
+}
+
 export function normalizeVacancy(raw, { source, now = new Date(), existing = null } = {}) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('VACANCY_RECORD_INVALID');
     const nowTime = now instanceof Date ? now.getTime() : Date.parse(now);
@@ -49,6 +70,7 @@ export function normalizeVacancy(raw, { source, now = new Date(), existing = nul
     }
     if (raw.validatedAt !== new Date(nowTime).toISOString().slice(0, 10)) throw new Error('VACANCY_EVIDENCE_STALE');
     if (raw.status !== 'ACTIVE') throw new Error('VACANCY_NOT_ACTIVE');
+    if (!eligiblePaymentsVacancy(raw,source)) throw new Error('VACANCY_SOURCE_OUT_OF_SCOPE');
     if ((Array.isArray(source.regions) && source.regions.length && region && !source.regions.includes(region)) ||
         (Array.isArray(source.countries) && source.countries.length && raw.countryCode && !source.countries.includes(raw.countryCode))) {
         throw new Error('VACANCY_SOURCE_SCOPE_INVALID');
@@ -155,12 +177,16 @@ export function normalizeVacancyFilters(filters = {}) {
 }
 
 export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null } = {}) {
+    if (source?.paymentScope?.startsWith('EXCLUDED_') || source?.sourceType==='RECOGNIZED_PORTAL') throw new Error('VACANCY_SOURCE_OUT_OF_SCOPE');
+    if (source?.adapter === 'teamtailor-rss-v1') {
+        return (await fetchTeamtailorPostings(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
+    }
     if (source?.adapter === 'smartrecruiters-postings-v1') {
-        return (await fetchSmartRecruitersPostings(source,{fetchImpl,now,countryRegistry})).map(row=>normalizeVacancy(row,{source,now}));
+        return (await fetchSmartRecruitersPostings(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
     }
     if (source?.adapter === 'lever-postings-v0') {
         const rows = await fetchLeverPostings(source, { fetchImpl, now, countryRegistry });
-        return rows.map(row => {
+        return rows.filter(row=>eligiblePaymentsVacancy(row,source)).map(row => {
             const record=normalizeVacancy(row,{source,now});
             if(lookupHints instanceof Map&&Number.isSafeInteger(row.sourceLookupCreatedAt)&&row.sourceLookupCreatedAt<=new Date(now).getTime())lookupHints.set(record.dedupeKey,row.sourceLookupCreatedAt);
             return record;
@@ -244,7 +270,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             validatedAt: item.validatedAt || checkedAt,
             status: 'ACTIVE'
         };
-        try { accepted.push(normalizeVacancy(mapped, { source, now })); } catch { /* Invalid or unverifiable source records stay quarantined. */ }
+        try { if(eligiblePaymentsVacancy(mapped,source))accepted.push(normalizeVacancy(mapped, { source, now })); } catch { /* Invalid or unverifiable source records stay quarantined. */ }
     }
     return accepted;
 }
