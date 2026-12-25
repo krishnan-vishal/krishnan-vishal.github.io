@@ -1,6 +1,5 @@
-import { fetchStructuredSource } from './gpir-open-positions.mjs';
+import { fetchStructuredSource, isTeamtailorPostingLink } from './gpir-open-positions.mjs';
 import { isSmartRecruitersPostingLink } from './gpir-open-positions-smartrecruiters.mjs';
-import { isTeamtailorPostingLink } from './gpir-open-positions-teamtailor.mjs';
 import { isLeverPostingLink } from './gpir-open-positions-lever.mjs';
 
 function applicationUrlAllowed(value, source) {
