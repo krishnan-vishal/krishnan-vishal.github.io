@@ -8,6 +8,7 @@ const inputPaths = [
     'assets/data/fx/country-currency-registry.json',
     'supabase/functions/_shared/gpir-open-positions.mjs',
     'supabase/functions/_shared/gpir-open-positions-lever.mjs',
+    'supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs',
     'assets/js/open-positions-model.mjs'
 ];
 

@@ -24,7 +24,7 @@ const india={country:'India',countryCode:'IN',region:'SOUTH ASIA'};
 const uae={country:'United Arab Emirates',countryCode:'AE',region:'GCC / MIDDLE EAST'};
 const fixture={id:'test-role',dedupeKey:'test-role',title:'Synthetic vacancy',employer:'Synthetic employer',location:'Mumbai',region:'SOUTH ASIA',countryCode:'IN',hiringCountryCode:'IN',
   experienceYears:3,roleFamily:'BANKING_PAYMENTS',workMode:'HYBRID',employmentType:'FULL_TIME',summary:'Synthetic QA only',skills:['Payments'],source:{sourceId:'fixture',url:'https://example.test/source',publisher:'Official portal',evidence:'Synthetic',validatedAt:timestamp.slice(0,10),postedAt:timestamp.slice(0,10)},firmCountryEvidence:{url:'https://example.test/employer',checkedAt:timestamp.slice(0,10)},applicationUrl:'https://example.test/apply',status:'ACTIVE',accessClass:'ENTITLED',firstPublishedAt:timestamp,lastVerifiedAt:timestamp,expiresAt:new Date(+now+86400000).toISOString()};
-function harness(verifiedState=true){
+function harness(verifiedState=true,registry=[india,uae]){
   const master=new Element(),asof=new Element(),atlas=new Element(),form=new Element('form');
   const inputs={};for(const name of ['q','region','countryCode','roleFamily','experience','workMode','employmentType','sort'])inputs[name]={value:'',addEventListener(){}};
   form.elements=inputs;
@@ -35,14 +35,15 @@ function harness(verifiedState=true){
   const renderer=source.slice(source.indexOf('\n\n')+2,source.indexOf("form.elements.region.addEventListener('change'"));
   const factory=new Function('document','window','location','history','filterVacancies','sortVacancies','vacancyAggregates','vacancyExpiryReason',
     renderer+"\ncountries=[...arguments[8]];verified=arguments[9];return {renderMaster,renderCountry,renderJob};");
-  const api=factory(doc,{}, {search:'',hash:''},{},filterVacancies,sortVacancies,vacancyAggregates,vacancyExpiryReason,[india,uae],verifiedState);
+  const api=factory(doc,{}, {search:'',hash:''},{},filterVacancies,sortVacancies,vacancyAggregates,vacancyExpiryReason,registry,verifiedState);
   return {api,master,atlas,doc};
 }
 test('Master Ivory region and country anchors have stable scoped routes, even without a subscription',()=>{
   const {api,master}=harness(false);api.renderMaster([]);
-  assert.equal(cls(master,'op-master-region').length,6);
-  const regional=cls(master,'op-region-title').find(e=>text(e)==='South Asia');
-  assert.equal(regional.href,'/pages/repository/open-positions.html?atlasRegion=SA#op-atlas');
+  assert.equal(cls(master,'op-master-region').length,8);
+  const regional=cls(master,'op-region-title').find(e=>text(e)==='APAC');
+  assert.equal(regional.href,'/pages/repository/open-positions.html?atlasRegion=APAC#op-atlas');
+  assert.deepEqual(cls(master,'op-region-title').map(text),['APAC','GCC & Middle East','CIS','Africa','LATAM','SEPA','United Kingdom','North America']);
   const country=cls(master,'op-chip').find(e=>text(e)==='IN India');
   assert.equal(country.tagName,'A');
   assert.equal(country.href,'/pages/repository/open-positions.html?region=SOUTH+ASIA&countryCode=IN#op-atlas');
@@ -61,8 +62,10 @@ test('Country and Option A card stream use separate containers, a country-specif
   assert.equal(shell.children[1].focused,true);
   assert.equal(cls(shell,'op-country-metrics')[0].children[0].children[0].textContent,'1');
   const job=cls(shell,'op-passport')[0];
-  assert.ok(text(cls(job,'op-passport-prefix')[0]).includes('ENTITLED'));
-  assert.equal(cls(job,'op-title-link')[0].href,fixture.applicationUrl);
+  assert.ok(text(cls(job,'op-eyebrow')[0]).includes('ENTITLED'));
+  assert.equal(cls(job,'op-title-link')[0].tagName,'BUTTON');
+  assert.equal(cls(job,'op-title-link')[0].attributes['aria-haspopup'],'dialog');
+  assert.equal(cls(job,'op-job-detail-panel').length,0);
   assert.equal(cls(job,'op-job-apply')[0].href,fixture.applicationUrl);
   assert.equal(cls(job,'op-job-apply')[0].rel,'noopener noreferrer');
   const other=api.renderCountry(uae,[]);
@@ -80,4 +83,23 @@ test('A denied reader can see the country design but cannot see protected vacanc
   assert.ok(!text(shell).includes(fixture.employer));
   assert.ok(cls(shell,'op-role-label').every(row=>text(row).endsWith('—')));
   assert.equal(cls(shell,'op-entitlement-notice').length,1);
+});
+
+test('world groups are disjoint, UK/CIS/Africa are independent and only matching live groups earn endorsement',()=>{
+  const registry=[india,uae,{country:'United Kingdom',countryCode:'GB',region:'EUROPE'},{country:'Germany',countryCode:'DE',region:'EUROPE'},
+    {country:'Kazakhstan',countryCode:'KZ',region:'CIS'},{country:'Nigeria',countryCode:'NG',region:'AFRICA'},
+    {country:'United States',countryCode:'US',region:'NORTH AMERICA'},{country:'Australia',countryCode:'AU',region:'OCEANIA'},{country:'Brazil',countryCode:'BR',region:'LATAM'}];
+  const {api,master}=harness(true,registry);
+  const positions=registry.map((c,i)=>({...fixture,id:'test-'+i,dedupeKey:'test-'+i,countryCode:c.countryCode,region:c.region}));
+  positions.push({...fixture,id:'global',dedupeKey:'global',countryCode:null,region:'GLOBAL / UNSPECIFIED'});
+  api.renderMaster(positions);
+  const cards=cls(master,'op-master-region');
+  assert.equal(cards.length,8);
+  assert.equal(cls(master,'op-ask-seal').length,8);
+  const active=cards.map(c=>Number(cls(c,'op-metric')[0].children[0].textContent));
+  assert.deepEqual(active,[2,1,1,1,1,1,1,1]);
+  const uk=cards.find(c=>c.attributes['data-atlas-region']==='UK');
+  assert.equal(cls(uk,'op-chip').some(c=>text(c)==='GB United Kingdom'),true);
+  api.renderMaster([positions[0]]);
+  assert.equal(cls(master,'op-ask-seal').length,1);
 });

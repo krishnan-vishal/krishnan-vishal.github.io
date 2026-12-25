@@ -13,7 +13,8 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     const validateDue=state.sourceChanged===true||state.schedule.validateDue===true;
     if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE'};
     const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
-    await runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,async rpc(name,args) {
+    const lookupHints=new Map();
+    await runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,async rpc(name,args) {
         switch(name){
             case 'gpir_open_positions_sync_source_registry': return 0;
             case 'gpir_open_positions_retire_expired': return 0;
@@ -25,7 +26,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
             default: throw Error('VACANCY_CYCLE_OPERATION_DENIED');
         }
     }});
-    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl});
+    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl,maxLookups:240,maxParallel:12,lookupBudgetMs:48000,lookupHints});
     const id=await stage(batch);
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('VACANCY_RAW_RECEIPT_INVALID');
     const decision=await rpc('gpir_open_positions_decide_cycle',{p_raw_id:id,p_approved_sources:enabled});
