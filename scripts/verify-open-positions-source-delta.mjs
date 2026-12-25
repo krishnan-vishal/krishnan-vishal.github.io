@@ -9,6 +9,7 @@ const inputPaths = [
     'supabase/functions/_shared/gpir-open-positions.mjs',
     'supabase/functions/_shared/gpir-open-positions-lever.mjs',
     'supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs',
+    'supabase/functions/_shared/gpir-open-positions-teamtailor.mjs',
     'assets/js/open-positions-model.mjs'
 ];
 
