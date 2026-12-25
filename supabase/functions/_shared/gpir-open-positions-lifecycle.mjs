@@ -48,7 +48,7 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
     if (existingKeys.size !== existing.length || existingKeys.has(undefined))
         throw new Error('VACANCY_ACTIVE_READ_INVALID');
 
-    if (schedule.validateDue) {
+    // Bounded parallel inventory acquisition; a failed source still aborts the cycle.\n    if (schedule.validateDue || schedule.discoverDue) {\n        for (let i = 0; i < enabled.length; i += 4) await Promise.all(enabled.slice(i, i + 4).map(getFeed));\n    }\n\n    if (schedule.validateDue) {
         const sourceById = new Map(enabled.map(source => [source.sourceId, source]));
         const snapshotBySource = new Map();
         for (const source of enabled) snapshotBySource.set(source.sourceId, new Map((await getFeed(source)).map(record => [record.dedupeKey, record])));
