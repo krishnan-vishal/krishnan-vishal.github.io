@@ -117,8 +117,7 @@ test('Nonbank payments scope keeps payment firms, excludes bank units, unrelated
 });
 
 test('Teamtailor public RSS qualification requires matching employer, original date, country and live exact application',async()=>{
-    const {fetchStructuredSource}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
-    const {isTeamtailorPostingLink}=await import('../supabase/functions/_shared/gpir-open-positions-teamtailor.mjs');
+    const {fetchStructuredSource,isTeamtailorPostingLink}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
     const host='careers.example.test',site='https://'+host,ad=site+'/jobs/123-payment-manager';
     const source={sourceId:'teamtailor-fixture',sourceType:'OFFICIAL_EMPLOYER',publisher:'Fixture Payments',paymentScope:'PAYMENTS',employerNames:['Fixture Payments'],
         adapter:'teamtailor-rss-v1',site:host,feedUrl:site+'/jobs.rss',approved:true,enabled:true,completeSnapshot:true,sourceHosts:[host],applicationHosts:[host]};
