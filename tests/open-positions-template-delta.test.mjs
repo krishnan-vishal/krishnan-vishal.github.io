@@ -69,3 +69,15 @@ test('Country and Option A card stream use separate containers, a country-specif
   assert.equal(other.children[0].style['--op-country-photo'],'url(/assets/branding/career-atlas/ae-heritage.webp)');
   assert.equal(cls(other,'op-passport').length,0);
 });
+
+test('A denied reader can see the country design but cannot see protected vacancy values or any individual job card',()=>{
+  const {api}=harness(false);
+  const shell=api.renderCountry(india,[fixture]);
+  assert.equal(cls(shell,'op-country').length,1);
+  assert.equal(cls(shell,'op-passport').length,0);
+  assert.equal(cls(shell,'op-title-link').length,0);
+  assert.ok(!text(shell).includes(fixture.title));
+  assert.ok(!text(shell).includes(fixture.employer));
+  assert.ok(cls(shell,'op-role-label').every(row=>text(row).endsWith('—')));
+  assert.equal(cls(shell,'op-entitlement-notice').length,1);
+});
