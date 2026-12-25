@@ -155,7 +155,7 @@ test('Career Atlas does not render a non-entitled record', async ({ page }) => {
 });
 
 
-test('Career Atlas clears cards and prompts on denied subscriber access', async ({ page }) => {
+test('Career Atlas preserves the country shell and withholds vacancy data on denied subscriber access', async ({ page }) => {
     await fixtureSession(page);
     await page.route('**/functions/v1/gpir-source-directory?catalog=open-positions', route =>
         route.fulfill({status:403,json:{error:'ENTITLEMENT_REQUIRED'},headers:{
@@ -165,6 +165,12 @@ test('Career Atlas clears cards and prompts on denied subscriber access', async 
     await expect(page.getByRole('link',{name:'Manage subscription in My GPIR'})).toBeVisible();
     await expect(page.locator('#op-total')).toHaveText('—');
     await expect(page.locator('#op-master .op-region-title')).toHaveCount(6);
+    await expect(page.locator('.op-passport')).toHaveCount(0);
+    await page.locator('#op-master .op-chip').filter({hasText:'IN India'}).click();
+    await expect(page.locator('.op-country[data-country="IN"]')).toHaveAttribute('open','');
+    await expect(page.locator('.op-country[data-country="IN"] .op-role-label strong').first()).toHaveText('—');
+    await page.getByRole('link',{name:'Explore India opportunities →'}).click();
+    await expect(page.locator('#op-jobs-in')).toBeFocused();
     await expect(page.locator('.op-passport')).toHaveCount(0);
 });
 
