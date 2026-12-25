@@ -229,9 +229,10 @@ test('Career Atlas renders neighboring compact passports with accessible role de
     await expect(cards.getByRole('button',{name:'Second synthetic QA role',exact:true})).toHaveAttribute('aria-haspopup','dialog');
     await expect(cards.getByRole('button',{name:'Synthetic QA role',exact:true})).toHaveAttribute('aria-haspopup','dialog');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await cards.first().getByRole('button',{name:'Synthetic QA role',exact:true}).click();
+    await cards.getByRole('button',{name:'Synthetic QA role',exact:true}).click();
     await expect(page.getByRole('dialog')).toHaveCount(1);
-    await expect(page.getByRole('dialog').getByText('Professional mandate')).toBeVisible();
+    await expect(page.getByRole('dialog',{name:'Synthetic QA role'}).getByText('Professional mandate')).toBeVisible();
+    await expect(page.getByRole('dialog',{name:'Synthetic QA role'}).getByRole('link',{name:'Apply at original listing: Synthetic QA role',exact:true})).toHaveAttribute('href','https://apply.example.test/ROLE-TEST');
     await page.getByRole('button',{name:'Close role'}).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(cards).toHaveCount(2);
