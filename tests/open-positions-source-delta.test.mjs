@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { verifyChangedSourceContract } from '../scripts/verify-open-positions-source-delta.mjs';
 const receipt=JSON.parse(await readFile(new URL('./fixtures/open-positions-source-receipt.json',import.meta.url)));
 const sample=Buffer.from('fixture');
-const hashes=Object.fromEntries([...Object.keys(receipt.sha256),'supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs','supabase/functions/_shared/gpir-open-positions-teamtailor.mjs'].map(p=>[p,createHash('sha256').update(sample).digest('hex')]));
+const hashes=Object.fromEntries([...Object.keys(receipt.sha256),'supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs'].map(p=>[p,createHash('sha256').update(sample).digest('hex')]));
 test('exact accepted source contract uses receipt without live requests; changed and missing source input rechecks',async()=>{
     let checks=0;
     const verifyLive=async()=>{checks++};
