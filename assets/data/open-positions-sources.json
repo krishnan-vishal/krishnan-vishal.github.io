@@ -1,501 +1,900 @@
 {
-  "schemaVersion": "1.0",
-  "sources": [
-    {
-      "sourceId": "lever-nium",
-      "publisher": "Nium",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "nium",
-      "feedUrl": "https://api.lever.co/v0/postings/nium?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer careers: https://www.nium.com/careers; documented public postings: https://github.com/lever/postings-api",
-      "verifiedAt": "2026-12-23",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-paytm",
-      "publisher": "Paytm (One97 Communications)",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "paytm",
-      "feedUrl": "https://api.lever.co/v0/postings/paytm?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [
-        "paytm.com"
-      ],
-      "hiringCountryCode": "IN",
-      "hiringCountryEvidenceUrl": "https://paytm.com/contact-us",
-      "approvalReference": "Employer careers: https://jobs.lever.co/paytm; documented public postings: https://github.com/lever/postings-api",
-      "verifiedAt": "2026-12-23",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-tribe",
-      "publisher": "Tribe Payments",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "tribe-payments",
-      "feedUrl": "https://api.lever.co/v0/postings/tribe-payments?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer careers: https://jobs.lever.co/tribe-payments; documented public postings: https://github.com/lever/postings-api",
-      "verifiedAt": "2026-12-23",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-unlimit",
-      "publisher": "Unlimit",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "unlimit",
-      "feedUrl": "https://api.lever.co/v0/postings/unlimit?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/unlimit; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-paytmpayments",
-      "publisher": "Paytm Payments Services",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "paytmpayments",
-      "feedUrl": "https://api.lever.co/v0/postings/paytmpayments?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/paytmpayments; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
-      "verifiedAt": "2026-12-25",
-      "approved": false,
-      "enabled": false,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-tryjeeves",
-      "publisher": "Jeeves",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "tryjeeves",
-      "feedUrl": "https://api.lever.co/v0/postings/tryjeeves?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/tryjeeves; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
-      "verifiedAt": "2026-12-25",
-      "approved": false,
-      "enabled": false,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-caliza-financial-technologies",
-      "publisher": "Caliza",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "caliza-financial-technologies",
-      "feedUrl": "https://api.lever.co/v0/postings/caliza-financial-technologies?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/caliza-financial-technologies; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-versapay",
-      "publisher": "Versapay",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "versapay",
-      "feedUrl": "https://api.lever.co/v0/postings/versapay?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/versapay; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-swile",
-      "publisher": "Swile",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "swile",
-      "feedUrl": "https://api.lever.co/v0/postings/swile?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/swile; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-checker",
-      "publisher": "Checker",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "checker",
-      "feedUrl": "https://api.lever.co/v0/postings/checker?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/checker; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-amarbank",
-      "publisher": "Amar Bank",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "amarbank",
-      "feedUrl": "https://api.lever.co/v0/postings/amarbank?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/amarbank; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-coins",
-      "publisher": "Coins.ph",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "coins",
-      "feedUrl": "https://api.lever.co/v0/postings/coins?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS board: https://jobs.lever.co/coins; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-dlocal",
-      "publisher": "dLocal",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "dlocal",
-      "feedUrl": "https://api.lever.co/v0/postings/dlocal?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Original employer ATS board: https://jobs.lever.co/dlocal; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-mamamoney",
-      "publisher": "Mama Money",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "mamamoney",
-      "feedUrl": "https://api.lever.co/v0/postings/mamamoney?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Original employer ATS board: https://jobs.lever.co/mamamoney; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-payjoy",
-      "publisher": "PayJoy",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "payjoy",
-      "feedUrl": "https://api.lever.co/v0/postings/payjoy?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Original employer ATS board: https://jobs.lever.co/payjoy; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "lever-xsolla",
-      "publisher": "Xsolla",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "lever-postings-v0",
-      "site": "xsolla",
-      "feedUrl": "https://api.lever.co/v0/postings/xsolla?mode=json",
-      "sourceHosts": [
-        "api.lever.co",
-        "jobs.lever.co"
-      ],
-      "applicationHosts": [
-        "jobs.lever.co"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Original employer ATS board: https://jobs.lever.co/xsolla; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "smartrecruiters-wise",
-      "publisher": "Wise",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "smartrecruiters-postings-v1",
-      "site": "Wise",
-      "feedUrl": "https://api.smartrecruiters.com/v1/companies/Wise/postings",
-      "sourceHosts": [
-        "api.smartrecruiters.com",
-        "jobs.smartrecruiters.com"
-      ],
-      "applicationHosts": [
-        "jobs.smartrecruiters.com"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer careers: https://wise.jobs/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "smartrecruiters-experian",
-      "publisher": "Experian",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "smartrecruiters-postings-v1",
-      "site": "Experian",
-      "feedUrl": "https://api.smartrecruiters.com/v1/companies/Experian/postings",
-      "sourceHosts": [
-        "api.smartrecruiters.com",
-        "jobs.smartrecruiters.com"
-      ],
-      "applicationHosts": [
-        "jobs.smartrecruiters.com"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer careers: https://www.experian.com/careers/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    },
-    {
-      "sourceId": "smartrecruiters-exinity",
-      "publisher": "Exinity",
-      "sourceType": "OFFICIAL_EMPLOYER",
-      "accessMethod": "PERMITTED_API",
-      "adapter": "smartrecruiters-postings-v1",
-      "site": "exinity",
-      "feedUrl": "https://api.smartrecruiters.com/v1/companies/exinity/postings",
-      "sourceHosts": [
-        "api.smartrecruiters.com",
-        "jobs.smartrecruiters.com"
-      ],
-      "applicationHosts": [
-        "jobs.smartrecruiters.com"
-      ],
-      "employerCountryHosts": [],
-      "hiringCountryCode": null,
-      "hiringCountryEvidenceUrl": null,
-      "approvalReference": "Employer ATS: https://jobs.smartrecruiters.com/exinity/744000162659789; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
-      "verifiedAt": "2026-12-25",
-      "approved": true,
-      "enabled": true,
-      "completeSnapshot": true,
-      "regions": [],
-      "countries": []
-    }
-  ]
+    "schemaVersion": "1.0",
+    "sources": [
+        {
+            "sourceId": "teamtailor-tap",
+            "publisher": "Tap Payments",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "teamtailor-rss-v1",
+            "site": "careers.tap.company",
+            "feedUrl": "https://careers.tap.company/jobs.rss",
+            "sourceHosts": [
+                "careers.tap.company"
+            ],
+            "applicationHosts": [
+                "careers.tap.company"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.tap.company/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Tap Payments"
+            ]
+        },
+        {
+            "sourceId": "teamtailor-qashio",
+            "publisher": "Qashio",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "teamtailor-rss-v1",
+            "site": "careers.qashio.com",
+            "feedUrl": "https://careers.qashio.com/jobs.rss",
+            "sourceHosts": [
+                "careers.qashio.com"
+            ],
+            "applicationHosts": [
+                "careers.qashio.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.qashio.com/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Qashio"
+            ]
+        },
+        {
+            "sourceId": "teamtailor-sokin",
+            "publisher": "Sokin",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "teamtailor-rss-v1",
+            "site": "careers.sokin.com",
+            "feedUrl": "https://careers.sokin.com/jobs.rss",
+            "sourceHosts": [
+                "careers.sokin.com"
+            ],
+            "applicationHosts": [
+                "careers.sokin.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.sokin.com/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Sokin"
+            ]
+        },
+        {
+            "sourceId": "teamtailor-paystack",
+            "publisher": "Paystack",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "teamtailor-rss-v1",
+            "site": "careers.paystack.com",
+            "feedUrl": "https://careers.paystack.com/jobs.rss",
+            "sourceHosts": [
+                "careers.paystack.com"
+            ],
+            "applicationHosts": [
+                "careers.paystack.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.paystack.com/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY",
+            "employerNames": [
+                "Paystack"
+            ]
+        },
+        {
+            "sourceId": "lever-yassir",
+            "publisher": "Yassir",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "Yassir",
+            "feedUrl": "https://api.lever.co/v0/postings/Yassir?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer page https://yassir.com/career/ links to https://jobs.lever.co/Yassir; documented public postings: https://github.com/lever/postings-api; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "smartrecruiters-visa",
+            "publisher": "Visa",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "smartrecruiters-postings-v1",
+            "site": "Visa",
+            "feedUrl": "https://api.smartrecruiters.com/v1/companies/Visa/postings",
+            "sourceHosts": [
+                "api.smartrecruiters.com",
+                "jobs.smartrecruiters.com"
+            ],
+            "applicationHosts": [
+                "jobs.smartrecruiters.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.smartrecruiters.com/Visa; documented public Posting API: https://developers.smartrecruiters.com/docs/endpoints; hosted live source-contract verification required.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-nium",
+            "publisher": "Nium",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "nium",
+            "feedUrl": "https://api.lever.co/v0/postings/nium?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.nium.com/careers; documented public postings: https://github.com/lever/postings-api",
+            "verifiedAt": "2026-12-23",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-paytm",
+            "publisher": "Paytm (One97 Communications)",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "paytm",
+            "feedUrl": "https://api.lever.co/v0/postings/paytm?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [
+                "paytm.com"
+            ],
+            "hiringCountryCode": "IN",
+            "hiringCountryEvidenceUrl": "https://paytm.com/contact-us",
+            "approvalReference": "Employer careers: https://jobs.lever.co/paytm; documented public postings: https://github.com/lever/postings-api",
+            "verifiedAt": "2026-12-23",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "lever-tribe",
+            "publisher": "Tribe Payments",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "tribe-payments",
+            "feedUrl": "https://api.lever.co/v0/postings/tribe-payments?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://jobs.lever.co/tribe-payments; documented public postings: https://github.com/lever/postings-api",
+            "verifiedAt": "2026-12-23",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-unlimit",
+            "publisher": "Unlimit",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "unlimit",
+            "feedUrl": "https://api.lever.co/v0/postings/unlimit?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/unlimit; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-paytmpayments",
+            "publisher": "Paytm Payments Services",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "paytmpayments",
+            "feedUrl": "https://api.lever.co/v0/postings/paytmpayments?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/paytmpayments; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
+            "verifiedAt": "2026-12-25",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "lever-tryjeeves",
+            "publisher": "Jeeves",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "tryjeeves",
+            "feedUrl": "https://api.lever.co/v0/postings/tryjeeves?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/tryjeeves; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate. Withheld: live inventory timed out on 2026-12-25; requires successful independent source check before activation.",
+            "verifiedAt": "2026-12-25",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "lever-caliza-financial-technologies",
+            "publisher": "Caliza",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "caliza-financial-technologies",
+            "feedUrl": "https://api.lever.co/v0/postings/caliza-financial-technologies?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/caliza-financial-technologies; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-versapay",
+            "publisher": "Versapay",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "versapay",
+            "feedUrl": "https://api.lever.co/v0/postings/versapay?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/versapay; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-swile",
+            "publisher": "Swile",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "swile",
+            "feedUrl": "https://api.lever.co/v0/postings/swile?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/swile; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "lever-checker",
+            "publisher": "Checker",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "checker",
+            "feedUrl": "https://api.lever.co/v0/postings/checker?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/checker; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-amarbank",
+            "publisher": "Amar Bank",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "amarbank",
+            "feedUrl": "https://api.lever.co/v0/postings/amarbank?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/amarbank; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "EXCLUDED_BANK"
+        },
+        {
+            "sourceId": "lever-coins",
+            "publisher": "Coins.ph",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "coins",
+            "feedUrl": "https://api.lever.co/v0/postings/coins?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS board: https://jobs.lever.co/coins; documented public postings: https://github.com/lever/postings-api; live inventory verification required by existing source-delta gate.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-dlocal",
+            "publisher": "dLocal",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "dlocal",
+            "feedUrl": "https://api.lever.co/v0/postings/dlocal?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Original employer ATS board: https://jobs.lever.co/dlocal; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-mamamoney",
+            "publisher": "Mama Money",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "mamamoney",
+            "feedUrl": "https://api.lever.co/v0/postings/mamamoney?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Original employer ATS board: https://jobs.lever.co/mamamoney; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "lever-payjoy",
+            "publisher": "PayJoy",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "payjoy",
+            "feedUrl": "https://api.lever.co/v0/postings/payjoy?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Original employer ATS board: https://jobs.lever.co/payjoy; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "lever-xsolla",
+            "publisher": "Xsolla",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "xsolla",
+            "feedUrl": "https://api.lever.co/v0/postings/xsolla?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Original employer ATS board: https://jobs.lever.co/xsolla; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "smartrecruiters-wise",
+            "publisher": "Wise",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "smartrecruiters-postings-v1",
+            "site": "Wise",
+            "feedUrl": "https://api.smartrecruiters.com/v1/companies/Wise/postings",
+            "sourceHosts": [
+                "api.smartrecruiters.com",
+                "jobs.smartrecruiters.com"
+            ],
+            "applicationHosts": [
+                "jobs.smartrecruiters.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://wise.jobs/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "smartrecruiters-experian",
+            "publisher": "Experian",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "smartrecruiters-postings-v1",
+            "site": "Experian",
+            "feedUrl": "https://api.smartrecruiters.com/v1/companies/Experian/postings",
+            "sourceHosts": [
+                "api.smartrecruiters.com",
+                "jobs.smartrecruiters.com"
+            ],
+            "applicationHosts": [
+                "jobs.smartrecruiters.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.experian.com/careers/; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceId": "smartrecruiters-exinity",
+            "publisher": "Exinity",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "smartrecruiters-postings-v1",
+            "site": "exinity",
+            "feedUrl": "https://api.smartrecruiters.com/v1/companies/exinity/postings",
+            "sourceHosts": [
+                "api.smartrecruiters.com",
+                "jobs.smartrecruiters.com"
+            ],
+            "applicationHosts": [
+                "jobs.smartrecruiters.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer ATS: https://jobs.smartrecruiters.com/exinity/744000162659789; public posting contract: https://developers.smartrecruiters.com/docs/endpoints; explicit releasedDate: https://developers.smartrecruiters.com/docs/objects",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENT_ROLE_ONLY"
+        }
+    ],
+    "qualificationQueue": [
+        {
+            "region": "GCC & Middle East",
+            "organization": "Al Ansari Financial Services",
+            "category": "Exchange house / MTO",
+            "officialCareerUrl": "https://careers.aafs.ae/go/All-Job-Openings/4201622/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Al Fardan Exchange",
+            "category": "Exchange house / MTO",
+            "officialCareerUrl": "https://omega.alfardanexchange.com/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "LuLu Exchange",
+            "category": "Exchange house / MTO",
+            "officialCareerUrl": "https://luluexchange.com/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Moyasar",
+            "category": "PSP",
+            "officialCareerUrl": "https://www.moyasar.com/en/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "PayTabs",
+            "category": "PSP / gateway",
+            "officialCareerUrl": "https://ai.paytabs.com/en/career/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Paymentology",
+            "category": "Processor / issuer enablement",
+            "officialCareerUrl": "https://www.paymentology.com/en/about-us/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Al Etihad Payments",
+            "category": "Payments infrastructure",
+            "officialCareerUrl": "https://aep.ae/en/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Pay10",
+            "category": "PSP",
+            "officialCareerUrl": "https://pay10.ae/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Flutterwave",
+            "category": "PSP",
+            "officialCareerUrl": "https://www.flutterwave.com/ng/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Onafriq",
+            "category": "Aggregator / cross-border",
+            "officialCareerUrl": "https://onafriq.com/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Interswitch",
+            "category": "Payments infrastructure",
+            "officialCareerUrl": "https://interswitchgroup.com/company/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Mukuru",
+            "category": "MTO",
+            "officialCareerUrl": "https://www.mukuru.com/about-us/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Cellulant",
+            "category": "Aggregator",
+            "officialCareerUrl": "https://www.cellulant.io/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Chipper Cash",
+            "category": "Wallet / cross-border",
+            "officialCareerUrl": "https://chippercash.com/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "PawaPay",
+            "category": "Mobile money aggregator",
+            "officialCareerUrl": "https://www.pawapay.io/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Africa",
+            "organization": "Fawry",
+            "category": "PSP / aggregator",
+            "officialCareerUrl": "https://www.fawry.com/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Global",
+            "organization": "Mastercard",
+            "category": "Card network",
+            "officialCareerUrl": "https://careers.mastercard.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Global",
+            "organization": "Ria Money Transfer / Xe / Dandelion",
+            "category": "MTO / cross-border",
+            "officialCareerUrl": "https://careers.riamoneytransfer.com/jobs",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Global",
+            "organization": "Checkout.com",
+            "category": "PSP / gateway",
+            "officialCareerUrl": "https://www.checkout.com/jobs",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+        },
+        {
+            "region": "Global",
+            "organization": "EC1 Partners",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://ec1partners.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Global",
+            "organization": "Storm2",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://storm2.com/sectors/payments-recruitment/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Global",
+            "organization": "Payments Recruitment",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://payments-recruitment.co.uk/vacancies.html",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Africa / Global",
+            "organization": "Black Pen Recruitment",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://careers-page.com/-black-pen-recruitment",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Halian",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://www.halian.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Africa",
+            "organization": "CA Global Finance",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://www.ca-finance.com/fintech/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Global",
+            "organization": "Global FinTech Talent",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://www.globalfintechtalent.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        }
+    ]
 }
