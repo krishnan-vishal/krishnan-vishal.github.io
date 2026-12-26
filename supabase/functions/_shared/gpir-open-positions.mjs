@@ -309,8 +309,121 @@ export function normalizeVacancyFilters(filters = {}) {
     return { q: text(filters.q), region, countryCode, roleFamily, workMode, employmentType, experience, sort };
 }
 
+// Documented public ATS inventory only. Original employer identity, explicit
+// country and original publication date are mandatory; never use update dates,
+// company HQ, recruiter guesses, or a generic careers-page application link.
+function publicBoardLink(value,source,id) {
+    const u=safeHttps(value);
+    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.search||u.hash)return null;
+    const parts=u.pathname.replace(/\/$/,'').split('/');
+    if(source.adapter==='workable-public-v1'&&u.hostname==='apply.workable.com'&&
+        ((parts[1]===source.site&&parts[2]==='j'&&parts[3]===id&&
+        (parts.length===4||(parts.length===5&&parts[4]==='apply')))||
+        (parts[1]==='j'&&parts[2]===id&&(parts.length===3||(parts.length===4&&parts[3]==='apply')))))return u.href;
+    if(source.adapter==='greenhouse-job-board-v1'&&['job-boards.greenhouse.io','boards.greenhouse.io'].includes(u.hostname)&&
+        parts.length===4&&parts[1]===source.site&&parts[2]==='jobs'&&parts[3]===id)return u.href;
+    return null;
+}
+export function isPublicJobBoardPostingLink(record,source) {
+    return !!publicBoardLink(record.applicationUrl,source,record.requisitionId)&&
+        !!publicBoardLink(record.source?.url,source,record.requisitionId);
+}
+async function publicBoardJson(url,fetchImpl) {
+    const res=await fetchImpl(url,{method:'GET',redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(7000)});
+    if(!res.ok||(res.url&&res.url!==url)||!/^application\/json(?:\s*;|$)/i.test(res.headers.get('content-type')||''))throw Error('PUBLIC_BOARD_UNAVAILABLE');
+    const reader=res.body?.getReader();if(!reader)throw Error('PUBLIC_BOARD_BODY');
+    const decoder=new TextDecoder();let size=0,body='';
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2500000){await reader.cancel();throw Error('PUBLIC_BOARD_LIMIT');}body+=decoder.decode(value,{stream:true});}
+    body+=decoder.decode();
+    return JSON.parse(body);
+}
+function boardCountry(value,registry) {
+    if(typeof value!=='string'||!value.trim())return null;
+    const aliases={'usa':'US','united states of america':'US','uk':'GB','uae':'AE','united arab emirates':'AE'};
+    const v=value.trim(),code=aliases[v.toLowerCase()]||v;
+    return registry.find(r=>r.countryCode===code.toUpperCase()&&code.length===2||r.country.toLowerCase()===v.toLowerCase())||null;
+}
+function boardLocation(value,registry) {
+    if(typeof value!=='string'||/[;|/]/.test(value)||/\s+and\s+/i.test(value))return null;
+    const parts=value.split(',').map(s=>s.trim()).filter(Boolean);
+    const tail=parts.at(-1);
+    // Free-text US state codes (CA, IN, etc.) are NOT country evidence.
+    if(!tail||/^[A-Za-z]{2}$/.test(tail)&&tail.toUpperCase()!=='UK'||
+       (parts.length>1&&tail.toLowerCase()==='georgia'))return null;
+    return boardCountry(tail,registry);
+}
+function boardEmployer(value,source) {
+    return typeof value==='string'&&source.employerNames?.some(n=>n.toLowerCase()===value.trim().toLowerCase());
+}
+function boardRecord({id,title,description,department,country,location,source,now,day,deadline=null,mode,type,jobUrl,applicationUrl}){
+    if(!day||!eligiblePostingDay(day,now)||!country||!clean(title)||!clean(location)||!jobUrl||!applicationUrl)return null;
+    if(deadline&&Date.parse(deadline+'T00:00:00Z')+86400000<=new Date(now).getTime())return null;
+    const desc=clean(decode(typeof description==='string'?description:''),20000),team=clean(department,100);
+    const workMode={remote:'REMOTE',hybrid:'HYBRID',on_site:'ONSITE',onsite:'ONSITE','on-site':'ONSITE'}[String(mode||'').toLowerCase()]||'NOT_STATED';
+    return {requisitionId:id,title:clean(title),employer:source.publisher,location:clean(location),region:country.region,countryCode:country.countryCode,
+        experienceYears:experienceFor(desc),roleFamily:roleFor(title,team),vertical:team,workMode,employmentType:employmentTypeFor(type),
+        summary:clean(desc,500),skills:[],deadline,datePosted:day,applicationUrl,sourceUrl:jobUrl,
+        evidence:'Complete official public ATS inventory; matched employer, original posting date, country and requisition-specific application destination.',
+        validatedAt:new Date(now).toISOString().slice(0,10),status:'ACTIVE'};
+}
+export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date(),countryRegistry=[]}={}){
+    if(source?.approved!==true||source.enabled!==true||source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||
+       !/^[a-z0-9][a-z0-9-]{0,79}$/.test(source.site||'')||!Array.isArray(source.employerNames)||!source.employerNames.length)throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
+    const workable=source.adapter==='workable-public-v1';
+    const url=workable?'https://www.workable.com/api/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
+    if(source.feedUrl!==url||!source.sourceHosts?.includes(new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
+    const payload=await publicBoardJson(url,fetchImpl),jobs=payload?.jobs;
+    if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||
+       (workable&&!boardEmployer(payload.name,source)))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+    const ids=new Set(), rows=[];
+    for(const job of jobs){
+        const id=workable?job?.shortcode:String(job?.id??'');
+        if(typeof id!=='string'||!(workable?/^[A-Za-z0-9]{5,24}$/:/^\d{1,16}$/).test(id)||ids.has(id)||!clean(job.title))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+        ids.add(id);
+    }
+    if(workable){
+        for(const job of jobs){
+            const id=job.shortcode;
+            const links=[job.url,job.application_url,job.shortlink].map(v=>publicBoardLink(v,source,id)).filter(Boolean);
+            const jobUrl=links.find(v=>!new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||links[0];
+            const applicationUrl=links.find(v=>new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||jobUrl;
+            if(!jobUrl||!applicationUrl)throw Error('PUBLIC_BOARD_LINK_IDENTITY');
+            const country=boardCountry(job.country||job.location?.country||job.location?.countryCode,countryRegistry);
+            if(Array.isArray(job.locations)&&job.locations.some(l=>boardCountry(l?.country||l?.countryCode,countryRegistry)?.countryCode!==country?.countryCode))continue;
+            const location=country?[clean(job.city||job.location?.city),clean(job.state||job.location?.region),country.country].filter(Boolean).join(', '):'';
+            const row=boardRecord({id,title:job.title,description:job.description,department:job.department,country,location,source,now,
+                day:postingDay(job.published_on),mode:job.workplace_type,type:job.employment_type,jobUrl,applicationUrl});
+            if(row)rows.push(row);
+        }
+        return rows;
+    }
+    // Each public job's detail provides the original first_published field.
+    // Prospect posts lack an internal requisition and are not active vacancies.
+    const actual=jobs.filter(j=>Number.isSafeInteger(j.internal_job_id)&&j.internal_job_id>0);
+    for(let i=0;i<actual.length;i+=6){
+        const batch=await Promise.all(actual.slice(i,i+6).map(async job=>{
+            const id=String(job.id),detail=await publicBoardJson(url+'/'+id,fetchImpl);
+            if(String(detail?.id)!==id||!boardEmployer(detail.company_name,source)||detail.title!==job.title||
+               (job.updated_at&&detail.updated_at!==job.updated_at))throw Error('PUBLIC_BOARD_DETAIL_IDENTITY');
+            const jobUrl=publicBoardLink(detail.absolute_url,source,id);
+            if(!jobUrl||jobUrl!==publicBoardLink(job.absolute_url,source,id))throw Error('PUBLIC_BOARD_LINK_IDENTITY');
+            const day=postingDay(detail.first_published), deadline=detail.application_deadline?postingDay(detail.application_deadline):null;
+            if(detail.application_deadline&&!deadline)return null;
+            const location=detail.location?.name||job.location?.name;
+            const country=boardLocation(location,countryRegistry);
+            return boardRecord({id,title:detail.title,description:detail.content,department:detail.departments?.[0]?.name,country,location,source,now,
+                day,deadline,mode:null,type:null,jobUrl,applicationUrl:jobUrl});
+        }));
+        rows.push(...batch.filter(Boolean));
+    }
+    return rows;
+}
+
 export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null } = {}) {
     if (source?.paymentScope?.startsWith('EXCLUDED_') || source?.sourceType==='RECOGNIZED_PORTAL') throw new Error('VACANCY_SOURCE_OUT_OF_SCOPE');
+    if (['workable-public-v1','greenhouse-job-board-v1'].includes(source?.adapter)) {
+        return (await fetchPublicJobBoard(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
+    }
     if (source?.adapter === 'teamtailor-rss-v1') {
         return (await fetchTeamtailorPostings(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
     }

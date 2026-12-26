@@ -20,9 +20,15 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     coreHeaders.set('apikey',coreKey);
     if(!coreKey.startsWith('sb_secret_'))coreHeaders.set('authorization','Bearer '+coreKey);
     const acquired=await post(core+'/functions/v1/gpir-intelligence-fetch',Object.fromEntries(coreHeaders),{open_positions_action:'cycle'},120000);
-    if(!acquired.ok)throw Error('VACANCY_ACQUISITION_WITHHELD');
+    if(!acquired.ok){
+        let code;try{code=(await acquired.json()).error;}catch{}
+        const allowed=['VACANCY_STATE_WITHHELD','VACANCY_CYCLE_STATE_INVALID','VACANCY_SOURCE_OUT_OF_SCOPE','VACANCY_SOURCE_PLAN_WITHHELD','VACANCY_DATE_SCOPE_WITHHELD','VACANCY_RAW_STAGE_WITHHELD','VACANCY_RAW_RECEIPT_INVALID','VACANCY_CORE_DECISION_WITHHELD','VACANCY_CORE_APPROVAL_REFUSED'];
+        throw Error(allowed.includes(code)?code:'VACANCY_ACQUISITION_WITHHELD');
+    }
     const cycle=await acquired.json();
     if(!['CORE_APPROVED','NOT_DUE'].includes(cycle.status))throw Error('VACANCY_CORE_NOT_APPROVED');
+    const unavailableSources=cycle.unavailableSources??[];
+    if(!Array.isArray(unavailableSources)||unavailableSources.length>250||unavailableSources.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,80}$/.test(s)))throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
     const call=async body=>{
         const r=await post(origin.origin+'/api/release/editorial-entries',{authorization:'users API-Key '+key},body,60000);
         if(!r.ok)throw Error('VACANCY_PRIMARY_WITHHELD');
@@ -60,7 +66,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if(!identity(proposed)||!['UNCHANGED','PRIMARY_MISSING','MIRRORED_PENDING_ACTIVATION'].includes(proposed.status))throw Error('VACANCY_EDITION_NOT_READY');
     let verified=await read(proposed);
     const unchanged=proposed.status==='UNCHANGED';
-    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,relayAttempts:0};
+    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,relayAttempts:0};
     if((unchanged&&verified==='MISSING')||proposed.status==='PRIMARY_MISSING'){
         const recovered=await call({action:'vacancy-prepare',recover:true});
         if(recovered.status!=='MIRRORED_PENDING_ACTIVATION'||!same(proposed,recovered))throw Error('VACANCY_RECOVERY_IDENTITY');
@@ -70,7 +76,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const {editionId,generation,digest,recordCount}=proposed;
     const activated=await call({action:'vacancy-activate',editionId,generation,digest});
     if(activated.status!=='VERIFIED'||!same(proposed,activated))throw Error('VACANCY_ACTIVATION_UNVERIFIED');
-    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,relayAttempts:1};
+    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,relayAttempts:1};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -262,6 +262,8 @@ jobs:
             'supabase/functions/_shared/gpir-open-positions-freshness.mjs',
             'tests/open-positions-continuation.test.mjs','tests/open-positions-template-delta.test.mjs','tests/open-positions-source-delta.test.mjs','tests/open-positions.test.mjs',
             'tests/browser/open-positions.spec.mjs','docs/GPIR_1104_CONTINUATION.md',
+            'supabase/release/gpir-open-positions-continuation.sql','supabase/functions/gpir-intelligence-fetch/index.ts','scripts/reconcile-open-positions.mjs',
+            'tests/open-positions-lifecycle.test.mjs','tests/open-positions-governed-release.test.mjs','tests/fixtures/gpir-vacancy-release-test.sql',
             '.github/workflows/g1-r07-tests.yml'
           ]);
           if(paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')&&paths.every(path=>acquisitionPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');

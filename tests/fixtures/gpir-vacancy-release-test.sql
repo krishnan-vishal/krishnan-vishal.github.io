@@ -44,6 +44,33 @@ begin
        or has_function_privilege('authenticated','public.gpir_open_positions_preferences(uuid,text,jsonb)','EXECUTE') then raise exception 'VACANCY_GATEWAY_BYPASS'; end if;
     unchanged:=public.gpir_open_positions_prepare_edition();
     if unchanged->>'status'<>'UNCHANGED' or unchanged->'package'<>pending then raise exception 'UNCHANGED_REPUBLISHED'; end if;
+    -- An unavailable authoritative feed does not erase or retire a live key;
+    -- both the existing signed Reader and MCP must withhold it immediately.
+    g:=public.gpir_open_positions_cycle_state(source)->>'generation';
+    batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings','[]'::jsonb,'retirements','[]'::jsonb,'marks','[]'::jsonb,'unavailableSources','["fixture-employer"]'::jsonb);
+    begin
+        perform gpir_vacancy_private.stage_cycle(batch||'{"unavailableSources":["unregistered-source"]}'::jsonb);
+        raise exception 'UNKNOWN_SOURCE_FAILURE_ACCEPTED';
+    exception when others then if SQLERRM<>'VACANCY_SOURCE_STATUS_INVALID' then raise; end if; end;
+    v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch||jsonb_build_object('retirements','[{"dedupeKey":"fixture-employer:ROLE-1","reason":"closed"}]'::jsonb)),source);
+    if v->>'status'<>'REFUSED' then raise exception 'UNAVAILABLE_SOURCE_RETIRED'; end if;
+    v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch),source);
+    if v->>'status'<>'APPROVED' or v->>'retired'<>'0'
+       or jsonb_array_length(public.gpir_open_positions_active_records())<>1
+       or jsonb_array_length(public.gpir_open_positions_reader('{}'))<>0
+       or jsonb_array_length(public.gpir_open_positions_mcp('{}',5)->'records')<>0 then raise exception 'UNAVAILABLE_SOURCE_LEAK_OR_ERASURE'; end if;
+    v:=public.gpir_open_positions_prepare_edition();pending:=v->'package';
+    if jsonb_array_length(pending->'records')<>0 then raise exception 'UNAVAILABLE_SOURCE_SNAPSHOT'; end if;
+    perform public.gpir_open_positions_activate_edition(pending,repeat('c',64),repeat('c',64));
+    -- Verified recovery is not a resurrected retired key and still needs the signed gate.
+    g:=public.gpir_open_positions_cycle_state(source)->>'generation';
+    batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings',jsonb_build_array(listing),'retirements','[]'::jsonb,'marks','[]'::jsonb,'unavailableSources','[]'::jsonb);
+    v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch),source);
+    if v->>'status'<>'APPROVED' or v->>'accepted'<>'1' or jsonb_array_length(public.gpir_open_positions_reader('{}'))<>0 then raise exception 'RECOVERY_UNSIGNED_LEAK'; end if;
+    v:=public.gpir_open_positions_prepare_edition();pending:=v->'package';
+    if jsonb_array_length(pending->'records')<>1 then raise exception 'RECOVERY_SNAPSHOT_MISSING'; end if;
+    perform public.gpir_open_positions_activate_edition(pending,repeat('d',64),repeat('d',64));
+    if jsonb_array_length(public.gpir_open_positions_reader('{}'))<>1 then raise exception 'RECOVERY_SIGNED_READ_MISSING'; end if;
     g:=public.gpir_open_positions_cycle_state(source)->>'generation';
     batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings','[]'::jsonb,'retirements','[{"dedupeKey":"fixture-employer:ROLE-1","reason":"closed"}]'::jsonb,'marks','[]'::jsonb);
     v:=public.gpir_open_positions_decide_cycle(gpir_vacancy_private.stage_cycle(batch),source);
@@ -51,7 +78,7 @@ begin
     v:=public.gpir_open_positions_prepare_edition(); pending:=v->'package';
     if jsonb_array_length(pending->'records')<>0 then raise exception 'RETIRED_SNAPSHOT'; end if;
     perform public.gpir_open_positions_activate_edition(pending,repeat('b',64),repeat('b',64));
-    if (select count(*) from gpir_vacancy_private.edition_receipts)<>2 then raise exception 'AUDIT_RECEIPTS'; end if;
+    if (select count(*) from gpir_vacancy_private.edition_receipts)<>4 then raise exception 'AUDIT_RECEIPTS'; end if;
     if exists(select 1 from gpir_vacancy_private.raw_cycles where status='APPROVED' and body<>'{}'::jsonb) then raise exception 'RAW_BODY_RETAINED'; end if;
     g:=public.gpir_open_positions_cycle_state(source)->>'generation';
     batch:=jsonb_build_object('baseGeneration',g,'sources',source,'listings',jsonb_build_array(listing),'retirements','[]'::jsonb,'marks','[]'::jsonb);

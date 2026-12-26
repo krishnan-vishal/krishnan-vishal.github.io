@@ -185,10 +185,10 @@ test('Public route has documented employer adapters without invented listings', 
     assert.ok(sources.sources.length >= 3);
     for (const source of sources.sources) {
         assert.match(source.sourceId, /^[a-z0-9][a-z0-9-]{1,79}$/);
-        assert.ok(['lever-postings-v0','smartrecruiters-postings-v1','teamtailor-rss-v1'].includes(source.adapter));
+        assert.ok(['lever-postings-v0','smartrecruiters-postings-v1','teamtailor-rss-v1','workable-public-v1','greenhouse-job-board-v1'].includes(source.adapter));
         assert.equal(source.sourceType, 'OFFICIAL_EMPLOYER');
         assert.equal(source.accessMethod, 'PERMITTED_API');
-        assert.ok(source.approvalReference.includes(source.adapter==='lever-postings-v0'?'github.com/lever/postings-api':source.adapter==='teamtailor-rss-v1'?'support.teamtailor.com/en/articles/11171756':'developers.smartrecruiters.com/docs/endpoints'));
+        assert.ok(source.approvalReference.includes(source.adapter==='lever-postings-v0'?'github.com/lever/postings-api':source.adapter==='teamtailor-rss-v1'?'support.teamtailor.com/en/articles/11171756':source.adapter==='workable-public-v1'?'workable.readme.io/reference/jobs-1':source.adapter==='greenhouse-job-board-v1'?'docs.greenhouse.io/job-board':'developers.smartrecruiters.com/docs/endpoints'));
     }
     assert.match(route, /does not endorse employers or recruit/);
     for (const menu of [rootMenu, repositoryMenu]) {
