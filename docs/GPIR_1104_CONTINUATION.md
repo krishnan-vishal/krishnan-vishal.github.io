@@ -86,3 +86,46 @@ At exact candidate head edebfc3723c1ac1accdd45627d3eebf30318d53e, GitHub Actions
 Quarantine the seven proposed, unverified feeds on this same PR: NALA, Moyasar, YouTrip, TransferMate and Paysend (fetch failed); Thunes and Convera (PUBLIC_BOARD_LINK_IDENTITY). Their registry rows remain disabled/unapproved, incomplete, with exact evidence and discovery-only leads. Workable's official documentation shows a follow-redirect public endpoint, which suggests a transport-contract issue, but actual redirect headers were not captured; no unverified redirect or employer application link is accepted. Greenhouse failure means the strict detail/list application identity was not established, not a confirmed empty or closed employer board. Do not weaken link checks, date validation, entitlement, or source gate, or invent a source receipt. Requalification must use actual exact official source-contract evidence; priority targets remain recorded for future acquisition.
 
 The original correction for source isolation, bounded acquisition and signed Core/Reader/MCP withholding remains intact. Existing mandatory CI will run at the new exact head, not a rerun of previously successful workflows on the old head. No replacement PR, new scheduler, extra paid service, FX/UI change, credential modification or deployment yet. #1104 remains open; genuine signed publication and authorized MCP readback are pending.
+
+## 26 December 2026 — owner-authorized native MCP multi-Reader candidate
+
+The owner explicitly extended the existing PR #1116 under #1104; no separate PR,
+gateway, scheduler, paid runtime, new credential, or direct main push is needed.
+Preserve accepted M31 boundaries, legacy Reader/client bindings, human Reader
+subscriptions, signed vacancy release, current source-contract changes and quota.
+
+Candidate: private owner-governed Reader/client/callback grants; current native
+role and exact resource audience; existing OAuth authorization code/PKCE and
+refresh hook; per-invocation active/expiry/client registration checks for newly
+managed grants; explicit separate vacancy permission (default false); mandatory
+audit receipt for newly managed tool calls; deny-only direct API and existing
+Edge guard expansion. Existing private gateway and private hooks are patched
+only at reviewed digests through the protected main release workflow, never
+committed. The existing user/client bindings remain untouched. Existing quota
+is shared and unchanged. No subscriber or admin privileges are inferred from
+workspace membership. New machine identities must be dedicated verified GPIR
+Reader accounts, without ordinary human entitlements or prior unrelated
+sessions; newly registered clients must have one exact approved callback,
+and existing OAuth grants on such new clients must be reconciled before approval.
+
+The release creates the private registry with rollout disabled and no grants.
+Only the Owner may authorize activation after all existing guards and gateway
+deploy successfully and the mandatory targeted tests pass. Enroll each verified
+Reader/client pair individually with explicit approval, active status, exact
+registered callback, optional expiry and explicit vacancy entitlement. Revoke
+a new grant by making it inactive rather than deleting its identity record.
+Disable the new rollout for recovery; existing legacy authorizations remain
+valid. Never recreate a missing provider refresh token, revoke unrelated
+connections, or use a fallback access path: a missing token requires a fresh
+authorization of the affected connection alone. Ordinary valid refreshes
+remain subject to the same active grant and exact client checks.
+
+Candidate evidence: 18 focused local Node tests passed; syntax and workflow YAML
+checks passed; exact private gateway and both existing guard formats transformed
+offline without logging or committing the private sources. Disposable PostgreSQL
+multi-Reader authorization, renewal/revocation and direct-denial fixtures are
+required in hosted CI; no local PostgreSQL or Deno runtime was available.
+Production release, independently attributable positive/negative MCP readbacks,
+two separate Reader authorizations and token renewal still require governed
+acceptance. Keep #1104 open; do not claim live recovery from candidate tests.
+All existing vacancy acquisition scope in #1116 remains intact.
