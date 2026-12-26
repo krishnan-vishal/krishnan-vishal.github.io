@@ -15,20 +15,13 @@ targets=(
  gpir-reader-summary:true gpir-paypal-create-subscription:true gpir-sep01-owner-command:true
  gpir-protected-publication:false gpir-mcp-parallel:false
 )
-download() {
- local slug="$1"
- if supabase functions download --help | grep -q -- '--project-ref'; then
-  supabase functions download "$slug" --project-ref "$project" --use-api >download.log 2>&1
- else
-  supabase functions download "$slug" --remote "$project" --use-api >download.log 2>&1
- fi
-}
+source "$root/scripts/gpir-native-private-download.sh"
 # Prepare and type-check EVERY private source before making a live change.
 for target in "${targets[@]}"; do
  slug="${target%%:*}"
  mkdir -p "$work/$slug"
  cd "$work/$slug"
- download "$slug" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
+ gpir_download_private "$slug" "$project" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
  test -f "supabase/functions/$slug/index.ts" || { echo "MCP_PRIVATE_ENTRYPOINT_MISSING: $slug"; exit 1; }
  if [ "$slug" = gpir-mcp-parallel ]; then
   node "$root/scripts/patch-native-gpir-multi-reader.mjs" gateway "supabase/functions/$slug/index.ts" f140fdfe54ada8cae98ceabe8d8191ca61f3e48ace1cc25e1de5e9b9e3fef377 23906e7f726603bac4815007f9a35a0197572e1ae91d81f3db7eaf8a395bd3e5 >patch.log

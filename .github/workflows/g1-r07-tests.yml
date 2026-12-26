@@ -7,6 +7,8 @@ on:
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
+      - 'scripts/gpir-native-private-download.sh'
+      - 'tests/gpir-native-private-download.test.mjs'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
       - 'assets/js/gpir-oauth-consent.js'
@@ -109,6 +111,8 @@ on:
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
+      - 'scripts/gpir-native-private-download.sh'
+      - 'tests/gpir-native-private-download.test.mjs'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
       - 'assets/js/gpir-oauth-consent.js'
@@ -189,7 +193,7 @@ jobs:
       - name: Verify Open Positions lifecycle and feed contracts
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
       - name: Verify scoped multi-Reader consent and denial-only gateway guards
-        run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs
+        run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs tests/gpir-native-private-download.test.mjs
       - name: Verify governed vacancy activation and Reader rotation
         run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
       - name: Verify genuine vacancy inventories without publication
@@ -268,6 +272,15 @@ jobs:
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
           const allowed=/^(assets\/(js\/open-positions[^/]*|css\/open-positions\.css|branding\/career-atlas\/.*)|pages\/repository\/open-positions\.html|apps\/gpir-cms\/src\/release\/(vacancy-[^/]+|secondary-relay\.ts)|supabase\/functions\/(_shared\/gpir-open-positions[^/]*|gpir-source-directory\/[^/]+)|supabase\/release\/gpir-open-positions-continuation\.sql|scripts\/(reconcile-open-positions\.mjs|patch-native-gpir-vacancy-tool\.mjs)|tests\/(open-positions[^/]*|browser\/open-positions\.spec\.mjs|fixtures\/gpir-vacancy-release-test\.sql)|docs\/GPIR_1104_CONTINUATION\.md|\.github\/workflows\/(g1-r07-tests\.yml|g1-r07-postgres-acceptance\.yml|m40-contentful-editorial-draft-handoff\.yml))$/;
           if(paths.includes('supabase/release/gpir-open-positions-continuation.sql')&&paths.includes('scripts/patch-native-gpir-vacancy-tool.mjs')&&paths.every(path=>allowed.test(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
+          // Recovery of the native gateway must not replay unrelated production releases.
+          const nativeRecoveryPaths=new Set([
+            'scripts/release-native-gpir-multi-reader.sh',
+            'scripts/gpir-native-private-download.sh',
+            'tests/gpir-native-private-download.test.mjs',
+            'docs/GPIR_1104_CONTINUATION.md',
+            '.github/workflows/g1-r07-tests.yml'
+          ]);
+          if(paths.includes('scripts/gpir-native-private-download.sh')&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
           const acquisitionPaths=new Set([
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
@@ -346,6 +359,7 @@ jobs:
             --data-binary @"$RUNNER_TEMP/vacancy.json" \
             https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
       - name: Deploy matching acquisition function
+        if: steps.vacancy_only.outputs.native_only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
@@ -443,7 +457,7 @@ jobs:
       - name: Select exact native multi-Reader delta
         id: native
         run: |
-          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-private-download.sh | grep -q .; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@v4
