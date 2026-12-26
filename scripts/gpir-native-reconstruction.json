@@ -30,7 +30,7 @@
       "supabase/functions/_shared/gpir-contentful-editorial.mjs": "53fbfa441df2f2e551cc5c02db7a2a0f68ddf6a1e6cce9e2b9827951a2afecba",
       "supabase/functions/_shared/gpir-pdf-evidence.mjs": "ce956f7ccfd582f0f0ebdc6176e3fa9b8582d5882884dcf55ce27a3ddf23859b",
       "supabase/functions/_shared/gpir-topic-intelligence.mjs": "dcc702c4605de98b7690a6bacf29d7c89502d67f9f058734160f25310bbab12c",
-      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "f45028ddb96ee69a2cda4fa212efb5500deefb0cb8f4d0edfdaf67b288196439",
+      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a",
       "supabase/functions/_shared/gpir-research-graph.ts": "fa181ef10e60ef8f940395df18f0708c1e3d606b1b88a78292d942dfd822c5b5"
     }
   },
@@ -63,7 +63,7 @@
       "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c",
       "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
       "supabase/functions/_shared/gpir-expert-directory.mjs": "f5fd957d8470817b40efd679e392424715ea04d3949cda255474b2827c588650",
-      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "f45028ddb96ee69a2cda4fa212efb5500deefb0cb8f4d0edfdaf67b288196439"
+      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a"
     }
   },
   "gpir-sep01-owner-command": {
@@ -73,7 +73,7 @@
     "verify_jwt": true,
     "requires_deploy": true,
     "files": {
-      "supabase/functions/gpir-sep01-owner-command/index.ts": "962e440c0bb7ac8b46f794429d51b095663f296356fd241e326577d96c6a7794",
+      "supabase/functions/gpir-sep01-owner-command/index.ts": "a705788ddebb7e3196b0723541287e990c8452fe6f3ce832e46cf37bf46681cd",
       "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d"
     }
   },

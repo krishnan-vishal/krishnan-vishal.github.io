@@ -41,6 +41,7 @@ async function read(fetchImpl, url, headers) {
   } catch { return { ok: false, status: 0, data: null }; }
 }
 
+/** @param {{fetchImpl?: typeof fetch, supabaseUrl: string, serviceKey: string, accessToken?: string, now?: number, directoryQaReaderId?: string, directoryQaEmail?: string, adminReaderId?: string, verifiedUser?: any}} options */
 export async function resolveSubscriberAccess({ fetchImpl = fetch, supabaseUrl, serviceKey, accessToken,
   now = Date.now(), directoryQaReaderId, directoryQaEmail, adminReaderId, verifiedUser = null }) {
   const environment = paymentEnvironment(supabaseUrl);

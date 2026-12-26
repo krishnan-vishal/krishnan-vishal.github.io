@@ -5,16 +5,16 @@ const allowedOrigin='https://fintechoisis.com';
 const sep02FixturePath='scripts/sep01/sep02-acceptance-fixture.txt';
 const sep02FixtureInstruction='Replace the entire isolated SEP-02 fixture with exactly two lines: SEP-02 bounded provider failover acceptance fixture. then STATE: CHECKPOINT_VERIFIED. End both lines with a newline. Do not modify any other file or deploy.';
 const cors={'Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin'};
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
-const env=name=>Deno.env.get(name)||'';
-async function supa(path,method='GET',body){
+const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
+const env=(name:string)=>Deno.env.get(name)||'';
+async function supa(path:string,method='GET',body?:unknown){
  const url=env('SUPABASE_URL'),key=env('SUPABASE_SERVICE_ROLE_KEY');
  if(!url||!key)throw Error('SERVER_CONFIG_UNAVAILABLE');
  const r=await fetch(url+'/rest/v1/'+path,{method,headers:{['api'+'key']:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  if(!r.ok)throw Error('JOB_STORE_HTTP_'+r.status);
  return r.json();
 }
-async function github(path,method='GET',body){
+async function github(path:string,method='GET',body?:unknown){
  const token=env('SEP01_GITHUB_TOKEN');
  if(!token)throw Error('GITHUB_EXECUTION_TOKEN_UNAVAILABLE');
  const r=await fetch('https://api.github.com/repos/krishnan-vishal/krishnan-vishal.github.io/'+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'GPIR-SEP01-Owner-Intake'},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -26,7 +26,7 @@ const maxFileBytes=100000;
 const developmentPath=/^(docs\/[a-zA-Z0-9/_-]+\.md|assets\/css\/[a-zA-Z0-9/_-]+\.css)$/;
 const sensitiveTerms=/\b(auth(?:entication|orization)?|passwords?|secrets?|tokens?|credentials?|payments?|billing|entitlements?|deploy(?:ment)?|releases?|database|migration|schema|supabase|workflows?|github actions|edge functions?|api keys?|security|permissions?)\b/i;
 const constraintStart=/^(?:(?:please\s+)?(?:do not|don't|never|without|avoid|exclude|preserve|retain|leave|keep)\b|no\s+(?:new|changes?|production|deploy|release|provider|paid)\b)/i;
-function classifyRequirement(instruction,scope){
+function classifyRequirement(instruction:string,scope:string){
  const clauses=instruction.replace(/^\s*\d+\.\s+/gm,'').split(/[\n;!?]+|\.(?=\s|$)|,\s*(?=(?:please\s+)?(?:do not|don't|never|without|preserve|retain|leave|keep|but|then)\b)|\s+(?:and\s+)?(?:but|then|also)\s+|\s+and\s+(?=(?:deploy|publish|release|roll\s*out|promote|push|merge|change|modify|update|remove|implement|disable|enable)\b)|\s+(?=(?:and\s+)?(?:without|do not|don't|never)\s)/i)
   .map(clause=>clause.trim().replace(/^(?:[-*]\s+|\d+\.\s+|(?:constraints?|governance|acceptance criteria|requirements?|objective)\s*:\s*|and\s+|but\s+|then\s+)+/i,''))
   .filter(clause=>clause&&!constraintStart.test(clause)&&!/^[\w /-]+\s+(?:must|should)\s+(?:remain|stay|be)\s+(?:unchanged|preserved|approval.gated|prohibited)$/i.test(clause));
@@ -60,8 +60,8 @@ function classifyRequirement(instruction,scope){
   !edit.test(requested)?'REQUESTED_EDIT_REQUIRED':(kind==='application_code'||unsupported)?'APPLICATION_CODE_REVIEW_REQUIRED':null;
  return {requested,category,kind,sensitive,reason,explicitPaths};
 }
-function rankTargets(tree,{requested,kind,explicitPaths}){
- const normalize=value=>value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function rankTargets(tree:Record<string,any>[],{requested,kind,explicitPaths}:{requested:string;kind:string;explicitPaths:string[]}){
+ const normalize=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const stop=new Set('add amend update fix change correct edit expand improve insert remove rename replace revise rewrite write docs document documentation readme markdown guide runbook handbook manual css stylesheet layout font spacing visual typography gpir file page component please should must this that the and for with from into about under section current existing'.split(' '));
  const query=normalize(requested);
  const words=new Set(query.split(' ').filter(word=>word.length>=3&&!stop.has(word)));
@@ -72,7 +72,7 @@ function rankTargets(tree,{requested,kind,explicitPaths}){
   const basename=path.split('/').at(-1);
   const exact=explicitPaths.some(hint=>hint===path||hint===basename);
   if(explicitPaths.length&&!exact)return [];
-  const stem=normalize(basename.replace(/\.[^.]+$/,''));
+  const stem=normalize(basename!.replace(/\.[^.]+$/,''));
   const tokens=[...new Set(stem.split(' ').filter(word=>words.has(word)))];
   const phrase=stem.split(' ').length>1&&(' '+query+' ').includes(' '+stem+' ');
   const score=exact?100:phrase?50:tokens.length;
@@ -117,7 +117,7 @@ Deno.serve(async request=>{
    if(!/^sep01-pwsh-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId))
     return json({error:'INVALID_PWSH_REQUEST_ID'},422);
    const runs=await github('actions/workflows/sep01-cloud-powershell.yml/runs?event=workflow_dispatch&branch=main&per_page=100');
-   const run=Array.isArray(runs.workflow_runs)?runs.workflow_runs.find(item=>item.display_title==='Cloud PowerShell · '+requestId):null;
+   const run=Array.isArray(runs.workflow_runs)?runs.workflow_runs.find((item:Record<string,any>)=>item.display_title==='Cloud PowerShell · '+requestId):null;
    if(!run)return json({request_id:requestId,status:'PENDING_VISIBILITY',execution_verified:false});
    return json({request_id:requestId,status:run.status,conclusion:run.conclusion||null,
     run_id:run.id,run_url:run.html_url,execution_verified:run.status==='completed'&&run.conclusion==='success',
@@ -141,7 +141,7 @@ Deno.serve(async request=>{
    let total=0;
    const entries=[];
    for(const path of paths){
-    const entry=tree.tree.find(item=>item.path===path&&item.type==='blob');
+    const entry=tree.tree.find((item:Record<string,any>)=>item.path===path&&item.type==='blob');
     if(!entry||!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>maxFileBytes||!/^[a-f0-9]{40}$/.test(String(entry.sha||'')))return json({error:'MULTIFILE_FILE_NOT_ELIGIBLE'},422);
     total+=entry.size;
     if(total>300000)return json({error:'MULTIFILE_TOTAL_BYTES_EXCEEDED'},422);
@@ -230,7 +230,7 @@ Deno.serve(async request=>{
    const rows=await supa('gpir_sep01_jobs?job_id=eq.'+encodeURIComponent(jobId)+'&select=job_id,revision,updated_at,payload');
    const row=rows[0];
    if(!row||row.payload?.owner_user_id!==owner)return json({error:'JOB_NOT_FOUND'},404);
-   const modelAttempts=Array.isArray(row.payload.model_attempts)?row.payload.model_attempts.slice(0,6).flatMap(attempt=>{
+   const modelAttempts=Array.isArray(row.payload.model_attempts)?row.payload.model_attempts.slice(0,6).flatMap((attempt:Record<string,any>)=>{
     if(!['gemini','openrouter','codex'].includes(attempt?.provider)||!/^[-A-Z_]{1,40}$/.test(attempt.status||''))return [];
     const model=/^[-A-Za-z0-9_.:/]{1,120}$/.test(attempt.model||'')?attempt.model:null;
     return [{provider:attempt.provider,model,status:attempt.status}];
@@ -253,7 +253,7 @@ Deno.serve(async request=>{
   if(body.action==='global_alerts_evidence'){
    const checked=new Date(),until=encodeURIComponent(checked.toISOString()),since=encodeURIComponent(new Date(checked.getTime()-43200000).toISOString());
    const base='global_announcements?publication_status=eq.approved';
-   async function count(path){
+   async function count(path:string){
     const key=env('SUPABASE_SERVICE_ROLE_KEY');
     if(!key)throw Error('SERVER_CONFIG_UNAVAILABLE');
     const r=await fetch(env('SUPABASE_URL')+'/rest/v1/'+path+'&select=id&limit=1',{headers:{Authorization:'Bearer '+key,['api'+'key']:key,Prefer:'count=exact'},signal:AbortSignal.timeout(8000)});
@@ -276,8 +276,8 @@ Deno.serve(async request=>{
    if(!run)return json({read_only:true,workflow,verified:false,status:'no_receipt'});
    if(!Number.isSafeInteger(run.id)||!Number.isSafeInteger(run.run_attempt)||run.head_branch!=='main'||run.event!=='workflow_dispatch'||run.path!=='.github/workflows/'+workflow)throw Error('INVALID_CLOUDFLARE_RECEIPT');
    const jobs=await github('actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs?per_page=100');
-   const job=jobs.jobs?.find(j=>j.name==='verify');
-   const step=job?.steps?.find(s=>s.name==='Verify existing Workers through authenticated GET only');
+   const job=jobs.jobs?.find((j:Record<string,any>)=>j.name==='verify');
+   const step=job?.steps?.find((s:Record<string,any>)=>s.name==='Verify existing Workers through authenticated GET only');
    const verified=run.status==='completed'&&run.conclusion==='success'&&job?.conclusion==='success'&&step?.conclusion==='success'&&Number.isFinite(Date.parse(job.completed_at));
    return json({read_only:true,workflow,verified,status:run.status,conclusion:run.conclusion||null,run_id:run.id,completed_at:job?.completed_at||null});
   }
@@ -285,7 +285,7 @@ Deno.serve(async request=>{
    // Owner-authenticated read-only GitHub Actions evidence; no Drive credentials in browser.
    const workflow='m43-production-archive.yml';
    const results=await github('actions/workflows/'+workflow+'/runs?branch=main&per_page=5');
-   const runs=(results.workflow_runs||[]).filter(run=>
+   const runs=(results.workflow_runs||[]).filter((run:Record<string,any>)=>
     Number.isSafeInteger(run.id)&&Number.isSafeInteger(run.run_attempt)&&run.head_branch==='main'&&
     ['schedule','workflow_dispatch'].includes(run.event)&&
     run.path==='.github/workflows/'+workflow);
@@ -296,9 +296,9 @@ Deno.serve(async request=>{
      github('actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs?per_page=100'),
      github('actions/runs/'+run.id+'/artifacts?per_page=100')
     ]);
-    const job=jobs.jobs?.find(j=>j.name==='archive');
-    const step=job?.steps?.find(s=>s.name==='Export existing sources, archive and independently recover');
-    const receipt=(artifacts.artifacts||[]).find(a=>!a.expired&&a.workflow_run?.id===run.id&&
+    const job=jobs.jobs?.find((j:Record<string,any>)=>j.name==='archive');
+    const step=job?.steps?.find((s:Record<string,any>)=>s.name==='Export existing sources, archive and independently recover');
+    const receipt=(artifacts.artifacts||[]).find((a:Record<string,any>)=>!a.expired&&a.workflow_run?.id===run.id&&
      new RegExp('^m43-verified-'+run.id+'-'+run.run_attempt+'-[0-9]{13}$').test(a.name||''));
     if(job?.conclusion==='success'&&step?.conclusion==='success'&&receipt){
      lastSuccess={run_id:run.id,attempt:run.run_attempt,verified_at:job.completed_at,
@@ -320,15 +320,15 @@ Deno.serve(async request=>{
     github('actions/workflows/'+scheduleWorkflow+'/runs?branch=main&event=schedule&per_page=3'),
     github('actions/artifacts?per_page=100')
    ]);
-   const runs=(scheduleData.workflow_runs||[]).filter(run=>
+   const runs=(scheduleData.workflow_runs||[]).filter((run:Record<string,any>)=>
     Number.isSafeInteger(run.id)&&Number.isSafeInteger(run.run_attempt)&&
     run.head_branch==='main'&&run.event==='schedule'&&
     run.path==='.github/workflows/'+scheduleWorkflow);
-   const recentJobs=await Promise.all(runs.map(run=>
+   const recentJobs=await Promise.all(runs.map((run:Record<string,any>)=>
     github('actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs?per_page=100')));
    let latestSchedule=null,latestFailure=null;
    for(const [i,run] of runs.entries()){
-    const job=recentJobs[i].jobs?.find(j=>j.name==='reconcile-bcp');
+    const job=recentJobs[i].jobs?.find((j:Record<string,any>)=>j.name==='reconcile-bcp');
     if(!latestSchedule)latestSchedule=job?{
      run_id:run.id,status:job.status,conclusion:job.conclusion||null,
      updated_at:run.updated_at}:{
@@ -337,7 +337,7 @@ Deno.serve(async request=>{
     if(!latestFailure&&['failure','cancelled','timed_out'].includes(job?.conclusion))
      latestFailure={run_id:run.id,completed_at:job.completed_at,status:job.conclusion};
    }
-   const candidates=(artifactData.artifacts||[]).flatMap(artifact=>{
+   const candidates=(artifactData.artifacts||[]).flatMap((artifact:Record<string,any>)=>{
     if(artifact.expired||typeof artifact.name!=='string')return [];
     const match=artifact.name.match(/^bcp-verified-([0-9]+)-([0-9]+)-([0-9]+)-([0-9]{13})$/);
     if(!match)return [];
@@ -349,7 +349,7 @@ Deno.serve(async request=>{
      epoch>Date.parse(artifact.created_at))return [];
     return [{run_id:runId,attempt,records:count,epoch,
      receipt_created_at:artifact.created_at}];
-   }).sort((a,b)=>b.epoch-a.epoch).slice(0,1);
+   }).sort((a:Record<string,any>,b:Record<string,any>)=>b.epoch-a.epoch).slice(0,1);
    let lastSuccess=null;
    if(candidates.length){
     const candidate=candidates[0];
@@ -380,7 +380,7 @@ Deno.serve(async request=>{
    ]);
    return json({gateway_version:gatewayVersion,read_only:true,dispatch_performed:false,
     repository_baseline:ref.object?.sha||null,workflow,
-    runs:(Array.isArray(runs.workflow_runs)?runs.workflow_runs:[]).slice(0,5).map(run=>({
+    runs:(Array.isArray(runs.workflow_runs)?runs.workflow_runs:[]).slice(0,5).map((run:Record<string,any>)=>({
      run_id:run.id,status:run.status,conclusion:run.conclusion||null,
      url:typeof run.html_url==='string'&&run.html_url.startsWith('https://github.com/')?run.html_url:null
     })),
@@ -418,7 +418,7 @@ Deno.serve(async request=>{
    const workflow='gpir-governed-intelligence-operations.yml';
    if(body.action==='intelligence_status'){
     const runs=await github('actions/workflows/'+workflow+'/runs?per_page=30');
-    const entries=(Array.isArray(runs.workflow_runs)?runs.workflow_runs:[]).slice(0,30).map(run=>({
+    const entries=(Array.isArray(runs.workflow_runs)?runs.workflow_runs:[]).slice(0,30).map((run:Record<string,any>)=>({
      run_id:run.id, title:String(run.display_title||'').slice(0,160),
      status:run.status,conclusion:run.conclusion||null,
      url:typeof run.html_url==='string'&&run.html_url.startsWith('https://github.com/')?run.html_url:null,
@@ -447,7 +447,7 @@ Deno.serve(async request=>{
    // workflow concurrency are additional safeguards, not an atomic lock.
    const prior=await github('actions/workflows/'+workflow+'/runs?per_page=100');
    const title='GPIR intelligence '+mode+' '+source+' '+month;
-   const duplicate=(prior.workflow_runs||[]).find(run=>run.display_title===title);
+   const duplicate=(prior.workflow_runs||[]).find((run:Record<string,any>)=>run.display_title===title);
    if(duplicate)return json({error:'OPERATION_ALREADY_DISPATCHED',run_id:duplicate.id,url:duplicate.html_url||null},409);
    await github('actions/workflows/'+workflow+'/dispatches','POST',{ref:'main',inputs:{mode,source_id:source,month}});
    return json({status:'DISPATCH_REQUESTED',source_id:source,month,mode,workflow,
@@ -466,14 +466,14 @@ Deno.serve(async request=>{
    const intent=classifyRequirement(instruction,requestedScope);
    const {category,kind,sensitive}=intent;
    const preview={gateway_version:gatewayVersion,execution_route:'bounded_sep01',provider_route:'gemini_openrouter_runtime_verified',category,kind,sensitive,executable:false,read_only:true,max_file_bytes:maxFileBytes};
-   const block=(reason,candidates=[])=>plannedSubmission?json({error:reason},409):json({...preview,reason,candidates});
+   const block=(reason:string,candidates:unknown[]=[])=>plannedSubmission?json({error:reason},409):json({...preview,reason,candidates});
    if(intent.reason)return block(intent.reason);
    if(instruction.replace(/\s+/g,' ').length>1000)return block('WORKER_INSTRUCTION_LIMIT');
    const ref=await github('git/ref/heads/main');
    const tree=await github('git/trees/'+encodeURIComponent(ref.object.sha)+'?recursive=1');
    if(tree.truncated||!Array.isArray(tree.tree))return block('REPOSITORY_DISCOVERY_INCOMPLETE');
    const ranked=rankTargets(tree.tree,intent);
-   const eligible=ranked.filter(item=>item.size<=maxFileBytes).slice(0,8);
+   const eligible=ranked.filter((item:{size:number})=>item.size<=maxFileBytes).slice(0,8);
    if(ranked[0]?.size>maxFileBytes&&(!eligible.length||ranked[0].score>=eligible[0].score))return block('MATCH_EXCEEDS_FILE_LIMIT',eligible);
    const target=eligible[0]&&(eligible.length===1||eligible[0].score>eligible[1].score)?eligible[0].path:null;
    const planId=target?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([owner,ref.object.sha,target,instruction])))),byte=>byte.toString(16).padStart(2,'0')).join(''):null;
@@ -503,7 +503,7 @@ Deno.serve(async request=>{
    }
    const data=await response.json();
    const source=Array.isArray(data)?data:Array.isArray(data?.tasks)?data.tasks:[];
-   const tasks=source.slice(0,20).map(task=>{
+   const tasks=source.slice(0,20).map((task:Record<string,any>)=>{
     const id=String(task?.id??task?.task_id??'');
     const state=String(task?.status??task?.state??'unknown');
     const url=String(task?.html_url??task?.url??'');
@@ -612,10 +612,10 @@ Deno.serve(async request=>{
   const target=scope==='fixture'?sep02FixturePath:path;
   const existing=await supa('gpir_sep01_jobs?select=job_id,payload&limit=1000');
   if(scope==='fixture'){
-   const previous=existing.find(row=>row.payload?.acceptance_series==='SEP02'&&row.payload?.owner_user_id===owner);
+   const previous=existing.find((row:Record<string,any>)=>row.payload?.acceptance_series==='SEP02'&&row.payload?.owner_user_id===owner);
    if(previous)return json({error:'ACCEPTANCE_ALREADY_SUBMITTED',job_id:previous.job_id,message:'SEP-02 is one-shot. Check the existing acceptance receipt; do not submit again.'},409);
   }
-  const lockHolder=existing.find(row=>['CLAIMED','CHECKPOINTED','PR_READY','CI_VERIFIED','RELEASE_ELIGIBLE'].includes(row.payload?.status)&&row.payload?.locked_paths?.includes(target));
+  const lockHolder=existing.find((row:Record<string,any>)=>['CLAIMED','CHECKPOINTED','PR_READY','CI_VERIFIED','RELEASE_ELIGIBLE'].includes(row.payload?.status)&&row.payload?.locked_paths?.includes(target));
   if(lockHolder)return json({error:'WRITER_LOCK_CONFLICT',message:'A verified checkpoint already owns this file. Preserve its state and complete governed review before submitting another edit.'},409);
   if(scope==='development'){
    const file=await github('contents/'+path);
@@ -636,5 +636,5 @@ Deno.serve(async request=>{
   try{await github('actions/workflows/sep01-durable-dispatch.yml/dispatches','POST',{ref:'main',inputs:{job_id:jobId}})}
   catch(error){return json({job_id:jobId,status:'QUEUED',dispatch:'PENDING',message:'Job queued; dispatcher trigger unavailable. Scheduled dispatcher may pick it up.'},202)}
   return json({job_id:jobId,status:'QUEUED',dispatch:'REQUESTED'},202);
- }catch(error){console.error('SEP01_COMMAND_ERROR',String(error?.message||error));return json({error:'COMMAND_GATEWAY_ERROR',detail:String(error?.message||error).replace(/[^A-Z0-9_]/gi,'_').slice(0,100)},500)}
+ }catch(error:any){console.error('SEP01_COMMAND_ERROR',String(error?.message||error));return json({error:'COMMAND_GATEWAY_ERROR',detail:String(error?.message||error).replace(/[^A-Z0-9_]/gi,'_').slice(0,100)},500)}
 });

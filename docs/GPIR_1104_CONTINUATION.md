@@ -216,3 +216,17 @@ Consolidated acceptance remains in #1104, not a new milestone:
 - Record verified delta receipts in the existing master ledger, Red Book,
   backlog and status only on genuine acceptance; retain previously accepted
   milestones without reopening. No close until all required real outcomes.
+
+### PR #1119 — same-branch strict type acceptance correction
+
+The actual repository checksum gate passed on the candidate; the added Deno
+check uncovered existing implicit types in the deployed owner-command file and
+an inferred required optional QA parameter type in the entitlement helper.
+Correct the annotations only on this same PR, retain strict Deno type checking
+and all runtime authorization. The Node type-erasure comparison verifies the
+owner-command runtime is unchanged (single-argument arrow parentheses and
+whitespace normalized); removing the one JSDoc signature restores the exact
+existing entitlement source hash. Update reconstructed source fingerprints only,
+not the live bundle pins. The currently protected directory is still retained;
+no unrelated deployment or authorization is introduced. Hosted CI and actual
+release acceptance remain pending.

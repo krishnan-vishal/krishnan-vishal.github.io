@@ -12,6 +12,7 @@ on:
       - 'scripts/gpir-native-reconstruct.py'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
+      - 'tests/gpir-native-type-only.test.mjs'
       - 'scripts/gpir-native-project-bundles.json'
       - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
@@ -122,6 +123,7 @@ on:
       - 'scripts/gpir-native-reconstruct.py'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
+      - 'tests/gpir-native-type-only.test.mjs'
       - 'scripts/gpir-native-project-bundles.json'
       - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
@@ -211,6 +213,7 @@ jobs:
           python3 tests/gpir-native-project-extract.test.py
           python3 tests/gpir-native-reconstruct.test.py
           python3 scripts/gpir-native-reconstruct.py --verify-checkout "$PWD"
+          node --test tests/gpir-native-type-only.test.mjs
           npx --yes deno@2.9.6 check --no-lock --node-modules-dir=none supabase/functions/gpir-public-intelligence/index.ts supabase/functions/gpir-source-directory/index.ts supabase/functions/gpir-onetime-webhook/index.ts supabase/functions/gpir-onetime-create-order/index.ts supabase/functions/gpir-sep01-owner-command/index.ts supabase/functions/gpir-reader-summary/index.ts
       - name: Verify governed vacancy activation and Reader rotation
         run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
@@ -295,7 +298,8 @@ jobs:
             'scripts/release-native-gpir-multi-reader.sh',
             'scripts/gpir-native-private-download.sh',
             'scripts/gpir-native-project-extract.py','scripts/gpir-native-project-bundles.json','tests/gpir-native-project-extract.test.py',
-            'scripts/gpir-native-reconstruct.py','scripts/gpir-native-reconstruction.json','tests/gpir-native-reconstruct.test.py',
+            'scripts/gpir-native-reconstruct.py','scripts/gpir-native-reconstruction.json','tests/gpir-native-reconstruct.test.py','tests/gpir-native-type-only.test.mjs',
+            'supabase/functions/gpir-sep01-owner-command/index.ts','supabase/functions/_shared/gpir-reader-entitlement.mjs',
             'tests/gpir-native-private-download.test.mjs',
             'docs/GPIR_1104_CONTINUATION.md',
             '.github/workflows/g1-r07-tests.yml'
