@@ -5,7 +5,10 @@ const page=readFileSync(new URL('../../admin/central-command/index.html',import.
 const gateway=readFileSync(new URL('../../supabase/functions/gpir-sep01-owner-command/index.ts',import.meta.url),'utf8');
 test('Central Command submits through authenticated gateway, never directly to privileged store',()=>{
  assert.match(page,/Central Command/);
- assert.match(page,/api\.github\.com\/repos\/krishnan-vishal/);
+ assert.doesNotMatch(page,/api\.github\.com\/repos\/krishnan-vishal/);
+ assert.match(gateway,/api\.github\.com\/repos\/krishnan-vishal\/krishnan-vishal\.github\.io\//);
+ assert.match(page,/const gateway='https:\/\/qlnvhfapctcpzqyuhhth\.supabase\.co\/functions\/v1\/gpir-sep01-owner-command'/);
+ assert.match(page,/fetch\(gateway,/);
  assert.match(page,/async function ownerSession\(/);
  assert.match(page,/commandRequest\(\{action:'submit_planned'/);
  assert.match(page,/startReceiptPolling\(\)/);

@@ -44,6 +44,13 @@
       "adapter": "agent-bridge.mjs",
       "status": "parked_pending_root_cause",
       "health": "Twelve live acceptance attempts failed with unchanged fixture; last run exit 0, api_or_model_error=true, no verified edit. Retained in architecture; excluded from routing pending separately authorized root-cause fix and live PASS."
+    },
+    {
+      "id": "groq",
+      "kind": "api",
+      "adapter": "groq-public-reviewer.mjs",
+      "status": "implemented_optional",
+      "health": "Public evidence relevance only; disabled until free-tier confirmation and isolated live acceptance. No coding or publication authority."
     }
   ],
   "integration_contract": {

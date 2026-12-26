@@ -55,3 +55,6 @@ test('OpenRouter edit or unsafe outcome does not call Codex',async()=>{
   assert.equal(out.result.status,status);
  }
 });
+
+test('approved Groq route runs once after safe failure',async()=>{const out=await requestWithIndependentFallback({geminiModels:[],geminiEdit:async()=>{throw Error('unexpected')},allowGroq:true,groqEdit:async()=>({status:'REVIEW',relevant:[0]})});assert.equal(out.result.status,'REVIEW');assert.equal(out.attempts[0].provider,'groq');});
+test('Groq remains opt-in',async()=>{const out=await requestWithIndependentFallback({geminiModels:[],geminiEdit:async()=>{},groqEdit:async()=>{throw Error('unexpected')}});assert.equal(out.attempts.length,0);});

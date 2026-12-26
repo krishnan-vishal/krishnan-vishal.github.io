@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const registry=JSON.parse(readFileSync(new URL('./provider-registry.json',import.meta.url),'utf8'));
-const expected=['gemini','openrouter','codex','cline','copilot','aider'];
-test('all six registered providers have unique stable identifiers',()=>{
+const expected=['gemini','openrouter','codex','cline','copilot','aider','groq'];
+test('all seven registered providers have unique stable identifiers',()=>{
  assert.equal(registry.schema_version,1);
  assert.deepEqual(registry.providers.map(p=>p.id),expected);
- assert.equal(new Set(registry.providers.map(p=>p.id)).size,6);
+ assert.equal(new Set(registry.providers.map(p=>p.id)).size,7);
 });
 test('registry cannot misrepresent an unimplemented adapter as executable',()=>{
  for(const p of registry.providers){
