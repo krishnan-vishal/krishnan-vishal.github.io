@@ -10,6 +10,7 @@ on:
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
       - 'scripts/gpir-native-reconstruct.py'
+      - 'supabase/functions/_shared/gpir-admin-web.mjs'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
       - 'tests/gpir-native-type-only.test.mjs'
@@ -121,6 +122,7 @@ on:
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
       - 'scripts/gpir-native-reconstruct.py'
+      - 'supabase/functions/_shared/gpir-admin-web.mjs'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
       - 'tests/gpir-native-type-only.test.mjs'
@@ -270,6 +272,8 @@ jobs:
   release-taxonomy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: targeted
+    outputs:
+      web_only: ${{ steps.vacancy_only.outputs.web_only }}
     runs-on: ubuntu-latest
     concurrency:
       group: gpir-m44-taxonomy-production
@@ -291,6 +295,18 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          const adminWebPaths = new Set([
+            "supabase/functions/_shared/gpir-admin-web.mjs",
+            "supabase/functions/gpir-public-intelligence/handler.mjs",
+            "supabase/functions/gpir-protected-publication/handler.mjs",
+            "supabase/functions/gpir-reader-summary/handler.mjs",
+            "supabase/functions/gpir-source-directory/index.ts",
+            "scripts/gpir-native-reconstruction.json",
+            "tests/gpir-mcp-multi-reader.test.mjs",
+            ".github/workflows/g1-r07-tests.yml"
+          ]);
+          if(paths.includes('supabase/functions/_shared/gpir-admin-web.mjs') && paths.every(p=>adminWebPaths.has(p)))
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\nweb_only=true\n');
           const allowed=/^(assets\/(js\/open-positions[^/]*|css\/open-positions\.css|branding\/career-atlas\/.*)|pages\/repository\/open-positions\.html|apps\/gpir-cms\/src\/release\/(vacancy-[^/]+|secondary-relay\.ts)|supabase\/functions\/(_shared\/gpir-open-positions[^/]*|gpir-source-directory\/[^/]+)|supabase\/release\/gpir-open-positions-continuation\.sql|scripts\/(reconcile-open-positions\.mjs|patch-native-gpir-vacancy-tool\.mjs)|tests\/(open-positions[^/]*|browser\/open-positions\.spec\.mjs|fixtures\/gpir-vacancy-release-test\.sql)|docs\/GPIR_1104_CONTINUATION\.md|\.github\/workflows\/(g1-r07-tests\.yml|g1-r07-postgres-acceptance\.yml|m40-contentful-editorial-draft-handoff\.yml))$/;
           if(paths.includes('supabase/release/gpir-open-positions-continuation.sql')&&paths.includes('scripts/patch-native-gpir-vacancy-tool.mjs')&&paths.every(path=>allowed.test(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
           // Recovery of the native gateway must not replay unrelated production releases.
@@ -387,8 +403,19 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
+      - name: Deploy subscriber web access without replaying native grants or acquisition
+        if: steps.vacancy_only.outputs.web_only == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          project=qlnvhfapctcpzqyuhhth
+          for slug in gpir-source-directory gpir-public-intelligence gpir-protected-publication; do
+            supabase functions deploy "$slug" --project-ref "$project" --use-api --no-verify-jwt
+          done
+          supabase functions deploy gpir-reader-summary --project-ref "$project" --use-api
       - name: Deploy matching existing subscriber directory
-        if: steps.vacancy_changes.outputs.changed == 'true'
+        if: steps.vacancy_changes.outputs.changed == 'true' && steps.vacancy_only.outputs.web_only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
@@ -479,6 +506,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
+        if: needs.release-taxonomy.outputs.web_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then

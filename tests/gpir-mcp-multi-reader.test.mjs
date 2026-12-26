@@ -22,3 +22,30 @@ test('legacy gateway guard patch retains exact original client check',()=>{
  assert.match(revised,/claims.client_id === gpirMcpOAuthClientId/);
  assert.match(revised,/claims.role === "gpir_mcp_reader"/);
 });
+
+import {confirmedAdminWebSession} from '../supabase/functions/_shared/gpir-admin-web.mjs';
+test('only a confirmed current human admin can continue to the subscriber gate',async()=>{
+ const project=resource.split('/functions')[0];
+ const env=k=>({SUPABASE_URL:project,SUPABASE_ANON_KEY:'mock'})[k];
+ const claims={sub:'user',session_id:'session',iss:project+'/auth/v1',role:'gpir_mcp_reader',
+   aud:'authenticated',exp:Date.now()/1000+600,is_anonymous:false};
+ const user={id:'user',email_confirmed_at:'confirmed',is_anonymous:false,app_metadata:{gpir_admin_reader:true}};
+ let calls=0;
+ const check=(delta={},data=user)=> {
+   const authorization='Bearer '+token({...claims,...delta});
+   return confirmedAdminWebSession(new Request(project,{headers:{authorization}}),async(url,init)=>{
+     calls++;
+     assert.equal(url,project+'/auth/v1/user');
+     assert.equal(init.headers.Authorization,authorization);
+     return Response.json(data);
+   },env);
+ };
+ for(const bad of [{client_id:'other'},{client_id:null},{aud:resource},{aud:[resource]},
+   {is_anonymous:true},{iss:'wrong'},{role:'service_role'},{session_id:null},{exp:1}])
+   assert.equal(await check(bad),false);
+ assert.equal(calls,0);
+ for(const bad of [{id:'other'},{email_confirmed_at:null},{app_metadata:{}},{is_anonymous:true}])
+   assert.equal(await check({}, {...user,...bad}),false);
+ assert.equal(await check(),true);
+ assert.equal(await check({role:'authenticated'}),true);
+});
