@@ -5,6 +5,11 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-admin-operations.sql'
+      - 'scripts/patch-gpir-operator.mjs'
+      - 'scripts/release-gpir-operator.sh'
+      - 'admin/access-management/index.html'
+      - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
@@ -123,6 +128,11 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-admin-operations.sql'
+      - 'scripts/patch-gpir-operator.mjs'
+      - 'scripts/release-gpir-operator.sh'
+      - 'admin/access-management/index.html'
+      - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
@@ -226,6 +236,9 @@ jobs:
         if: hashFiles('supabase/release/gpir-core-access.sql') != ''
         run: |
           set -euo pipefail
+          node --check scripts/patch-gpir-operator.mjs
+          node --check admin/access-management/access.mjs
+          bash -n scripts/release-gpir-operator.sh
           node --check scripts/patch-gpir-core-access.mjs
           bash -n scripts/release-gpir-core-access.sh
           sudo systemctl start postgresql
@@ -321,6 +334,18 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          const operatorFiles=new Set([
+            'supabase/release/gpir-admin-operations.sql',
+            'scripts/patch-gpir-operator.mjs',
+            'scripts/release-gpir-operator.sh',
+            'admin/access-management/index.html',
+            'admin/access-management/access.mjs',
+            '.github/workflows/g1-r07-tests.yml',
+          ]);
+          if(paths.some(p=>operatorFiles.has(p)&&!p.startsWith('.github/'))){
+            if(!paths.every(p=>operatorFiles.has(p))) throw Error('Mixed operator release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\noperator=true\n');
+          }
           const accessPaths = new Set([
             'supabase/release/gpir-core-access.sql',
             'scripts/patch-gpir-core-access.mjs',
@@ -438,6 +463,11 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
             --data-binary @"$RUNNER_TEMP/vacancy.json" \
             https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - name: Deploy operator approvals on the existing native gateway
+        if: steps.vacancy_only.outputs.operator == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-operator.sh
       - name: Apply scoped Core access policy and native gateway
         if: steps.vacancy_only.outputs.core_access == 'true'
         env:
