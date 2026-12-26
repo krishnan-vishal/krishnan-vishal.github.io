@@ -36,7 +36,7 @@ test('only a confirmed current human admin can continue to the subscriber gate',
    return confirmedAdminWebSession(new Request(project,{headers:{authorization}}),async(url,init)=>{
      calls++;
      assert.equal(url,project+'/auth/v1/user');
-     assert.equal(init.headers.Authorization,authorization);
+     assert.equal(init.headers.get('Authorization'),authorization);
      return Response.json(data);
    },env);
  };

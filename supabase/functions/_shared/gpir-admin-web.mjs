@@ -16,8 +16,10 @@ export async function confirmedAdminWebSession(request, fetchImpl = fetch,
         getEnv('SUPABASE_URL') !== project) return false;
     const publishable = getEnv('SUPABASE_ANON_KEY') || getEnv('GPIR_SUPABASE_PUBLISHABLE_KEY');
     if (!publishable) return false;
+    const headers = new Headers({Authorization: 'Bearer ' + token});
+    headers.set('apikey', publishable);
     const response = await fetchImpl(project + '/auth/v1/user', {
-      headers: {apikey: publishable, Authorization: 'Bearer ' + token},
+      headers,
       redirect: 'error', signal: AbortSignal.timeout(4000)
     });
     if (!response.ok) return false;
