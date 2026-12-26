@@ -129,3 +129,26 @@ Production release, independently attributable positive/negative MCP readbacks,
 two separate Reader authorizations and token renewal still require governed
 acceptance. Keep #1104 open; do not claim live recovery from candidate tests.
 All existing vacancy acquisition scope in #1116 remains intact.
+
+## 26 December 2026 — isolated private-source release recovery
+
+PR #1116 merged, but production run 51895529981 failed at the first private
+function download, before registry SQL or guard/native gateway deployment. The
+bounded failed-job rerun stopped at the same point. No new Reader grant was
+activated. The owner authorized one isolated reviewed recovery under #1104.
+
+Keep CLI 2.121.0 and the existing deployment credential. Explicitly initialize
+each private temporary project and use the pinned version's --project-ref and
+--use-api flags. An identified source-format/transport failure permits at most
+one extraction using the same CLI's Docker unbundling route and the same
+credential; authorization, missing-source, unsafe-path, configuration and
+unclassified errors stop. Raw private diagnostics never enter logs or artifacts.
+Preserve all digest checks, type checks, disabled registry and gateway-last
+order. Native-only recovery must not redeploy vacancy or unrelated acquisition,
+publisher, taxonomy or rotation functions. No live grant or OAuth token mutation
+is part of this recovery commit.
+
+Eight local recovery fixture tests and shell/YAML syntax validation passed.
+Exact cause of the previous CLI error is not known because its log was removed;
+live private-source retrieval, deployment and separate Reader consent/renewal
+remain required production outcomes, not accomplishments inferred from CI.
