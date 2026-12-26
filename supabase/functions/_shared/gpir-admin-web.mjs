@@ -14,10 +14,10 @@ export async function confirmedAdminWebSession(request, fetchImpl = fetch,
         'client_id' in c || c.is_anonymous !== false || !c.session_id ||
         !c.sub || !Number.isFinite(c.exp) || c.exp <= Date.now()/1000 ||
         getEnv('SUPABASE_URL') !== project) return false;
-    const apikey = getEnv('SUPABASE_ANON_KEY') || getEnv('GPIR_SUPABASE_PUBLISHABLE_KEY');
-    if (!apikey) return false;
+    const publishable = getEnv('SUPABASE_ANON_KEY') || getEnv('GPIR_SUPABASE_PUBLISHABLE_KEY');
+    if (!publishable) return false;
     const response = await fetchImpl(project + '/auth/v1/user', {
-      headers: {apikey, Authorization: 'Bearer ' + token},
+      headers: {apikey: publishable, Authorization: 'Bearer ' + token},
       redirect: 'error', signal: AbortSignal.timeout(4000)
     });
     if (!response.ok) return false;
