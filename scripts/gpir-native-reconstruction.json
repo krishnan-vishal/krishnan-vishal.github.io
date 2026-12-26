@@ -21,7 +21,7 @@
     "requires_deploy": true,
     "files": {
       "supabase/functions/gpir-public-intelligence/index.ts": "bde241ae08d2bec0b0a27cce11e1950b85553a2103bcdaae02492f5dccde2d5d",
-      "supabase/functions/gpir-public-intelligence/handler.mjs": "df011e235b80c44c796e650f6cc81da1f789e6dba0f430e71cab23019eb20215",
+      "supabase/functions/gpir-public-intelligence/handler.mjs": "ba26c6c738483cde9ed36817a938baab6ecfb239b4fc96e5dd045699b445bce1",
       "supabase/functions/_shared/gpir-m44-recovery.mjs": "4ade484a174923043edc41c2f666926746cd4afd5ae875d789db7f29b712a214",
       "supabase/functions/_shared/gpir-document-evidence.mjs": "887707b87bdac30369f154eb4440291758756c08648cf7f473ee73b077900cd2",
       "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
@@ -31,7 +31,8 @@
       "supabase/functions/_shared/gpir-pdf-evidence.mjs": "ce956f7ccfd582f0f0ebdc6176e3fa9b8582d5882884dcf55ce27a3ddf23859b",
       "supabase/functions/_shared/gpir-topic-intelligence.mjs": "dcc702c4605de98b7690a6bacf29d7c89502d67f9f058734160f25310bbab12c",
       "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a",
-      "supabase/functions/_shared/gpir-research-graph.ts": "fa181ef10e60ef8f940395df18f0708c1e3d606b1b88a78292d942dfd822c5b5"
+      "supabase/functions/_shared/gpir-research-graph.ts": "fa181ef10e60ef8f940395df18f0708c1e3d606b1b88a78292d942dfd822c5b5",
+      "supabase/functions/_shared/gpir-admin-web.mjs": "03697679dde84a79037b3c746166f5e0dfaee549d1fc0f719e17d79eacc2150f"
     }
   },
   "gpir-onetime-create-order": {
@@ -55,7 +56,7 @@
     "verify_jwt": false,
     "requires_deploy": false,
     "files": {
-      "supabase/functions/gpir-source-directory/index.ts": "9eec0e0d4ff9945443547f413c0fe1979405f1345b79f7dac70a731a298f7785",
+      "supabase/functions/gpir-source-directory/index.ts": "be8f108033f1f69e39b86edefac43f2b50de07e0583eb0b4fe78f0957b34b6a3",
       "supabase/functions/_shared/gpir-open-positions.mjs": "2a92713ead7f945ab61af0797cbc52881031dcb37299b65c7101f585f9c0d696",
       "supabase/functions/_shared/gpir-open-positions-freshness.mjs": "b29cc97d65e9ed98ebf0f90e83dc95ed610bf128b9af62a799c3ae87ca3cc5ba",
       "supabase/functions/_shared/gpir-open-positions-lever.mjs": "ba13a1ea0f2a82e187df9ac7cd86084b81ef89247feb83fdb9c1c1f4106df506",
@@ -63,7 +64,8 @@
       "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c",
       "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
       "supabase/functions/_shared/gpir-expert-directory.mjs": "f5fd957d8470817b40efd679e392424715ea04d3949cda255474b2827c588650",
-      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a"
+      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a",
+      "supabase/functions/_shared/gpir-admin-web.mjs": "03697679dde84a79037b3c746166f5e0dfaee549d1fc0f719e17d79eacc2150f"
     }
   },
   "gpir-sep01-owner-command": {
@@ -85,8 +87,9 @@
     "requires_deploy": true,
     "files": {
       "supabase/functions/gpir-reader-summary/index.ts": "e41d0676b0b444bfa05baf3fc2b23baac5d5e598598253bf098246fcb6cdae0e",
-      "supabase/functions/gpir-reader-summary/handler.mjs": "761ad101cd16a4a1c3a5672a96fbf5b9e99baa75d0f0d38ce8f28d431c7b7ff7",
-      "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d"
+      "supabase/functions/gpir-reader-summary/handler.mjs": "dbb413275c8dc1dbeb5d8250726cd8fe57673955a47c2a98856bd08595629bce",
+      "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
+      "supabase/functions/_shared/gpir-admin-web.mjs": "03697679dde84a79037b3c746166f5e0dfaee549d1fc0f719e17d79eacc2150f"
     }
   }
 }

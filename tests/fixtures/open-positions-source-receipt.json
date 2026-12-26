@@ -1,18 +1,46 @@
 {
   "schemaVersion": 1,
-  "headSha": "0632416c94468ac32345eb085b7c8fb3e8d7ba05",
-  "workflowRunId": 51701025609,
-  "jobId": 159822204644,
-  "checkedAt": "2026-12-25T01:21:55.992Z",
+  "headSha": "3fe7d184f1b100a10020b6abdbc67893e256465c",
+  "workflowRunId": 51934637302,
+  "jobId": 160571295243,
+  "checkedAt": "2026-12-26T10:27:51.564Z",
   "scope": "READ_ONLY_SOURCE_INVENTORY_NOT_PUBLICATION",
   "inventories": [
+    {
+      "source": "teamtailor-tap",
+      "accepted": 0
+    },
+    {
+      "source": "teamtailor-qashio",
+      "accepted": 3
+    },
+    {
+      "source": "teamtailor-paystack",
+      "accepted": 0
+    },
+    {
+      "source": "lever-mamamoney",
+      "accepted": 6
+    },
+    {
+      "source": "lever-yassir",
+      "accepted": 0
+    },
+    {
+      "source": "greenhouse-terrapay",
+      "accepted": 0
+    },
+    {
+      "source": "smartrecruiters-visa",
+      "accepted": 0
+    },
     {
       "source": "lever-nium",
       "accepted": 40
     },
     {
       "source": "lever-paytm",
-      "accepted": 188
+      "accepted": 7
     },
     {
       "source": "lever-tribe",
@@ -32,27 +60,55 @@
     },
     {
       "source": "lever-swile",
-      "accepted": 25
+      "accepted": 1
     },
     {
       "source": "lever-checker",
       "accepted": 2
     },
     {
-      "source": "lever-amarbank",
-      "accepted": 58
-    },
-    {
       "source": "lever-coins",
       "accepted": 91
+    },
+    {
+      "source": "lever-dlocal",
+      "accepted": 0
+    },
+    {
+      "source": "lever-payjoy",
+      "accepted": 1
+    },
+    {
+      "source": "lever-xsolla",
+      "accepted": 11
+    },
+    {
+      "source": "smartrecruiters-wise",
+      "accepted": 55
+    },
+    {
+      "source": "smartrecruiters-experian",
+      "accepted": 0
+    },
+    {
+      "source": "smartrecruiters-exinity",
+      "accepted": 0
     }
   ],
   "sha256": {
     "scripts/verify-open-positions-live.mjs": "57e41ec3e864fed696c2867946e19a5aafc95dd54e11f14162d5f2319dc0705e",
-    "assets/data/open-positions-sources.json": "3c02da3e463ff74e7668809a4604798264dfc6b090018995371860ccadf4cc80",
+    "assets/data/open-positions-sources.json": "4c0a1e091139451fac0e845a24a991c2dc80139330820953fd0ec7067b4eb56f",
     "assets/data/fx/country-currency-registry.json": "99ec98a7c8b077a454cc293ae545c8e191323d82154484bc965482bc1dcc4fbd",
-    "supabase/functions/_shared/gpir-open-positions.mjs": "9b37961f6e1a52ebc680a98aab078fef0552258d815d405c6532adcffa5e26cd",
-    "supabase/functions/_shared/gpir-open-positions-lever.mjs": "6b8d13a4de6e905931ce342a272ee6a2a3b869d93e340842c61ba9dc0fec4637",
-    "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c"
+    "supabase/functions/_shared/gpir-open-positions.mjs": "2a92713ead7f945ab61af0797cbc52881031dcb37299b65c7101f585f9c0d696",
+    "supabase/functions/_shared/gpir-open-positions-lever.mjs": "ba13a1ea0f2a82e187df9ac7cd86084b81ef89247feb83fdb9c1c1f4106df506",
+    "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c",
+    "supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs": "daff4ee94028ef9b2587446b207a6a49f89d1891b0e70762ee65f9e618f7a1bc"
+  },
+  "subsequentAvailabilityObservation": {
+    "workflowRunId": 51934962423,
+    "source": "lever-xsolla",
+    "checkedAt": "2026-12-26T10:30:55.249Z",
+    "status": "SOURCE_UNVERIFIED",
+    "reason": "timeout"
   }
 }
