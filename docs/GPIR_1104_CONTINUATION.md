@@ -171,3 +171,62 @@ protected release and separate identity acceptance succeed; no grant or token
 is changed by this correction. Twelve local extraction tests and 22 existing
 focused Node tests passed. Live API extraction, deployment and actual authorized
 Reader access/renewal are pending. Keep #1104 open.
+
+## 26 December 2026 — actual source reconciliation and consolidated acceptance
+
+PR #1118 passed CI and merged, but its production release stopped before any
+live mutation at ENTRYPOINT. The Owner authorized the verified source
+reconstruction correction after read-only preflight. All 14 live bundle
+fingerprints, versions and JWT configurations matched the reviewed deployed
+baseline; the two existing database hook fingerprints matched and the new
+registry was absent. Six bundles (36 file occurrences, 28 distinct repository
+files) reconcile to exact deployed content except the reviewed deny-only guard
+where deployment is necessary. The reconstructor stages only the exact pinned
+checkout bytes, verifies the existing live bundle fingerprint, version and
+auth configuration before staging and again before registry SQL, and preserves
+the project-level dependency paths. Five staged bundles require deployment;
+the already-patched directory is retained. Other eight bundles retain the
+existing private CLI path and patch digest gates. No private source contents,
+new credentials, privilege expansion, new scheduler or service. Local actual
+repository byte verification, nine reconstruction tests, twelve prior extraction
+tests and 22 focused Node tests passed. Hosted CI must verify the real checkout
+and Deno type checks; production private-source retrieval and packaging remain
+unverified, and no live grant has been changed.
+
+Consolidated acceptance remains in #1104, not a new milestone:
+- Existing Career Atlas/approved card designs, genuine regional inventory and
+  direct source links; production proof still required.
+- Automatic vacancy acquisition and individual signed Primary/Secondary Payload
+  readback, with actual truthful eligible counts. Latest scheduled release
+  withheld acquisition; do not claim a successful publication from CI.
+- Original-date and first-publication 14-day maximum, early closure, no
+  resurrection, eligible replacement and isolated saved Reader preferences:
+  code/fixture evidence alone does not establish operational acceptance.
+- One independent read-only MCP gateway for protected external runtime access;
+  unauthenticated discovery may be reachable but no data permission. Owner-only
+  approval per verified dedicated Reader, client and callback; exact role,
+  audience, expiry, limits, audit, and explicit vacancy entitlement.
+- Keep legacy authorizations and ordinary human subscriptions distinct; no
+  conversion of a subscribed human account into a machine Reader. No new
+  deployment credential required. Fresh consent for an affected OAuth
+  connection if its refresh token is missing, never revoke unrelated grants.
+- Actual two distinct authorized Reader invocations, denied unapproved access,
+  successful provider refresh and due-only credential replacement/cutover/
+  retirement receipts, and actual signed vacancy MCP readback.
+- Record verified delta receipts in the existing master ledger, Red Book,
+  backlog and status only on genuine acceptance; retain previously accepted
+  milestones without reopening. No close until all required real outcomes.
+
+### PR #1119 — same-branch strict type acceptance correction
+
+The actual repository checksum gate passed on the candidate; the added Deno
+check uncovered existing implicit types in the deployed owner-command file and
+an inferred required optional QA parameter type in the entitlement helper.
+Correct the annotations only on this same PR, retain strict Deno type checking
+and all runtime authorization. The Node type-erasure comparison verifies the
+owner-command runtime is unchanged (single-argument arrow parentheses and
+whitespace normalized); removing the one JSDoc signature restores the exact
+existing entitlement source hash. Update reconstructed source fingerprints only,
+not the live bundle pins. The currently protected directory is still retained;
+no unrelated deployment or authorization is introduced. Hosted CI and actual
+release acceptance remain pending.

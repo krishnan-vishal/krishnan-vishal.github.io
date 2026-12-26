@@ -21,11 +21,11 @@ for target in "${targets[@]}"; do
  slug="${target%%:*}"
  mkdir -p "$work/$slug"
  cd "$work/$slug"
- # Only the two reviewed project-layout bundles use the strict read API extractor.
+ # Exact deployed fingerprints and reviewed repository bytes; no extraction.
  case "$slug" in
-  gpir-public-intelligence|gpir-source-directory)
+  gpir-public-intelligence|gpir-source-directory|gpir-onetime-webhook|gpir-onetime-create-order|gpir-sep01-owner-command|gpir-reader-summary)
    supabase init >init.log 2>&1 || { echo "MCP_PRIVATE_INIT_FAILED: $slug"; exit 1; }
-   python3 "$root/scripts/gpir-native-project-extract.py" "$project" "$slug" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
+   python3 "$root/scripts/gpir-native-reconstruct.py" --stage "$root" "$project" "$slug" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
    ;;
   *) gpir_download_private "$slug" "$project" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; };;
  esac
@@ -45,7 +45,7 @@ for target in "${targets[@]}"; do
   node "$root/scripts/patch-native-gpir-multi-reader.mjs" guard "${guards[0]}" "$old" "$new" >patch.log
   node --check "${guards[0]}"
  fi
- if grep -q MCP_PATCH_RETAINED patch.log; then touch retained; fi
+ if grep -q MCP_PATCH_RETAINED patch.log && [ ! -f reconstructed-needs-deploy ]; then touch retained; fi
  npx --yes deno@2.9.6 check --no-lock --node-modules-dir=none "supabase/functions/$slug/index.ts" >check.log 2>&1 || { echo "MCP_PRIVATE_TYPECHECK_FAILED: $slug"; exit 1; }
 done
 sql() {
@@ -55,6 +55,10 @@ sql() {
    --data-binary @"$work/query.json" "https://api.supabase.com/v1/projects/$project/database/query" > "$work/sql-response.json" 2>&1 || { echo 'MCP_REGISTRY_SQL_FAILED'; exit 1; }
 }
 # Registry starts disabled. Incomplete releases cannot grant any new Reader.
+# Recheck the pinned reconstructed bundles immediately before the first live write.
+for slug in gpir-public-intelligence gpir-source-directory gpir-onetime-webhook gpir-onetime-create-order gpir-sep01-owner-command gpir-reader-summary; do
+ python3 "$root/scripts/gpir-native-reconstruct.py" --recheck "$root" "$project" "$slug"
+done
 sql "$root/supabase/release/gpir-mcp-multi-reader.sql"
 # Denial-only guards first; the one existing native gateway last.
 for target in "${targets[@]}"; do

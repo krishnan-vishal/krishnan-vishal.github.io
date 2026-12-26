@@ -9,6 +9,10 @@ on:
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
+      - 'scripts/gpir-native-reconstruct.py'
+      - 'scripts/gpir-native-reconstruction.json'
+      - 'tests/gpir-native-reconstruct.test.py'
+      - 'tests/gpir-native-type-only.test.mjs'
       - 'scripts/gpir-native-project-bundles.json'
       - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
@@ -116,6 +120,10 @@ on:
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
+      - 'scripts/gpir-native-reconstruct.py'
+      - 'scripts/gpir-native-reconstruction.json'
+      - 'tests/gpir-native-reconstruct.test.py'
+      - 'tests/gpir-native-type-only.test.mjs'
       - 'scripts/gpir-native-project-bundles.json'
       - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
@@ -201,7 +209,12 @@ jobs:
       - name: Verify scoped multi-Reader consent and denial-only gateway guards
         run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs tests/gpir-native-private-download.test.mjs
       - name: Verify strict project-layout bundle extraction
-        run: python3 tests/gpir-native-project-extract.test.py
+        run: |
+          python3 tests/gpir-native-project-extract.test.py
+          python3 tests/gpir-native-reconstruct.test.py
+          python3 scripts/gpir-native-reconstruct.py --verify-checkout "$PWD"
+          node --test tests/gpir-native-type-only.test.mjs
+          npx --yes deno@2.9.6 check --no-lock --node-modules-dir=none supabase/functions/gpir-public-intelligence/index.ts supabase/functions/gpir-source-directory/index.ts supabase/functions/gpir-onetime-webhook/index.ts supabase/functions/gpir-onetime-create-order/index.ts supabase/functions/gpir-sep01-owner-command/index.ts supabase/functions/gpir-reader-summary/index.ts
       - name: Verify governed vacancy activation and Reader rotation
         run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
       - name: Verify genuine vacancy inventories without publication
@@ -285,11 +298,13 @@ jobs:
             'scripts/release-native-gpir-multi-reader.sh',
             'scripts/gpir-native-private-download.sh',
             'scripts/gpir-native-project-extract.py','scripts/gpir-native-project-bundles.json','tests/gpir-native-project-extract.test.py',
+            'scripts/gpir-native-reconstruct.py','scripts/gpir-native-reconstruction.json','tests/gpir-native-reconstruct.test.py','tests/gpir-native-type-only.test.mjs',
+            'supabase/functions/gpir-sep01-owner-command/index.ts','supabase/functions/_shared/gpir-reader-entitlement.mjs',
             'tests/gpir-native-private-download.test.mjs',
             'docs/GPIR_1104_CONTINUATION.md',
             '.github/workflows/g1-r07-tests.yml'
           ]);
-          if(paths.some(path=>['scripts/gpir-native-private-download.sh','scripts/gpir-native-project-extract.py'].includes(path))&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
+          if(paths.some(path=>['scripts/gpir-native-private-download.sh','scripts/gpir-native-project-extract.py','scripts/gpir-native-reconstruct.py'].includes(path))&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
           const acquisitionPaths=new Set([
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
@@ -466,7 +481,7 @@ jobs:
       - name: Select exact native multi-Reader delta
         id: native
         run: |
-          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-private-download.sh | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@v4
