@@ -5,6 +5,12 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-core-access.mjs'
+      - 'scripts/release-gpir-core-access.sh'
+      - 'tests/fixtures/gpir-core-access.sql'
+      - 'tests/fixtures/gpir-core-access-test.sql'
+      - 'docs/GPIR_CORE_ACCESS.md'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
@@ -117,6 +123,12 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-core-access.mjs'
+      - 'scripts/release-gpir-core-access.sh'
+      - 'tests/fixtures/gpir-core-access.sql'
+      - 'tests/fixtures/gpir-core-access-test.sql'
+      - 'docs/GPIR_CORE_ACCESS.md'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
@@ -210,6 +222,20 @@ jobs:
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
       - name: Verify scoped multi-Reader consent and denial-only gateway guards
         run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs tests/gpir-native-private-download.test.mjs
+      - name: Exercise Core profiles in a disposable database
+        if: hashFiles('supabase/release/gpir-core-access.sql') != ''
+        run: |
+          set -euo pipefail
+          node --check scripts/patch-gpir-core-access.mjs
+          bash -n scripts/release-gpir-core-access.sh
+          sudo systemctl start postgresql
+          sudo -u postgres createdb gpir_access_fixture
+          {
+            cat tests/fixtures/gpir-mcp-multi-reader-schema.sql
+            sed '/^-- Snapshot the exact/,$d' supabase/release/gpir-mcp-multi-reader.sql
+            echo 'commit;'
+            cat tests/fixtures/gpir-core-access.sql supabase/release/gpir-core-access.sql tests/fixtures/gpir-core-access-test.sql
+          } | sudo -u postgres psql -v ON_ERROR_STOP=1 -d gpir_access_fixture
       - name: Verify strict project-layout bundle extraction
         run: |
           python3 tests/gpir-native-project-extract.test.py
@@ -295,6 +321,19 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          const accessPaths = new Set([
+            'supabase/release/gpir-core-access.sql',
+            'scripts/patch-gpir-core-access.mjs',
+            'scripts/release-gpir-core-access.sh',
+            'tests/fixtures/gpir-core-access.sql',
+            'tests/fixtures/gpir-core-access-test.sql',
+            'docs/GPIR_CORE_ACCESS.md',
+            '.github/workflows/g1-r07-tests.yml',
+          ]);
+          if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
+            if(!paths.every(p=>accessPaths.has(p))) throw Error('Mixed access release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ncore_access=true\n');
+          }
           const adminWebPaths = new Set([
             "tests/fixtures/open-positions-source-receipt.json",
             "supabase/functions/_shared/gpir-admin-web.mjs",
@@ -399,6 +438,11 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
             --data-binary @"$RUNNER_TEMP/vacancy.json" \
             https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - name: Apply scoped Core access policy and native gateway
+        if: steps.vacancy_only.outputs.core_access == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-core-access.sh
       - name: Deploy matching acquisition function
         if: steps.vacancy_only.outputs.native_only != 'true'
         env:
