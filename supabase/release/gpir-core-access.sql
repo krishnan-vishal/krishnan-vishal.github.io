@@ -72,8 +72,18 @@ begin
   if not found then return denied; end if;
   select * into g from gpir_mcp_access_private.reader_grants where reader_id=p_reader and client_id=p_client;
   if found then
-    if (gpir_mcp_access_private.reader_decision(p_reader::text,p_client::text,null)->>'allowed') is distinct from 'true'
-      then return denied; end if;
+    if (gpir_mcp_access_private.reader_decision(p_reader::text,p_client::text,null)->>'allowed') is distinct from 'true' then
+      -- The new managed-onboarding switch does not suspend a previously
+      -- approved pinned legacy administrator. Preserve explicit suspension,
+      -- expiry, exact callback, confirmed identity and all nonlegacy denials.
+      if not (
+        p_legacy is true and admin_reader is true and g.access_role='existing_reader'
+        and g.active and (g.expires_at is null or g.expires_at>statement_timestamp())
+        and exists(select 1 from auth.oauth_clients c where c.id=p_client
+          and c.deleted_at is null and c.redirect_uris=g.redirect_uri)
+        and exists(select 1 from gpir_mcp_access_private.rollout where singleton and not enabled)
+      ) then return denied; end if;
+    end if;
     profile:=g.access_role;
   elsif p_legacy is true then profile:='existing_reader';
   else return denied; end if;

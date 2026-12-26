@@ -9,7 +9,7 @@ The identity key is the verified GPIR user UUID and registered OAuth client. A s
 | internal_reader | Yes | No | Approved binding |
 | external_reader | Active production subscription only | No | Same subscription plus explicit vacancy grant |
 
-The protected web surfaces retain their existing admin Reader exemption. The two application admins retain the same Reader policy when connected under their approved identities. The internal roles do not imply a website subscription. Publisher and analyst are distinct assignments with identical MCP read capabilities today. No role authorizes publication, credentials, production actions or account administration through a Reader token.
+The protected web surfaces retain their existing admin Reader exemption. The two application admins retain the same Reader policy when connected under their approved identities. An already approved, pinned legacy administrator with an active, unexpired existing-reader registry row retains the established Core read entitlement while new managed onboarding is disabled, only when the native gateway confirms the exact legacy pair and the registered callback still matches. A suspended, expired, changed-callback or nonlegacy grant remains denied; the correction does not activate managed onboarding or change a grant. The internal roles do not imply a website subscription. Publisher and analyst are distinct assignments with identical MCP read capabilities today. No role authorizes publication, credentials, production actions or account administration through a Reader token.
 
 ## Operator procedure
 

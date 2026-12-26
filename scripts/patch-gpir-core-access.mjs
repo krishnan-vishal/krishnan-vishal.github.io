@@ -4,7 +4,10 @@ const file=process.argv[2];
 let source=readFileSync(file,'utf8').replaceAll('\r\n','\n');
 const baseline='23906e7f726603bac4815007f9a35a0197572e1ae91d81f3db7eaf8a395bd3e5';
 const target='fddc88b5ee20bc51398421cfc13d31a25653dbf0ac095b1bc93004a6a8c85692';
-if(digest(source)===target){console.log('RETAINED');process.exit(0);}
+// Operator approvals are a reviewed downstream extension of the Core gateway.
+// A policy-only correction must retain that exact stronger deployed source.
+const operatorTarget='1b9d5e649c6cef16104f3c24d8e8d506bab0b2803cc5eaed974730ff3aca848d';
+if(digest(source)===target||digest(source)===operatorTarget){console.log('RETAINED');process.exit(0);}
 if(digest(source)!==baseline)throw Error('PRIVATE_GATEWAY_DRIFT');
 function change(from,to){
  if(source.split(from).length!==2)throw Error('ANCHOR_DRIFT');
