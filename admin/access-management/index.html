@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Access Management · GPIR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1427;color:#eff5ff;font:16px/1.5 system-ui}main{max-width:1100px;margin:auto;padding:4vw}header,form{display:flex;flex-wrap:wrap;gap:16px;align-items:center}header{justify-content:space-between}strong,a{color:#81e2d3}h1{font:clamp(32px,5vw,52px) Georgia;margin:32px 0 8px}h2{font-size:19px;color:#ffdb98}section{padding:22px;background:#14223b;border:1px solid #344563;border-radius:14px;margin:20px 0}label{flex:1 1 260px}input,select,button{font:inherit;color:inherit;padding:10px;border-radius:7px;background:#091629;border:1px solid #607699}input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px}button{cursor:pointer;background:#ffdb98;color:#152238;font-weight:bold}button:disabled{opacity:.45}p{color:#c3d0e7}output{display:block;color:#99eadc;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;border-bottom:1px solid #45526a;padding:10px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}#bindings{overflow:auto}[hidden]{display:none}
+</style></head><body><main>
+<header><strong>GPIR &nbsp; / &nbsp; CENTRAL COMMAND</strong><a href="/reader/sign-in/?returnTo=/admin/access-management/">Sign in to GPIR</a></header>
+<h1>Access Management</h1><output id="notice" aria-live="polite">Checking your GPIR session…</output>
+<div id="workspace" hidden>
+<section><header><h2>Reader grants</h2><button id="refresh">Refresh view</button></header>
+<p id="summary"></p><div id="bindings"></div><p>Registered grants only. Existing static client bindings are separate. External readers also need an active subscription.</p></section>
+<section><h2>Approve an operation</h2>
+<form id="commands">
+<label>Operation<select name="operation"><option value="assign">Assign or update a Reader</option><option value="suspend">Suspend a Reader</option><option value="resume_publisher">Resume existing G1 publisher</option></select></label>
+<label>Approval reference<input required minlength="4" maxlength="160" name="approval"></label>
+<label>GPIR user UUID<input required name="reader"></label>
+<label>OAuth client UUID<input required name="client"></label>
+<label>Registered callback URL<input required type="url" name="callback"></label>
+<label>Reader profile<select name="profile"><option value="external_reader">External Reader</option><option value="internal_reader">Internal Reader</option><option value="analyst">Analyst</option><option value="publisher">Publisher · Reader tools</option></select></label>
+<label>Expires (local time)<input type="datetime-local" name="expires"></label>
+<label><input type="checkbox" name="vacancies"> Include entitled vacancies</label>
+<button>Review operation</button></form>
+<div id="review" hidden><pre id="details"></pre><button id="approve">Approve for five minutes</button></div>
+<div id="approved" hidden><p>Use this approval ID with apply_gpir_approval in MCP, or apply here once.</p><output id="ticket"></output><button id="apply">Apply approved operation</button></div>
+</section>
+<section><h2>Your recent approvals</h2><div id="history"></div></section>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/gpir-supabase-public-config.js"></script><script src="/scripts/m34/supabase-browser-client.js"></script><script src="/assets/js/gpir-reader-auth.js"></script><script type="module" src="./access.mjs"></script></body></html>

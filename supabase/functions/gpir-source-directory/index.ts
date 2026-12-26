@@ -1,3 +1,4 @@
+import { confirmedAdminWebSession } from '../_shared/gpir-admin-web.mjs';
 import { publicVacancy } from '../_shared/gpir-open-positions.mjs';
 import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { expertDirectory } from "../_shared/gpir-expert-directory.mjs";
@@ -20,7 +21,7 @@ Deno.serve(async (request) => {
         new Response(JSON.stringify(body), { status, headers });
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    if (isGpirMcpOAuthRequest(request)) return reply({ error: "MCP_GATEWAY_REQUIRED" }, 403);
+    if (isGpirMcpOAuthRequest(request) && !(await confirmedAdminWebSession(request))) return reply({ error: "MCP_GATEWAY_REQUIRED" }, 403);
     const routeParams=new URL(request.url).searchParams;
     const preferenceWrite=request.method==="POST"&&routeParams.get("catalog")==="open-positions"&&routeParams.get("preferences")==="1";
     if(request.method!=="GET"&&!preferenceWrite)return reply({error:"METHOD_NOT_ALLOWED"},405);

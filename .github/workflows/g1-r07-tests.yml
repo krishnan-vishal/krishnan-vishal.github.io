@@ -5,11 +5,23 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-admin-operations.sql'
+      - 'scripts/patch-gpir-operator.mjs'
+      - 'scripts/release-gpir-operator.sh'
+      - 'admin/access-management/index.html'
+      - 'admin/access-management/access.mjs'
+      - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-core-access.mjs'
+      - 'scripts/release-gpir-core-access.sh'
+      - 'tests/fixtures/gpir-core-access.sql'
+      - 'tests/fixtures/gpir-core-access-test.sql'
+      - 'docs/GPIR_CORE_ACCESS.md'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
       - 'scripts/gpir-native-reconstruct.py'
+      - 'supabase/functions/_shared/gpir-admin-web.mjs'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
       - 'tests/gpir-native-type-only.test.mjs'
@@ -116,11 +128,23 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'supabase/release/gpir-admin-operations.sql'
+      - 'scripts/patch-gpir-operator.mjs'
+      - 'scripts/release-gpir-operator.sh'
+      - 'admin/access-management/index.html'
+      - 'admin/access-management/access.mjs'
+      - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-core-access.mjs'
+      - 'scripts/release-gpir-core-access.sh'
+      - 'tests/fixtures/gpir-core-access.sql'
+      - 'tests/fixtures/gpir-core-access-test.sql'
+      - 'docs/GPIR_CORE_ACCESS.md'
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
       - 'scripts/gpir-native-project-extract.py'
       - 'scripts/gpir-native-reconstruct.py'
+      - 'supabase/functions/_shared/gpir-admin-web.mjs'
       - 'scripts/gpir-native-reconstruction.json'
       - 'tests/gpir-native-reconstruct.test.py'
       - 'tests/gpir-native-type-only.test.mjs'
@@ -208,6 +232,23 @@ jobs:
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
       - name: Verify scoped multi-Reader consent and denial-only gateway guards
         run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs tests/gpir-native-private-download.test.mjs
+      - name: Exercise Core profiles in a disposable database
+        if: hashFiles('supabase/release/gpir-core-access.sql') != ''
+        run: |
+          set -euo pipefail
+          node --check scripts/patch-gpir-operator.mjs
+          node --check admin/access-management/access.mjs
+          bash -n scripts/release-gpir-operator.sh
+          node --check scripts/patch-gpir-core-access.mjs
+          bash -n scripts/release-gpir-core-access.sh
+          sudo systemctl start postgresql
+          sudo -u postgres createdb gpir_access_fixture
+          {
+            cat tests/fixtures/gpir-mcp-multi-reader-schema.sql
+            sed '/^-- Snapshot the exact/,$d' supabase/release/gpir-mcp-multi-reader.sql
+            echo 'commit;'
+            cat tests/fixtures/gpir-core-access.sql supabase/release/gpir-core-access.sql tests/fixtures/gpir-core-access-test.sql
+          } | sudo -u postgres psql -v ON_ERROR_STOP=1 -d gpir_access_fixture
       - name: Verify strict project-layout bundle extraction
         run: |
           python3 tests/gpir-native-project-extract.test.py
@@ -270,6 +311,8 @@ jobs:
   release-taxonomy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: targeted
+    outputs:
+      web_only: ${{ steps.vacancy_only.outputs.web_only }}
     runs-on: ubuntu-latest
     concurrency:
       group: gpir-m44-taxonomy-production
@@ -291,6 +334,44 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          const operatorFiles=new Set([
+            'supabase/release/gpir-admin-operations.sql',
+            'scripts/patch-gpir-operator.mjs',
+            'scripts/release-gpir-operator.sh',
+            'admin/access-management/index.html',
+            'admin/access-management/access.mjs',
+            '.github/workflows/g1-r07-tests.yml',
+          ]);
+          if(paths.some(p=>operatorFiles.has(p)&&!p.startsWith('.github/'))){
+            if(!paths.every(p=>operatorFiles.has(p))) throw Error('Mixed operator release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\noperator=true\n');
+          }
+          const accessPaths = new Set([
+            'supabase/release/gpir-core-access.sql',
+            'scripts/patch-gpir-core-access.mjs',
+            'scripts/release-gpir-core-access.sh',
+            'tests/fixtures/gpir-core-access.sql',
+            'tests/fixtures/gpir-core-access-test.sql',
+            'docs/GPIR_CORE_ACCESS.md',
+            '.github/workflows/g1-r07-tests.yml',
+          ]);
+          if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
+            if(!paths.every(p=>accessPaths.has(p))) throw Error('Mixed access release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ncore_access=true\n');
+          }
+          const adminWebPaths = new Set([
+            "tests/fixtures/open-positions-source-receipt.json",
+            "supabase/functions/_shared/gpir-admin-web.mjs",
+            "supabase/functions/gpir-public-intelligence/handler.mjs",
+            "supabase/functions/gpir-protected-publication/handler.mjs",
+            "supabase/functions/gpir-reader-summary/handler.mjs",
+            "supabase/functions/gpir-source-directory/index.ts",
+            "scripts/gpir-native-reconstruction.json",
+            "tests/gpir-mcp-multi-reader.test.mjs",
+            ".github/workflows/g1-r07-tests.yml"
+          ]);
+          if(paths.includes('supabase/functions/_shared/gpir-admin-web.mjs') && paths.every(p=>adminWebPaths.has(p)))
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\nweb_only=true\n');
           const allowed=/^(assets\/(js\/open-positions[^/]*|css\/open-positions\.css|branding\/career-atlas\/.*)|pages\/repository\/open-positions\.html|apps\/gpir-cms\/src\/release\/(vacancy-[^/]+|secondary-relay\.ts)|supabase\/functions\/(_shared\/gpir-open-positions[^/]*|gpir-source-directory\/[^/]+)|supabase\/release\/gpir-open-positions-continuation\.sql|scripts\/(reconcile-open-positions\.mjs|patch-native-gpir-vacancy-tool\.mjs)|tests\/(open-positions[^/]*|browser\/open-positions\.spec\.mjs|fixtures\/gpir-vacancy-release-test\.sql)|docs\/GPIR_1104_CONTINUATION\.md|\.github\/workflows\/(g1-r07-tests\.yml|g1-r07-postgres-acceptance\.yml|m40-contentful-editorial-draft-handoff\.yml))$/;
           if(paths.includes('supabase/release/gpir-open-positions-continuation.sql')&&paths.includes('scripts/patch-native-gpir-vacancy-tool.mjs')&&paths.every(path=>allowed.test(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
           // Recovery of the native gateway must not replay unrelated production releases.
@@ -382,13 +463,34 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
             --data-binary @"$RUNNER_TEMP/vacancy.json" \
             https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+      - name: Deploy operator approvals on the existing native gateway
+        if: steps.vacancy_only.outputs.operator == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-operator.sh
+      - name: Apply scoped Core access policy and native gateway
+        if: steps.vacancy_only.outputs.core_access == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-core-access.sh
       - name: Deploy matching acquisition function
         if: steps.vacancy_only.outputs.native_only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-fetch --project-ref qlnvhfapctcpzqyuhhth --use-api
+      - name: Deploy subscriber web access without replaying native grants or acquisition
+        if: steps.vacancy_only.outputs.web_only == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          project=qlnvhfapctcpzqyuhhth
+          for slug in gpir-source-directory gpir-public-intelligence gpir-protected-publication; do
+            supabase functions deploy "$slug" --project-ref "$project" --use-api --no-verify-jwt
+          done
+          supabase functions deploy gpir-reader-summary --project-ref "$project" --use-api
       - name: Deploy matching existing subscriber directory
-        if: steps.vacancy_changes.outputs.changed == 'true'
+        if: steps.vacancy_changes.outputs.changed == 'true' && steps.vacancy_only.outputs.web_only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
@@ -479,6 +581,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
+        if: needs.release-taxonomy.outputs.web_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then
