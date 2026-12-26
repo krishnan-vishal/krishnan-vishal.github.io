@@ -69,3 +69,164 @@ Local targeted result: 34 tests pass (vacancy normalization/entitlement, Lever, 
 
 ### PR #1115 source-gate failure remediation (2026-12-25)
 Hosted integrity run 51810465491 passed at 38305839b269d37638b9fabec367e77bf73b378d. Source-gate run 51810465303 first attempt verified 19/22 inventories, produced 296 read-only candidates and failed Sokin, Tribe and Swile. A single retry of the failed targeted job (160193892941) verified 20/22 and 298 read-only candidates; Tribe and Swile recovered, Yassir timed out, Sokin still failed. These are inventory projections, not published or original-date-qualified production totals. Sokin is retained in the registry as disabled, unapproved discovery only pending genuine complete source evidence; it was never a live approved source. No incumbent source is removed. One retry on transient Lever transport errors across an entire source inventory, retaining the 12s request timeout and existing fail-closed snapshot and identity checks. No security, release workflow, scheduler or publishing changes. New head must pass its two mandatory hosted checks; no blind repeat of the failed head and no production promotion until exact-head release approval.
+
+
+## 26 December 2026 — #1104 recovery and priority employer acquisition (candidate)
+Protected main after PR #1115: f417e0e7e6cb7c791c4a772f4feae6937440f7c4. Latest reported scheduled M40 cycle 51877540375 emitted VACANCY_ACQUISITION_WITHHELD; the earlier cycle 51851874226 also failed. The prior public screenshot showed 183 global active records / five hiring organizations, including one each in GCC and Africa. Neither a source canary projection nor this screenshot is a new signed production receipt. The generic acquisition error does not prove its exact failing stage. The previous all-or-nothing inventory loop is a concrete failure mode: one failed employer inventory aborts every other verified inventory before RAW staging.
+
+Owner authorized one consolidated correction. The existing private Core release state receives a bounded set of unavailable approved source IDs. Unavailable is distinct from a verified empty snapshot: no closure, retirement or refresh is inferred from an unavailable feed, and affected current records are immediately withheld in the candidate projection and therefore signed Reader/MCP readback. Natural expiry, source removal and confirmed closure retain the prior governed rules; no retired key resurrection. Verified independent inventories continue through scoped RAW, exact Core decision, committed Primary and signed Secondary catalogue plus individual readback. Unavailable markers persist between due cycles and clear only upon a successful subsequent source check. The existing acquisition endpoint and release job report safe phase codes and bounded source IDs; upstream error text, tokens and private data are never logged. Six concurrent workers, 22-second per-inventory and 55-second shared acquisition budget, 35-second existing original-date lookup budget; no new retries or scheduling. Sources that cannot complete within the budget are withheld rather than declared empty.
+
+29 enabled employer source candidates (21 incumbent + eight proposed additions): NALA, Moyasar, TerraPay, Thunes, YouTrip, TransferMate, Paysend and Convera. Public documented Workable account inventory and Greenhouse job board/detail contracts enforce employer identity, complete inventory, explicit original publication date, country, requisition-specific HTTPS application link, bank exclusion, exact source/host allowlist and existing original-date expiry. Priority order targets GCC, Africa and Singapore then global/cross-border, North America, SEPA and Australia. Existing Visa source retained. Mastercard/Transfast, Remitly, MoneyGram, Western Union and other existing employer/recruiter qualification leads remain discovery-only until an authoritative complete inventory and named eligible employer/requisition can be corroborated. No anonymous recruiter source, bank or unverified standalone role is activated; no promise of a numerical vacancy count. Hosted live canary must establish the proposed source contracts before exact-head approval. Source qualification alone is never proof of publication. Public page, FX card, OAuth, entitlement, RLS, MCP permissions, credential rotation, protected GA/publication jobs and scheduling cadence are not changed. The existing release workflow's vacancy-only path explicitly covers this bounded delta and existing continuation SQL; no new credentials, scheduler, paid services or independent production path.
+
+Local Node result: 49 focused tests passed, including new Workable/Greenhouse contracts, partial-inventory isolation and safe phase diagnostics. Hosted PostgreSQL acceptance includes negative mutation, signed withholding and signed recovery fixtures; local PostgreSQL was unavailable. Hosted mandatory CI and actual production acceptance remain pending. Source counts must be measured after verified publication and MCP authorized readback. Exact current acquisition cause still needs the new stage receipt if it remains failed. Do not close #1104 until remaining live checks, including attributable replacement Reader verification and due-only rotation, are complete. Revert only via reviewed isolated release if needed.
+
+### PR #1116 hosted source qualification (26 December 2026)
+At exact candidate head edebfc3723c1ac1accdd45627d3eebf30318d53e, GitHub Actions security/integrity 51879086372, PostgreSQL acceptance 51879086390 and BIS/GDELT adapter checks 51879086377 passed. Targeted run 51879086394 (job 160393957963, checked 2026-12-26T01:42:39.777Z) failed only the genuine source inventory gate: 22 verified inventories, seven unavailable, 297 read-only candidates across 14 employers. These are not published or original-date-qualified production totals. The sole additional verified proposed employer board, TerraPay, returned zero eligible candidates; no vacancy growth claimed. All 21 incumbent sources and TerraPay are retained byte-for-byte at source-record level. None of the failed sources was ever a production-approved source.
+
+Quarantine the seven proposed, unverified feeds on this same PR: NALA, Moyasar, YouTrip, TransferMate and Paysend (fetch failed); Thunes and Convera (PUBLIC_BOARD_LINK_IDENTITY). Their registry rows remain disabled/unapproved, incomplete, with exact evidence and discovery-only leads. Workable's official documentation shows a follow-redirect public endpoint, which suggests a transport-contract issue, but actual redirect headers were not captured; no unverified redirect or employer application link is accepted. Greenhouse failure means the strict detail/list application identity was not established, not a confirmed empty or closed employer board. Do not weaken link checks, date validation, entitlement, or source gate, or invent a source receipt. Requalification must use actual exact official source-contract evidence; priority targets remain recorded for future acquisition.
+
+The original correction for source isolation, bounded acquisition and signed Core/Reader/MCP withholding remains intact. Existing mandatory CI will run at the new exact head, not a rerun of previously successful workflows on the old head. No replacement PR, new scheduler, extra paid service, FX/UI change, credential modification or deployment yet. #1104 remains open; genuine signed publication and authorized MCP readback are pending.
+
+## 26 December 2026 — owner-authorized native MCP multi-Reader candidate
+
+The owner explicitly extended the existing PR #1116 under #1104; no separate PR,
+gateway, scheduler, paid runtime, new credential, or direct main push is needed.
+Preserve accepted M31 boundaries, legacy Reader/client bindings, human Reader
+subscriptions, signed vacancy release, current source-contract changes and quota.
+
+Candidate: private owner-governed Reader/client/callback grants; current native
+role and exact resource audience; existing OAuth authorization code/PKCE and
+refresh hook; per-invocation active/expiry/client registration checks for newly
+managed grants; explicit separate vacancy permission (default false); mandatory
+audit receipt for newly managed tool calls; deny-only direct API and existing
+Edge guard expansion. Existing private gateway and private hooks are patched
+only at reviewed digests through the protected main release workflow, never
+committed. The existing user/client bindings remain untouched. Existing quota
+is shared and unchanged. No subscriber or admin privileges are inferred from
+workspace membership. New machine identities must be dedicated verified GPIR
+Reader accounts, without ordinary human entitlements or prior unrelated
+sessions; newly registered clients must have one exact approved callback,
+and existing OAuth grants on such new clients must be reconciled before approval.
+
+The release creates the private registry with rollout disabled and no grants.
+Only the Owner may authorize activation after all existing guards and gateway
+deploy successfully and the mandatory targeted tests pass. Enroll each verified
+Reader/client pair individually with explicit approval, active status, exact
+registered callback, optional expiry and explicit vacancy entitlement. Revoke
+a new grant by making it inactive rather than deleting its identity record.
+Disable the new rollout for recovery; existing legacy authorizations remain
+valid. Never recreate a missing provider refresh token, revoke unrelated
+connections, or use a fallback access path: a missing token requires a fresh
+authorization of the affected connection alone. Ordinary valid refreshes
+remain subject to the same active grant and exact client checks.
+
+Candidate evidence: 18 focused local Node tests passed; syntax and workflow YAML
+checks passed; exact private gateway and both existing guard formats transformed
+offline without logging or committing the private sources. Disposable PostgreSQL
+multi-Reader authorization, renewal/revocation and direct-denial fixtures are
+required in hosted CI; no local PostgreSQL or Deno runtime was available.
+Production release, independently attributable positive/negative MCP readbacks,
+two separate Reader authorizations and token renewal still require governed
+acceptance. Keep #1104 open; do not claim live recovery from candidate tests.
+All existing vacancy acquisition scope in #1116 remains intact.
+
+## 26 December 2026 — isolated private-source release recovery
+
+PR #1116 merged, but production run 51895529981 failed at the first private
+function download, before registry SQL or guard/native gateway deployment. The
+bounded failed-job rerun stopped at the same point. No new Reader grant was
+activated. The owner authorized one isolated reviewed recovery under #1104.
+
+Keep CLI 2.121.0 and the existing deployment credential. Explicitly initialize
+each private temporary project and use the pinned version's --project-ref and
+--use-api flags. An identified source-format/transport failure permits at most
+one extraction using the same CLI's Docker unbundling route and the same
+credential; authorization, missing-source, unsafe-path, configuration and
+unclassified errors stop. Raw private diagnostics never enter logs or artifacts.
+Preserve all digest checks, type checks, disabled registry and gateway-last
+order. Native-only recovery must not redeploy vacancy or unrelated acquisition,
+publisher, taxonomy or rotation functions. No live grant or OAuth token mutation
+is part of this recovery commit.
+
+Eight local recovery fixture tests and shell/YAML syntax validation passed.
+Exact cause of the previous CLI error is not known because its log was removed;
+live private-source retrieval, deployment and separate Reader consent/renewal
+remain required production outcomes, not accomplishments inferred from CI.
+
+## 26 December 2026 — manifest-verified project layout recovery
+
+PR #1117's isolated release passed required CI but stopped at the protected CLI
+path boundary. The owner authorized a narrowly scoped secure extraction
+correction. The two affected bundles use project-root paths for existing
+dependencies. The private release uses the same documented Management API
+read endpoint and existing deployment credential, only for the two exact
+reviewed targets. The manifest pins each reviewed relative path and every file's
+SHA-256. The extractor requires the exact entrypoint, rejects unknown, duplicate,
+missing, changed or traversal paths, refuses symlinks and arbitrary absolute
+roots, disables redirects, suppresses raw response diagnostics, and does not
+write any source until the complete response is verified. No private file
+contents are committed. All other targets retain the original pinned CLI route
+and existing guard digest checks. The registry remains disabled until the
+protected release and separate identity acceptance succeed; no grant or token
+is changed by this correction. Twelve local extraction tests and 22 existing
+focused Node tests passed. Live API extraction, deployment and actual authorized
+Reader access/renewal are pending. Keep #1104 open.
+
+## 26 December 2026 — actual source reconciliation and consolidated acceptance
+
+PR #1118 passed CI and merged, but its production release stopped before any
+live mutation at ENTRYPOINT. The Owner authorized the verified source
+reconstruction correction after read-only preflight. All 14 live bundle
+fingerprints, versions and JWT configurations matched the reviewed deployed
+baseline; the two existing database hook fingerprints matched and the new
+registry was absent. Six bundles (36 file occurrences, 28 distinct repository
+files) reconcile to exact deployed content except the reviewed deny-only guard
+where deployment is necessary. The reconstructor stages only the exact pinned
+checkout bytes, verifies the existing live bundle fingerprint, version and
+auth configuration before staging and again before registry SQL, and preserves
+the project-level dependency paths. Five staged bundles require deployment;
+the already-patched directory is retained. Other eight bundles retain the
+existing private CLI path and patch digest gates. No private source contents,
+new credentials, privilege expansion, new scheduler or service. Local actual
+repository byte verification, nine reconstruction tests, twelve prior extraction
+tests and 22 focused Node tests passed. Hosted CI must verify the real checkout
+and Deno type checks; production private-source retrieval and packaging remain
+unverified, and no live grant has been changed.
+
+Consolidated acceptance remains in #1104, not a new milestone:
+- Existing Career Atlas/approved card designs, genuine regional inventory and
+  direct source links; production proof still required.
+- Automatic vacancy acquisition and individual signed Primary/Secondary Payload
+  readback, with actual truthful eligible counts. Latest scheduled release
+  withheld acquisition; do not claim a successful publication from CI.
+- Original-date and first-publication 14-day maximum, early closure, no
+  resurrection, eligible replacement and isolated saved Reader preferences:
+  code/fixture evidence alone does not establish operational acceptance.
+- One independent read-only MCP gateway for protected external runtime access;
+  unauthenticated discovery may be reachable but no data permission. Owner-only
+  approval per verified dedicated Reader, client and callback; exact role,
+  audience, expiry, limits, audit, and explicit vacancy entitlement.
+- Keep legacy authorizations and ordinary human subscriptions distinct; no
+  conversion of a subscribed human account into a machine Reader. No new
+  deployment credential required. Fresh consent for an affected OAuth
+  connection if its refresh token is missing, never revoke unrelated grants.
+- Actual two distinct authorized Reader invocations, denied unapproved access,
+  successful provider refresh and due-only credential replacement/cutover/
+  retirement receipts, and actual signed vacancy MCP readback.
+- Record verified delta receipts in the existing master ledger, Red Book,
+  backlog and status only on genuine acceptance; retain previously accepted
+  milestones without reopening. No close until all required real outcomes.
+
+### PR #1119 — same-branch strict type acceptance correction
+
+The actual repository checksum gate passed on the candidate; the added Deno
+check uncovered existing implicit types in the deployed owner-command file and
+an inferred required optional QA parameter type in the entitlement helper.
+Correct the annotations only on this same PR, retain strict Deno type checking
+and all runtime authorization. The Node type-erasure comparison verifies the
+owner-command runtime is unchanged (single-argument arrow parentheses and
+whitespace normalized); removing the one JSDoc signature restores the exact
+existing entitlement source hash. Update reconstructed source fingerprints only,
+not the live bundle pins. The currently protected directory is still retained;
+no unrelated deployment or authorization is introduced. Hosted CI and actual
+release acceptance remain pending.

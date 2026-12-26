@@ -109,3 +109,30 @@ test('independent receipt rejects missing or forged individual signature',async(
         else{await assert.rejects(reconcileVacancies(env,fetchImpl),/VACANCY_SECONDARY_ITEM/);assert.equal(activation,0);}
     }
 });
+
+test('partial employer failure is scoped and never treated as a confirmed vacancy closure',async()=>{
+    const now=new Date('2026-12-24T10:00:00Z');
+    const source=id=>({sourceId:'workable-'+id,publisher:id,site:id,sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',approved:true,enabled:true,completeSnapshot:true,employerNames:[id],feedUrl:'https://www.workable.com/api/accounts/'+id+'?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']});
+    const bad=source('unavailable'),good=source('verified');
+    let staged;
+    const result=await acquireVacancyCycle({sources:[bad,good],countryRegistry:[{countryCode:'AE',country:'United Arab Emirates',region:'GCC'}],now,
+        rpc:async(name,args)=>{
+            if(name==='gpir_open_positions_cycle_state')return {generation:'1',sourceChanged:true,schedule:{},active:[{dedupeKey:bad.sourceId+':ABCDE12345',source:{sourceId:bad.sourceId}}]};
+            assert.equal(name,'gpir_open_positions_decide_cycle');
+            assert.deepEqual(staged.unavailableSources,[bad.sourceId]);assert.deepEqual(staged.retirements,[]);assert.equal(staged.listings.length,1);
+            return {status:'APPROVED',accessClass:'ENTITLED',rawDigest:'a'.repeat(64),generation:'2',accepted:1,retired:0,expired:0,unavailableSources:staged.unavailableSources};
+        },
+        stage:async batch=>{staged=batch;return '11111111-1111-4111-8111-111111111111';},
+        fetchImpl:async url=>{
+            if(url===bad.feedUrl)throw Error('unavailable transport');
+            assert.equal(url,good.feedUrl);
+            return Response.json({name:good.publisher,jobs:[{title:'Payments Manager',shortcode:'ABCDE12346',country:'United Arab Emirates',published_on:'2026-12-23',url:'https://apply.workable.com/verified/j/ABCDE12346/apply',application_url:'https://apply.workable.com/verified/j/ABCDE12346'}]});
+        }});
+    assert.equal(result.status,'CORE_APPROVED');assert.deepEqual(result.unavailableSources,[bad.sourceId]);
+});
+
+test('acquisition failure diagnostics are allowlisted; upstream error content cannot leak',async()=>{
+    for(const [error,expected] of [['VACANCY_RAW_STAGE_WITHHELD','VACANCY_RAW_STAGE_WITHHELD'],['untrusted upstream diagnostic','VACANCY_ACQUISITION_WITHHELD']]){
+        await assert.rejects(reconcileVacancies(env,async()=>Response.json({error},{status:503})),new RegExp(expected));
+    }
+});

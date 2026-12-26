@@ -165,3 +165,34 @@ test('Lever permits one bounded transport retry, still rejects second failure an
     await assert.rejects(fetchLeverPostings(source,{now,fetchImpl:async()=>{bad++;return data({status:503});}}),/LEVER_SOURCE_UNAVAILABLE|LEVER_FEED_UNAVAILABLE|LEVER_INVENTORY_UNAVAILABLE|LEVER_HTTP/);
     assert.equal(bad,1);
 });
+
+test('Workable public job board uses original publication date, exact employer and requisition links',async()=>{
+    const {fetchStructuredSource}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://www.workable.com/api/accounts/fixture?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const registry=[{countryCode:'AE',country:'United Arab Emirates',region:'GCC'}];
+    const job=(id,props={})=>({shortcode:id,title:'Payments Partnerships',country:'United Arab Emirates',city:'Dubai',published_on:'2026-12-23',workplace_type:'hybrid',employment_type:'Full time',description:'Build cross-border payments',url:'https://apply.workable.com/fixture/j/'+id+'/apply/',application_url:'https://apply.workable.com/fixture/j/'+id+'/',...props});
+    const payload={name:'Fixture Payments',jobs:[job('ABCDE12345'),job('ABCDE12346',{published_on:'2026-11-24'}),job('ABCDE12347',{published_on:undefined,created_at:'2026-12-23'}),job('ABCDE12348',{country:'Unknown'}),job('ABCDE12349',{title:'Bank Branch Manager'}),job('ABCDE12340',{locations:[{country:'United Arab Emirates'},{country:'Singapore'}]})]};
+    const request=async url=>{assert.equal(url,source.feedUrl);return Response.json(payload);};
+    const rows=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:request});
+    assert.equal(rows.length,1);assert.equal(rows[0].countryCode,'AE');assert.equal(rows[0].workMode,'HYBRID');assert.equal(rows[0].source.postedAt,'2026-12-23');
+    assert.match(rows[0].applicationUrl,/ABCDE12345\/apply\/$/);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({...payload,name:'Unrelated company'})}),/INVENTORY_IDENTITY/);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({name:payload.name,jobs:[job('ABCDE12345',{url:'https://apply.workable.com/other/j/9999999999/apply',application_url:'https://example.test'})]})}),/LINK_IDENTITY/);
+});
+
+test('Greenhouse requires matching complete board and explicit original date and country; prospects excluded',async()=>{
+    const {fetchStructuredSource}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
+    const source={sourceId:'greenhouse-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'greenhouse-job-board-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://boards-api.greenhouse.io/v1/boards/fixture/jobs',sourceHosts:['boards-api.greenhouse.io','job-boards.greenhouse.io'],applicationHosts:['job-boards.greenhouse.io']};
+    const registry=[{countryCode:'SG',country:'Singapore',region:'APAC'},{countryCode:'CA',country:'Canada',region:'NORTH_AMERICA'}];
+    const job=(id,props={})=>({id,internal_job_id:id,title:'Payments Manager',updated_at:'2026-12-23T00:00:00Z',absolute_url:'https://job-boards.greenhouse.io/fixture/jobs/'+id,location:{name:'Singapore'},...props});
+    const jobs=[job(1),job(2,{location:{name:'San Francisco, CA'}}),job(3,{internal_job_id:null}),job(4)];
+    const request=async url=>{
+        if(url===source.feedUrl)return Response.json({jobs,meta:{total:jobs.length}});
+        const id=Number(url.split('/').pop());assert.notEqual(id,3);
+        return Response.json({...jobs.find(j=>j.id===id),company_name:'Fixture Payments',first_published:id===4?undefined:'2026-12-23T00:00:00Z',content:'Payments infrastructure'});
+    };
+    const rows=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:request});
+    assert.equal(rows.length,1);assert.equal(rows[0].countryCode,'SG');assert.equal(rows[0].source.postedAt,'2026-12-23');
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({jobs,meta:{total:99}})}),/INVENTORY_IDENTITY/);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async url=>url===source.feedUrl?Response.json({jobs,meta:{total:jobs.length}}):Response.json({...jobs[0],company_name:'Unrelated company'})}),/DETAIL_IDENTITY/);
+});
