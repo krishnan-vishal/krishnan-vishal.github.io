@@ -8,6 +8,9 @@ on:
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
+      - 'scripts/gpir-native-project-extract.py'
+      - 'scripts/gpir-native-project-bundles.json'
+      - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
@@ -112,6 +115,9 @@ on:
       - 'scripts/patch-native-gpir-multi-reader.mjs'
       - 'scripts/release-native-gpir-multi-reader.sh'
       - 'scripts/gpir-native-private-download.sh'
+      - 'scripts/gpir-native-project-extract.py'
+      - 'scripts/gpir-native-project-bundles.json'
+      - 'tests/gpir-native-project-extract.test.py'
       - 'tests/gpir-native-private-download.test.mjs'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
@@ -194,6 +200,8 @@ jobs:
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
       - name: Verify scoped multi-Reader consent and denial-only gateway guards
         run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs tests/gpir-native-private-download.test.mjs
+      - name: Verify strict project-layout bundle extraction
+        run: python3 tests/gpir-native-project-extract.test.py
       - name: Verify governed vacancy activation and Reader rotation
         run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
       - name: Verify genuine vacancy inventories without publication
@@ -276,11 +284,12 @@ jobs:
           const nativeRecoveryPaths=new Set([
             'scripts/release-native-gpir-multi-reader.sh',
             'scripts/gpir-native-private-download.sh',
+            'scripts/gpir-native-project-extract.py','scripts/gpir-native-project-bundles.json','tests/gpir-native-project-extract.test.py',
             'tests/gpir-native-private-download.test.mjs',
             'docs/GPIR_1104_CONTINUATION.md',
             '.github/workflows/g1-r07-tests.yml'
           ]);
-          if(paths.includes('scripts/gpir-native-private-download.sh')&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
+          if(paths.some(path=>['scripts/gpir-native-private-download.sh','scripts/gpir-native-project-extract.py'].includes(path))&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
           const acquisitionPaths=new Set([
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
@@ -457,7 +466,7 @@ jobs:
       - name: Select exact native multi-Reader delta
         id: native
         run: |
-          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-private-download.sh | grep -q .; then
+          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-private-download.sh | grep -q .; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@v4
