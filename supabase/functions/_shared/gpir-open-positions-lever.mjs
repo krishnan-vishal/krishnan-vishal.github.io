@@ -193,24 +193,36 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
     if (source?.approved !== true ||
         source.enabled !== true ||
         source.completeSnapshot !== true ||
-        !/^[a-z0-9-]+$/.test(source.site || '') ||
+        !/^[a-zA-Z0-9-]+$/.test(source.site || '') ||
         source.feedUrl !== `https://api.lever.co/v0/postings/${source.site}?mode=json`) {
         throw new Error('LEVER_SOURCE_NOT_AUTHORIZED');
     }
 
     const records = [];
     const seen = new Set();
+    // One transport retry across the entire inventory, not per page. A failed
+    // second attempt still aborts the complete snapshot. No response/identity
+    // validation error, redirect, or partial inventory is accepted.
+    let transportRetryAvailable = true;
     for (let page = 0; page < MAX_PAGES; page++) {
         const url = new URL(source.feedUrl);
         url.searchParams.set('limit', String(PAGE_SIZE));
         url.searchParams.set('skip', String(page * PAGE_SIZE));
         const requestedUrl = url.href;
-        const response = await fetchImpl(requestedUrl, {
+        const requestPage = () => fetchImpl(requestedUrl, {
             method: 'GET',
             headers: { accept: 'application/json' },
             redirect: 'error',
             signal: AbortSignal.timeout(12000)
         });
+        let response;
+        try {
+            response = await requestPage();
+        } catch (error) {
+            if (!transportRetryAvailable || !['AbortError', 'TimeoutError', 'TypeError'].includes(error?.name)) throw error;
+            transportRetryAvailable = false;
+            response = await requestPage();
+        }
         const batch = await boundedJson(response, requestedUrl);
         if (!Array.isArray(batch) || batch.length > PAGE_SIZE) throw new Error('LEVER_INCOMPLETE_INVENTORY');
 
