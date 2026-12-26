@@ -21,7 +21,14 @@ for target in "${targets[@]}"; do
  slug="${target%%:*}"
  mkdir -p "$work/$slug"
  cd "$work/$slug"
- gpir_download_private "$slug" "$project" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
+ # Only the two reviewed project-layout bundles use the strict read API extractor.
+ case "$slug" in
+  gpir-public-intelligence|gpir-source-directory)
+   supabase init >init.log 2>&1 || { echo "MCP_PRIVATE_INIT_FAILED: $slug"; exit 1; }
+   python3 "$root/scripts/gpir-native-project-extract.py" "$project" "$slug" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; }
+   ;;
+  *) gpir_download_private "$slug" "$project" || { echo "MCP_PRIVATE_DOWNLOAD_FAILED: $slug"; exit 1; };;
+ esac
  test -f "supabase/functions/$slug/index.ts" || { echo "MCP_PRIVATE_ENTRYPOINT_MISSING: $slug"; exit 1; }
  if [ "$slug" = gpir-mcp-parallel ]; then
   node "$root/scripts/patch-native-gpir-multi-reader.mjs" gateway "supabase/functions/$slug/index.ts" f140fdfe54ada8cae98ceabe8d8191ca61f3e48ace1cc25e1de5e9b9e3fef377 23906e7f726603bac4815007f9a35a0197572e1ae91d81f3db7eaf8a395bd3e5 >patch.log

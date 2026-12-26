@@ -152,3 +152,22 @@ Eight local recovery fixture tests and shell/YAML syntax validation passed.
 Exact cause of the previous CLI error is not known because its log was removed;
 live private-source retrieval, deployment and separate Reader consent/renewal
 remain required production outcomes, not accomplishments inferred from CI.
+
+## 26 December 2026 — manifest-verified project layout recovery
+
+PR #1117's isolated release passed required CI but stopped at the protected CLI
+path boundary. The owner authorized a narrowly scoped secure extraction
+correction. The two affected bundles use project-root paths for existing
+dependencies. The private release uses the same documented Management API
+read endpoint and existing deployment credential, only for the two exact
+reviewed targets. The manifest pins each reviewed relative path and every file's
+SHA-256. The extractor requires the exact entrypoint, rejects unknown, duplicate,
+missing, changed or traversal paths, refuses symlinks and arbitrary absolute
+roots, disables redirects, suppresses raw response diagnostics, and does not
+write any source until the complete response is verified. No private file
+contents are committed. All other targets retain the original pinned CLI route
+and existing guard digest checks. The registry remains disabled until the
+protected release and separate identity acceptance succeed; no grant or token
+is changed by this correction. Twelve local extraction tests and 22 existing
+focused Node tests passed. Live API extraction, deployment and actual authorized
+Reader access/renewal are pending. Keep #1104 open.
