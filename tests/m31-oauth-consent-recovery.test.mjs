@@ -4,11 +4,11 @@ import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 const source=readFileSync(new URL('../assets/js/gpir-oauth-consent.js',import.meta.url),'utf8')
 const cb='https://chatgpt.com/connector/oauth/jKfClyGI-q2I'
-async function run({details,identity=true,decision,sessionError=false,timeout=false,click=false}){
+async function run({details,identity=true,decision,sessionError=false,timeout=false,click=false,managed=[]}){
  const nodes=new Map(), redirects=[], requests=[]
  const node=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,addEventListener(type,fn){this[type]=fn}});return nodes.get(id)}
  const auth={getSession:async()=>sessionError?{error:{code:'refresh_token_not_found'}}:{data:{session:{access_token:'fixture'}}},oauth:{getAuthorizationDetails:async()=>({data:details}),approveAuthorization:async()=>{requests.push('approve');return timeout?new Promise(()=>{}):{data:{redirect_url:decision}}}}}
- const context={document:{getElementById:node,querySelector:node},location:{search:'?authorization_id=fixture',assign:u=>redirects.push(u)},window:{GPIR_SUPABASE_CLIENT:{auth},GPIR_SUPABASE_PUBLIC_CONFIG:{url:'https://example.supabase.co'}},URL,URLSearchParams,AbortSignal,setTimeout:(fn,ms)=>setTimeout(fn,timeout?5:ms),clearTimeout,fetch:async url=>{requests.push(url.pathname);return {ok:identity,json:async()=>({code:'READER_VERIFIED'})}}}
+ const context={document:{getElementById:node,querySelector:node},location:{search:'?authorization_id=fixture',assign:u=>redirects.push(u)},window:{GPIR_SUPABASE_CLIENT:{auth},GPIR_SUPABASE_PUBLIC_CONFIG:{url:'https://example.supabase.co'}},URL,URLSearchParams,AbortSignal,setTimeout:(fn,ms)=>setTimeout(fn,timeout?5:ms),clearTimeout,fetch:async url=>{requests.push(url.pathname);const callback=url.searchParams.get('redirect_uri'),client=url.searchParams.get('client_id');const staticCallbacks=[cb,'http://127.0.0.1:33418/','http://127.0.0.1:1456/callback/ENp2T2YTVfDX','http://127.0.0.1:1457/callback/'];const granted=staticCallbacks.includes(callback)||managed.some(g=>g.callback===callback&&(!client||client===g.clientId));return {ok:identity&&granted,json:async()=>({code:'READER_VERIFIED'})}}}
  vm.runInNewContext(source,context)
  await new Promise(r=>setImmediate(r))
  if(click&&node('consent-approve').click){node('consent-approve').click();await new Promise(r=>setTimeout(r,timeout?30:5))}
@@ -55,4 +55,17 @@ test('existing Codex and PowerShell callbacks remain supported',async()=>{
   assert.equal(x.redirects.length,1)
   assert.ok(x.requests.includes('/functions/v1/gpir-mcp-parallel/consent-reader'))
  }
+})
+
+const managedClient='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',managedCallback='https://client.example.test/oauth/callback'
+const managedDetails={authorization_id:'fixture',client:{id:managedClient,name:'external fixture'},redirect_uri:managedCallback,scope:'openid offline_access email'}
+test('managed platform client requires an exact server-approved grant',async()=>{
+ const grant=[{clientId:managedClient,callback:managedCallback}]
+ assert.equal((await run({details:managedDetails,decision:managedCallback+'?code=a&state=b',click:true,managed:grant})).redirects.length,1)
+ for(const opts of [{details:managedDetails,click:true},{details:{...managedDetails,scope:'openid email'},managed:grant,click:true},{details:{...managedDetails,redirect_uri:managedCallback+'?x=1'},managed:grant,click:true},{details:{...managedDetails,client:{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}},managed:grant,click:true}])assert.equal((await run(opts)).redirects.length,0)
+})
+test('managed existing grant checks callback without forwarding code or state to verification',async()=>{
+ const managed=[{clientId:managedClient,callback:managedCallback}]
+ assert.equal((await run({details:{redirect_url:managedCallback+'?code=a&state=b'},managed})).redirects.length,1)
+ assert.equal((await run({details:{redirect_url:managedCallback+'?code=a&state=b'}})).redirects.length,0)
 })

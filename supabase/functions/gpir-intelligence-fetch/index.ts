@@ -859,8 +859,10 @@ export default {
               }
             });
             return Response.json(result);
-          } catch {
-            return Response.json({error:"VACANCY_CORE_WITHHELD"},{status:503});
+          } catch (error) {
+            const code = error instanceof Error ? error.message : "";
+            const allowed = ["VACANCY_STATE_WITHHELD","VACANCY_CYCLE_STATE_INVALID","VACANCY_SOURCE_OUT_OF_SCOPE","VACANCY_SOURCE_PLAN_WITHHELD","VACANCY_DATE_SCOPE_WITHHELD","VACANCY_RAW_STAGE_WITHHELD","VACANCY_RAW_RECEIPT_INVALID","VACANCY_CORE_DECISION_WITHHELD","VACANCY_CORE_APPROVAL_REFUSED"];
+            return Response.json({error:allowed.includes(code)?code:"VACANCY_CORE_WITHHELD"},{status:503});
           }
         }
 

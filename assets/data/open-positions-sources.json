@@ -60,24 +60,25 @@
             ]
         },
         {
-            "sourceId": "teamtailor-sokin",
-            "publisher": "Sokin",
+            "sourceId": "workable-nalamoney",
+            "publisher": "NALA",
             "sourceType": "OFFICIAL_EMPLOYER",
             "accessMethod": "PERMITTED_API",
-            "adapter": "teamtailor-rss-v1",
-            "site": "careers.sokin.com",
-            "feedUrl": "https://careers.sokin.com/jobs.rss",
+            "adapter": "workable-public-v1",
+            "site": "nalamoney",
+            "feedUrl": "https://www.workable.com/api/accounts/nalamoney?details=true",
             "sourceHosts": [
-                "careers.sokin.com"
+                "www.workable.com",
+                "apply.workable.com"
             ],
             "applicationHosts": [
-                "careers.sokin.com"
+                "apply.workable.com"
             ],
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Official employer board: https://careers.sokin.com/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required. Quarantined as discovery only: genuine source contract returned fetch failed in both 51810465303 attempts on 2026-12-25. Require independently successful complete inventory verification before activation.",
-            "verifiedAt": "2026-12-25",
+            "approvalReference": "Employer careers: https://apply.workable.com/nalamoney/; official public ATS board: https://apply.workable.com/nalamoney/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / cross-border PSP; priority Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
+            "verifiedAt": "2026-12-26",
             "approved": false,
             "enabled": false,
             "completeSnapshot": false,
@@ -85,7 +86,41 @@
             "countries": [],
             "paymentScope": "PAYMENTS",
             "employerNames": [
-                "Sokin"
+                "NALA",
+                "Nala",
+                "NALA Money"
+            ]
+        },
+        {
+            "sourceId": "workable-moyasar-financial-company-1",
+            "publisher": "Moyasar",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "workable-public-v1",
+            "site": "moyasar-financial-company-1",
+            "feedUrl": "https://www.workable.com/api/accounts/moyasar-financial-company-1?details=true",
+            "sourceHosts": [
+                "www.workable.com",
+                "apply.workable.com"
+            ],
+            "applicationHosts": [
+                "apply.workable.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.moyasar.com/en/careers/; official public ATS board: https://apply.workable.com/moyasar-financial-company-1/; documented public inventory: https://workable.readme.io/reference/jobs-1; PSP / gateway; priority GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Moyasar",
+                "Moyasar Financial Company",
+                "Moyasar Financial Company 1"
             ]
         },
         {
@@ -118,6 +153,33 @@
             ]
         },
         {
+            "sourceId": "lever-mamamoney",
+            "publisher": "Mama Money",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "lever-postings-v0",
+            "site": "mamamoney",
+            "feedUrl": "https://api.lever.co/v0/postings/mamamoney?mode=json",
+            "sourceHosts": [
+                "api.lever.co",
+                "jobs.lever.co"
+            ],
+            "applicationHosts": [
+                "jobs.lever.co"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Original employer ATS board: https://jobs.lever.co/mamamoney; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
+            "verifiedAt": "2026-12-25",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS"
+        },
+        {
             "sourceId": "lever-yassir",
             "publisher": "Yassir",
             "sourceType": "OFFICIAL_EMPLOYER",
@@ -145,6 +207,101 @@
             "paymentScope": "PAYMENT_ROLE_ONLY"
         },
         {
+            "sourceId": "greenhouse-terrapay",
+            "publisher": "TerraPay",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "greenhouse-job-board-v1",
+            "site": "terrapay",
+            "feedUrl": "https://boards-api.greenhouse.io/v1/boards/terrapay/jobs",
+            "sourceHosts": [
+                "boards-api.greenhouse.io",
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "applicationHosts": [
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.terrapay.com/careers/; official public ATS board: https://job-boards.greenhouse.io/terrapay; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Africa, GCC, APAC; hosted live source-contract verification required; no publication receipt implied.",
+            "verifiedAt": "2026-12-26",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "TerraPay",
+                "Terrapay"
+            ]
+        },
+        {
+            "sourceId": "greenhouse-thunes",
+            "publisher": "Thunes",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "greenhouse-job-board-v1",
+            "site": "thunes",
+            "feedUrl": "https://boards-api.greenhouse.io/v1/boards/thunes/jobs",
+            "sourceHosts": [
+                "boards-api.greenhouse.io",
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "applicationHosts": [
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.thunes.com/life-at-thunes/; official public ATS board: https://job-boards.greenhouse.io/thunes; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Singapore, Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Thunes"
+            ]
+        },
+        {
+            "sourceId": "workable-youtrip",
+            "publisher": "YouTrip",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "workable-public-v1",
+            "site": "youtrip",
+            "feedUrl": "https://www.workable.com/api/accounts/youtrip?details=true",
+            "sourceHosts": [
+                "www.workable.com",
+                "apply.workable.com"
+            ],
+            "applicationHosts": [
+                "apply.workable.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://apply.workable.com/youtrip/; official public ATS board: https://apply.workable.com/youtrip/; documented public inventory: https://workable.readme.io/reference/jobs-1; Digital wallet / cross-border payments; priority Singapore/APAC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "YouTrip"
+            ]
+        },
+        {
             "sourceId": "smartrecruiters-visa",
             "publisher": "Visa",
             "sourceType": "OFFICIAL_EMPLOYER",
@@ -170,6 +327,129 @@
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS"
+        },
+        {
+            "sourceId": "workable-transfermate",
+            "publisher": "TransferMate",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "workable-public-v1",
+            "site": "transfermate",
+            "feedUrl": "https://www.workable.com/api/accounts/transfermate?details=true",
+            "sourceHosts": [
+                "www.workable.com",
+                "apply.workable.com"
+            ],
+            "applicationHosts": [
+                "apply.workable.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://www.transfermate.com/company/career-page; official public ATS board: https://apply.workable.com/transfermate/; documented public inventory: https://workable.readme.io/reference/jobs-1; Cross-border PSP; priority Global, SEPA, North America; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "TransferMate",
+                "Transfermate",
+                "TransferMate Global Payments"
+            ]
+        },
+        {
+            "sourceId": "workable-paysend",
+            "publisher": "Paysend",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "workable-public-v1",
+            "site": "paysend",
+            "feedUrl": "https://www.workable.com/api/accounts/paysend?details=true",
+            "sourceHosts": [
+                "www.workable.com",
+                "apply.workable.com"
+            ],
+            "applicationHosts": [
+                "apply.workable.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://paysend.com/en-in/careers; official public ATS board: https://apply.workable.com/paysend/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / wallet; priority Global, Europe, CIS; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Paysend"
+            ]
+        },
+        {
+            "sourceId": "greenhouse-convera",
+            "publisher": "Convera",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "greenhouse-job-board-v1",
+            "site": "convera",
+            "feedUrl": "https://boards-api.greenhouse.io/v1/boards/convera/jobs",
+            "sourceHosts": [
+                "boards-api.greenhouse.io",
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "applicationHosts": [
+                "job-boards.greenhouse.io",
+                "boards.greenhouse.io"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Employer careers: https://job-boards.greenhouse.io/convera; official public ATS board: https://job-boards.greenhouse.io/convera; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments; priority North America, SEPA, Australia; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
+            "verifiedAt": "2026-12-26",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Convera"
+            ]
+        },
+        {
+            "sourceId": "teamtailor-sokin",
+            "publisher": "Sokin",
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "adapter": "teamtailor-rss-v1",
+            "site": "careers.sokin.com",
+            "feedUrl": "https://careers.sokin.com/jobs.rss",
+            "sourceHosts": [
+                "careers.sokin.com"
+            ],
+            "applicationHosts": [
+                "careers.sokin.com"
+            ],
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "approvalReference": "Official employer board: https://careers.sokin.com/jobs; documented public career-site RSS: https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide; hosted live source-contract verification required. Quarantined as discovery only: genuine source contract returned fetch failed in both 51810465303 attempts on 2026-12-25. Require independently successful complete inventory verification before activation.",
+            "verifiedAt": "2026-12-25",
+            "approved": false,
+            "enabled": false,
+            "completeSnapshot": false,
+            "regions": [],
+            "countries": [],
+            "paymentScope": "PAYMENTS",
+            "employerNames": [
+                "Sokin"
+            ]
         },
         {
             "sourceId": "lever-nium",
@@ -525,33 +805,6 @@
             "paymentScope": "PAYMENTS"
         },
         {
-            "sourceId": "lever-mamamoney",
-            "publisher": "Mama Money",
-            "sourceType": "OFFICIAL_EMPLOYER",
-            "accessMethod": "PERMITTED_API",
-            "adapter": "lever-postings-v0",
-            "site": "mamamoney",
-            "feedUrl": "https://api.lever.co/v0/postings/mamamoney?mode=json",
-            "sourceHosts": [
-                "api.lever.co",
-                "jobs.lever.co"
-            ],
-            "applicationHosts": [
-                "jobs.lever.co"
-            ],
-            "employerCountryHosts": [],
-            "hiringCountryCode": null,
-            "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Original employer ATS board: https://jobs.lever.co/mamamoney; permitted public postings contract: https://github.com/lever/postings-api; protected source-delta inventory verification required before merge.",
-            "verifiedAt": "2026-12-25",
-            "approved": true,
-            "enabled": true,
-            "completeSnapshot": true,
-            "regions": [],
-            "countries": [],
-            "paymentScope": "PAYMENTS"
-        },
-        {
             "sourceId": "lever-payjoy",
             "publisher": "PayJoy",
             "sourceType": "OFFICIAL_EMPLOYER",
@@ -709,14 +962,6 @@
             "organization": "LuLu Exchange",
             "category": "Exchange house / MTO",
             "officialCareerUrl": "https://luluexchange.com/careers/",
-            "state": "DISCOVERY_ONLY",
-            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
-        },
-        {
-            "region": "GCC & Middle East",
-            "organization": "Moyasar",
-            "category": "PSP",
-            "officialCareerUrl": "https://www.moyasar.com/en/careers/",
             "state": "DISCOVERY_ONLY",
             "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
         },
@@ -895,6 +1140,102 @@
             "officialCareerUrl": "https://www.globalfintechtalent.com/",
             "state": "DISCOVERY_ONLY",
             "reason": "Recruiter identity established; no standalone publication without named non-bank employer, original job date and matching employer requisition/application evidence."
+        },
+        {
+            "region": "Global; GCC, Africa, APAC",
+            "organization": "Transfast (Mastercard)",
+            "category": "MTO / Mastercard network",
+            "officialCareerUrl": "https://careers.mastercard.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Qualify Mastercard employer/requisition identity; do not duplicate Mastercard listings or create an unverified independent Transfast feed."
+        },
+        {
+            "region": "Global; North America, APAC",
+            "organization": "Remitly",
+            "category": "MTO",
+            "officialCareerUrl": "https://careers.remitly.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Qualify official complete public career inventory and original posting-date/direct application evidence."
+        },
+        {
+            "region": "Global; North America, GCC, Africa",
+            "organization": "MoneyGram",
+            "category": "MTO",
+            "officialCareerUrl": "https://corporate.moneygram.com/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Official employer career page; qualify its Dayforce inventory and exact application contract before activation."
+        },
+        {
+            "region": "Global; Africa, GCC, North America, Australia",
+            "organization": "Western Union",
+            "category": "MTO",
+            "officialCareerUrl": "https://careers.westernunion.com/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Qualify official current ATS; do not activate a test or prospect-only board."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Capitex",
+            "category": "RECRUITER",
+            "officialCareerUrl": "https://apply.workable.com/capitex/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Recruiter leads only; require named eligible non-bank employer and original matching requisition, date and application link."
+        },
+        {
+            "region": "Africa / GCC & Middle East",
+            "organization": "NALA",
+            "category": "MTO / cross-border PSP",
+            "officialCareerUrl": "https://apply.workable.com/nalamoney/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+        },
+        {
+            "region": "GCC & Middle East",
+            "organization": "Moyasar",
+            "category": "PSP / gateway",
+            "officialCareerUrl": "https://www.moyasar.com/en/careers/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+        },
+        {
+            "region": "APAC / Africa / GCC & Middle East",
+            "organization": "Thunes",
+            "category": "Cross-border payments network",
+            "officialCareerUrl": "https://www.thunes.com/life-at-thunes/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
+        },
+        {
+            "region": "Singapore / APAC",
+            "organization": "YouTrip",
+            "category": "Digital wallet / cross-border payments",
+            "officialCareerUrl": "https://apply.workable.com/youtrip/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+        },
+        {
+            "region": "Global / SEPA / North America",
+            "organization": "TransferMate",
+            "category": "Cross-border PSP",
+            "officialCareerUrl": "https://www.transfermate.com/company/career-page",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+        },
+        {
+            "region": "Global / SEPA / CIS",
+            "organization": "Paysend",
+            "category": "MTO / wallet",
+            "officialCareerUrl": "https://paysend.com/en-in/careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+        },
+        {
+            "region": "North America / SEPA / Australia",
+            "organization": "Convera",
+            "category": "Cross-border payments",
+            "officialCareerUrl": "https://job-boards.greenhouse.io/convera",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
         }
     ]
 }

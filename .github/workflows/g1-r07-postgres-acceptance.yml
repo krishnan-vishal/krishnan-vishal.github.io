@@ -7,6 +7,8 @@ on:
       - 'tests/fixtures/gpir-reader-rotation-*.sql'
       - 'tests/fixtures/gpir-vacancy-release-test.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'supabase/release/gpir-mcp-multi-reader.sql'
+      - 'tests/fixtures/gpir-mcp-multi-reader-*.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
@@ -105,4 +107,17 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
           psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-vacancy-release-test.sql
-
+      - name: Verify multi-Reader grants, renewal, revocation and direct denial in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          createdb gpir_native_multi_fixture
+          export PGDATABASE=gpir_native_multi_fixture
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-mcp-multi-reader-schema.sql
+          # Fixture-only digest substitutions. Production SQL retains the
+          # exact reviewed private hook baselines; no production credentials.
+          hook="$(psql -X -Atc "select md5(pg_get_functiondef('public.gpir_mcp_access_token_hook(jsonb)'::regprocedure))")"
+          guard="$(psql -X -Atc "select md5(pg_get_functiondef('public.gpir_mcp_block_direct_data_api()'::regprocedure))")"
+          sed -e "s/f251133488f2e80e5417a2def03bfc22/$hook/" -e "s/1c525b52779f21decdd1273746e05b3b/$guard/" supabase/release/gpir-mcp-multi-reader.sql > "$RUNNER_TEMP/native-multi-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/native-multi-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/native-multi-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-mcp-multi-reader-test.sql

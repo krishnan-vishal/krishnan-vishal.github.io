@@ -1,6 +1,10 @@
 import { scopeOriginalPostingDates } from './gpir-open-positions-freshness.mjs';
 import { runOpenPositionsCycle } from './gpir-open-positions-lifecycle.mjs';
 
+async function phase(code,operation) {
+    try { return await operation(); } catch { throw Error(code); }
+}
+
 // Plan with the existing source-verification/lifecycle contract. No per-item
 // server mutation; the scoped RAW login commits one bounded batch, then Core
 // applies the exact batch in one transaction. Counts here are approvals only.
@@ -8,15 +12,15 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     const enabled = sources.filter(s=>s.approved===true&&s.enabled===true&&s.completeSnapshot===true);
     // The production registry must not activate a bank or an uncorroborated recruiter.
     if(enabled.some(s=>s.paymentScope?.startsWith('EXCLUDED_')||s.sourceType==='RECOGNIZED_PORTAL'))throw Error('VACANCY_SOURCE_OUT_OF_SCOPE');
-    const state=await rpc('gpir_open_positions_cycle_state',{p_sources:enabled});
+    const state=await phase('VACANCY_STATE_WITHHELD',()=>rpc('gpir_open_positions_cycle_state',{p_sources:enabled}));
     if(!state||!/^\d{1,18}$/.test(state.generation||'')||!state.schedule||!Array.isArray(state.active))
         throw Error('VACANCY_CYCLE_STATE_INVALID');
     const discoverDue=state.sourceChanged===true||state.schedule.discoverDue===true;
     const validateDue=state.sourceChanged===true||state.schedule.validateDue===true;
-    if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE'};
+    if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE',unavailableSources:state.unavailableSources||[]};
     const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
     const lookupHints=new Map();
-    await runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,async rpc(name,args) {
+    const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,isolateUnavailable:true,async rpc(name,args) {
         switch(name){
             case 'gpir_open_positions_sync_source_registry': return 0;
             case 'gpir_open_positions_retire_expired': return 0;
@@ -27,14 +31,15 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
             case 'gpir_open_positions_mark_schedule': if(args.p_kind!=='weekly-discovery'||discoverDue)batch.marks.push(args.p_kind);return true;
             default: throw Error('VACANCY_CYCLE_OPERATION_DENIED');
         }
-    }});
-    batch.listings=await scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl,maxLookups:240,maxParallel:12,lookupBudgetMs:48000,lookupHints});
-    const id=await stage(batch);
+    }}));
+    if(discoverDue||validateDue)batch.unavailableSources=report.unavailableSources;
+    batch.listings=await phase('VACANCY_DATE_SCOPE_WITHHELD',()=>scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl,maxLookups:240,maxParallel:12,lookupBudgetMs:35000,lookupHints}));
+    const id=await phase('VACANCY_RAW_STAGE_WITHHELD',()=>stage(batch));
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('VACANCY_RAW_RECEIPT_INVALID');
-    const decision=await rpc('gpir_open_positions_decide_cycle',{p_raw_id:id,p_approved_sources:enabled});
+    const decision=await phase('VACANCY_CORE_DECISION_WITHHELD',()=>rpc('gpir_open_positions_decide_cycle',{p_raw_id:id,p_approved_sources:enabled}));
     if(decision?.status!=='APPROVED'||decision.accessClass!=='ENTITLED'||
       !/^[a-f0-9]{64}$/.test(decision.rawDigest||''))throw Error('VACANCY_CORE_APPROVAL_REFUSED');
     return {status:'CORE_APPROVED',generation:decision.generation,accepted:decision.accepted,
-        retired:decision.retired,expired:decision.expired};
+        retired:decision.retired,expired:decision.expired,unavailableSources:decision.unavailableSources||[]};
 }
 

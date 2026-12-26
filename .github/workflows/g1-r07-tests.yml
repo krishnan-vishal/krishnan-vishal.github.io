@@ -5,6 +5,13 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'scripts/patch-native-gpir-multi-reader.mjs'
+      - 'scripts/release-native-gpir-multi-reader.sh'
+      - 'supabase/release/gpir-mcp-multi-reader.sql'
+      - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
+      - 'assets/js/gpir-oauth-consent.js'
+      - 'tests/gpir-mcp-multi-reader.test.mjs'
+      - 'tests/m31-oauth-consent-recovery.test.mjs'
       - 'supabase/functions/gpir-source-directory/**'
       - 'scripts/reconcile-open-positions.mjs'
       - 'apps/gpir-cms/src/release/vacancy-*'
@@ -100,6 +107,13 @@ on:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
+      - 'scripts/patch-native-gpir-multi-reader.mjs'
+      - 'scripts/release-native-gpir-multi-reader.sh'
+      - 'supabase/release/gpir-mcp-multi-reader.sql'
+      - 'supabase/functions/_shared/gpir-mcp-oauth.mjs'
+      - 'assets/js/gpir-oauth-consent.js'
+      - 'tests/gpir-mcp-multi-reader.test.mjs'
+      - 'tests/m31-oauth-consent-recovery.test.mjs'
       - 'supabase/functions/gpir-source-directory/**'
       - 'scripts/reconcile-open-positions.mjs'
       - 'apps/gpir-cms/src/release/vacancy-*'
@@ -174,6 +188,8 @@ jobs:
         run: node --test tests/gpir-cms-autonomy.test.mjs
       - name: Verify Open Positions lifecycle and feed contracts
         run: node --test tests/open-positions.test.mjs tests/open-positions-lifecycle.test.mjs tests/open-positions-lever.test.mjs tests/open-positions-continuation.test.mjs
+      - name: Verify scoped multi-Reader consent and denial-only gateway guards
+        run: node --test tests/m31-oauth-consent-recovery.test.mjs tests/gpir-mcp-multi-reader.test.mjs tests/gpir-mcp-owner-acceptance.test.mjs
       - name: Verify governed vacancy activation and Reader rotation
         run: node --test tests/open-positions-governed-release.test.mjs tests/open-positions-delivery.test.mjs tests/gpir-reader-rotation.test.mjs tests/gpir-reader-rotation-runtime.test.mjs tests/open-positions-source-delta.test.mjs
       - name: Verify genuine vacancy inventories without publication
@@ -262,6 +278,13 @@ jobs:
             'supabase/functions/_shared/gpir-open-positions-freshness.mjs',
             'tests/open-positions-continuation.test.mjs','tests/open-positions-template-delta.test.mjs','tests/open-positions-source-delta.test.mjs','tests/open-positions.test.mjs',
             'tests/browser/open-positions.spec.mjs','docs/GPIR_1104_CONTINUATION.md',
+            'supabase/release/gpir-open-positions-continuation.sql','supabase/functions/gpir-intelligence-fetch/index.ts','scripts/reconcile-open-positions.mjs',
+            'tests/open-positions-lifecycle.test.mjs','tests/open-positions-governed-release.test.mjs','tests/fixtures/gpir-vacancy-release-test.sql',
+            'scripts/patch-native-gpir-multi-reader.mjs','scripts/release-native-gpir-multi-reader.sh','supabase/release/gpir-mcp-multi-reader.sql',
+            'supabase/functions/_shared/gpir-mcp-oauth.mjs','assets/js/gpir-oauth-consent.js',
+            'tests/gpir-mcp-multi-reader.test.mjs','tests/m31-oauth-consent-recovery.test.mjs',
+            'tests/fixtures/gpir-mcp-multi-reader-schema.sql','tests/fixtures/gpir-mcp-multi-reader-test.sql',
+            '.github/workflows/g1-r07-postgres-acceptance.yml',
             '.github/workflows/g1-r07-tests.yml'
           ]);
           if(paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')&&paths.every(path=>acquisitionPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
@@ -403,6 +426,36 @@ jobs:
             https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-reader-rotation)
           test "$code" = 401
 
-
-
-
+  release-native-multi-reader:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [targeted, release-taxonomy]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gpir-m44-taxonomy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Select exact native multi-Reader delta
+        id: native
+        run: |
+          if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh | grep -q .; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.native.outputs.changed == 'true'
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        if: steps.native.outputs.changed == 'true'
+        with:
+          version: 2.121.0
+      - name: Apply existing protected native gateway and direct access denial delta
+        if: steps.native.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-native-gpir-multi-reader.sh

@@ -32,6 +32,119 @@ drop trigger if exists gpir_vacancy_original_posting on public.gpir_open_positio
 create trigger gpir_vacancy_original_posting before insert or update on public.gpir_open_positions_active
 for each row execute function gpir_vacancy_private.enforce_original_posting();
 
+-- A source transport/identity failure is not a closure. Store only the bounded
+-- source identifiers in the existing private Core state; no new grants or scheduler.
+alter table gpir_vacancy_private.release_state add column if not exists unavailable_sources text[] not null default '{}';
+
+create or replace function gpir_vacancy_private.stage_cycle(p_body jsonb)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare result uuid; base bigint;
+begin
+    if jsonb_typeof(p_body) is distinct from 'object'
+       or coalesce(octet_length(p_body::text),0)>1800000
+       or coalesce(p_body->>'baseGeneration','') !~ '^[0-9]{1,18}$'
+       or jsonb_typeof(p_body->'sources') is distinct from 'array'
+       or jsonb_typeof(p_body->'listings') is distinct from 'array'
+       or jsonb_typeof(p_body->'retirements') is distinct from 'array'
+       or jsonb_typeof(p_body->'marks') is distinct from 'array'
+       or jsonb_array_length(p_body->'sources')>250
+       or jsonb_array_length(p_body->'listings')>1500
+       or jsonb_array_length(p_body->'retirements')>1500
+       or jsonb_array_length(p_body->'marks')>2
+       or exists(select 1 from jsonb_object_keys(p_body) as k(name)
+          where name not in ('baseGeneration','sources','listings','retirements','marks','unavailableSources'))
+       then raise exception 'VACANCY_RAW_INVALID'; end if;
+    if p_body ? 'unavailableSources' then
+        if jsonb_typeof(p_body->'unavailableSources') is distinct from 'array'
+           or jsonb_array_length(p_body->'unavailableSources')>250
+           or exists(select 1 from jsonb_array_elements(p_body->'unavailableSources') u(value)
+               where jsonb_typeof(u.value)<>'string' or (u.value#>>'{}') !~ '^[a-z0-9-]{1,80}$'
+               or not exists(select 1 from jsonb_array_elements(p_body->'sources') s(value)
+                   where s.value->>'sourceId'=u.value#>>'{}'))
+           or (select count(*)<>count(distinct value) from jsonb_array_elements(p_body->'unavailableSources'))
+           then raise exception 'VACANCY_SOURCE_STATUS_INVALID'; end if;
+    end if;
+    base:=(p_body->>'baseGeneration')::bigint;
+    -- Serialize RAW append quota, not the separate Core decision lock.
+    perform pg_advisory_xact_lock(771810503201::bigint);
+    if (select count(*) from gpir_vacancy_private.raw_cycles where created_at>clock_timestamp()-interval '1 hour')>=12
+       then raise exception 'VACANCY_RAW_RATE_LIMIT'; end if;
+    delete from gpir_vacancy_private.raw_cycles where created_at<clock_timestamp()-interval '24 hours';
+    insert into gpir_vacancy_private.raw_cycles(base_generation,body,raw_digest)
+    values(base,p_body,encode(sha256(convert_to(p_body::text,'UTF8')),'hex')) returning id into result;
+    return result;
+end;
+$$;
+create or replace function public.gpir_open_positions_cycle_state(p_sources jsonb)
+returns jsonb language sql stable security definer set search_path='' as $$
+    select jsonb_build_object(
+      'generation',s.generation::text,
+      'sourceChanged',s.source_config is distinct from p_sources,
+      'unavailableSources',to_jsonb(s.unavailable_sources),
+      'hasExpired',exists(select 1 from public.gpir_open_positions_active where expires_at<=now()),
+      'schedule',public.gpir_open_positions_schedule_state(),
+      'active',public.gpir_open_positions_active_records())
+    from gpir_vacancy_private.release_state s where singleton
+$$;
+
+create or replace function public.gpir_open_positions_decide_cycle(p_raw_id uuid,p_approved_sources jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare raw gpir_vacancy_private.raw_cycles%rowtype;
+    s gpir_vacancy_private.release_state%rowtype;
+    item jsonb; mark text; accepted int:=0; retired int:=0; expired int:=0; unavailable text[];
+begin
+    perform pg_advisory_xact_lock(771810503202::bigint);
+    select * into strict raw from gpir_vacancy_private.raw_cycles where id=p_raw_id for update;
+    select * into strict s from gpir_vacancy_private.release_state where singleton for update;
+    if raw.status<>'RAW' or raw.created_at<clock_timestamp()-interval '30 minutes'
+       or raw.base_generation<>s.generation
+       or raw.body->'sources' is distinct from p_approved_sources
+       or raw.raw_digest<>encode(sha256(convert_to(raw.body::text,'UTF8')),'hex')
+       then return jsonb_build_object('status','REFUSED'); end if;
+    begin
+        if (select count(*)<>count(distinct value->>'dedupeKey') from jsonb_array_elements(raw.body->'listings'))
+           or (select count(*)<>count(distinct value->>'dedupeKey') from jsonb_array_elements(raw.body->'retirements'))
+           then raise exception 'VACANCY_DUPLICATE_RAW'; end if;
+        unavailable:=case when raw.body ? 'unavailableSources'
+            then array(select jsonb_array_elements_text(raw.body->'unavailableSources'))
+            else s.unavailable_sources end;
+        if exists(select 1 from jsonb_array_elements(raw.body->'listings') l(value)
+               where l.value#>>'{source,sourceId}'=any(unavailable))
+           or exists(select 1 from jsonb_array_elements(raw.body->'retirements') r(value)
+               join public.gpir_open_positions_active a on a.dedupe_key=r.value->>'dedupeKey'
+               where a.source_id=any(unavailable))
+           then raise exception 'VACANCY_UNAVAILABLE_SOURCE_MUTATION'; end if;
+        perform public.gpir_open_positions_sync_source_registry(raw.body->'sources');
+        expired:=public.gpir_open_positions_retire_expired();
+        for item in select value from jsonb_array_elements(raw.body->'retirements') loop
+            if public.gpir_open_positions_retire(item->>'dedupeKey',item->>'reason') then retired:=retired+1; end if;
+        end loop;
+        for item in select value from jsonb_array_elements(raw.body->'listings') loop
+            -- Existing Core checks approved source, stable identity, allowed
+            -- HTTPS source/application hosts, field types, dates, status and
+            -- hard 14-day no-resurrection constraints in the isolated scope.
+            if public.gpir_open_positions_sync(item) then accepted:=accepted+1; end if;
+        end loop;
+        for mark in select jsonb_array_elements_text(raw.body->'marks') loop
+            perform public.gpir_open_positions_mark_schedule(mark);
+        end loop;
+        update gpir_vacancy_private.release_state set generation=generation+1,
+            source_config=raw.body->'sources',unavailable_sources=unavailable,pending=null where singleton
+            returning * into s;
+        update gpir_vacancy_private.raw_cycles set status='APPROVED',decision_at=clock_timestamp() where id=raw.id;
+        -- Do not retain old job content in the decision journal.
+        update gpir_vacancy_private.raw_cycles set body='{}'::jsonb where id=raw.id;
+        return jsonb_build_object('status','APPROVED','accessClass','ENTITLED',
+            'generation',s.generation::text,'accepted',accepted,'retired',retired,'expired',expired,'rawDigest',raw.raw_digest,'unavailableSources',to_jsonb(unavailable));
+    exception when others then
+        -- All candidate and scheduling effects of this subtransaction roll
+        -- back. The refused RAW receipt survives in quarantine for 24h.
+        update gpir_vacancy_private.raw_cycles set status='REFUSED',decision_at=clock_timestamp() where id=raw.id;
+        return jsonb_build_object('status','REFUSED');
+    end;
+end;
+$$;
+
 create or replace function public.gpir_open_positions_candidate_reader(p_filters jsonb default '{}'::jsonb)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -69,6 +182,8 @@ begin
         and gpir_vacancy_private.original_posting_day(active.listing #>> '{source,postedAt}') is not null
         and (gpir_vacancy_private.original_posting_day(active.listing #>> '{source,postedAt}')::timestamp at time zone 'UTC') + interval '14 days' > now()
         and gpir_vacancy_private.original_posting_day(active.listing #>> '{source,postedAt}') <= (now() at time zone 'UTC')::date
+        and not exists (select 1 from gpir_vacancy_private.release_state s
+          where s.singleton and active.source_id=any(s.unavailable_sources))
         and exists (select 1 from public.gpir_open_positions_sources as approved_source
           where approved_source.source_id = active.source_id and approved_source.approved and
             approved_source.enabled and approved_source.complete_snapshot)
