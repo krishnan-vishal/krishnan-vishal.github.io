@@ -101,3 +101,67 @@ test('SmartRecruiters public inventory uses explicitly released date, validates 
     assert.equal(isSmartRecruitersPostingLink({...record,applicationUrl:'https://jobs.smartrecruiters.com/Other/123-payment-manager?oga=true'},source),false);
     await assert.rejects(fetchSmartRecruitersPostings(source,{now,fetchImpl:async()=>res({totalFound:4,content:[fresh]})}),/INCOMPLETE_INVENTORY/);
 });
+
+test('Nonbank payments scope keeps payment firms, excludes bank units, unrelated mixed-business roles and uncorroborated recruiters',async()=>{
+    const {eligiblePaymentsVacancy}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
+    const mixed={publisher:'Fixture Payments',paymentScope:'PAYMENT_ROLE_ONLY',sourceType:'OFFICIAL_EMPLOYER'};
+    const job={employer:mixed.publisher,title:'Payments Operations Lead',vertical:'Product'};
+    assert.equal(eligiblePaymentsVacancy(job,mixed),true);
+    assert.equal(eligiblePaymentsVacancy({...job,title:'Payments Sales, MFB'},mixed),false);
+    assert.equal(eligiblePaymentsVacancy({...job,title:'Credit Bureau Engineer'},mixed),false);
+    assert.equal(eligiblePaymentsVacancy({...job,employer:'Different Employer'},mixed),false);
+    assert.equal(eligiblePaymentsVacancy(job,{...mixed,paymentScope:'EXCLUDED_BANK'}),false);
+    assert.equal(eligiblePaymentsVacancy(job,{...mixed,sourceType:'RECOGNIZED_PORTAL'}),false);
+    assert.equal(eligiblePaymentsVacancy({...job,title:'Talent Pool'},{...mixed,paymentScope:'PAYMENTS'}),false);
+    assert.equal(eligiblePaymentsVacancy({...job,title:'Engineering Manager'},{...mixed,paymentScope:'PAYMENTS'}),true);
+});
+
+test('Teamtailor public RSS qualification requires matching employer, original date, country and live exact application',async()=>{
+    const {fetchStructuredSource,isTeamtailorPostingLink}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
+    const host='careers.example.test',site='https://'+host,ad=site+'/jobs/123-payment-manager';
+    const source={sourceId:'teamtailor-fixture',sourceType:'OFFICIAL_EMPLOYER',publisher:'Fixture Payments',paymentScope:'PAYMENTS',employerNames:['Fixture Payments'],
+        adapter:'teamtailor-rss-v1',site:host,feedUrl:site+'/jobs.rss',approved:true,enabled:true,completeSnapshot:true,sourceHosts:[host],applicationHosts:[host]};
+    const rss='<rss version="2.0"><channel><title>Jobs</title><link>'+site+'/jobs</link><item><title>Payment Manager</title><link>'+ad+'</link><pubDate>Wed, 23 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>';
+    const posting={'@type':'JobPosting',url:ad,title:'Payment Manager',datePosted:'2026-12-23',hiringOrganization:{name:source.publisher},jobLocation:{address:{addressCountry:'AE',addressLocality:'Dubai'}},description:'Payment operations',employmentType:'FULL_TIME'};
+    const countryRegistry=[{country:'United Arab Emirates',countryCode:'AE',region:'GCC'}];
+    const requests=[];
+    const fetchWith=(job=posting,body=rss,status=200)=>async(url,opt)=>{
+        requests.push([url,opt.method]);
+        if(url===source.feedUrl+'?offset=0&per_page=100')return new Response(body,{headers:{'content-type':'application/rss+xml'}});
+        if(url===ad)return new Response('<script type="application/ld+json">'+JSON.stringify(job)+'</script>',{headers:{'content-type':'text/html'}});
+        if(url===ad+'/applications/new'&&opt.method==='HEAD')return new Response(null,{status});
+        throw Error('unexpected URL');
+    };
+    const rows=await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith()});
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].countryCode,'AE');
+    assert.equal(rows[0].source.postedAt,'2026-12-23');
+    assert.equal(rows[0].applicationUrl,ad+'/applications/new');
+    assert.equal(isTeamtailorPostingLink({...rows[0],applicationUrl:'https://elsewhere.test/application'},source),false);
+    assert.deepEqual(requests.map(r=>r[1]),['GET','GET','HEAD']);
+    assert.equal((await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith({...posting,hiringOrganization:{name:'Other Bank'}})})).length,0);
+    assert.equal((await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith({...posting,datePosted:'2026-11-01'})})).length,0);
+    assert.equal((await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,rss,410)})).length,0);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,rss,503)}),/APPLICATION_UNAVAILABLE/);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,rss.replace(ad,'https://elsewhere.test/jobs/123-payment-manager'))}),/INVENTORY_IDENTITY/);
+    await assert.rejects(fetchStructuredSource(source,{now,countryRegistry,fetchImpl:fetchWith(posting,'<!DOCTYPE rss>'+rss)}),/RSS_INVALID/);
+});
+
+test('Lever permits one bounded transport retry, still rejects second failure and non-transport response errors',async()=>{
+    const {fetchLeverPostings}=await import('../supabase/functions/_shared/gpir-open-positions-lever.mjs');
+    const source={sourceId:'lever-fixture',publisher:'Fixture Payments',site:'fixture',feedUrl:'https://api.lever.co/v0/postings/fixture?mode=json',approved:true,enabled:true,completeSnapshot:true};
+    const requested=[];
+    const data=options=>new Response(JSON.stringify([]),{headers:{'content-type':'application/json'},...options});
+    const rows=await fetchLeverPostings(source,{now,fetchImpl:async(url,opt)=>{
+        requested.push(url);assert.equal(opt.method,'GET');assert.equal(opt.redirect,'error');
+        if(requested.length===1)throw new DOMException('timeout','TimeoutError');
+        return data();
+    }});
+    assert.deepEqual(rows,[]);assert.equal(requested.length,2);assert.equal(requested[0],requested[1]);
+    let failed=0;
+    await assert.rejects(fetchLeverPostings(source,{now,fetchImpl:async()=>{failed++;throw new DOMException('timeout','TimeoutError');}}),/timeout/);
+    assert.equal(failed,2);
+    let bad=0;
+    await assert.rejects(fetchLeverPostings(source,{now,fetchImpl:async()=>{bad++;return data({status:503});}}),/LEVER_SOURCE_UNAVAILABLE|LEVER_FEED_UNAVAILABLE|LEVER_INVENTORY_UNAVAILABLE|LEVER_HTTP/);
+    assert.equal(bad,1);
+});
