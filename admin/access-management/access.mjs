@@ -7,7 +7,14 @@ function configure(){
  for(const field of form.querySelectorAll('input,select')){
   if(!['approval','operation'].includes(field.name))field.disabled=schedule;
  }
- fields.expires.required=fields.profile.value==='external_reader'&&fields.operation.value==='assign';
+ const native=fields.operation.value==='bind_native_owner_client'||fields.operation.value==='suspend_native_owner_client';
+ const work=['bind_native_work_client','suspend_native_work_client'].includes(fields.operation.value);
+ const profiles=['pm','developer','pm_developer'];
+ for(const option of fields.profile.options)option.disabled=work&&!profiles.includes(option.value);
+ if(work&&!profiles.includes(fields.profile.value))fields.profile.value='pm_developer';
+ if(native||work){fields.vacancies.disabled=true;fields.vacancies.checked=false;}
+ if(native)fields.profile.disabled=true;
+ fields.expires.required=['bind_native_owner_client','bind_native_work_client'].includes(fields.operation.value)||(fields.profile.value==='external_reader'&&fields.operation.value==='assign');
 }
 async function request(action,data={}){
  const session=(await window.GPIR_SUPABASE_CLIENT?.auth.getSession())?.data?.session;
@@ -35,7 +42,7 @@ async function load(){
  reset();el('workspace').hidden=true;
  const r=await request('summary');
  table('bindings',r.grants);table('history',r.recent);
- el('summary').textContent='Managed onboarding '+(r.rollout?'enabled':'disabled')+' · G1 publisher schedule '+(r.publisher===null?'unavailable':r.publisher?'active':'paused');
+ el('summary').textContent='Managed onboarding '+(r.rollout?'enabled':'disabled')+' · Native role rollout '+(r.native_rollout?'enabled':'disabled')+' · G1 publisher schedule '+(r.publisher===null?'unavailable':r.publisher?'active':'paused');
  el('workspace').hidden=false;
 }
 async function run(fn,message){
@@ -47,6 +54,8 @@ async function run(fn,message){
 form.oninput=configure;configure();
 form.onsubmit=e=>{
  e.preventDefault();reset();pending=Object.fromEntries(new FormData(form));
+ // Exact dedicated owner/client/callback binding is enforced by the guarded server;
+ // never publish private principal bindings in this browser asset.
  if(pending.expires)pending.expires=new Date(pending.expires).toISOString();
  pending.vacancies=!fields.vacancies.disabled&&fields.vacancies.checked;
  el('details').textContent=JSON.stringify(pending,null,2);el('review').hidden=false;
