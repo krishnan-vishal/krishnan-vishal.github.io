@@ -19,9 +19,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     const validateDue=state.sourceChanged===true||state.schedule.validateDue===true;
     if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE',unavailableSources:state.unavailableSources||[]};
     const discovery = discoverDue && discoverRegulator
-        ? Promise.resolve().then(() => discoverRegulator(fetchImpl)).then(result => ({
-            status: 'DISCOVERED', ...result
-        }), () => ({ status: 'UNAVAILABLE', regulator: 'CBK' }))
+        ? Promise.resolve().then(() => discoverRegulator(fetchImpl)).catch(() => [])
         : null;
     const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
     const lookupHints=new Map();

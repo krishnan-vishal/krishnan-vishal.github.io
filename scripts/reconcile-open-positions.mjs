@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { vacancyRegisters } from '../supabase/functions/_shared/gpir-open-positions-register-config.mjs';
 import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, validVacancyDigest, vacancyPublicationRows } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
 
 const core='https://qlnvhfapctcpzqyuhhth.supabase.co';
@@ -37,19 +38,31 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
         throw Error('VACANCY_MOVEMENT_RECEIPT_INVALID');
     if (movements) movements.withheldByDateGate = withheldByDateGate;
     const regulatorDiscovery = cycle.regulatorDiscovery ?? null;
-    if (regulatorDiscovery && (regulatorDiscovery.regulator !== 'CBK' ||
-        !['DISCOVERED', 'UNAVAILABLE'].includes(regulatorDiscovery.status) ||
-        (regulatorDiscovery.status === 'DISCOVERED' && (
-            regulatorDiscovery.countryCode !== 'KW' ||
-            regulatorDiscovery.register !== 'https://www.cbk.gov.kw/en/supervision/regulated-entities/exchange-companies' ||
-            !Array.isArray(regulatorDiscovery.employers) || !regulatorDiscovery.employers.length ||
-            regulatorDiscovery.employers.some(entry => typeof entry?.employer !== 'string' ||
-                !entry.employer.trim() || entry.employer.length > 220 || /[<>\r\n]/.test(entry.employer))
-        )))) throw Error('VACANCY_REGULATOR_RECEIPT_INVALID');
-    const regulatorCoverage = regulatorDiscovery?.status === 'DISCOVERED'
-        ? { regulator: 'CBK', countryCode: 'KW', register: regulatorDiscovery.register,
-            employers: regulatorDiscovery.employers.map(entry => entry.employer) }
-        : regulatorDiscovery ? { regulator: 'CBK', status: 'UNAVAILABLE' } : null;
+    const byRegister = new Map(vacancyRegisters.map(register => [register.id, register]));
+    const observed = new Set();
+    // Accept the prior CBK receipt during coordinated deployment of AA and M40.
+    const legacy = regulatorDiscovery?.regulator === 'CBK' && !regulatorDiscovery.id;
+    const reports = legacy ? [{ ...regulatorDiscovery, id: 'kw-cbk', countryCode: 'KW',
+        register: regulatorDiscovery.register ?? byRegister.get('kw-cbk').url,
+        scope: byRegister.get('kw-cbk').scope }] : regulatorDiscovery;
+    if (reports !== null && !Array.isArray(reports)) throw Error('VACANCY_REGULATOR_RECEIPT_INVALID');
+    const regulatorCoverage = reports?.map(report => {
+        const expected = byRegister.get(report?.id);
+        if (!expected || observed.has(report.id) ||
+            report.regulator !== expected.regulator || report.countryCode !== expected.countryCode ||
+            report.register !== expected.url || report.scope !== (expected.scope ?? null) ||
+            !['DISCOVERED', 'SNAPSHOT', 'UNAVAILABLE', 'UNQUALIFIED_INTERFACE'].includes(report.status))
+            throw Error('VACANCY_REGULATOR_RECEIPT_INVALID');
+        observed.add(report.id);
+        const hasRows = ['DISCOVERED', 'SNAPSHOT'].includes(report.status);
+        if ((hasRows && (!Array.isArray(report.employers) || !report.employers.length ||
+            report.employers.some(entry => typeof entry?.employer !== 'string' ||
+                !entry.employer.trim() || entry.employer.length > 220 || /[<>\r\n]/.test(entry.employer)))) ||
+            (!hasRows && report.employers !== undefined)) throw Error('VACANCY_REGULATOR_RECEIPT_INVALID');
+        const employers = hasRows ? report.employers.map(entry => entry.employer) : [];
+        return { id: report.id, regulator: report.regulator, countryCode: report.countryCode, register: report.register,
+            scope: report.scope, status: report.status, discoveredEmployers: employers.length, employers };
+    }) ?? null;
     const unavailableSources=cycle.unavailableSources??[];
     if(!Array.isArray(unavailableSources)||unavailableSources.length>250||unavailableSources.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,80}$/.test(s)))throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
     const call=async body=>{
@@ -86,12 +99,16 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
         }
         const employers = new Set();
         const byRegion = new Map();
+        const bySource = new Map();
         for (const record of p.records) {
             employers.add(record.employer.trim().toLowerCase());
             const region = typeof record.region === 'string' && record.region.trim() ? record.region : 'UNSPECIFIED';
             byRegion.set(region, (byRegion.get(region) || 0) + 1);
+            const sourceId = record.source.sourceId;
+            bySource.set(sourceId, (bySource.get(sourceId) || 0) + 1);
         }
-        distribution = { employers: employers.size, byRegion: Object.fromEntries([...byRegion].sort()) };
+        distribution = { employers: employers.size, byRegion: Object.fromEntries([...byRegion].sort()),
+            bySource: Object.fromEntries([...bySource].sort()) };
         return 'VERIFIED';
     };
     const proposed=await call({action:'vacancy-prepare'});

@@ -4,6 +4,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { reconcileVacancies } from '../scripts/reconcile-open-positions.mjs';
 import { validVacancyCatalogue, vacancyItemPlan, vacancyPublicationRows } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
 import { acquireVacancyCycle } from '../supabase/functions/_shared/gpir-open-positions-cycle.mjs';
+import { vacancyRegisters } from '../supabase/functions/_shared/gpir-open-positions-register-config.mjs';
 const env={SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_fixture',
     PAYLOAD_PUBLIC_SERVER_URL:'https://gpir-payload-cms.fixture.workers.dev',PAYLOAD_RELEASE_API_KEY:'fixture',
     GPIR_BCP_READ_SECRET:'fixture-read-secret-000000000000000000000'};
@@ -13,13 +14,13 @@ const body=JSON.stringify(stable(p));
 const digest=createHash('sha256').update(body).digest('hex');
 const receipt={editionId:p.editionId,generation:p.generation,digest,recordCount:0};
 const signed={status:'BCP_SECONDARY_VACANCY_VERIFIED',...receipt,publication:p,itemReceipts:[],integrity:{sha256:digest,signature:createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body).digest('hex')}};
-function scenario({unchanged=false,missing=false,denied=false,tampered=false}={}){
+function scenario({unchanged=false,missing=false,denied=false,tampered=false,regulatorDiscovery=null}={}){
     const calls=[];let reads=0;
     const fetchImpl=async(url,init)=>{
         const v=JSON.parse(init.body);
         if(url.includes('/functions/v1/')){
             calls.push('acquire');assert.deepEqual(v,{open_positions_action:'cycle'});
-            return Response.json({status:'NOT_DUE'});
+            return Response.json({status:'NOT_DUE',regulatorDiscovery});
         }
         if(url.includes('/bcp/read')){
             calls.push('read');reads++;
@@ -43,6 +44,20 @@ test('new release cannot activate before independent read-secret signature verif
 test('unchanged editions do not relay again', async()=>{
     const s=scenario({unchanged:true});assert.equal((await reconcileVacancies(env,s.fetchImpl)).relayAttempts,0);
     assert.deepEqual(s.calls,['acquire','prepare','read']);
+});
+
+test('M40 accepts distinct configured registers and refuses a changed official URL', async () => {
+    const ids = ['kw-cbk', 'sg-mas-payments', 'au-austrac-networks'];
+    const regulatorDiscovery = ids.map(id => {
+        const source = vacancyRegisters.find(entry => entry.id === id);
+        return { id, regulator: source.regulator, countryCode: source.countryCode,
+            register: source.url, scope: source.scope, status: 'DISCOVERED',
+            employers: [{ employer: 'Synthetic evidence only' }] };
+    });
+    const run = (reports) => reconcileVacancies(env, scenario({ unchanged: true, regulatorDiscovery: reports }).fetchImpl);
+    assert.deepEqual((await run(regulatorDiscovery)).regulatorCoverage.map(entry => entry.id), ids);
+    await assert.rejects(run([...regulatorDiscovery, regulatorDiscovery[0]]), /VACANCY_REGULATOR_RECEIPT_INVALID/);
+    await assert.rejects(run([{ ...regulatorDiscovery[0], register: 'https://other.example.test/' }]), /VACANCY_REGULATOR_RECEIPT_INVALID/);
 });
 test('only explicit missing edition is recoverable; wrong auth or signature never activates',async()=>{
     const s=scenario({unchanged:true,missing:true});assert.equal((await reconcileVacancies(env,s.fetchImpl)).status,'VERIFIED');
