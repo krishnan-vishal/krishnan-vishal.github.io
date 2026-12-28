@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 import { timingSafeEqual, randomUUID } from 'node:crypto'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { signArtifact } from './signing'
+import { expertMaster, expertMasterSecondaryKey, masterMembers, validExpertMaster } from './expert-master.mjs'
 import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, vacancySecondaryKey, vacancyItemPlan } from './vacancy-catalogue.mjs'
 
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
@@ -98,6 +99,44 @@ function decodeExpertReplica(row: ReplicaRow, secret: string) {
   return p
 }
 
+// Use the existing signed child namespace; all stored hashes must reconcile.
+async function expertMasterMembers(db: ReplicaDB, secret: string) {
+  const result = await db.prepare("SELECT id, source_hash, source_payload, source_record_key FROM editorial_metadata WHERE source_record_key LIKE 'bcp:expert:%'").bind().all<ReplicaRow & {source_record_key:string}>()
+  if (!result.success || !Array.isArray(result.results)) throw Error('EXPERT_MASTER_CHILD_READ')
+  return masterMembers(result.results.map(row=>{
+    const p=decodeExpertReplica(row,secret)
+    if(row.source_record_key!== 'bcp:expert:'+p.id) throw Error('EXPERT_MASTER_CHILD_ID')
+    return {id:p.id,state:p.state,revision:p.revision,releaseThrough:p.releaseThrough,digest:row.source_hash}
+  }))
+}
+async function mirrorExpertMaster(db: ReplicaDB, secret: string) {
+  // Read prior master before the children. Competing releases use hash CAS;
+  // a stale snapshot cannot overwrite a newer generation.
+  const priorRows=await readReplica(db,expertMasterSecondaryKey)
+  if(priorRows.length>1) throw Error('EXPERT_MASTER_DUPLICATE')
+  const priorRow=priorRows[0]
+  const prior=priorRow ? JSON.parse(priorRow.source_payload || 'null') : null
+  if(priorRow && (!validExpertMaster(prior)||signArtifact(prior,secret).sha256!==priorRow.source_hash)) throw Error('EXPERT_MASTER_INTEGRITY')
+  const members=await expertMasterMembers(db,secret)
+  const digest=signArtifact(members,secret).sha256
+  const publication=prior?.childrenDigest===digest ? prior :
+    expertMaster((BigInt(prior?.generation||'0')+1n).toString(),members,digest)
+  const integrity=signArtifact(publication,secret)
+  if(!priorRow || priorRow.source_hash!==integrity.sha256){
+    const result=priorRow ? await db.prepare(
+      "UPDATE editorial_metadata SET source_payload=?, source_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND source_record_key=? AND source_hash=?"
+    ).bind(JSON.stringify(publication),integrity.sha256,priorRow.id,expertMasterSecondaryKey,priorRow.source_hash).run() :
+    await db.prepare('INSERT INTO editorial_metadata (id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status) VALUES (?,?,?,?,?,?) ON CONFLICT(source_record_key) DO NOTHING')
+      .bind(randomUUID(),expertMasterSecondaryKey,JSON.stringify(publication),integrity.sha256,'Signed entitled Who’s Who master publication; independent expert child records.','RECONCILED').run()
+    if(!result.success||result.meta.changes!==1) throw Error('EXPERT_MASTER_CONCURRENT_RETRY')
+  }
+  const readback=await readReplica(db,expertMasterSecondaryKey)
+  if(readback.length!==1 || readback[0].source_hash!==integrity.sha256 ||
+    signArtifact(JSON.parse(readback[0].source_payload||'null'),secret).sha256!==integrity.sha256 ||
+    signArtifact(await expertMasterMembers(db,secret),secret).sha256!==digest) throw Error('EXPERT_MASTER_READBACK')
+  return {publication,integrity}
+}
+
 async function mirrorExpert(p: any, secret: string) {
   if (!validExpertPackage(p)) return reply({ error: 'BCP_INVALID_PACKAGE' }, 400)
   const integrity = signArtifact(p, secret)
@@ -128,7 +167,8 @@ async function mirrorExpert(p: any, secret: string) {
     const readback = await readReplica(db, key)
     if (readback.length !== 1 || signArtifact(decodeExpertReplica(readback[0],secret), secret).sha256 !== integrity.sha256 ||
         readback[0].source_hash !== integrity.sha256) return reply({ error: 'BCP_READBACK_MISMATCH' }, 503)
-    return reply({ status: 'BCP_SECONDARY_EXPERT_VERIFIED', id: p.id, revision: p.revision, digest: integrity.sha256 })
+    const master = await mirrorExpertMaster(db,secret)
+    return reply({ status: 'BCP_SECONDARY_EXPERT_VERIFIED', id: p.id, revision: p.revision, digest: integrity.sha256, master })
   } catch { return reply({ error: 'BCP_EXPERT_PERSISTENCE_FAILED' }, 503) }
 }
 
@@ -316,5 +356,6 @@ export const secondaryReadEndpoint: Endpoint = {
     } catch { return reply({ error: 'BCP_READ_FAILED' }, 503) }
   },
 }
+
 
 
