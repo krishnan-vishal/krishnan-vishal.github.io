@@ -314,13 +314,19 @@ export function normalizeVacancyFilters(filters = {}) {
 // company HQ, recruiter guesses, or a generic careers-page application link.
 function publicBoardLink(value,source,id) {
     const u=safeHttps(value);
-    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.search||u.hash)return null;
+    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.hash)return null;
+    // The employer's embedded Greenhouse application binds the same numeric
+    // requisition in both its path and its sole query parameter.
+    if (source.adapter === 'greenhouse-job-board-v1' && source.site === 'thunes' &&
+        u.hostname === 'www.thunes.com' && u.pathname === '/jobs/' + id &&
+        u.search === '?gh_jid=' + id) return u.href;
+    if (u.search) return null;
     const parts=u.pathname.replace(/\/$/,'').split('/');
     if(source.adapter==='workable-public-v1'&&u.hostname==='apply.workable.com'&&
         ((parts[1]===source.site&&parts[2]==='j'&&parts[3]===id&&
         (parts.length===4||(parts.length===5&&parts[4]==='apply')))||
         (parts[1]==='j'&&parts[2]===id&&(parts.length===3||(parts.length===4&&parts[3]==='apply')))))return u.href;
-    if(source.adapter==='greenhouse-job-board-v1'&&['job-boards.greenhouse.io','boards.greenhouse.io'].includes(u.hostname)&&
+    if(source.adapter==='greenhouse-job-board-v1'&&['job-boards.greenhouse.io','boards.greenhouse.io','job-boards.eu.greenhouse.io'].includes(u.hostname)&&
         parts.length===4&&parts[1]===source.site&&parts[2]==='jobs'&&parts[3]===id)return u.href;
     return null;
 }

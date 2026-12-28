@@ -71,7 +71,11 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
         } else {
             for(let i=0;i<enabled.length;i+=4)await Promise.all(enabled.slice(i,i+4).map(getFeed));
         }
-        if(isolateUnavailable)report.unavailableSources=[...unavailable].sort();
+        if(isolateUnavailable){
+            report.unavailableSources=[...unavailable].sort();
+            report.verifiedEmptySources=[...feeds].filter(([, records])=>records.length===0)
+                .map(([sourceId])=>sourceId).sort();
+        }
     }
 
     if (schedule.validateDue) {

@@ -2,8 +2,17 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDates} from '../supabase/functions/_shared/gpir-open-positions-freshness.mjs';
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
-import {fetchStructuredSource} from '../supabase/functions/_shared/gpir-open-positions.mjs';
+import {fetchStructuredSource, isPublicJobBoardPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
+test('Greenhouse employer-hosted and EU application links retain exact requisition binding', () => {
+    const source = { adapter: 'greenhouse-job-board-v1', site: 'thunes', applicationHosts: ['www.thunes.com'] };
+    const posting = url => ({ requisitionId: '123', applicationUrl: url, source: { url } });
+    assert.ok(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123'), source));
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=456'), source), false);
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123&next=other'), source), false);
+    assert.ok(isPublicJobBoardPostingLink(posting('https://job-boards.eu.greenhouse.io/convera/jobs/123'),
+        { ...source, site: 'convera', applicationHosts: ['job-boards.eu.greenhouse.io'] }));
+});
 test('official employer HTML requires a complete structured inventory and an allowlisted application URL', async () => {
     const host = 'jobs.example.test';
     const url = 'https://' + host + '/careers';

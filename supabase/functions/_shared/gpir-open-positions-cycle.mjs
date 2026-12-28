@@ -46,6 +46,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     return {status:'CORE_APPROVED',generation:decision.generation,accepted:decision.accepted,
         retired:decision.retired,expired:decision.expired,
         withheldByDateGate:candidatesBeforeDateGate-batch.listings.length,
+        verifiedEmptySources:report.verifiedEmptySources||[],
         regulatorDiscovery:discovery ? await discovery : null,
         unavailableSources:decision.unavailableSources||[]};
 }

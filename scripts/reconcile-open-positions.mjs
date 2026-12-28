@@ -65,6 +65,12 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     }) ?? null;
     const unavailableSources=cycle.unavailableSources??[];
     if(!Array.isArray(unavailableSources)||unavailableSources.length>250||unavailableSources.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,80}$/.test(s)))throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
+    const verifiedEmptySources = cycle.verifiedEmptySources ?? null;
+    if (verifiedEmptySources !== null && (!Array.isArray(verifiedEmptySources) ||
+        new Set(verifiedEmptySources).size !== verifiedEmptySources.length ||
+        verifiedEmptySources.some(id => typeof id !== 'string' ||
+            !/^[a-z0-9-]{1,80}$/.test(id) || unavailableSources.includes(id))))
+        throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
     const call=async body=>{
         const r=await post(origin.origin+'/api/release/editorial-entries',{authorization:'users API-Key '+key},body,60000);
         if(!r.ok)throw Error('VACANCY_PRIMARY_WITHHELD');
@@ -115,7 +121,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if(!identity(proposed)||!['UNCHANGED','PRIMARY_MISSING','MIRRORED_PENDING_ACTIVATION'].includes(proposed.status))throw Error('VACANCY_EDITION_NOT_READY');
     let verified=await read(proposed);
     const unchanged=proposed.status==='UNCHANGED';
-    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,movements,distribution,regulatorCoverage,relayAttempts:0};
+    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,relayAttempts:0};
     if((unchanged&&verified==='MISSING')||proposed.status==='PRIMARY_MISSING'){
         const recovered=await call({action:'vacancy-prepare',recover:true});
         if(recovered.status!=='MIRRORED_PENDING_ACTIVATION'||!same(proposed,recovered))throw Error('VACANCY_RECOVERY_IDENTITY');
@@ -125,7 +131,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const {editionId,generation,digest,recordCount}=proposed;
     const activated=await call({action:'vacancy-activate',editionId,generation,digest});
     if(activated.status!=='VERIFIED'||!same(proposed,activated))throw Error('VACANCY_ACTIVATION_UNVERIFIED');
-    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,movements,distribution,regulatorCoverage,relayAttempts:1};
+    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,relayAttempts:1};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

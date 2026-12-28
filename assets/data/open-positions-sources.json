@@ -251,20 +251,22 @@
             "sourceHosts": [
                 "boards-api.greenhouse.io",
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "www.thunes.com"
             ],
             "applicationHosts": [
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "www.thunes.com"
             ],
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://www.thunes.com/life-at-thunes/; official public ATS board: https://job-boards.greenhouse.io/thunes; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Singapore, Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://www.thunes.com/life-at-thunes/; official public ATS board: https://job-boards.greenhouse.io/thunes; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Singapore, Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding qualification: MAS lists THUNES ASIA PRIVATE LIMITED as a Major Payment Institution (https://eservices.mas.gov.sg/fid/institution/detail/228840-THUNES-ASIA-PRIVATE-LIMITED). Employer careers: https://www.thunes.com/life-at-thunes/; exact official Greenhouse inventory and detail match: 5 eligible postings on 2026-12-28.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -402,20 +404,22 @@
             "sourceHosts": [
                 "boards-api.greenhouse.io",
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "job-boards.eu.greenhouse.io"
             ],
             "applicationHosts": [
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "job-boards.eu.greenhouse.io"
             ],
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://job-boards.greenhouse.io/convera; official public ATS board: https://job-boards.greenhouse.io/convera; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments; priority North America, SEPA, Australia; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://job-boards.greenhouse.io/convera; official public ATS board: https://job-boards.greenhouse.io/convera; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments; priority North America, SEPA, Australia; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding qualification: MAS lists Convera Singapore Pte Ltd as a Major Payment Institution (https://eservices.mas.gov.sg/fid/institution/detail/347-CONVERA-SINGAPORE-PTE-LTD). Employer careers: https://convera.com/en-sg/about-us/careers/; exact official Greenhouse inventory and detail match: 0 eligible postings on 2026-12-28.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -1203,8 +1207,9 @@
             "organization": "Thunes",
             "category": "Cross-border payments network",
             "officialCareerUrl": "https://www.thunes.com/life-at-thunes/",
-            "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
+            "state": "QUALIFIED_SOURCE",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-thunes has entity-level MAS and direct board evidence. Signed publication remains pending.",
+            "sourceId": "greenhouse-thunes"
         },
         {
             "region": "Singapore / APAC",
@@ -1235,8 +1240,9 @@
             "organization": "Convera",
             "category": "Cross-border payments",
             "officialCareerUrl": "https://job-boards.greenhouse.io/convera",
-            "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
+            "state": "QUALIFIED_SOURCE",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-convera has entity-level MAS and direct board evidence. Signed publication remains pending.",
+            "sourceId": "greenhouse-convera"
         }
     ]
 }
