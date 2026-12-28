@@ -327,6 +327,7 @@ jobs:
     outputs:
       web_only: ${{ steps.vacancy_only.outputs.web_only }}
       directory_only: ${{ steps.vacancy_only.outputs.directory }}
+      vacancy_fingerprint_only: ${{ steps.vacancy_only.outputs.vacancy_fingerprint_only }}
     runs-on: ubuntu-latest
     concurrency:
       group: gpir-m44-taxonomy-production
@@ -346,7 +347,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
-          import {appendFileSync} from 'node:fs';
+          import {appendFileSync,readFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
           // #1127 is limited to existing human subscriber directory surfaces.
           // Never replay accepted acquisition, rotation, gateway or corpus work.
@@ -432,6 +433,7 @@ jobs:
           if(paths.some(path=>['scripts/gpir-native-private-download.sh','scripts/gpir-native-project-extract.py','scripts/gpir-native-reconstruct.py'].includes(path))&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
           const acquisitionPaths=new Set([
+            'scripts/gpir-native-reconstruction.json',
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
             'assets/css/open-positions-endorsement.css','pages/repository/open-positions.html',
             'assets/branding/career-atlas/signature-sans.woff','assets/branding/career-atlas/signature-display-regular.woff2','assets/branding/career-atlas/signature-display-bold.woff2',
@@ -449,7 +451,18 @@ jobs:
             '.github/workflows/g1-r07-postgres-acceptance.yml',
             '.github/workflows/g1-r07-tests.yml'
           ]);
-          if(paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')&&paths.every(path=>acquisitionPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
+          if(paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')&&paths.every(path=>acquisitionPaths.has(path))){
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
+            const manifest='scripts/gpir-native-reconstruction.json';
+            const file='supabase/functions/_shared/gpir-open-positions.mjs';
+            if(paths.includes(manifest)&&paths.includes(file)&&!paths.some(path=>/multi-reader|gpir-mcp|gpir-oauth/.test(path))){
+              const before=JSON.parse(execFileSync('git',['show','HEAD^:'+manifest],{encoding:'utf8'}));
+              const after=JSON.parse(readFileSync(manifest,'utf8'));
+              before['gpir-source-directory'].files[file]=after['gpir-source-directory'].files[file];
+              if(JSON.stringify(before)===JSON.stringify(after))
+                appendFileSync(process.env.GITHUB_OUTPUT,'vacancy_fingerprint_only=true\n');
+            }
+          }
 
           NODE
       - name: Regenerate approved SQL
@@ -637,7 +650,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
-        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true'
+        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true' && needs.release-taxonomy.outputs.vacancy_fingerprint_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then
