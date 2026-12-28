@@ -1,5 +1,6 @@
 import { buildPayloadSecondaryPackage, releaseDecision } from './release'
 import { signArtifact } from './signing'
+import { validExpertMaster } from './expert-master.mjs'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 
 type RelayTransport = (request: Request) => Promise<Response>
@@ -76,5 +77,10 @@ export async function relayExpertSecondary(expert: ExpertRecoveryPackage, env: E
   if (result.status !== 'BCP_SECONDARY_EXPERT_VERIFIED' || result.id !== expert.id ||
       result.revision !== expert.revision || result.digest !== integrity.sha256)
     throw new Error('BCP_EXPERT_READBACK_MISMATCH')
-  return { outcome: result.status, digest: integrity.sha256 }
+  const master=result.master
+  if (!validExpertMaster(master?.publication)) throw new Error('BCP_EXPERT_MASTER_MISSING')
+  const expected=signArtifact(master.publication,secret)
+  if(master.integrity?.sha256!==expected.sha256||master.integrity?.signature!==expected.signature) throw new Error('BCP_EXPERT_MASTER_INTEGRITY')
+  return { outcome: result.status, digest: integrity.sha256, master: {publication:master.publication,digest:expected.sha256} }
 }
+
