@@ -8,7 +8,7 @@ async function phase(code,operation) {
 // Plan with the existing source-verification/lifecycle contract. No per-item
 // server mutation; the scoped RAW login commits one bounded batch, then Core
 // applies the exact batch in one transaction. Counts here are approvals only.
-export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage, fetchImpl=fetch, now=new Date() }) {
+export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage, discoverRegulator, fetchImpl=fetch, now=new Date() }) {
     const enabled = sources.filter(s=>s.approved===true&&s.enabled===true&&s.completeSnapshot===true);
     // The production registry must not activate a bank or an uncorroborated recruiter.
     if(enabled.some(s=>s.paymentScope?.startsWith('EXCLUDED_')||s.sourceType==='RECOGNIZED_PORTAL'))throw Error('VACANCY_SOURCE_OUT_OF_SCOPE');
@@ -18,6 +18,11 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     const discoverDue=state.sourceChanged===true||state.schedule.discoverDue===true;
     const validateDue=state.sourceChanged===true||state.schedule.validateDue===true;
     if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE',unavailableSources:state.unavailableSources||[]};
+    const discovery = discoverDue && discoverRegulator
+        ? Promise.resolve().then(() => discoverRegulator(fetchImpl)).then(result => ({
+            status: 'DISCOVERED', ...result
+        }), () => ({ status: 'UNAVAILABLE', regulator: 'CBK' }))
+        : null;
     const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
     const lookupHints=new Map();
     const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,isolateUnavailable:true,async rpc(name,args) {
@@ -43,6 +48,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     return {status:'CORE_APPROVED',generation:decision.generation,accepted:decision.accepted,
         retired:decision.retired,expired:decision.expired,
         withheldByDateGate:candidatesBeforeDateGate-batch.listings.length,
+        regulatorDiscovery:discovery ? await discovery : null,
         unavailableSources:decision.unavailableSources||[]};
 }
 

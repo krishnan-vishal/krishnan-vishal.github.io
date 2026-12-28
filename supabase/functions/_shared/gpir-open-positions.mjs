@@ -421,6 +421,51 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
 
 export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null } = {}) {
     if (source?.paymentScope?.startsWith('EXCLUDED_') || source?.sourceType==='RECOGNIZED_PORTAL') throw new Error('VACANCY_SOURCE_OUT_OF_SCOPE');
+    if (source?.adapter === 'official-careers-jsonld-v1') {
+        const board = safeHttps(source.feedUrl);
+        if (!board || board.port || board.search || board.hash || source.approved !== true ||
+            source.enabled !== true || source.completeSnapshot !== true || source.sourceType !== 'OFFICIAL_EMPLOYER' ||
+            !source.sourceHosts?.includes(board.hostname) || !source.employerNames?.length)
+            throw Error('VACANCY_SOURCE_NOT_AUTHORIZED');
+        const html = await getText(board.href, fetchImpl, 'html');
+        const documents = [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)]
+            .map(match => JSON.parse(match[1]));
+        const lists = documents.flatMap(doc => Array.isArray(doc) ? doc : [doc])
+            .flatMap(doc => [doc, ...(Array.isArray(doc?.['@graph']) ? doc['@graph'] : [])])
+            .filter(doc => doc?.['@type'] === 'ItemList' && doc.url === board.href);
+        const list = lists[0];
+        if (lists.length !== 1 || !Array.isArray(list.itemListElement) ||
+            list.numberOfItems !== list.itemListElement.length || 'nextItem' in list || 'nextPage' in list)
+            throw Error('VACANCY_CAREER_INVENTORY_INCOMPLETE');
+        const rows = [];
+        const ids = new Set();
+        for (const entry of list.itemListElement) {
+            const job = entry?.item;
+            const id = job?.identifier?.value;
+            const jobUrl = safeHttps(job?.url);
+            if (job?.['@type'] !== 'JobPosting' || typeof id !== 'string' || !/^[a-z0-9._-]{1,100}$/i.test(id) ||
+                ids.has(id) || !jobUrl || jobUrl.port || jobUrl.href === board.href ||
+                !source.sourceHosts.includes(jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
+                throw Error('VACANCY_CAREER_INVENTORY_IDENTITY');
+            ids.add(id);
+            if (job.active === false || job.status === 'CLOSED') continue;
+            const day = postingDay(job.datePosted);
+            const deadline = job.validThrough ? postingDay(job.validThrough) : null;
+            if (!day || (job.validThrough && !deadline)) throw Error('VACANCY_CAREER_POSTING_DATE');
+            if (!eligiblePostingDay(day, now)) continue;
+            const country = countryOf(job, countryRegistry);
+            const application = safeHttps(job.directApplyUrl || job.applicationUrl);
+            if (!country || !application || application.port || application.href === board.href ||
+                !source.applicationHosts?.includes(application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
+            const places = Array.isArray(job.jobLocation) ? job.jobLocation : [job.jobLocation];
+            const location = [...new Set(places.map(place => clean(place?.address?.addressLocality)).filter(Boolean)), country.country].join(', ');
+            const row = boardRecord({ id, title: job.title, description: job.description, department: job.occupationalCategory,
+                country, location, source, now, day, deadline, type: job.employmentType,
+                mode: job.jobLocationType === 'TELECOMMUTE' ? 'remote' : null, jobUrl: jobUrl.href, applicationUrl: application.href });
+            if (row && eligiblePaymentsVacancy(row, source)) rows.push(normalizeVacancy(row, { source, now }));
+        }
+        return rows;
+    }
     if (['workable-public-v1','greenhouse-job-board-v1'].includes(source?.adapter)) {
         return (await fetchPublicJobBoard(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
     }

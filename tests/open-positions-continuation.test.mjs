@@ -2,7 +2,36 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDates} from '../supabase/functions/_shared/gpir-open-positions-freshness.mjs';
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
+import {fetchStructuredSource} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
+test('official employer HTML requires a complete structured inventory and an allowlisted application URL', async () => {
+    const host = 'jobs.example.test';
+    const url = 'https://' + host + '/careers';
+    const source = { sourceId: 'exchange-fixture', publisher: 'Fixture Exchange',
+        adapter: 'official-careers-jsonld-v1', paymentScope: 'PAYMENTS', sourceType: 'OFFICIAL_EMPLOYER',
+        approved: true, enabled: true, completeSnapshot: true, feedUrl: url,
+        sourceHosts: [host], applicationHosts: [host], employerNames: ['Fixture Exchange'] };
+    const posting = { '@type': 'JobPosting', identifier: { value: 'ROLE-1' },
+        hiringOrganization: { name: 'Fixture Exchange' }, title: 'Settlement Analyst',
+        datePosted: '2026-12-23', validThrough: '2026-12-29',
+        url: url + '/role-1', directApplyUrl: url + '/role-1/apply',
+        jobLocation: { address: { addressCountry: 'KW', addressLocality: 'Kuwait City' } } };
+    const inventory = { '@type': 'ItemList', url, numberOfItems: 1, itemListElement: [{ item: posting }] };
+    const run = () => fetchStructuredSource(source, { now,
+        countryRegistry: [{ countryCode: 'KW', country: 'Kuwait', region: 'GCC & MIDDLE EAST' }],
+        fetchImpl: async (target, options) => {
+            assert.equal(target, url);
+            assert.equal(options.redirect, 'error');
+            return new Response('<script type="application/ld+json">' + JSON.stringify(inventory) + '</script>',
+                { headers: { 'content-type': 'text/html' } });
+        }
+    });
+    assert.equal((await run())[0].source.postedAt, '2026-12-23');
+    posting.directApplyUrl = 'https://other.example.test/apply';
+    await assert.rejects(run, /VACANCY_CAREER_APPLICATION_IDENTITY/);
+    inventory.numberOfItems = 2;
+    await assert.rejects(run, /VACANCY_CAREER_INVENTORY_INCOMPLETE/);
+});
 const src={sourceId:'lever-fixture',adapter:'lever-postings-v0',site:'fixture'};
 const record=(id,postedAt)=>({dedupeKey:'lever-fixture:'+id,requisitionId:id,source:{sourceId:src.sourceId,url:'https://jobs.lever.co/fixture/'+id,...(postedAt?{postedAt}:{})},applicationUrl:'https://jobs.lever.co/fixture/'+id+'/apply'});
 const html=(r,date,url=r.source.url)=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'JobPosting',url,identifier:{value:r.requisitionId},datePosted:date})+'</script>';

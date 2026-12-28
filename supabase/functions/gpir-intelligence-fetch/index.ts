@@ -1,4 +1,5 @@
 import { acquireVacancyCycle } from '../_shared/gpir-open-positions-cycle.mjs';
+import { discoverCbkExchangeCompanies } from '../_shared/gpir-open-positions-regulators.mjs';
 import vacancyRegistry from '../../../assets/data/open-positions-sources.json' with { type: 'json' };
 import vacancyCountries from '../../../assets/data/fx/country-currency-registry.json' with { type: 'json' };
 import postgres from "npm:postgres@3.4.7";
@@ -848,6 +849,7 @@ export default {
           try {
             const result = await acquireVacancyCycle({
               sources: vacancyRegistry.sources, countryRegistry: vacancyCountries.countries,
+              discoverRegulator: discoverCbkExchangeCompanies,
               async rpc(name: string, args: Record<string, unknown>) {
                 const { data, error } = await ctx.supabaseAdmin.rpc(name, args);
                 if (error) throw Error("VACANCY_CORE_UNAVAILABLE");

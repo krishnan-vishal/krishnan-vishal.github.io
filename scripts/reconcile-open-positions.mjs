@@ -36,6 +36,20 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if (withheldByDateGate !== null && (!Number.isSafeInteger(withheldByDateGate) || withheldByDateGate < 0))
         throw Error('VACANCY_MOVEMENT_RECEIPT_INVALID');
     if (movements) movements.withheldByDateGate = withheldByDateGate;
+    const regulatorDiscovery = cycle.regulatorDiscovery ?? null;
+    if (regulatorDiscovery && (regulatorDiscovery.regulator !== 'CBK' ||
+        !['DISCOVERED', 'UNAVAILABLE'].includes(regulatorDiscovery.status) ||
+        (regulatorDiscovery.status === 'DISCOVERED' && (
+            regulatorDiscovery.countryCode !== 'KW' ||
+            regulatorDiscovery.register !== 'https://www.cbk.gov.kw/en/supervision/regulated-entities/exchange-companies' ||
+            !Array.isArray(regulatorDiscovery.employers) || !regulatorDiscovery.employers.length ||
+            regulatorDiscovery.employers.some(entry => typeof entry?.employer !== 'string' ||
+                !entry.employer.trim() || entry.employer.length > 220 || /[<>\r\n]/.test(entry.employer))
+        )))) throw Error('VACANCY_REGULATOR_RECEIPT_INVALID');
+    const regulatorCoverage = regulatorDiscovery?.status === 'DISCOVERED'
+        ? { regulator: 'CBK', countryCode: 'KW', register: regulatorDiscovery.register,
+            employers: regulatorDiscovery.employers.map(entry => entry.employer) }
+        : regulatorDiscovery ? { regulator: 'CBK', status: 'UNAVAILABLE' } : null;
     const unavailableSources=cycle.unavailableSources??[];
     if(!Array.isArray(unavailableSources)||unavailableSources.length>250||unavailableSources.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,80}$/.test(s)))throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
     const call=async body=>{
@@ -84,7 +98,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if(!identity(proposed)||!['UNCHANGED','PRIMARY_MISSING','MIRRORED_PENDING_ACTIVATION'].includes(proposed.status))throw Error('VACANCY_EDITION_NOT_READY');
     let verified=await read(proposed);
     const unchanged=proposed.status==='UNCHANGED';
-    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,movements,distribution,relayAttempts:0};
+    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,movements,distribution,regulatorCoverage,relayAttempts:0};
     if((unchanged&&verified==='MISSING')||proposed.status==='PRIMARY_MISSING'){
         const recovered=await call({action:'vacancy-prepare',recover:true});
         if(recovered.status!=='MIRRORED_PENDING_ACTIVATION'||!same(proposed,recovered))throw Error('VACANCY_RECOVERY_IDENTITY');
@@ -94,7 +108,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const {editionId,generation,digest,recordCount}=proposed;
     const activated=await call({action:'vacancy-activate',editionId,generation,digest});
     if(activated.status!=='VERIFIED'||!same(proposed,activated))throw Error('VACANCY_ACTIVATION_UNVERIFIED');
-    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,movements,distribution,relayAttempts:1};
+    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,movements,distribution,regulatorCoverage,relayAttempts:1};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
