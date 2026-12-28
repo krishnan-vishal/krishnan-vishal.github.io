@@ -183,3 +183,25 @@ test('Structured expert tenure merges overlapping employment, refuses future/unk
     assert.throws(()=>calculateExpertTenure([{...periods[0],endExclusive:'2028-01-01'}],checkedAt));
     assert.throws(()=>calculateExpertTenure([{...periods[0],start:'2008'}],checkedAt));
 });
+
+test('The entitled reader adapter preserves the exact sourced badge fields through the current eight-parameter RPC', async () => {
+    const card = {id, name:'Example Expert', verifiedYears:26, nationality:{code:'CH',label:'Swiss',source:officialBio},
+        portrait:{url:'https://example.org/portrait.jpg',identityConfirmed:true,reuseLicense:'Fixture license'}};
+    const payload=await expertDirectory(new URLSearchParams({region:'SEPA / Europe / UK',jurisdiction:'Switzerland'}),'ALLOW',async filters=>{
+        assert.equal(Object.keys(filters).length,8);
+        assert.equal(filters.p_jurisdiction,'Switzerland');
+        return {cards:[card],total:1,jurisdictions:['Switzerland']};
+    });
+    assert.deepEqual(payload.cards,[card]);
+});
+test('Regional, alphabetical and individual badges share the same compact identity and verified flag treatment',()=>{
+    const script=readFileSync('assets/js/domain-experts.mjs','utf8');
+    const css=readFileSync('assets/css/domain-experts.css','utf8');
+    assert.match(script,/badgeCopy\(p, element\('strong'\)\)/);
+    assert.match(script,/badgeCopy\(card, heading\)/);
+    assert.match(script,/years \+ ' years of verified experience'/);
+    assert.match(script,/\(card\.topics \|\| \[\]\)\.slice\(0, 3\)/);
+    assert.match(script,/flag\.src='\/assets\/icons\/flags\/'\+nationality\.code\.toLowerCase\(\)\+'\.svg'/);
+    assert.match(css,/\.region-card\.has-people > ul \{\s*grid-template-columns:minmax\(0,1fr\)/);
+    assert.match(css,/\.expert-badge-experience \{color:#087339/);
+});
