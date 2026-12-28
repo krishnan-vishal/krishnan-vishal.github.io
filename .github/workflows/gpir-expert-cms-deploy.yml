@@ -9,6 +9,9 @@ on:
       - 'apps/gpir-cms/src/collections/EditorialMetadata.ts'
       - 'apps/gpir-cms/src/admin/DomainExpertControls.tsx'
       - 'apps/gpir-cms/src/release/domain-expert-endpoint.ts'
+      - 'apps/gpir-cms/src/release/expert-master.mjs'
+      - 'apps/gpir-cms/src/release/expert-master.d.mts'
+      - 'apps/gpir-cms/src/release/expert-master-primary.ts'
 
 permissions:
   contents: read
