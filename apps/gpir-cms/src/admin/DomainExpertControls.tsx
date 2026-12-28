@@ -2,6 +2,7 @@
 
 import { useAuth, useDocumentInfo } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
+import { calculateExpertTenure } from '../lib/domain-expert.mjs'
 
 const identity = /^gpir-expert:[0-9a-f]{32}$/
 const base = '/api/editorial-metadata'
@@ -32,6 +33,8 @@ export function ExpertReviewBatch() {
             p.state !== 'REVIEW' || typeof p.name !== 'string' || !p.name.trim() ||
             typeof record.sourceValidationSummary !== 'string' || !record.sourceValidationSummary.trim())
           throw Error('Invalid or duplicate REVIEW record')
+        // Validate all structured new evidence before any candidate is staged.
+        if (p.tenurePeriods != null) calculateExpertTenure(p.tenurePeriods, p.checkedAt)
         keys.add(record.sourceRecordKey)
       }
       for (const record of records) {
@@ -43,13 +46,14 @@ export function ExpertReviewBatch() {
         if (!Array.isArray(docs)) throw Error('Invalid lookup receipt')
         if (docs.length) { existing++; continue }
         const p = record.sourcePayload
+        const tenure = p.tenurePeriods == null ? null : calculateExpertTenure(p.tenurePeriods, p.checkedAt)
         // An AA review batch can never assert owner clearance. Only an admin
         // may separately edit a persisted expert and release it.
         const data = {
           sourceRecordKey: key,
           sourceValidationSummary: record.sourceValidationSummary,
-          sourcePayload: { ...p, state: 'REVIEW',
-            review: { ...(p.review || {}), ownerApproved: false, publicationClearance: false,
+          sourcePayload: { ...p, ...(tenure ? { verifiedYears: tenure.completedYears } : {}), state: 'REVIEW',
+            review: { ...(p.review || {}), ...(tenure ? { tenure: false } : {}), ownerApproved: false, publicationClearance: false,
               ownerApprovalReference: '', sanctionsScreeningScope: 'Pending owner publication clearance' } },
         }
         const response = await request(base, { method: 'POST', body: JSON.stringify(data) })
@@ -66,7 +70,7 @@ export function ExpertReviewBatch() {
   }
   return <details style={{marginBlock: '1rem'}}>
     <summary>AA expert review batch (private)</summary>
-    <p>Paste structured source-evidence records. Existing records are never overwritten; nothing is published by this action.</p>
+    <p>Paste structured source-evidence records. Existing records are never overwritten; nothing is published by this action. Optional tenurePeriods use sourced start and exclusive end dates; overlapping intervals count once and calculated years still require owner review.</p>
     <textarea aria-label="AA expert review JSON" rows={6} value={input} onChange={e=>setInput(e.target.value)} style={{width:'100%'}} disabled={busy}/>
     <button type="button" disabled={busy || !input.trim()} onClick={stage}>{busy ? 'Staging…' : 'Stage private expert reviews'}</button>
     <p role="status">{result}</p>

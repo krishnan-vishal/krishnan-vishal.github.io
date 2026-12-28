@@ -2,6 +2,7 @@ import { confirmedAdminWebSession } from '../_shared/gpir-admin-web.mjs';
 import { publicVacancy } from '../_shared/gpir-open-positions.mjs';
 import { isGpirMcpOAuthRequest } from '../_shared/gpir-mcp-oauth.mjs';
 import { expertDirectory } from "../_shared/gpir-expert-directory.mjs";
+import { industryDirectory } from "../_shared/gpir-industry-directory.mjs";
 import { resolveSubscriberAccess } from "../_shared/gpir-reader-entitlement.mjs";
 
 const origin = "https://fintechoisis.com";
@@ -89,10 +90,11 @@ Deno.serve(async (request) => {
         }
         const experts = params.get('catalog') === 'experts';
         const fintech = params.get('catalog') === 'fintech';
+        const industry = params.get('catalog') === 'industry';
         const previewOnly = fintech && params.get('view') === 'preview';
         const token = request.headers.get("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
         const access = token && !previewOnly
-            ? await resolveSubscriberAccess({ supabaseUrl: projectUrl, serviceKey, accessToken: token, adminReaderId: Deno.env.get("GPIR_ADMIN_READER_ID"), ...(!fintech && !experts && { directoryQaReaderId: qaReaderId, directoryQaEmail: 'testxyz@fintechoisis.com' }) })
+            ? await resolveSubscriberAccess({ supabaseUrl: projectUrl, serviceKey, accessToken: token, adminReaderId: Deno.env.get("GPIR_ADMIN_READER_ID"), ...(!fintech && !experts && !industry && { directoryQaReaderId: qaReaderId, directoryQaEmail: 'testxyz@fintechoisis.com' }) })
             : { decision: "UNAUTHENTICATED" };
         if (access.decision === "ERROR") return reply({ error: "DIRECTORY_UNAVAILABLE" }, 503);
         const full = access.decision === "ALLOW";
@@ -136,6 +138,28 @@ Deno.serve(async (request) => {
             const published=manifest.routes.filter((row:any)=>eligible.has(row.identity)&&row.authAuthority==='supabase'&&row.controlledValidation===false&&/^\/[a-z0-9][a-z0-9-]*\/$/.test(row.route||''));
             const count=(type:string)=>new Set(published.filter((row:any)=>String(row.publicationType).toLowerCase().replace(/ /g,'-')===type).map((row:any)=>row.identity)).size;
             return reply({schemaVersion:1,countries:countries.size,bankEntries:directory.filter(row=>row.kind==='bank').length,associationEntries:directory.filter(row=>row.kind==='association').length,consumed:urls.size,evidencedChapters:count('research-chapter'),evidencedReports:count('research-publication')});
+        }
+        if (industry) {
+            // Existing human subscription authority; no QA exemption, public preview,
+            // new database grant, machine scope, publication or mutation.
+            return reply(await industryDirectory(params, access.decision, async () => {
+                const rows: unknown[] = [];
+                for (let offset = 0; offset < 2000; offset += 100) {
+                    const query = new URLSearchParams({
+                        select: 'source_id,source_name,source_status,trust_tier,country,region_tags,category,official_url',
+                        source_status: 'eq.GREEN', order: 'source_id', limit: '100', offset: String(offset)
+                    });
+                    const result = await fetch(projectUrl + '/rest/v1/source_registry?' + query, {
+                        headers: databaseHeaders, redirect: 'error', signal: AbortSignal.timeout(5000)
+                    });
+                    if (!result.ok) throw Error('Industry directory unavailable');
+                    const page = await result.json();
+                    if (!Array.isArray(page) || page.length > 100) throw Error('Invalid industry registry page');
+                    rows.push(...page);
+                    if (page.length < 100) return rows;
+                }
+                throw Error('Industry registry bound exceeded');
+            }));
         }
         if (experts) {
             databaseHeaders.set("Content-Type", "application/json");
