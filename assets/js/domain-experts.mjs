@@ -20,8 +20,9 @@ function countryOptions(published = []) {
     const names = region ? (geography[region] || '').split('|') : Object.values(geography).flatMap(value => value.split('|'));
     return [...new Set([...names, ...published].filter(Boolean))].sort((a,b) => a.localeCompare(b));
 }
-let activeView = 'profiles';
-let filters = new URLSearchParams();
+const profileId = new URLSearchParams(location.search).get('profile') || '';
+let activeView = profileId ? 'alphabet' : 'profiles';
+let filters = new URLSearchParams(profileId ? { profile: profileId } : {});
 let selectedButton = null;
 let pending = null;
 let session;
@@ -94,6 +95,7 @@ function portraitNode(card) {
     const url = safeUrl(card.portrait?.url);
     if (!url || !card.portrait.identityConfirmed || !card.portrait.reuseLicense) return fallback;
     const image = element('img');
+    image.className = 'expert-portrait';
     image.alt = '';
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
@@ -101,30 +103,39 @@ function portraitNode(card) {
     image.src = url;
     return image;
 }
+// Identical visual badge for regional, alphabetical and selected profile views.
+function badgeCopy(card, nameNode) {
+    const info = element(nameNode.tagName === 'H2' ? 'div' : 'span');
+    info.className = 'expert-badge-copy';
+    nameNode.replaceChildren();
+    nameWithFlag(nameNode, card);
+    const employer = card.employer === 'Bank for International Settlements' ? 'BIS' : card.employer;
+    const role = element('span', [card.title, employer].filter(Boolean).join(' · '));
+    role.className = 'expert-badge-role';
+    if (card.employer) role.title = card.employer;
+    info.append(nameNode, role);
+    const years = experienceYears(card);
+    if (years !== null) {
+        const experience = element('span', years + ' years of verified experience');
+        experience.className = 'expert-badge-experience';
+        info.append(experience);
+    }
+    const keywords = element('span');
+    keywords.className = 'expert-badge-tags';
+    for (const topic of (card.topics || []).slice(0, 3)) keywords.append(element('span', topic));
+    if (keywords.childElementCount) info.append(keywords);
+    return info;
+}
 function showProfile(card, button, focus = true) {
     selectedButton?.removeAttribute('aria-current');
     selectedButton = button;
     button.setAttribute('aria-current', 'true');
-    heading.replaceChildren();
-    nameWithFlag(heading, card);
     get('placeholder').hidden = true;
     get('browser').classList.add('has-profile');
     detail.replaceChildren();
     const identity = element('div');
-    identity.className = 'expert-profile-identity';
-    const photo = portraitNode(card);
-    const bio = element('div');
-    bio.className = 'expert-identity-copy';
-    bio.append(element('strong',card.title), element('p',card.employer),
-        element('p',card.jurisdiction),
-        element('small','Verified '+card.checkedAt));
-    const years=experienceYears(card);
-    if(years!==null) {
-        const experience=element('span', years+'+ years of verified experience');
-        experience.className='expert-experience';
-        bio.append(experience);
-    }
-    identity.append(photo,bio);
+    identity.className = 'expert-reference-badge expert-selected-badge';
+    identity.append(portraitNode(card), badgeCopy(card, heading));
     const tabs = element('div');
     tabs.className = 'expert-profile-tabs';
     tabs.setAttribute('role','group');
@@ -183,6 +194,11 @@ function showProfile(card, button, focus = true) {
             group.append(nationality);
         }
         if (card.tenureEvidence) group.append(claim(card.tenureEvidence));
+        if (card.portrait?.identityConfirmed && card.portrait.reuseLicense && safeUrl(card.portrait.url)) {
+            const credit = element('p', 'Portrait · ' + card.portrait.reuseLicense + ' · ');
+            credit.append(link(card.portrait.url, 'Image source'));
+            group.append(credit);
+        }
         container.append(group);
     }
     panel('Overview', section => {
@@ -199,6 +215,12 @@ function showProfile(card, button, focus = true) {
     back.type='button';back.className='expert-back';
     back.addEventListener('click',()=>selectedButton?.focus());
     detail.append(identity,tabs,panels,back);
+    if (/^gpir-expert:[0-9a-f]{32}$/.test(card.id || '')) {
+        const permalink = element('a','Permanent profile link');
+        permalink.href = route + '?profile=' + encodeURIComponent(card.id);
+        permalink.className = 'expert-permalink';
+        detail.append(permalink);
+    }
     if (focus) {
         heading.focus({preventScroll:true});
         heading.scrollIntoView({block:'nearest'});
@@ -208,6 +230,9 @@ function showProfile(card, button, focus = true) {
 function resetProfile() {
     selectedButton = null;
     get('browser').classList.remove('has-profile');
+    // Restore the heading before clearing the selected badge that owns it.
+    detail.parentElement.insertBefore(heading, get('placeholder'));
+    heading.classList.remove('expert-name');
     heading.textContent = 'Expert profile';
     get('placeholder').hidden = false;
     detail.replaceChildren();
@@ -227,9 +252,51 @@ function showView(view) {
     activeView = view;
     const byDomain = view === 'domain';
     get('show-domain').setAttribute('aria-pressed', String(byDomain));
-    get('show-profiles').setAttribute('aria-pressed', String(!byDomain));
+    get('show-profiles').setAttribute('aria-pressed', String(view === 'profiles'));
+    get('show-alphabet').setAttribute('aria-pressed', String(view === 'alphabet'));
+    get('alphabet').hidden = view !== 'alphabet';
     get('domains').hidden = !byDomain;
     get('browser').hidden = byDomain;
+}
+
+function personButton(p) {
+    const button = element('button');
+    button.className = 'expert-person-card expert-reference-badge';
+    button.append(portraitNode(p), badgeCopy(p, element('strong')));
+    button.type = 'button';
+    button.addEventListener('click', () => showProfile(p, button));
+    return button;
+}
+
+function renderAlphabeticalCards(profiles) {
+    cards.replaceChildren();
+    // SQL already sorted by canonical sort key and ID across page boundaries.
+    let selected = null;
+    const requested = filters.get('profile');
+    for (const p of profiles) {
+        const panel=element('div');
+        panel.className='region-card has-people expert-alphabet-card';
+        const button=personButton(p);
+        panel.append(button); cards.append(panel);
+        if (requested === p.id || (!requested && !selected)) selected = [p,button];
+    }
+    if (selected) showProfile(selected[0],selected[1],false);
+    if (!profiles.length) cards.append(element('p',requested ? 'This profile is not currently published or available.' : 'No published profiles match these selections.'));
+}
+
+function buildAlphabet() {
+    for (const letter of ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']) {
+        const button=element('button',letter || 'All');
+        button.type='button';
+        button.dataset.letter=letter;
+        button.setAttribute('aria-pressed','false');
+        button.addEventListener('click',()=>{
+            filters.delete('profile'); filters.delete('page');
+            if (letter) filters.set('letter',letter); else filters.delete('letter');
+            load();
+        });
+        get('alphabet').append(button);
+    }
 }
 
 function renderRegionalCards(profiles, jurisdictions) {
@@ -256,20 +323,7 @@ function renderRegionalCards(profiles, jurisdictions) {
         const list = element('ul');
         for (const p of people) {
             const row = element('li');
-            const button = element('button');
-            button.className = 'expert-person-card';
-            const info = element('span');
-            info.className = 'expert-person-info';
-            info.append(nameWithFlag(element('strong'),p), element('span', p.title), element('small', p.employer));
-            const years=experienceYears(p);
-            info.append(element('small', [p.jurisdiction,years!==null?years+'+ years':null].filter(Boolean).join(' · ')));
-            const keywords=element('span');
-            keywords.className='expert-card-tags';
-            for(const topic of (p.topics || []).slice(0,4)) keywords.append(element('span',topic));
-            info.append(keywords);
-            button.append(portraitNode(p), info);
-            button.type = 'button';
-            button.addEventListener('click', () => showProfile(p, button));
+            const button = personButton(p);
             if (!first) first=[p,button];
             row.append(button);
             list.append(row);
@@ -333,7 +387,7 @@ async function load() {
                 action.href = '/reader/my-gpir/';
             } else {
                 action.textContent = 'Sign in to access the subscriber directory';
-                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route);
+                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route + (filters.has('profile') ? '?profile=' + encodeURIComponent(filters.get('profile')) : ''));
             }
             access.hidden = false;
             status.textContent = 'The expert directory requires a GPIR subscription.';
@@ -350,7 +404,11 @@ async function load() {
         renderDomains(data.topics || []);
         options('region', [...new Set([...regions, ...(data.regions || [])])]);
         options('jurisdiction', countryOptions(data.jurisdictions || []));
-        renderRegionalCards(data.cards, data.jurisdictions || []);
+        get('results-title').textContent = activeView === 'alphabet' ? 'Published professionals · A–Z' : "Who's Who · Global and Regional";
+        for (const button of get('alphabet').children) button.setAttribute('aria-pressed',
+            String(!filters.has('profile') && button.dataset.letter === (filters.get('letter') || '')));
+        if (activeView === 'alphabet') renderAlphabeticalCards(data.cards);
+        else renderRegionalCards(data.cards, data.jurisdictions || []);
         const page = Number(filters.get('page') || 1);
         const total = data.total;
         status.textContent = total + ' matching published expert profiles.';
@@ -367,13 +425,17 @@ async function load() {
 
 form.elements.namedItem('region').addEventListener('change', () => {
     form.elements.namedItem('jurisdiction').value = '';
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     options('jurisdiction', countryOptions());
     load();
 });
 form.addEventListener('submit', event => {
     event.preventDefault();
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     load();
 });
 form.addEventListener('reset', () => {
@@ -388,7 +450,15 @@ for (const [id, delta] of [['previous', -1], ['next', 1]]) {
     });
 }
 get('show-domain').addEventListener('click', () => showView('domain'));
-get('show-profiles').addEventListener('click', () => showView('profiles'));
+get('show-profiles').addEventListener('click', () => {
+    filters.delete('letter'); filters.delete('profile'); filters.delete('page');
+    showView('profiles'); load();
+});
+get('show-alphabet').addEventListener('click', () => {
+    filters.delete('page'); filters.delete('profile');
+    showView('alphabet'); load();
+});
+buildAlphabet();
 try {
     session = await window.GPIRReaderAuth?.sessionReady;
 } catch {}
