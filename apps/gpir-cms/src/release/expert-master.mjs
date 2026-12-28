@@ -1,5 +1,6 @@
 // One permanent, compact master index; individual signed child records remain
 // authoritative and independent. The manifest never embeds profile bodies.
+// Changes to this shared contract require paired Primary and BCP deployments.
 export const expertMasterIdentity = 'gpir:domain-experts:master'
 export const expertMasterPrimaryKey = 'gpir-expert-master:whos-who'
 export const expertMasterSecondaryKey = 'bcp:expert-master:whos-who'

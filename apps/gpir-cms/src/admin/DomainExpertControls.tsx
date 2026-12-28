@@ -108,7 +108,9 @@ export function ExpertReleaseControl() {
       const r = await request('/api/release/domain-expert', { method:'POST', body:JSON.stringify({id:doc.sourceRecordKey}) })
       const receipt = await r.json()
       if (!r.ok && receipt.core === 'VERIFIED' && receipt.bcp === 'PENDING_RETRY') {
-        setResult('Reader sync confirmed; signed recovery or master publication receipt pending. Retry the same saved record.')
+        setResult('Reader sync confirmed; signed recovery or master publication receipt pending (' +
+          (receipt.error === 'EXPERT_MASTER_PRIMARY_SYNC_UNAVAILABLE' ? 'Primary master readback' : 'Secondary master receipt') +
+          '). Retry the same saved record.')
         return
       }
       if (!r.ok || receipt.id !== doc.sourceRecordKey || receipt.state !== doc.sourcePayload.state || !receipt.revision ||
