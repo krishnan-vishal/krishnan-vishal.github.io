@@ -80,6 +80,7 @@ returns jsonb language sql stable security definer set search_path='' as $$
     select jsonb_build_object(
       'generation',s.generation::text,
       'sourceChanged',s.source_config is distinct from p_sources,
+      'sourceConfig',coalesce(s.source_config,'[]'::jsonb),
       'unavailableSources',to_jsonb(s.unavailable_sources),
       'hasExpired',exists(select 1 from public.gpir_open_positions_active where expires_at<=now()),
       'schedule',public.gpir_open_positions_schedule_state(),

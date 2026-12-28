@@ -59,6 +59,55 @@ test('M40 accepts distinct configured registers and refuses a changed official U
     await assert.rejects(run([...regulatorDiscovery, regulatorDiscovery[0]]), /VACANCY_REGULATOR_RECEIPT_INVALID/);
     await assert.rejects(run([{ ...regulatorDiscovery[0], register: 'https://other.example.test/' }]), /VACANCY_REGULATOR_RECEIPT_INVALID/);
 });
+
+test('matched reviewed sources persist through Core even with zero jobs, while inaccessible sources stay withheld', async () => {
+    const register = vacancyRegisters.find(entry => entry.id === 'sg-mas-payments');
+    const source = name => ({
+        sourceId: 'workable-' + name, publisher: name, site: name, sourceType: 'OFFICIAL_EMPLOYER',
+        paymentScope: 'PAYMENTS', adapter: 'workable-public-v1', approved: false, enabled: false,
+        completeSnapshot: false, employerNames: [name],
+        feedUrl: 'https://apply.workable.com/api/v1/widget/accounts/' + name + '?details=true',
+        sourceHosts: ['apply.workable.com'], applicationHosts: ['apply.workable.com'],
+        regulatoryQualification: { autoPromote: true, registerId: register.id, legalName: name,
+            classification: 'Major Payment Institution' }
+    });
+    const sources = ['empty', 'offline', 'unmatched'].map(source);
+    let persisted = [];
+    let due = true;
+    let staged;
+    const requests = [];
+    const run = () => acquireVacancyCycle({
+        sources, countryRegistry: [],
+        rpc: async (name, args) => {
+            if (name === 'gpir_open_positions_cycle_state') return { generation: '1', sourceConfig: persisted,
+                schedule: { discoverDue: due, validateDue: due }, active: [] };
+            assert.equal(name, 'gpir_open_positions_decide_cycle');
+            assert.deepEqual(args.p_approved_sources, staged.sources);
+            persisted = staged.sources;
+            return { status: 'APPROVED', accessClass: 'ENTITLED', rawDigest: 'a'.repeat(64) };
+        },
+        stage: async batch => {
+            staged = batch;
+            return 'a'.repeat(36);
+        },
+        fetchImpl: async url => {
+            requests.push(url);
+            return url.includes('/empty?') ? Response.json({ name: 'empty', jobs: [] }) : new Response(null, { status: 503 });
+        },
+        discoverRegulator: async () => [{ id: register.id, register: register.url, countryCode: register.countryCode,
+            scope: register.scope, status: 'DISCOVERED', employers: ['empty', 'offline'].map(employer =>
+                ({ employer, classification: 'Major Payment Institution' })) }]
+    });
+    const accepted = await run();
+    assert.deepEqual(accepted.qualification, { matched: 2, promoted: 1, verifiedEmpty: 1, unavailable: 1 });
+    assert.deepEqual(accepted.verifiedEmptySources, ['workable-empty']);
+    assert.deepEqual(persisted.map(item => item.sourceId), ['workable-empty']);
+    assert.equal(staged.listings.length, 0);
+    assert.equal(requests.length, 2);
+    due = false;
+    assert.equal((await run()).status, 'NOT_DUE');
+    assert.equal(requests.length, 2);
+});
 test('only explicit missing edition is recoverable; wrong auth or signature never activates',async()=>{
     const s=scenario({unchanged:true,missing:true});assert.equal((await reconcileVacancies(env,s.fetchImpl)).status,'VERIFIED');
     assert.deepEqual(s.calls,['acquire','prepare','read','recover','read','activate']);

@@ -7,6 +7,8 @@ begin
        or has_function_privilege('gpir_m31_stage_client','public.gpir_open_positions_decide_cycle(uuid,jsonb)','EXECUTE')
        or has_function_privilege('service_role','public.gpir_open_positions_sync(jsonb)','EXECUTE')
        or has_function_privilege('anon','public.gpir_open_positions_reader(jsonb)','EXECUTE')
+       or has_function_privilege('anon','public.gpir_open_positions_cycle_state(jsonb)','EXECUTE')
+       or has_function_privilege('authenticated','public.gpir_open_positions_cycle_state(jsonb)','EXECUTE')
        or has_function_privilege('authenticated','public.gpir_open_positions_catalogue()','EXECUTE') then
         raise exception 'VACANCY_PERMISSION_BOUNDARY';
     end if;
@@ -27,6 +29,9 @@ begin
     if v->>'status'<>'REFUSED' then raise exception 'RAW_SOURCE_OVERRIDE'; end if;
     v:=public.gpir_open_positions_decide_cycle(raw_id,source);
     if v->>'status'<>'APPROVED' or v->>'accepted'<>'1' then raise exception 'CORE_REFUSED %',v; end if;
+    if public.gpir_open_positions_cycle_state(source)->'sourceConfig' is distinct from source then
+        raise exception 'APPROVED_SOURCE_CONFIG_NOT_REPLAYABLE';
+    end if;
     if public.gpir_open_positions_catalogue()->>'status'<>'WITHHELD' or jsonb_array_length(public.gpir_open_positions_reader('{}'))<>0 then raise exception 'UNSIGNED_RECORD_LEAK'; end if;
     v:=public.gpir_open_positions_prepare_edition(); pending:=v->'package';
     if v->>'status'<>'APPROVED' or jsonb_array_length(pending->'records')<>1 then raise exception 'PACKAGE_INVALID %',v; end if;

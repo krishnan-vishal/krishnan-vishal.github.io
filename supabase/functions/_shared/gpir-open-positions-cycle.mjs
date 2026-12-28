@@ -1,5 +1,12 @@
 import { scopeOriginalPostingDates } from './gpir-open-positions-freshness.mjs';
 import { runOpenPositionsCycle } from './gpir-open-positions-lifecycle.mjs';
+import { fetchStructuredSource } from './gpir-open-positions.mjs';
+import { regulatorPromotionMatch, regulatorPromotionPolicy } from './gpir-open-positions-regulators.mjs';
+
+const canonical = value => Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+        ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+const sameSources = (left, right) => JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
 
 async function phase(code,operation) {
     try { return await operation(); } catch { throw Error(code); }
@@ -10,20 +17,66 @@ async function phase(code,operation) {
 // applies the exact batch in one transaction. Counts here are approvals only.
 export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage, discoverRegulator, fetchImpl=fetch, now=new Date() }) {
     const enabled = sources.filter(s=>s.approved===true&&s.enabled===true&&s.completeSnapshot===true);
+    const fixedSourceCount = enabled.length;
     // The production registry must not activate a bank or an uncorroborated recruiter.
     if(enabled.some(s=>s.paymentScope?.startsWith('EXCLUDED_')||s.sourceType==='RECOGNIZED_PORTAL'))throw Error('VACANCY_SOURCE_OUT_OF_SCOPE');
     const state=await phase('VACANCY_STATE_WITHHELD',()=>rpc('gpir_open_positions_cycle_state',{p_sources:enabled}));
     if(!state||!/^\d{1,18}$/.test(state.generation||'')||!state.schedule||!Array.isArray(state.active))
         throw Error('VACANCY_CYCLE_STATE_INVALID');
-    const discoverDue=state.sourceChanged===true||state.schedule.discoverDue===true;
-    const validateDue=state.sourceChanged===true||state.schedule.validateDue===true;
+    const prior = Array.isArray(state.sourceConfig) ? state.sourceConfig : null;
+    const pending = [];
+    const retained = [];
+    const sourceIds = new Set(enabled.map(source => source.sourceId));
+    for (const source of sources) {
+        const policy = regulatorPromotionPolicy(source);
+        if (!policy || sourceIds.has(source.sourceId)) continue;
+        sourceIds.add(source.sourceId);
+        const approved = { ...source, approved: true, enabled: true, completeSnapshot: true };
+        const previous = prior?.find(record => record.sourceId === source.sourceId);
+        if (previous && sameSources(previous, approved)) retained.push(approved);
+        else pending.push({ approved, policy });
+    }
+    const bySourceId = (left, right) => left.sourceId.localeCompare(right.sourceId);
+    enabled.push(...retained.sort(bySourceId));
+    const sourceChanged = prior ? !sameSources(prior, enabled) : state.sourceChanged === true;
+    const discoverDue=sourceChanged||state.schedule.discoverDue===true;
+    const validateDue=sourceChanged||state.schedule.validateDue===true;
     if(!discoverDue&&!validateDue&&state.hasExpired!==true)return {status:'NOT_DUE',unavailableSources:state.unavailableSources||[]};
     const discovery = discoverDue && discoverRegulator
-        ? Promise.resolve().then(() => discoverRegulator(fetchImpl)).catch(() => [])
+        ? await Promise.resolve().then(() => discoverRegulator(fetchImpl)).catch(() => [])
         : null;
-    const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
+    const qualification = { matched: 0, promoted: 0, verifiedEmpty: 0, unavailable: 0 };
+    const preloaded = new Map();
     const lookupHints=new Map();
-    const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,isolateUnavailable:true,async rpc(name,args) {
+    if (discovery?.length && prior) {
+        const matched = pending.filter(entry => regulatorPromotionMatch(entry.policy, discovery));
+        qualification.matched = matched.length;
+        const budget = AbortSignal.timeout(20000);
+        const boundedFetch = (url, options = {}) => fetchImpl(url, {
+            ...options, signal: AbortSignal.any([budget, ...(options.signal ? [options.signal] : [])])
+        });
+        for (let offset = 0; offset < matched.length; offset += 4) {
+            if (budget.aborted) { qualification.unavailable += matched.length - offset; break; }
+            const group = matched.slice(offset, offset + 4);
+            const inventories = await Promise.allSettled(group.map(({ approved }) =>
+                fetchStructuredSource(approved, { fetchImpl: boundedFetch, now, countryRegistry, lookupHints })));
+            for (const [index, inventory] of inventories.entries()) {
+                if (inventory.status !== 'fulfilled' ||
+                    new Set(inventory.value.map(record => record.dedupeKey)).size !== inventory.value.length) {
+                    qualification.unavailable++;
+                    continue;
+                }
+                const source = group[index].approved;
+                retained.push(source);
+                preloaded.set(source.sourceId, inventory.value);
+                qualification.promoted++;
+                if (!inventory.value.length) qualification.verifiedEmpty++;
+            }
+        }
+    }
+    enabled.splice(fixedSourceCount, enabled.length - fixedSourceCount, ...retained.sort(bySourceId));
+    const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
+    const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,preloaded,isolateUnavailable:true,async rpc(name,args) {
         switch(name){
             case 'gpir_open_positions_sync_source_registry': return 0;
             case 'gpir_open_positions_retire_expired': return 0;
@@ -47,7 +100,8 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
         retired:decision.retired,expired:decision.expired,
         withheldByDateGate:candidatesBeforeDateGate-batch.listings.length,
         verifiedEmptySources:report.verifiedEmptySources||[],
-        regulatorDiscovery:discovery ? await discovery : null,
+        regulatorDiscovery:discovery,
+        qualification,
         unavailableSources:decision.unavailableSources||[]};
 }
 

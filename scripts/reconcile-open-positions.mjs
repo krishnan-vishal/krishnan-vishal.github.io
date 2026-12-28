@@ -37,6 +37,15 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if (withheldByDateGate !== null && (!Number.isSafeInteger(withheldByDateGate) || withheldByDateGate < 0))
         throw Error('VACANCY_MOVEMENT_RECEIPT_INVALID');
     if (movements) movements.withheldByDateGate = withheldByDateGate;
+    const qualification = cycle.qualification ?? null;
+    if (qualification && (!['matched', 'promoted', 'verifiedEmpty', 'unavailable'].every(key =>
+        Number.isSafeInteger(qualification[key]) && qualification[key] >= 0) ||
+        qualification.promoted + qualification.unavailable !== qualification.matched ||
+        qualification.verifiedEmpty > qualification.promoted)) throw Error('VACANCY_QUALIFICATION_RECEIPT_INVALID');
+    const promotionCounts = qualification ? {
+        matched: qualification.matched, promoted: qualification.promoted,
+        verifiedEmpty: qualification.verifiedEmpty, unavailable: qualification.unavailable
+    } : null;
     const regulatorDiscovery = cycle.regulatorDiscovery ?? null;
     const byRegister = new Map(vacancyRegisters.map(register => [register.id, register]));
     const observed = new Set();
@@ -121,7 +130,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     if(!identity(proposed)||!['UNCHANGED','PRIMARY_MISSING','MIRRORED_PENDING_ACTIVATION'].includes(proposed.status))throw Error('VACANCY_EDITION_NOT_READY');
     let verified=await read(proposed);
     const unchanged=proposed.status==='UNCHANGED';
-    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,relayAttempts:0};
+    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,promotionCounts,relayAttempts:0};
     if((unchanged&&verified==='MISSING')||proposed.status==='PRIMARY_MISSING'){
         const recovered=await call({action:'vacancy-prepare',recover:true});
         if(recovered.status!=='MIRRORED_PENDING_ACTIVATION'||!same(proposed,recovered))throw Error('VACANCY_RECOVERY_IDENTITY');
@@ -131,7 +140,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const {editionId,generation,digest,recordCount}=proposed;
     const activated=await call({action:'vacancy-activate',editionId,generation,digest});
     if(activated.status!=='VERIFIED'||!same(proposed,activated))throw Error('VACANCY_ACTIVATION_UNVERIFIED');
-    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,relayAttempts:1};
+    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,verifiedEmptySources,movements,distribution,regulatorCoverage,promotionCounts,relayAttempts:1};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

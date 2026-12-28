@@ -9,6 +9,30 @@ export function regulatorIdentity(value) {
     return value.normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
+// A deployment reviews the policy inputs (legal identity, register and exact
+// acquisition contract). Weekly evidence may satisfy that policy but cannot
+// introduce or modify outbound origins, trusted classes or employer aliases.
+export function regulatorPromotionPolicy(source) {
+    const rule = source?.regulatoryQualification;
+    if (!rule || rule.autoPromote !== true || source.sourceType !== 'OFFICIAL_EMPLOYER' ||
+        source.paymentScope !== 'PAYMENTS' ||
+        !['lever-postings-v0', 'smartrecruiters-postings-v1', 'teamtailor-rss-v1',
+            'workable-public-v1', 'greenhouse-job-board-v1', 'official-careers-jsonld-v1'].includes(source.adapter) ||
+        typeof rule.legalName !== 'string' || !regulatorIdentity(rule.legalName) ||
+        typeof rule.classification !== 'string' || !rule.classification.trim()) return null;
+    const register = vacancyRegisters.find(profile => profile.id === rule.registerId);
+    if (!register || !['cbk-html', 'mas-print', 'austrac-network-html'].includes(register.format)) return null;
+    return { rule, register };
+}
+
+export function regulatorPromotionMatch(policy, reports) {
+    return reports.some(report => report.id === policy.register.id &&
+        report.register === policy.register.url && report.scope === policy.register.scope &&
+        report.countryCode === policy.register.countryCode && report.status === 'DISCOVERED' &&
+        report.employers?.some(entry => regulatorIdentity(entry.employer) === regulatorIdentity(policy.rule.legalName) &&
+            entry.classification === policy.rule.classification));
+}
+
 function cbkRows(html) {
     const entries = [...html.matchAll(/<div class="list-item list-office">\s*<h4>\s*<span class="counter">(\d+)\.<\/span>([^<]+)<\/h4>\s*<ul\b[^>]*>([\s\S]*?)<\/ul>/g)];
     const markers = html.match(/<div class="list-item list-office">/g) || [];
