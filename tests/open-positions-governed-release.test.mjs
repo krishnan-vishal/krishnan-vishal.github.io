@@ -46,6 +46,43 @@ test('unchanged editions do not relay again', async()=>{
     assert.deepEqual(s.calls,['acquire','prepare','read']);
 });
 
+test('master-only transition compacts an unchanged edition after signed independent storage readback', async () => {
+    const calls = [];
+    let legacy = 2;
+    const storage = () => ({ mode: 'MASTER', masterBodies: 1, legacyBodies: legacy });
+    const proof = value => {
+        const body = JSON.stringify(stable({ editionId: p.editionId, generation: p.generation, digest, storage: value }));
+        return { sha256: createHash('sha256').update(body).digest('hex'),
+            signature: createHmac('sha256',env.GPIR_BCP_READ_SECRET).update(body).digest('hex') };
+    };
+    const run = tamper => reconcileVacancies(env, async (url, options) => {
+        const input = JSON.parse(options.body);
+        if (url.includes('/functions/v1/')) return Response.json({ status: 'NOT_DUE' });
+        if (url.includes('/bcp/read')) {
+            calls.push('independent-read');
+            const value = storage();
+            const storageIntegrity = proof(value);
+            if (tamper) storageIntegrity.signature = '0'.repeat(64);
+            return Response.json({ ...signed, storage: value, storageIntegrity });
+        }
+        calls.push(input.action);
+        if (input.action === 'vacancy-prepare') return Response.json({ ...receipt, status: 'UNCHANGED', storage: storage() });
+        assert.equal(input.compact, true);
+        assert.equal(input.digest, digest);
+        legacy = 0;
+        return Response.json({ ...receipt, status: 'VERIFIED', storage: storage() });
+    });
+    await assert.rejects(run(true), /VACANCY_SECONDARY_STORAGE_RECEIPT_INVALID/);
+    assert.deepEqual(calls.splice(0), ['vacancy-prepare', 'independent-read']);
+    const migrated = await run(false);
+    assert.equal(migrated.relayAttempts, 0);
+    assert.equal(migrated.storage.primary.legacyBodies, 0);
+    assert.equal(migrated.storage.secondary.legacyBodies, 0);
+    assert.deepEqual(calls.splice(0), ['vacancy-prepare', 'independent-read', 'vacancy-activate', 'independent-read']);
+    assert.equal((await run(false)).status, 'RETAINED_UNCHANGED');
+    assert.deepEqual(calls, ['vacancy-prepare', 'independent-read']);
+});
+
 test('M40 accepts distinct configured registers and refuses a changed official URL', async () => {
     const ids = ['kw-cbk', 'sg-mas-payments', 'au-austrac-networks'];
     const regulatorDiscovery = ids.map(id => {

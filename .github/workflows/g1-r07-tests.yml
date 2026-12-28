@@ -434,6 +434,9 @@ jobs:
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
           const acquisitionPaths=new Set([
             'scripts/gpir-native-reconstruction.json',
+            'apps/gpir-cms/src/release/vacancy-catalogue.mjs','apps/gpir-cms/src/release/vacancy-catalogue.d.mts',
+            'apps/gpir-cms/src/release/vacancy-release.ts','apps/gpir-cms/src/release/secondary-relay.ts',
+            'apps/gpir-cms/test/vacancy-release.test.ts',
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
             'assets/css/open-positions-endorsement.css','pages/repository/open-positions.html',
             'assets/branding/career-atlas/signature-sans.woff','assets/branding/career-atlas/signature-display-regular.woff2','assets/branding/career-atlas/signature-display-bold.woff2',
