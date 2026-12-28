@@ -66,7 +66,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "nalamoney",
-            "feedUrl": "https://www.workable.com/api/accounts/nalamoney?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/nalamoney?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -77,11 +77,11 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://apply.workable.com/nalamoney/; official public ATS board: https://apply.workable.com/nalamoney/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / cross-border PSP; priority Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://apply.workable.com/nalamoney/; official public ATS board: https://apply.workable.com/nalamoney/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / cross-border PSP; priority Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/nalamoney/; direct public Workable inventory independently checked. Payments employer; no licence claim.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -98,7 +98,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "moyasar-financial-company-1",
-            "feedUrl": "https://www.workable.com/api/accounts/moyasar-financial-company-1?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/moyasar-financial-company-1?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -109,18 +109,19 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://www.moyasar.com/en/careers/; official public ATS board: https://apply.workable.com/moyasar-financial-company-1/; documented public inventory: https://workable.readme.io/reference/jobs-1; PSP / gateway; priority GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://www.moyasar.com/en/careers/; official public ATS board: https://apply.workable.com/moyasar-financial-company-1/; documented public inventory: https://workable.readme.io/reference/jobs-1; PSP / gateway; priority GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/moyasar-financial-company-1/; direct public Workable inventory independently checked. SAMA licensed Moyasar Financial Company for e-commerce payment services: https://sama.gov.sa/en-US/MediaCenter/News/Pages/news-741.aspx. Current SAMA payments register lists the EMI (unified number 7010466964): https://sama.gov.sa/en-US/Supervision/LicenseEntities/Pages/Licensed_Payment_Service_Providers_companies.aspx.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
             "employerNames": [
                 "Moyasar",
                 "Moyasar Financial Company",
-                "Moyasar Financial Company 1"
+                "Moyasar Financial Company 1",
+                "Moyasar Financial Company"
             ]
         },
         {
@@ -278,7 +279,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "youtrip",
-            "feedUrl": "https://www.workable.com/api/accounts/youtrip?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/youtrip?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -289,8 +290,8 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://apply.workable.com/youtrip/; official public ATS board: https://apply.workable.com/youtrip/; documented public inventory: https://workable.readme.io/reference/jobs-1; Digital wallet / cross-border payments; priority Singapore/APAC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
+            "approvalReference": "Employer careers: https://apply.workable.com/youtrip/; official public ATS board: https://apply.workable.com/youtrip/; documented public inventory: https://workable.readme.io/reference/jobs-1; Digital wallet / cross-border payments; priority Singapore/APAC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/youtrip/; direct public Workable inventory independently checked. The Singapore entity is a MAS Major Payment Institution: https://eservices.mas.gov.sg/fid/institution/detail/227802-YOU-TECHNOLOGIES-GROUP-SINGAPORE-PTE-LTD. Direct inventory responded, but the governed board verifier rejected the inventory; hold until identity and application links verify.",
+            "verifiedAt": "2026-12-28",
             "approved": false,
             "enabled": false,
             "completeSnapshot": false,
@@ -335,7 +336,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "transfermate",
-            "feedUrl": "https://www.workable.com/api/accounts/transfermate?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/transfermate?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -367,7 +368,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "paysend",
-            "feedUrl": "https://www.workable.com/api/accounts/paysend?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/paysend?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -1187,7 +1188,7 @@
             "category": "MTO / cross-border PSP",
             "officialCareerUrl": "https://apply.workable.com/nalamoney/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct board is now configured for governed acquisition under workable-nalamoney; signed production delivery remains unevidenced."
         },
         {
             "region": "GCC & Middle East",
@@ -1195,7 +1196,7 @@
             "category": "PSP / gateway",
             "officialCareerUrl": "https://www.moyasar.com/en/careers/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct board is now configured for governed acquisition under workable-moyasar-financial-company-1; signed production delivery remains unevidenced."
         },
         {
             "region": "APAC / Africa / GCC & Middle East",
@@ -1211,7 +1212,7 @@
             "category": "Digital wallet / cross-border payments",
             "officialCareerUrl": "https://apply.workable.com/youtrip/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct inventory responded; governed board verification failed. Remains withheld."
         },
         {
             "region": "Global / SEPA / North America",

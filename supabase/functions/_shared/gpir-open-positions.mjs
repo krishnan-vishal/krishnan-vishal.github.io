@@ -370,7 +370,7 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
     if(source?.approved!==true||source.enabled!==true||source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||
        !/^[a-z0-9][a-z0-9-]{0,79}$/.test(source.site||'')||!Array.isArray(source.employerNames)||!source.employerNames.length)throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const workable=source.adapter==='workable-public-v1';
-    const url=workable?'https://www.workable.com/api/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
+    const url=workable?'https://apply.workable.com/api/v1/widget/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
     if(source.feedUrl!==url||!source.sourceHosts?.includes(new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const payload=await publicBoardJson(url,fetchImpl),jobs=payload?.jobs;
     if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||

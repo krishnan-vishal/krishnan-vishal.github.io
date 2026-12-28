@@ -230,3 +230,11 @@ existing entitlement source hash. Update reconstructed source fingerprints only,
 not the live bundle pins. The currently protected directory is still retained;
 no unrelated deployment or authorization is introduced. Hosted CI and actual
 release acceptance remain pending.
+
+## 28 December 2026 — Workable source activation and signed movement receipts
+
+Base `73f215ad66295ab1956216e4a861b5d63dd7f734`. Reconciled 33 source records (22 enabled, 11 withheld) and 37 qualification queue records without deleting prior source decisions. The five withheld Workable aliases returned redirects to the exact public career-widget inventory. Use the pinned direct endpoint and keep redirect denial. Moyasar (SAMA EMI, unified number 7010466964) and NALA passed the governed source adapter. The real read-only acquisition accepted two Moyasar vacancies in Saudi Arabia and two NALA vacancies in the UAE and UK with explicit original dates. No licensing assertion is made for NALA. YouTrip has MAS evidence but failed the existing board gate; TransferMate and Paysend returned zero jobs and remain disabled. No recruiter lacking independently matched employer and application evidence was enabled. Greenhouse candidates remain withheld pending their original link contracts.
+
+Production M40 runs 52139188777 and 52171544942 retained signed generation 16 with 59 records, zero relay attempts and no unavailable sources. Run 52201241133 signed and activated generation 18 with 43 records, one relay and no unavailable sources. The older receipt omits Core counters, so the net movement of minus 16 cannot be decomposed from those artifacts. New receipts carry Core accepted operations, retirements, expiries and date-gate withholding plus employer count and regional distribution from the independently verified signed edition. Accepted Core operations may include updates; these aggregates are edition counts.
+
+Local focused tests: 21 passed. No design, scheduler, access policy, source retirement rule, or signed eligibility gate was changed. Roll back by reviewed revert of the acquisition and receipt delta. The regulator-wide discovery and recruiter delivery requirements remain open. Exact-head CI and owner merge approval precede any production publication from these sources.

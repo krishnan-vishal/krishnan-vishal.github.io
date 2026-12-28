@@ -112,7 +112,7 @@ test('independent receipt rejects missing or forged individual signature',async(
 
 test('partial employer failure is scoped and never treated as a confirmed vacancy closure',async()=>{
     const now=new Date('2026-12-24T10:00:00Z');
-    const source=id=>({sourceId:'workable-'+id,publisher:id,site:id,sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',approved:true,enabled:true,completeSnapshot:true,employerNames:[id],feedUrl:'https://www.workable.com/api/accounts/'+id+'?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']});
+    const source=id=>({sourceId:'workable-'+id,publisher:id,site:id,sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',approved:true,enabled:true,completeSnapshot:true,employerNames:[id],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/'+id+'?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']});
     const bad=source('unavailable'),good=source('verified');
     let staged;
     const result=await acquireVacancyCycle({sources:[bad,good],countryRegistry:[{countryCode:'AE',country:'United Arab Emirates',region:'GCC'}],now,

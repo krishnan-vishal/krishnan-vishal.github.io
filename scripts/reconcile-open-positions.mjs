@@ -27,6 +27,15 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     }
     const cycle=await acquired.json();
     if(!['CORE_APPROVED','NOT_DUE'].includes(cycle.status))throw Error('VACANCY_CORE_NOT_APPROVED');
+    const movements = cycle.status === 'CORE_APPROVED'
+        ? { accepted: cycle.accepted, retired: cycle.retired, expired: cycle.expired }
+        : null;
+    if (movements && Object.values(movements).some(value => !Number.isSafeInteger(value) || value < 0))
+        throw Error('VACANCY_MOVEMENT_RECEIPT_INVALID');
+    const withheldByDateGate = cycle.withheldByDateGate ?? null;
+    if (withheldByDateGate !== null && (!Number.isSafeInteger(withheldByDateGate) || withheldByDateGate < 0))
+        throw Error('VACANCY_MOVEMENT_RECEIPT_INVALID');
+    if (movements) movements.withheldByDateGate = withheldByDateGate;
     const unavailableSources=cycle.unavailableSources??[];
     if(!Array.isArray(unavailableSources)||unavailableSources.length>250||unavailableSources.some(s=>typeof s!=='string'||!/^[a-z0-9-]{1,80}$/.test(s)))throw Error('VACANCY_SOURCE_RECEIPT_INVALID');
     const call=async body=>{
@@ -34,6 +43,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
         if(!r.ok)throw Error('VACANCY_PRIMARY_WITHHELD');
         return r.json();
     };
+    let distribution;
     const read=async edition=>{
         const r=await post(secondary,{authorization:'Bearer '+readKey},{vacancyEditionId:edition.editionId,generation:edition.generation});
         if(r.status===404){
@@ -60,13 +70,21 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
             if(receipt?.digest!==item.digest||!validVacancyDigest(receipt.signature)||
                !timingSafeEqual(Buffer.from(signature,'hex'),Buffer.from(receipt.signature,'hex')))throw Error('VACANCY_SECONDARY_ITEM_SIGNATURE');
         }
+        const employers = new Set();
+        const byRegion = new Map();
+        for (const record of p.records) {
+            employers.add(record.employer.trim().toLowerCase());
+            const region = typeof record.region === 'string' && record.region.trim() ? record.region : 'UNSPECIFIED';
+            byRegion.set(region, (byRegion.get(region) || 0) + 1);
+        }
+        distribution = { employers: employers.size, byRegion: Object.fromEntries([...byRegion].sort()) };
         return 'VERIFIED';
     };
     const proposed=await call({action:'vacancy-prepare'});
     if(!identity(proposed)||!['UNCHANGED','PRIMARY_MISSING','MIRRORED_PENDING_ACTIVATION'].includes(proposed.status))throw Error('VACANCY_EDITION_NOT_READY');
     let verified=await read(proposed);
     const unchanged=proposed.status==='UNCHANGED';
-    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,relayAttempts:0};
+    if(unchanged&&verified==='VERIFIED')return {status:'RETAINED_UNCHANGED',editionId:proposed.editionId,generation:proposed.generation,digest:proposed.digest,recordCount:proposed.recordCount,cycle:cycle.status,unavailableSources,movements,distribution,relayAttempts:0};
     if((unchanged&&verified==='MISSING')||proposed.status==='PRIMARY_MISSING'){
         const recovered=await call({action:'vacancy-prepare',recover:true});
         if(recovered.status!=='MIRRORED_PENDING_ACTIVATION'||!same(proposed,recovered))throw Error('VACANCY_RECOVERY_IDENTITY');
@@ -76,7 +94,7 @@ export async function reconcileVacancies(env,fetchImpl=fetch) {
     const {editionId,generation,digest,recordCount}=proposed;
     const activated=await call({action:'vacancy-activate',editionId,generation,digest});
     if(activated.status!=='VERIFIED'||!same(proposed,activated))throw Error('VACANCY_ACTIVATION_UNVERIFIED');
-    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,relayAttempts:1};
+    return {status:'VERIFIED',editionId,generation,digest,recordCount,cycle:cycle.status,unavailableSources,movements,distribution,relayAttempts:1};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

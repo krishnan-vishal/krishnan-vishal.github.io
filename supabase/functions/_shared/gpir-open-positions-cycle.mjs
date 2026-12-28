@@ -33,6 +33,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
         }
     }}));
     if(discoverDue||validateDue)batch.unavailableSources=report.unavailableSources;
+    const candidatesBeforeDateGate = batch.listings.length;
     batch.listings=await phase('VACANCY_DATE_SCOPE_WITHHELD',()=>scopeOriginalPostingDates(batch.listings,{active:state.active,sourceRegistry:enabled,now,fetchImpl,maxLookups:240,maxParallel:12,lookupBudgetMs:35000,lookupHints}));
     const id=await phase('VACANCY_RAW_STAGE_WITHHELD',()=>stage(batch));
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('VACANCY_RAW_RECEIPT_INVALID');
@@ -40,6 +41,8 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     if(decision?.status!=='APPROVED'||decision.accessClass!=='ENTITLED'||
       !/^[a-f0-9]{64}$/.test(decision.rawDigest||''))throw Error('VACANCY_CORE_APPROVAL_REFUSED');
     return {status:'CORE_APPROVED',generation:decision.generation,accepted:decision.accepted,
-        retired:decision.retired,expired:decision.expired,unavailableSources:decision.unavailableSources||[]};
+        retired:decision.retired,expired:decision.expired,
+        withheldByDateGate:candidatesBeforeDateGate-batch.listings.length,
+        unavailableSources:decision.unavailableSources||[]};
 }
 
