@@ -6,12 +6,13 @@
 <title>Trusted Source Network · FINTECHOISIS GPIR</title>
 <link rel="stylesheet" href="/assets/css/reader-auth.css?v=3">
 <link rel="stylesheet" href="/assets/css/gpir-fintech-source-network.css?v=20261123template">
+<link rel="stylesheet" href="/assets/css/gpir-industry-directory.css?v=20261228">
 </head>
 <body class="fintech-network">
 <header class="mast"><a class="brand" href="/"><img src="/assets/branding/logos/fo-mark.svg" width="46" height="46" alt=""><span><strong>GPIR</strong><small>FINTECHOISIS</small></span></a><div><h1>Global Announcements — Trusted Source Network</h1><p id="entryContext">Fintech associations, payment systems and validation sources</p></div><div data-gpir-reader-actions data-reader-auth-state="fallback" aria-label="Reader account actions"><a class="gpir-reader-action" data-reader-auth-action="sign-in" href="/reader/sign-in/?returnTo=%2Fpages%2Fintelligence%2Ftrusted-source-network.html">Sign in</a><a class="gpir-reader-action" data-reader-auth-action="create-account" href="/reader/create-account/?returnTo=%2Fpages%2Fintelligence%2Ftrusted-source-network.html">Create account</a></div></header>
 <div class="strip"><a href="/#market-ribbon"><strong>Live Global Alerts · 12 hours</strong></a><span id="alertState" role="status">Checking live alerts…</span><a href="/pages/intelligence/index.html">View archive →</a></div>
-<main class="shell">
-<aside><nav aria-label="Source Network navigation"><a href="/">GPIR Home</a><a href="/reader/my-gpir/" id="myGpirBack" hidden>← Back to My GPIR</a><a href="/#market-ribbon">Live Alerts</a><a href="#network" aria-current="page">Source Network</a><a href="#filters">Browse by Region</a><a href="#source-categories">By Category</a><a href="/pages/risk/global-central-banks.html">Global Central Banks</a><a href="/pages/intelligence/index.html">Historical Archive</a><a href="/?ask=Fintech%20association%20and%20payment%20system%20sources#gpir-search">ASK GPIR</a></nav></aside>
+<main class="shell" id="source-network-main">
+<aside><nav aria-label="Source Network navigation"><a href="/">GPIR Home</a><a href="/reader/my-gpir/" id="myGpirBack" hidden>← Back to My GPIR</a><a href="/#market-ribbon">Live Alerts</a><a href="#network" aria-current="page">Source Network</a><a href="?view=industry">Industry Directory · A–Z</a><a href="#filters">Browse by Region</a><a href="#source-categories">By Category</a><a href="/pages/risk/global-central-banks.html">Global Central Banks</a><a href="/pages/intelligence/index.html">Historical Archive</a><a href="/?ask=Fintech%20association%20and%20payment%20system%20sources#gpir-search">ASK GPIR</a></nav></aside>
 <section id="network" aria-labelledby="title">
 <div class="metrics">
 <div><span aria-hidden="true">✓</span><div><strong id="approved">—</strong>Approved in this catalog</div></div>
@@ -30,10 +31,37 @@
 <div class="lower-strips"><section class="workflow"><h2>Source to intelligence workflow</h2><ol><li>Discover</li><li>Fetch &amp; parse</li><li>Classify</li><li>Validate</li><li>Publish</li><li>Archive</li><li>Index</li></ol></section>
 <section class="workflow" id="source-categories"><h2>Source categories</h2><div id="categoryLinks"></div></section></div>
 </section></main>
+<main id="industry-directory" class="industry-directory" hidden>
+<nav aria-label="Repository navigation" class="industry-navigation">
+<a href="/#repository">Repository</a>
+<a href="/top-global-cross-border-payments-companies-industry-participants-gpir-research-fintechoisis/">Industry research chapter</a>
+<a href="/pages/intelligence/domain-experts.html">Domain Experts &amp; Global Leaders</a>
+<a href="/pages/intelligence/trusted-source-network.html">Trusted Source Network</a>
+</nav>
+<section aria-labelledby="industry-heading">
+<h2 id="industry-heading">Industry Directory</h2>
+<p>Browse institutions and payment organisations with current GREEN source-registry qualification. Source qualification does not certify licensing, performance, or endorsement.</p>
+<p id="industry-status" role="status" aria-live="polite">Checking directory access…</p>
+<p id="industry-access" hidden><a href="/reader/sign-in/?returnTo=%2Fpages%2Fintelligence%2Ftrusted-source-network.html%3Fview%3Dindustry">Sign in to access the directory</a></p>
+<div id="industry-browser" hidden>
+<form id="industry-filters" aria-label="Industry directory filters">
+<label>Search name or specialty <input name="q" type="search" maxlength="100"></label>
+<label>Region <select name="region"><option value="">All regions</option></select></label>
+<label>Country <select name="country"><option value="">All countries</option></select></label>
+<label>Industry <select name="category"><option value="">All industries</option></select></label>
+<button type="submit">Apply</button><button type="reset">Reset</button>
+</form>
+<nav id="industry-letters" aria-label="Alphabetical index"></nav>
+<div id="industry-cards" class="industry-cards"></div>
+<nav id="industry-pagination" aria-label="Directory pages" hidden>
+<button type="button" id="industry-previous">Previous</button>
+<span id="industry-page-label"></span>
+<button type="button" id="industry-next">Next</button>
+</nav></div></section></main>
 <footer>FINTECHOISIS · Global Payments Intelligence Repository</footer>
 <script src="/assets/js/gpir-supabase-public-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.min.js"></script>
 <script src="/scripts/m34/supabase-browser-client.js"></script>
 <script src="/assets/js/gpir-reader-auth.js"></script>
-<script type="module" src="/assets/js/gpir-fintech-source-network.mjs?v=20261123access"></script>
+<script type="module" src="/assets/js/gpir-directory-entry.mjs?v=20261228"></script>
 </body></html>

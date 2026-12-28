@@ -383,6 +383,21 @@ export function renderProtectedPublication({ document, container, publication })
     appendRichText(document, body, publication.body);
     if (body.childNodes.length) fragment.append(body);
   }
+  // Exact institutional research chapter; keep its approved CMS content and
+  // canonical URL. This is a link to a separate entitled source-registry view.
+  if (publication.identity === 'VK-GPIR-P-000000000020-8') {
+    const directory = document.createElement('section');
+    directory.className = 'gpir-publication-summary';
+    const heading = document.createElement('h2'); heading.textContent = 'Industry Directory';
+    const anchor = document.createElement('a');
+    anchor.href = '/pages/intelligence/trusted-source-network.html?view=industry';
+    anchor.textContent = 'Browse registry-qualified institutions A–Z';
+    const people = document.createElement('a');
+    people.href = '/pages/intelligence/domain-experts.html';
+    people.textContent = 'Domain Experts & Global Leaders';
+    const links = document.createElement('p'); links.append(anchor, ' · ', people);
+    directory.append(heading, links); fragment.append(directory);
+  }
   if (Array.isArray(publication.historicalEditions) && publication.historicalEditions.length) {
     const historical = document.createElement('section'); historical.className = 'gpir-historical-editions';
     const historicalHeading = document.createElement('h2'); historicalHeading.textContent = 'Historical editions';

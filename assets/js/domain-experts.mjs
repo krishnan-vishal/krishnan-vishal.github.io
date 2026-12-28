@@ -20,8 +20,9 @@ function countryOptions(published = []) {
     const names = region ? (geography[region] || '').split('|') : Object.values(geography).flatMap(value => value.split('|'));
     return [...new Set([...names, ...published].filter(Boolean))].sort((a,b) => a.localeCompare(b));
 }
-let activeView = 'profiles';
-let filters = new URLSearchParams();
+const profileId = new URLSearchParams(location.search).get('profile') || '';
+let activeView = profileId ? 'alphabet' : 'profiles';
+let filters = new URLSearchParams(profileId ? { profile: profileId } : {});
 let selectedButton = null;
 let pending = null;
 let session;
@@ -199,6 +200,12 @@ function showProfile(card, button, focus = true) {
     back.type='button';back.className='expert-back';
     back.addEventListener('click',()=>selectedButton?.focus());
     detail.append(identity,tabs,panels,back);
+    if (/^gpir-expert:[0-9a-f]{32}$/.test(card.id || '')) {
+        const permalink = element('a','Permanent profile link');
+        permalink.href = route + '?profile=' + encodeURIComponent(card.id);
+        permalink.className = 'expert-permalink';
+        detail.append(permalink);
+    }
     if (focus) {
         heading.focus({preventScroll:true});
         heading.scrollIntoView({block:'nearest'});
@@ -227,9 +234,60 @@ function showView(view) {
     activeView = view;
     const byDomain = view === 'domain';
     get('show-domain').setAttribute('aria-pressed', String(byDomain));
-    get('show-profiles').setAttribute('aria-pressed', String(!byDomain));
+    get('show-profiles').setAttribute('aria-pressed', String(view === 'profiles'));
+    get('show-alphabet').setAttribute('aria-pressed', String(view === 'alphabet'));
+    get('alphabet').hidden = view !== 'alphabet';
     get('domains').hidden = !byDomain;
     get('browser').hidden = byDomain;
+}
+
+function personButton(p) {
+    const button = element('button');
+    button.className = 'expert-person-card';
+    const info = element('span');
+    info.className = 'expert-person-info';
+    info.append(nameWithFlag(element('strong'),p), element('span', p.title), element('small', p.employer));
+    const years=experienceYears(p);
+    info.append(element('small', [p.jurisdiction,years!==null?years+'+ years':null].filter(Boolean).join(' · ')));
+    const keywords=element('span');
+    keywords.className='expert-card-tags';
+    for(const topic of (p.topics || []).slice(0,4)) keywords.append(element('span',topic));
+    info.append(keywords);
+    button.append(portraitNode(p), info);
+    button.type = 'button';
+    button.addEventListener('click', () => showProfile(p, button));
+    return button;
+}
+
+function renderAlphabeticalCards(profiles) {
+    cards.replaceChildren();
+    // SQL already sorted by canonical sort key and ID across page boundaries.
+    let selected = null;
+    const requested = filters.get('profile');
+    for (const p of profiles) {
+        const panel=element('div');
+        panel.className='region-card has-people';
+        const button=personButton(p);
+        panel.append(button); cards.append(panel);
+        if (requested === p.id || (!requested && !selected)) selected = [p,button];
+    }
+    if (selected) showProfile(selected[0],selected[1],false);
+    if (!profiles.length) cards.append(element('p',requested ? 'This profile is not currently published or available.' : 'No published profiles match these selections.'));
+}
+
+function buildAlphabet() {
+    for (const letter of ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']) {
+        const button=element('button',letter || 'All');
+        button.type='button';
+        button.dataset.letter=letter;
+        button.setAttribute('aria-pressed','false');
+        button.addEventListener('click',()=>{
+            filters.delete('profile'); filters.delete('page');
+            if (letter) filters.set('letter',letter); else filters.delete('letter');
+            load();
+        });
+        get('alphabet').append(button);
+    }
 }
 
 function renderRegionalCards(profiles, jurisdictions) {
@@ -256,20 +314,7 @@ function renderRegionalCards(profiles, jurisdictions) {
         const list = element('ul');
         for (const p of people) {
             const row = element('li');
-            const button = element('button');
-            button.className = 'expert-person-card';
-            const info = element('span');
-            info.className = 'expert-person-info';
-            info.append(nameWithFlag(element('strong'),p), element('span', p.title), element('small', p.employer));
-            const years=experienceYears(p);
-            info.append(element('small', [p.jurisdiction,years!==null?years+'+ years':null].filter(Boolean).join(' · ')));
-            const keywords=element('span');
-            keywords.className='expert-card-tags';
-            for(const topic of (p.topics || []).slice(0,4)) keywords.append(element('span',topic));
-            info.append(keywords);
-            button.append(portraitNode(p), info);
-            button.type = 'button';
-            button.addEventListener('click', () => showProfile(p, button));
+            const button = personButton(p);
             if (!first) first=[p,button];
             row.append(button);
             list.append(row);
@@ -333,7 +378,7 @@ async function load() {
                 action.href = '/reader/my-gpir/';
             } else {
                 action.textContent = 'Sign in to access the subscriber directory';
-                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route);
+                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route + (filters.has('profile') ? '?profile=' + encodeURIComponent(filters.get('profile')) : ''));
             }
             access.hidden = false;
             status.textContent = 'The expert directory requires a GPIR subscription.';
@@ -350,7 +395,11 @@ async function load() {
         renderDomains(data.topics || []);
         options('region', [...new Set([...regions, ...(data.regions || [])])]);
         options('jurisdiction', countryOptions(data.jurisdictions || []));
-        renderRegionalCards(data.cards, data.jurisdictions || []);
+        get('results-title').textContent = activeView === 'alphabet' ? 'Published professionals · A–Z' : "Who's Who · Global and Regional";
+        for (const button of get('alphabet').children) button.setAttribute('aria-pressed',
+            String(!filters.has('profile') && button.dataset.letter === (filters.get('letter') || '')));
+        if (activeView === 'alphabet') renderAlphabeticalCards(data.cards);
+        else renderRegionalCards(data.cards, data.jurisdictions || []);
         const page = Number(filters.get('page') || 1);
         const total = data.total;
         status.textContent = total + ' matching published expert profiles.';
@@ -367,13 +416,17 @@ async function load() {
 
 form.elements.namedItem('region').addEventListener('change', () => {
     form.elements.namedItem('jurisdiction').value = '';
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     options('jurisdiction', countryOptions());
     load();
 });
 form.addEventListener('submit', event => {
     event.preventDefault();
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     load();
 });
 form.addEventListener('reset', () => {
@@ -388,7 +441,15 @@ for (const [id, delta] of [['previous', -1], ['next', 1]]) {
     });
 }
 get('show-domain').addEventListener('click', () => showView('domain'));
-get('show-profiles').addEventListener('click', () => showView('profiles'));
+get('show-profiles').addEventListener('click', () => {
+    filters.delete('letter'); filters.delete('profile'); filters.delete('page');
+    showView('profiles'); load();
+});
+get('show-alphabet').addEventListener('click', () => {
+    filters.delete('page'); filters.delete('profile');
+    showView('alphabet'); load();
+});
+buildAlphabet();
 try {
     session = await window.GPIRReaderAuth?.sessionReady;
 } catch {}

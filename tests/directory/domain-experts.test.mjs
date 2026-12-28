@@ -94,3 +94,92 @@ test('Compact overview keeps career detail optional and uses evidence-backed fla
     assert.match(script,/panel\('Highlights'/);
     assert.doesNotMatch(script.slice(script.indexOf("panel('Overview'"),script.indexOf("panel('Highlights'")),/card\.career/);
 });
+
+test('A–Z expert browse reuses the existing bounded RPC and canonical lookup refuses mismatched profiles', async () => {
+    await expertDirectory(new URLSearchParams({ letter: 'm', region: 'APAC', page: '2' }), 'ALLOW', async filters => {
+        assert.equal(filters.p_letter, 'M');
+        assert.equal(filters.p_page, 2);
+        assert.equal(filters.p_region, 'APAC');
+        return { cards: [], total: 0 };
+    });
+    await expertDirectory(new URLSearchParams({ profile: id, letter: 'A', region: 'APAC', page: '9' }), 'ALLOW', async filters => {
+        assert.equal(filters.p_query, id);
+        assert.equal(filters.p_region, '');
+        assert.equal(filters.p_letter, '');
+        assert.equal(filters.p_page, 1);
+        return { cards: [{id}], total: 1 };
+    });
+    await assert.rejects(expertDirectory(new URLSearchParams({profile:id}), 'ALLOW', async () => ({cards:[{id:'other'}],total:1})));
+    assert.equal((await expertDirectory(new URLSearchParams({profile:'invalid'}), 'ALLOW',
+        () => assert.fail('Invalid ID reached database'))).total, 0);
+});
+
+import { industryDirectory, industryProjection } from '../../supabase/functions/_shared/gpir-industry-directory.mjs';
+const institution = (id, name, props = {}) => ({
+    source_id: id, source_name: name, source_status: 'GREEN', trust_tier: 'T1',
+    country: 'Fixture country', category: 'Central Bank', official_url: 'https://example.org',
+    region_tags: ['APAC'], raw_private_field: 'withheld', ...props
+});
+test('Industry directory never queries registry on denied, guest or error access', async () => {
+    for (const access of ['UNAUTHENTICATED','DENY','ERROR'])
+        assert.deepEqual(await industryDirectory(new URLSearchParams(), access, () => assert.fail('Unauthorized query')), {access});
+});
+test('Only GREEN institution identities with safe official sources are projected; duplicates and ambiguities fail closed', () => {
+    const cards = industryProjection([
+        institution('A','Alpha Bank'), institution('B','Alpha Bank'),
+        institution('C','Beta Bank', {official_url:'https://beta.example.org'}),
+        institution('D','Candidate', {source_status:'AMBER'}),
+        institution('E','News aggregator', {category:'News aggregator'}),
+        institution('F','Unsafe', {official_url:'http://example.org'}),
+        institution('G','Conflict', {official_url:'https://foo.example.org'}),
+        institution('H','Conflict', {official_url:'https://bar.example.org'})
+    ]);
+    assert.deepEqual(cards.map(x=>x.name),['Alpha Bank','Beta Bank']);
+    assert.equal(cards[0].id,'A');
+    assert.equal(cards[0].initial,'A');
+    assert.equal('raw_private_field' in cards[0],false);
+    assert.equal('trust_tier' in cards[0],false);
+});
+test('Industry filters and exact page counts are server-side, not a full browser table', async () => {
+    const rows = Array.from({length:35},(_,i)=>institution('T'+i,'Alpha Bank '+String(i).padStart(2,'0')));
+    rows.push(institution('B','Beta Bank', {country:'Another country',region_tags:['GCC']}));
+    const result = await industryDirectory(new URLSearchParams({letter:'A',region:'APAC',page:'2'}),'ALLOW',async()=>rows);
+    assert.equal(result.total,35);
+    assert.equal(result.cards.length,15);
+    assert.equal(result.pageSize,20);
+    assert.equal(result.cards[0].name,'Alpha Bank 20');
+    assert.deepEqual(result.countries,['Another country','Fixture country']);
+    assert.deepEqual((await industryDirectory(new URLSearchParams({letter:'B',country:'Another country'}),'ALLOW',async()=>rows)).cards.map(x=>x.name),['Beta Bank']);
+});
+
+test('Directory runtime links retain the existing managed routes and do not add a separate public data source',()=>{
+    const chapter = readFileSync('assets/js/gpir-protected-publication.mjs','utf8');
+    assert.match(chapter,/publication\.identity === 'VK-GPIR-P-000000000020-8'/);
+    assert.match(chapter,/\/pages\/intelligence\/trusted-source-network\.html\?view=industry/);
+    const shell = readFileSync('pages/intelligence/trusted-source-network.html','utf8');
+    assert.match(shell,/id="industry-directory"[^>]*hidden/);
+    const entry = readFileSync('assets/js/gpir-directory-entry.mjs','utf8');
+    assert.match(entry,/gpir-fintech-source-network\.mjs\?v=20261123access/);
+    const edge = readFileSync('supabase/functions/gpir-source-directory/index.ts','utf8');
+    assert.match(edge,/!fintech && !experts && !industry/);
+    assert.match(edge,/source_status: 'eq.GREEN'/);
+    assert.match(edge,/MCP_GATEWAY_REQUIRED/);
+    const migration=readFileSync('supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql','utf8');
+    assert.match(migration,/release_through >= current_date/);
+    assert.match(migration,/and id = p_query/);
+    assert.doesNotMatch(migration,/grant\s+execute/i);
+});
+
+import { calculateExpertTenure } from '../../apps/gpir-cms/src/lib/domain-expert.mjs';
+test('Structured expert tenure merges overlapping employment, refuses future/unknown dates, and never waives clearance', () => {
+    const periods = [
+        {start:'2008-01-01',endExclusive:'2020-01-01',source:officialBio},
+        {start:'2016-01-01',endExclusive:'2024-01-01',source:officialBio}
+    ];
+    assert.equal(calculateExpertTenure(periods,checkedAt).completedYears,16);
+    assert.equal(expertError(id,{...profile,tenurePeriods:periods},'admin',now),null);
+    assert.ok(expertError(id,{...profile,tenurePeriods:periods,verifiedYears:20},'admin',now));
+    assert.ok(expertError(id,{...profile,tenurePeriods:periods,review:{...review,ownerApproved:false}},'admin',now));
+    assert.throws(()=>calculateExpertTenure([{...periods[0],endExclusive:'2028-01-01'}],checkedAt));
+    assert.throws(()=>calculateExpertTenure([{...periods[0],start:'2008'}],checkedAt));
+});
