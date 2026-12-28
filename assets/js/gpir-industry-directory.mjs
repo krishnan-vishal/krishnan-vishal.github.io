@@ -66,7 +66,8 @@ async function load() {
         if (!config?.url || !config.publishableKey) throw Error('Unavailable');
         const params = new URLSearchParams(filters);
         params.set('catalog','industry');
-        const headers = new Headers({ apikey: config.publishableKey });
+        const headers = new Headers();
+        headers.set('apikey', config.publishableKey);
         if (session?.access_token) headers.set('authorization','Bearer '+session.access_token);
         const response = await fetch(config.url+'/functions/v1/gpir-source-directory?'+params,
             { headers, cache:'no-store', signal:request.signal });

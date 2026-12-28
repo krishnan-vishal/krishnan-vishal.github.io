@@ -326,6 +326,7 @@ jobs:
     needs: targeted
     outputs:
       web_only: ${{ steps.vacancy_only.outputs.web_only }}
+      directory_only: ${{ steps.vacancy_only.outputs.directory }}
     runs-on: ubuntu-latest
     concurrency:
       group: gpir-m44-taxonomy-production
@@ -351,6 +352,7 @@ jobs:
           // Never replay accepted acquisition, rotation, gateway or corpus work.
           const industryPaths=new Set([
             '.github/workflows/g1-r07-tests.yml',
+            'scripts/gpir-native-reconstruction.json',
             'apps/gpir-cms/src/admin/DomainExpertControls.tsx',
             'apps/gpir-cms/src/lib/domain-expert.d.mts',
             'apps/gpir-cms/src/lib/domain-expert.mjs',
@@ -635,7 +637,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
-        if: needs.release-taxonomy.outputs.web_only != 'true'
+        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then
