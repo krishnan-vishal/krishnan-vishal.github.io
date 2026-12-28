@@ -95,6 +95,7 @@ function portraitNode(card) {
     const url = safeUrl(card.portrait?.url);
     if (!url || !card.portrait.identityConfirmed || !card.portrait.reuseLicense) return fallback;
     const image = element('img');
+    image.className = 'expert-portrait';
     image.alt = '';
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
@@ -102,30 +103,39 @@ function portraitNode(card) {
     image.src = url;
     return image;
 }
+// Identical visual badge for regional, alphabetical and selected profile views.
+function badgeCopy(card, nameNode) {
+    const info = element(nameNode.tagName === 'H2' ? 'div' : 'span');
+    info.className = 'expert-badge-copy';
+    nameNode.replaceChildren();
+    nameWithFlag(nameNode, card);
+    const employer = card.employer === 'Bank for International Settlements' ? 'BIS' : card.employer;
+    const role = element('span', [card.title, employer].filter(Boolean).join(' · '));
+    role.className = 'expert-badge-role';
+    if (card.employer) role.title = card.employer;
+    info.append(nameNode, role);
+    const years = experienceYears(card);
+    if (years !== null) {
+        const experience = element('span', years + ' years of verified experience');
+        experience.className = 'expert-badge-experience';
+        info.append(experience);
+    }
+    const keywords = element('span');
+    keywords.className = 'expert-badge-tags';
+    for (const topic of (card.topics || []).slice(0, 3)) keywords.append(element('span', topic));
+    if (keywords.childElementCount) info.append(keywords);
+    return info;
+}
 function showProfile(card, button, focus = true) {
     selectedButton?.removeAttribute('aria-current');
     selectedButton = button;
     button.setAttribute('aria-current', 'true');
-    heading.replaceChildren();
-    nameWithFlag(heading, card);
     get('placeholder').hidden = true;
     get('browser').classList.add('has-profile');
     detail.replaceChildren();
     const identity = element('div');
-    identity.className = 'expert-profile-identity';
-    const photo = portraitNode(card);
-    const bio = element('div');
-    bio.className = 'expert-identity-copy';
-    bio.append(element('strong',card.title), element('p',card.employer),
-        element('p',card.jurisdiction),
-        element('small','Verified '+card.checkedAt));
-    const years=experienceYears(card);
-    if(years!==null) {
-        const experience=element('span', years+'+ years of verified experience');
-        experience.className='expert-experience';
-        bio.append(experience);
-    }
-    identity.append(photo,bio);
+    identity.className = 'expert-reference-badge expert-selected-badge';
+    identity.append(portraitNode(card), badgeCopy(card, heading));
     const tabs = element('div');
     tabs.className = 'expert-profile-tabs';
     tabs.setAttribute('role','group');
@@ -184,6 +194,11 @@ function showProfile(card, button, focus = true) {
             group.append(nationality);
         }
         if (card.tenureEvidence) group.append(claim(card.tenureEvidence));
+        if (card.portrait?.identityConfirmed && card.portrait.reuseLicense && safeUrl(card.portrait.url)) {
+            const credit = element('p', 'Portrait · ' + card.portrait.reuseLicense + ' · ');
+            credit.append(link(card.portrait.url, 'Image source'));
+            group.append(credit);
+        }
         container.append(group);
     }
     panel('Overview', section => {
@@ -215,6 +230,9 @@ function showProfile(card, button, focus = true) {
 function resetProfile() {
     selectedButton = null;
     get('browser').classList.remove('has-profile');
+    // Restore the heading before clearing the selected badge that owns it.
+    detail.parentElement.insertBefore(heading, get('placeholder'));
+    heading.classList.remove('expert-name');
     heading.textContent = 'Expert profile';
     get('placeholder').hidden = false;
     detail.replaceChildren();
@@ -243,17 +261,8 @@ function showView(view) {
 
 function personButton(p) {
     const button = element('button');
-    button.className = 'expert-person-card';
-    const info = element('span');
-    info.className = 'expert-person-info';
-    info.append(nameWithFlag(element('strong'),p), element('span', p.title), element('small', p.employer));
-    const years=experienceYears(p);
-    info.append(element('small', [p.jurisdiction,years!==null?years+'+ years':null].filter(Boolean).join(' · ')));
-    const keywords=element('span');
-    keywords.className='expert-card-tags';
-    for(const topic of (p.topics || []).slice(0,4)) keywords.append(element('span',topic));
-    info.append(keywords);
-    button.append(portraitNode(p), info);
+    button.className = 'expert-person-card expert-reference-badge';
+    button.append(portraitNode(p), badgeCopy(p, element('strong')));
     button.type = 'button';
     button.addEventListener('click', () => showProfile(p, button));
     return button;
@@ -266,7 +275,7 @@ function renderAlphabeticalCards(profiles) {
     const requested = filters.get('profile');
     for (const p of profiles) {
         const panel=element('div');
-        panel.className='region-card has-people';
+        panel.className='region-card has-people expert-alphabet-card';
         const button=personButton(p);
         panel.append(button); cards.append(panel);
         if (requested === p.id || (!requested && !selected)) selected = [p,button];
