@@ -4,6 +4,25 @@ import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDat
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
 import {fetchStructuredSource, isPublicJobBoardPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
+test('Workable groups matching requisitions across cities and withholds ambiguous placements', async () => {
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',
+        paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,
+        employerNames:['Fixture Payments'],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/fixture?details=true',
+        sourceHosts:['apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const countryRegistry=[{countryCode:'IN',country:'India',region:'APAC'},{countryCode:'SG',country:'Singapore',region:'APAC'}];
+    const job={shortcode:'ABCDE12345',title:'Payments Manager',description:'Process payments',published_on:'2026-12-23',
+        country:'India',city:'Chennai',url:'https://apply.workable.com/j/ABCDE12345'};
+    let duplicate={...job,city:'Bengaluru'};
+    const run=()=>fetchStructuredSource(source,{now,countryRegistry,
+        fetchImpl:async()=>Response.json({name:source.publisher,jobs:[job,duplicate]})});
+    const records=await run();
+    assert.equal(records.length,1);
+    assert.equal(records[0].location,'Chennai / Bengaluru, India');
+    duplicate={...duplicate,country:'Singapore'};
+    assert.deepEqual(await run(),[]);
+    duplicate={...job,published_on:'2026-12-22'};
+    await assert.rejects(run(),/PUBLIC_BOARD_INVENTORY_IDENTITY/);
+});
 test('Greenhouse employer-hosted and EU application links retain exact requisition binding', () => {
     const source = { adapter: 'greenhouse-job-board-v1', site: 'thunes', applicationHosts: ['www.thunes.com'] };
     const posting = url => ({ requisitionId: '123', applicationUrl: url, source: { url } });

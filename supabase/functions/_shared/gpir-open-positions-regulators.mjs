@@ -21,7 +21,7 @@ export function regulatorPromotionPolicy(source) {
         typeof rule.legalName !== 'string' || !regulatorIdentity(rule.legalName) ||
         typeof rule.classification !== 'string' || !rule.classification.trim()) return null;
     const register = vacancyRegisters.find(profile => profile.id === rule.registerId);
-    if (!register || !['cbk-html', 'mas-print', 'austrac-network-html'].includes(register.format)) return null;
+    if (!register || !['cbk-html', 'mas-print', 'mas-entity-html', 'austrac-network-html'].includes(register.format)) return null;
     return { rule, register };
 }
 
@@ -60,6 +60,17 @@ function masRows(html) {
         /^(?:Major|Standard) Payment Institution$/.test(row[classification]) &&
         /^(?:Cross-border Money Transfer Service|Merchant Acquisition Service|E-money Issuance Service|Digital Payment Token Service)$/i.test(row[activity]))
         .map(row => ({ employer: row[name], classification: row[classification], activity: row[activity] }));
+}
+
+function masEntity(html) {
+    const names = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(([, value]) => plain(value));
+    const category = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)].map(([, value]) => plain(value))
+        .filter(value => /^(Major|Standard) Payment Institution$/.test(value));
+    const remittance = [...html.matchAll(/<h4\b[^>]*>([\s\S]*?)<\/h4>/gi)].map(([, value]) => plain(value))
+        .includes('Cross-border Money Transfer Service');
+    if (names.length !== 1 || !names[0] || category.length !== 1 || !remittance)
+        throw Error('VACANCY_REGULATOR_INVENTORY_INCOMPLETE');
+    return [{ employer: names[0], classification: category[0], activity: 'Cross-border Money Transfer Service' }];
 }
 
 function austracRows(html) {
@@ -144,7 +155,8 @@ async function fetchRegister(register, fetchImpl, readPdf) {
     } finally {
         reader.releaseLock();
     }
-    const parse = { 'cbk-html': cbkRows, 'mas-print': masRows, 'austrac-network-html': austracRows }[register.format];
+    const parse = { 'cbk-html': cbkRows, 'mas-print': masRows, 'mas-entity-html': masEntity,
+        'austrac-network-html': austracRows }[register.format];
     return { status: 'DISCOVERED', rows: parse(document) };
 }
 

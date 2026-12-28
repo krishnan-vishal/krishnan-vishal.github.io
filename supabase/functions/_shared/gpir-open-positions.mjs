@@ -382,21 +382,36 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
     if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||
        (workable&&!boardEmployer(payload.name,source)))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
     const ids=new Set(), rows=[];
+    const organizations = new Map();
     for(const job of jobs){
         const id=workable?job?.shortcode:String(job?.id??'');
-        if(typeof id!=='string'||!(workable?/^[A-Za-z0-9]{5,24}$/:/^\d{1,16}$/).test(id)||ids.has(id)||!clean(job.title))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+        if(typeof id!=='string'||!(workable?/^[A-Za-z0-9]{5,24}$/:/^\d{1,16}$/).test(id)||(!workable&&ids.has(id))||!clean(job.title))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
         ids.add(id);
+        if(workable){
+            const group=organizations.get(id)||[];
+            if(group.length&&['title','url','application_url','shortlink','published_on','description','department','workplace_type','employment_type']
+                .some(key=>group[0][key]!==job[key]))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+            group.push(job);
+            organizations.set(id,group);
+        }
     }
     if(workable){
-        for(const job of jobs){
+        for(const group of organizations.values()){
+            const [job]=group;
             const id=job.shortcode;
             const links=[job.url,job.application_url,job.shortlink].map(v=>publicBoardLink(v,source,id)).filter(Boolean);
             const jobUrl=links.find(v=>!new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||links[0];
             const applicationUrl=links.find(v=>new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||jobUrl;
             if(!jobUrl||!applicationUrl)throw Error('PUBLIC_BOARD_LINK_IDENTITY');
             const country=boardCountry(job.country||job.location?.country||job.location?.countryCode,countryRegistry);
-            if(Array.isArray(job.locations)&&job.locations.some(l=>boardCountry(l?.country||l?.countryCode,countryRegistry)?.countryCode!==country?.countryCode))continue;
-            const location=country?[clean(job.city||job.location?.city),clean(job.state||job.location?.region),country.country].filter(Boolean).join(', '):'';
+            if(!country||group.some(entry=>{
+                const actual=boardCountry(entry.country||entry.location?.country||entry.location?.countryCode,countryRegistry);
+                return actual?.countryCode!==country.countryCode||
+                    (Array.isArray(entry.locations)&&entry.locations.some(l=>boardCountry(l?.country||l?.countryCode,countryRegistry)?.countryCode!==country.countryCode));
+            }))continue;
+            const places=[...new Set(group.map(entry=>[clean(entry.city||entry.location?.city),
+                clean(entry.state||entry.location?.region)].filter(Boolean).join(', ')).filter(Boolean))];
+            const location=[places.join(' / '),country.country].filter(Boolean).join(', ');
             const row=boardRecord({id,title:job.title,description:job.description,department:job.department,country,location,source,now,
                 day:postingDay(job.published_on),mode:job.workplace_type,type:job.employment_type,jobUrl,applicationUrl});
             if(row)rows.push(row);
