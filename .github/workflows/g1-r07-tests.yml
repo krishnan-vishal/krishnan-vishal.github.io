@@ -11,6 +11,7 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
@@ -138,6 +139,7 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
@@ -248,6 +250,7 @@ jobs:
           node --check admin/access-management/access.mjs
           bash -n scripts/release-gpir-operator.sh
           node --check scripts/patch-gpir-core-access.mjs
+          node --check scripts/patch-gpir-mcp-discovery-audit.mjs
           bash -n scripts/release-gpir-core-access.sh
           sudo systemctl start postgresql
           sudo -u postgres createdb gpir_access_fixture
@@ -399,7 +402,20 @@ jobs:
             'docs/GPIR_CORE_ACCESS.md',
             '.github/workflows/g1-r07-tests.yml',
           ]);
-          if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
+          if(paths.includes('scripts/patch-gpir-mcp-discovery-audit.mjs')){
+            const discoveryAuditPaths=new Set([
+              'scripts/patch-gpir-mcp-discovery-audit.mjs',
+              'scripts/release-gpir-core-access.sh',
+              '.github/workflows/g1-r07-tests.yml',
+              'docs/GPIR_CORE_ACCESS.md',
+              'docs/PROJECT_STATUS.md',
+              'docs/GPIR_BACKLOG.md',
+              'docs/GPIR_RED_BOOK.md',
+              'docs/MASTER_PROJECT_LOG.md',
+            ]);
+            if(!paths.every(p=>discoveryAuditPaths.has(p))) throw Error('Mixed discovery audit release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ndiscovery_audit=true\n');
+          } else if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
             if(!paths.every(p=>accessPaths.has(p))) throw Error('Mixed access release');
             appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ncore_access=true\n');
           }
@@ -517,6 +533,11 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: bash scripts/release-gpir-core-access.sh
+      - name: Deploy native MCP discovery audit without replaying Core policy
+        if: steps.vacancy_only.outputs.discovery_audit == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-core-access.sh discovery-audit
       - name: Deploy matching acquisition function
         if: steps.vacancy_only.outputs.native_only != 'true'
         env:
