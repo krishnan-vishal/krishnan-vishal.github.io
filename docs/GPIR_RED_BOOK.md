@@ -434,3 +434,7 @@ The frontend candidate is not a verified production accomplishment; see [#1104 c
 ## 2026-12-30 — Hosted GCAM parity and MCP catalogue acceptance
 
 Protected baseline: migration `20261230091018` and its private access audit verify administrator and vacancy policy parity for both approved hosted Readers. Preserve the existing connection, callback, identity and renewal boundaries. End-to-end vacancy acceptance remains open. See [production evidence](MASTER_PROJECT_LOG.md#2026-12-30--hosted-gcam-parity-and-mcp-catalogue-acceptance).
+
+## 2026-12-30 — GPIR operations resumed with isolated vacancy exception
+
+Production gateway v25, migration `20261230091018`, verified GCAM administrator parity, individual OAuth connections, renewal configuration and accepted Reader receipts remain protected. `search_open_positions` is unavailable in the existing ChatGPT catalogue. The exception is open, isolated to vacancy-tool acceptance, and non-blocking for unrelated GPIR work. The owner froze further MCP development and troubleshooting. See [Master Milestone Ledger](MASTER_PROJECT_LOG.md#2026-12-30--gpir-operations-resumed-with-isolated-vacancy-exception).
