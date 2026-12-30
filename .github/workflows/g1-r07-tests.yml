@@ -11,8 +11,8 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
-      - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
+      - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
       - 'tests/fixtures/gpir-core-access-test.sql'
@@ -35,6 +35,10 @@ on:
       - 'tests/gpir-mcp-multi-reader.test.mjs'
       - 'tests/m31-oauth-consent-recovery.test.mjs'
       - 'supabase/functions/gpir-source-directory/**'
+      - 'supabase/functions/_shared/gpir-industry-directory.mjs'
+      - 'supabase/functions/_shared/gpir-expert-directory.mjs'
+      - 'supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql'
+      - 'tests/fixtures/gpir-industry-directory-acceptance.sql'
       - 'scripts/reconcile-open-positions.mjs'
       - 'apps/gpir-cms/src/release/vacancy-*'
       - 'supabase/functions/_shared/gpir-open-positions*.mjs'
@@ -135,8 +139,8 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
-      - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
+      - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
       - 'tests/fixtures/gpir-core-access-test.sql'
@@ -159,6 +163,10 @@ on:
       - 'tests/gpir-mcp-multi-reader.test.mjs'
       - 'tests/m31-oauth-consent-recovery.test.mjs'
       - 'supabase/functions/gpir-source-directory/**'
+      - 'supabase/functions/_shared/gpir-industry-directory.mjs'
+      - 'supabase/functions/_shared/gpir-expert-directory.mjs'
+      - 'supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql'
+      - 'tests/fixtures/gpir-industry-directory-acceptance.sql'
       - 'scripts/reconcile-open-positions.mjs'
       - 'apps/gpir-cms/src/release/vacancy-*'
       - 'assets/js/gpir-topic-intelligence.mjs'
@@ -242,8 +250,8 @@ jobs:
           node --check admin/access-management/access.mjs
           bash -n scripts/release-gpir-operator.sh
           node --check scripts/patch-gpir-core-access.mjs
-          bash -n scripts/release-gpir-core-access.sh
           node --check scripts/patch-gpir-mcp-discovery-audit.mjs
+          bash -n scripts/release-gpir-core-access.sh
           sudo systemctl start postgresql
           sudo -u postgres createdb gpir_access_fixture
           {
@@ -293,6 +301,11 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 bash scripts/m44/prepare-binary-asr.sh "$RUNNER_TEMP/m44-ci-asr"
           M44_REQUIRE_ASR=1 GPIR_ASR_PATH="$RUNNER_TEMP/m44-ci-asr" python3 tests/m44-binary-worker.test.py
           rm -rf "$RUNNER_TEMP/m44-ci-asr"
+      - name: Verify isolated #1127 directory Core lookup and ACL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb gpir_industry_directory_fixture
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d gpir_industry_directory_fixture -f tests/fixtures/gpir-industry-directory-acceptance.sql
       - name: Run G1 R07 tests
         run: >-
           node --test tests/g1-r07-event-consolidation.test.mjs tests/m39/smart-intelligence.test.mjs tests/m39/fx-intelligence.test.mjs
@@ -316,6 +329,7 @@ jobs:
     needs: targeted
     outputs:
       web_only: ${{ steps.vacancy_only.outputs.web_only }}
+      directory_only: ${{ steps.vacancy_only.outputs.directory }}
     runs-on: ubuntu-latest
     concurrency:
       group: gpir-m44-taxonomy-production
@@ -337,6 +351,36 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          // #1127 is limited to existing human subscriber directory surfaces.
+          // Never replay accepted acquisition, rotation, gateway or corpus work.
+          const industryPaths=new Set([
+            '.github/workflows/g1-r07-tests.yml',
+            'scripts/gpir-native-reconstruction.json',
+            'apps/gpir-cms/src/admin/DomainExpertControls.tsx',
+            'apps/gpir-cms/src/lib/domain-expert.d.mts',
+            'apps/gpir-cms/src/lib/domain-expert.mjs',
+            'assets/css/domain-experts.css',
+            'assets/css/gpir-industry-directory.css',
+            'assets/js/domain-experts.mjs',
+            'assets/js/gpir-directory-entry.mjs',
+            'assets/js/gpir-industry-directory.mjs',
+            'assets/js/gpir-protected-publication.mjs',
+            'pages/intelligence/domain-experts.html',
+            'pages/intelligence/trusted-source-network.html',
+            'supabase/functions/_shared/gpir-expert-directory.mjs',
+            'supabase/functions/_shared/gpir-industry-directory.mjs',
+            'supabase/functions/gpir-source-directory/index.ts',
+            'supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql',
+            'tests/directory/domain-experts.test.mjs',
+            'tests/browser/industry-directory.spec.mjs',
+            'tests/fixtures/gpir-industry-directory-acceptance.sql',
+            'docs/GPIR_1127_CONTINUATION.md',
+          ]);
+          if(paths.includes('supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql') ||
+             paths.includes('supabase/functions/_shared/gpir-industry-directory.mjs')){
+            if(!paths.every(p=>industryPaths.has(p))) throw Error('Mixed #1127 directory release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ndirectory=true\n');
+          }
           const operatorFiles=new Set([
             'supabase/release/gpir-admin-operations.sql',
             'scripts/patch-gpir-operator.mjs',
@@ -510,8 +554,20 @@ jobs:
             supabase functions deploy "$slug" --project-ref "$project" --use-api --no-verify-jwt
           done
           supabase functions deploy gpir-reader-summary --project-ref "$project" --use-api
+      - name: Apply existing expert Core lookup delta only
+        if: steps.vacancy_only.outputs.directory == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          jq -Rs '{query: .}' supabase/migrations/20261228090000_gpir_expert_canonical_lookup.sql > "$RUNNER_TEMP/expert-canonical-lookup.json"
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/expert-canonical-lookup.json" \
+            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
       - name: Deploy matching existing subscriber directory
-        if: steps.vacancy_changes.outputs.changed == 'true' && steps.vacancy_only.outputs.web_only != 'true'
+        if: (steps.vacancy_changes.outputs.changed == 'true' || steps.vacancy_only.outputs.directory == 'true') && steps.vacancy_only.outputs.web_only != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-source-directory --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
@@ -602,7 +658,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
-        if: needs.release-taxonomy.outputs.web_only != 'true'
+        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then

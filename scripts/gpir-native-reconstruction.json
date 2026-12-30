@@ -56,16 +56,17 @@
     "verify_jwt": false,
     "requires_deploy": false,
     "files": {
-      "supabase/functions/gpir-source-directory/index.ts": "be8f108033f1f69e39b86edefac43f2b50de07e0583eb0b4fe78f0957b34b6a3",
+      "supabase/functions/gpir-source-directory/index.ts": "05ecd1265786dc14445aab805d3efae94328b93736380a4c95939a9d375f556e",
       "supabase/functions/_shared/gpir-open-positions.mjs": "2a92713ead7f945ab61af0797cbc52881031dcb37299b65c7101f585f9c0d696",
       "supabase/functions/_shared/gpir-open-positions-freshness.mjs": "b29cc97d65e9ed98ebf0f90e83dc95ed610bf128b9af62a799c3ae87ca3cc5ba",
       "supabase/functions/_shared/gpir-open-positions-lever.mjs": "ba13a1ea0f2a82e187df9ac7cd86084b81ef89247feb83fdb9c1c1f4106df506",
       "supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs": "daff4ee94028ef9b2587446b207a6a49f89d1891b0e70762ee65f9e618f7a1bc",
       "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c",
       "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
-      "supabase/functions/_shared/gpir-expert-directory.mjs": "f5fd957d8470817b40efd679e392424715ea04d3949cda255474b2827c588650",
+      "supabase/functions/_shared/gpir-expert-directory.mjs": "5010d58b2fe486183a579e29911a5f98e7e9076e5850a1fbfabc596d8bfdf421",
       "supabase/functions/_shared/gpir-reader-entitlement.mjs": "43726ce2d20e133b51fb3c08f485343eebf8e8d076b3fa0b0cefd4c665066a7a",
-      "supabase/functions/_shared/gpir-admin-web.mjs": "03697679dde84a79037b3c746166f5e0dfaee549d1fc0f719e17d79eacc2150f"
+      "supabase/functions/_shared/gpir-admin-web.mjs": "03697679dde84a79037b3c746166f5e0dfaee549d1fc0f719e17d79eacc2150f",
+      "supabase/functions/_shared/gpir-industry-directory.mjs": "846ea938fcc67f9575561e542c4601856f26af4d7769876eb07aabebb76bead7"
     }
   },
   "gpir-sep01-owner-command": {

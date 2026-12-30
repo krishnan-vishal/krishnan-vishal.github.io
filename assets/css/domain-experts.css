@@ -206,3 +206,65 @@ body.expert-directory {background:radial-gradient(ellipse at 75% 0%,#234458,#071
     .expert-grid.has-profile .region-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
     .expert-profile-tabs button {flex:1 1 30%;}
 }
+
+/* #1127: server-filtered alphabetical view alongside existing regional cards. */
+#expert-alphabet { display:flex; flex-wrap:wrap; gap:.3rem; margin:0 0 1rem; }
+#expert-alphabet button { min-width:2.75rem; text-align:center; }
+#expert-alphabet button[aria-pressed="true"] { color:white; background:#152b4e; border-color:#152b4e; }
+.expert-permalink { display:block; margin-top:.8rem; }
+
+/* Owner-approved compact identity badge. One template, all three expert views. */
+#expert-regional-cards .region-card.has-people > ul {
+  grid-template-columns:minmax(0,1fr); gap:0; margin:.5rem 0 0; padding:.35rem .65rem;
+  border:1px solid #dedede; border-radius:1.15rem; background:#fff; overflow:hidden;
+}
+#expert-regional-cards .region-card.has-people > ul > li {min-width:0;}
+#expert-regional-cards .region-card.has-people > ul > li + li {border-top:1px solid #e5e5e5;}
+#expert-regional-cards .expert-reference-badge.expert-person-card,
+.expert-detail .expert-reference-badge {
+  display:grid; grid-template-columns:5.75rem minmax(0,1fr); align-items:center;
+  gap:.65rem; min-width:0; padding:.85rem .4rem; width:100%;
+  background:#fff; color:#171717; border:0; border-radius:.85rem; box-shadow:none;
+  font-family:Arial,Helvetica,sans-serif; text-align:left; box-sizing:border-box; min-height:0; height:auto;
+}
+#expert-regional-cards .expert-reference-badge.expert-person-card:hover {background:#f8f7f4;color:#171717;}
+#expert-regional-cards .expert-reference-badge.expert-person-card[aria-current=true] {
+  background:#fff; color:#171717; outline:2px solid #b98d46; outline-offset:-2px;
+}
+#expert-regional-cards .expert-alphabet-card {padding:.4rem;background:#fff;border-radius:1.15rem;}
+.expert-detail .expert-selected-badge {padding:.8rem;border:1px solid #dedede;border-radius:1.15rem;}
+.expert-directory .expert-reference-badge > :is(.expert-portrait,.expert-initials),
+#expert-regional-cards .expert-reference-badge > :is(.expert-portrait,.expert-initials) {
+  display:block; width:5.75rem; height:7.65rem; border:0; border-radius:1.15rem; object-fit:cover;
+}
+.expert-directory .expert-reference-badge > .expert-initials,
+#expert-regional-cards .expert-reference-badge > .expert-initials {
+  display:grid; place-items:center; background:#e9edf1; color:#193849; font:600 1.45rem Arial,Helvetica,sans-serif;
+}
+.expert-directory .expert-reference-badge .expert-badge-copy {
+  display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; min-width:0; line-height:1.25;
+}
+.expert-directory .expert-reference-badge .expert-name,
+.expert-directory .expert-detail .expert-reference-badge h2.expert-name {
+  display:flex; align-items:center; gap:.35rem; color:#171717; background:none; margin:0; padding:0; border:0;
+  font:600 1.12rem/1.25 Arial,Helvetica,sans-serif; min-width:0;
+}
+.expert-directory .expert-reference-badge .expert-name > .expert-nationality-flag,
+#expert-regional-cards .expert-reference-badge .expert-name > .expert-nationality-flag {
+  display:inline-block; width:1.35rem; height:.9rem; flex:0 0 1.35rem; object-fit:contain;
+  border:0; border-radius:2px; box-shadow:0 0 0 1px #00000015;
+}
+.expert-directory .expert-reference-badge .expert-badge-role {color:#666; font-size:.92rem; overflow-wrap:anywhere;}
+.expert-directory .expert-reference-badge .expert-badge-experience {color:#087339; font-size:.92rem; font-weight:700;}
+.expert-directory .expert-reference-badge .expert-badge-tags {display:flex; flex-wrap:wrap; gap:.25rem; max-width:100%;}
+.expert-directory .expert-reference-badge .expert-badge-tags > span {
+  color:#202020; background:#f1f1f1; border-radius:99px; border:0; padding:.22rem .5rem;
+  font-size:.76rem; font-weight:600; overflow-wrap:anywhere; line-height:1.25;
+}
+@media(max-width:30rem) {
+  #expert-regional-cards .expert-reference-badge.expert-person-card,
+  .expert-detail .expert-reference-badge {grid-template-columns:4.25rem minmax(0,1fr);gap:.55rem;padding:.65rem .35rem;}
+  .expert-directory .expert-reference-badge > :is(.expert-portrait,.expert-initials),
+  #expert-regional-cards .expert-reference-badge > :is(.expert-portrait,.expert-initials) {width:4.25rem;height:5.65rem;border-radius:.85rem;}
+  #expert-regional-cards .region-card.has-people > ul {padding:.25rem;}
+}
