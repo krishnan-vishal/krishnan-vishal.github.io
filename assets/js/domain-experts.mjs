@@ -20,8 +20,9 @@ function countryOptions(published = []) {
     const names = region ? (geography[region] || '').split('|') : Object.values(geography).flatMap(value => value.split('|'));
     return [...new Set([...names, ...published].filter(Boolean))].sort((a,b) => a.localeCompare(b));
 }
-let activeView = 'profiles';
-let filters = new URLSearchParams();
+const profileId = new URLSearchParams(location.search).get('profile') || '';
+let activeView = profileId ? 'alphabet' : 'profiles';
+let filters = new URLSearchParams(profileId ? { profile: profileId } : {});
 let selectedButton = null;
 let pending = null;
 let session;
@@ -60,14 +61,29 @@ function claim(item) {
     return node;
 }
 
-function appendSection(label, items) {
-    if (!items?.length) return;
-    const section = element('details');
-    section.open = true;
-    section.append(element('summary', label), ...items.map(claim));
-    detail.append(section);
+// A flag is a sourced nationality, never a guess from a name or workplace.
+function nameWithFlag(node, card) {
+    const nationality=card.nationality;
+    if (nationality && /^[A-Z]{2}$/.test(nationality.code) && nationality.label &&
+        safeUrl(nationality.source?.url) && nationality.source?.publisher) {
+        const flag=element('img');
+        flag.className='expert-nationality-flag';
+        flag.src='/assets/icons/flags/'+nationality.code.toLowerCase()+'.svg';
+        flag.alt=nationality.label+' nationality';
+        flag.title=nationality.label+' nationality';
+        flag.width=24; flag.height=16;
+        flag.addEventListener('error',()=>flag.remove(),{once:true});
+        node.append(flag);
+    }
+    node.append(element('span',card.name));
+    node.classList.add('expert-name');
+    return node;
 }
-
+function experienceYears(card) {
+    const value=card.verifiedYears;
+    const n=typeof value==='number' ? value : typeof value==='string' && /^\d{1,3}$/.test(value) ? Number(value) : NaN;
+    return Number.isInteger(n) && n>=16 ? n : null;
+}
 function initials(name) {
     return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('');
 }
@@ -79,6 +95,7 @@ function portraitNode(card) {
     const url = safeUrl(card.portrait?.url);
     if (!url || !card.portrait.identityConfirmed || !card.portrait.reuseLicense) return fallback;
     const image = element('img');
+    image.className = 'expert-portrait';
     image.alt = '';
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
@@ -86,58 +103,136 @@ function portraitNode(card) {
     image.src = url;
     return image;
 }
-function showProfile(card, button) {
+// Identical visual badge for regional, alphabetical and selected profile views.
+function badgeCopy(card, nameNode) {
+    const info = element(nameNode.tagName === 'H2' ? 'div' : 'span');
+    info.className = 'expert-badge-copy';
+    nameNode.replaceChildren();
+    nameWithFlag(nameNode, card);
+    const employer = card.employer === 'Bank for International Settlements' ? 'BIS' : card.employer;
+    const role = element('span', [card.title, employer].filter(Boolean).join(' · '));
+    role.className = 'expert-badge-role';
+    if (card.employer) role.title = card.employer;
+    info.append(nameNode, role);
+    const years = experienceYears(card);
+    if (years !== null) {
+        const experience = element('span', years + ' years of verified experience');
+        experience.className = 'expert-badge-experience';
+        info.append(experience);
+    }
+    const keywords = element('span');
+    keywords.className = 'expert-badge-tags';
+    for (const topic of (card.topics || []).slice(0, 3)) keywords.append(element('span', topic));
+    if (keywords.childElementCount) info.append(keywords);
+    return info;
+}
+function showProfile(card, button, focus = true) {
     selectedButton?.removeAttribute('aria-current');
     selectedButton = button;
     button.setAttribute('aria-current', 'true');
-    heading.textContent = card.name;
     get('placeholder').hidden = true;
+    get('browser').classList.add('has-profile');
     detail.replaceChildren();
     const identity = element('div');
-    identity.className = 'expert-profile-identity';
-    const fallback = element('span', initials(card.name));
-    fallback.setAttribute('aria-hidden', 'true');
-    const bio = element('div'); bio.className = 'expert-identity-copy'; bio.append(element('strong',card.title),element('p',card.employer),element('p',[card.jurisdiction,...(card.regions || [])].filter(Boolean).join(' · ')),element('small','Published profile · Last reviewed '+card.checkedAt)); identity.append(fallback,bio);
-    const portrait = safeUrl(card.portrait?.url);
-    if (portrait && card.portrait.identityConfirmed && card.portrait.reuseLicense) {
-        const image = element('img');
-        image.alt = '';
-        image.title = card.portrait.reuseLicense;
-        image.referrerPolicy = 'no-referrer';
-        image.addEventListener('error', () => image.replaceWith(fallback), { once: true });
-        fallback.replaceWith(image);
-        image.src = portrait;
+    identity.className = 'expert-reference-badge expert-selected-badge';
+    identity.append(portraitNode(card), badgeCopy(card, heading));
+    const tabs = element('div');
+    tabs.className = 'expert-profile-tabs';
+    tabs.setAttribute('role','group');
+    tabs.setAttribute('aria-label','Profile details');
+    const panels = element('div');
+    panels.className = 'expert-profile-panels';
+    const all = [];
+    function panel(title, render) {
+        const tab = element('button',title);
+        tab.type='button';
+        tab.setAttribute('aria-pressed','false');
+        const section = element('section');
+        section.className='expert-profile-panel';
+        section.hidden=true;
+        render(section);
+        tabs.append(tab);
+        panels.append(section);
+        all.push([tab,section]);
+        tab.addEventListener('click',()=>activate(tab));
     }
-    const overview = element('section');
-    overview.className = 'expert-overview';
-    overview.append(element('h3','Executive summary'), claim(card.summary), element('h3','Key expertise'));
-    const tags = element('div');
-    tags.className = 'expert-tags';
-    for (const topic of card.topics || []) tags.append(element('span',topic));
-    overview.append(tags);
-    detail.append(identity, overview);
-    appendSection('Career history', card.career);
-    appendSection('Qualifications', card.qualifications);
-    appendSection('Significant contribution', [card.contribution]);
-    appendSection('Recognition', card.recognition);
-    appendSection('Correction history', card.corrections);
-    const sources = element('details');
-    const official = element('p');
-    official.append(link(card.officialBio.url, 'Official biography · ' + card.officialBio.publisher),
-        ' · Checked ' + card.officialBio.checkedAt);
-    sources.open = true;
-    sources.append(element('summary', 'Verification & official sources'), official, element('p', 'Last reviewed ' + card.checkedAt));
-    if (card.linkedin?.identityConfirmed) sources.append(link(card.linkedin.url, 'LinkedIn profile'));
-    const back = element('button', 'Back to selected result');
-    back.type = 'button';
-    back.addEventListener('click', () => selectedButton?.focus());
-    detail.append(sources, back);
-    heading.focus();
-    heading.scrollIntoView({block:'start'});
+    function activate(target) {
+        for (const [tab,section] of all) {
+            tab.setAttribute('aria-pressed',String(tab===target));
+            section.hidden=tab!==target;
+        }
+    }
+    function block(label,items,container) {
+        if (!items?.length) return;
+        const group=element('section');
+        group.className='expert-claim-panel';
+        group.append(element('h3',label),...items.map(claim));
+        container.append(group);
+    }
+    function expertise(container) {
+        const group=element('section');
+        group.className='expert-claim-panel';
+        group.append(element('h3','Key expertise'));
+        const tags = element('div');
+        tags.className='expert-tags';
+        for (const topic of card.topics || []) tags.append(element('span',topic));
+        group.append(tags);
+        container.append(group);
+    }
+    function sourcePanel(container) {
+        const official = element('p');
+        official.append(link(card.officialBio.url,'Official biography · '+card.officialBio.publisher),
+            ' · Checked '+card.officialBio.checkedAt);
+        const group=element('section');
+        group.className='expert-claim-panel';
+        group.append(element('h3','Verification & official sources'),official,element('p','Last reviewed '+card.checkedAt));
+        if (card.linkedin?.identityConfirmed) group.append(link(card.linkedin.url,'LinkedIn profile'));
+        if (card.nationality?.source && safeUrl(card.nationality.source.url)) {
+            const nationality=element('p',card.nationality.label+' nationality · ');
+            nationality.append(link(card.nationality.source.url,card.nationality.source.publisher),
+                ' · Checked '+card.nationality.source.checkedAt);
+            group.append(nationality);
+        }
+        if (card.tenureEvidence) group.append(claim(card.tenureEvidence));
+        if (card.portrait?.identityConfirmed && card.portrait.reuseLicense && safeUrl(card.portrait.url)) {
+            const credit = element('p', 'Portrait · ' + card.portrait.reuseLicense + ' · ');
+            credit.append(link(card.portrait.url, 'Image source'));
+            group.append(credit);
+        }
+        container.append(group);
+    }
+    panel('Overview', section => {
+        block('Professional summary',[card.summary],section);
+        expertise(section);
+        block('Industry contribution',[card.contribution],section);
+    });
+    panel('Highlights',section=>block('Career highlights', (card.career || []).slice(-3).reverse(),section));
+    panel('Credentials',section=>{block('Qualifications',card.qualifications,section); if(!card.qualifications?.length) section.append(element('p','No additional qualifications published.'));});
+    panel('Recognition',section=>{block('Significant contribution',[card.contribution],section);block('Public recognition',card.recognition,section);});
+    panel('Sources',section=>{sourcePanel(section);block('Correction history',card.corrections,section);});
+    activate(all[0][0]);
+    const back = element('button','Back to selected result');
+    back.type='button';back.className='expert-back';
+    back.addEventListener('click',()=>selectedButton?.focus());
+    detail.append(identity,tabs,panels,back);
+    if (/^gpir-expert:[0-9a-f]{32}$/.test(card.id || '')) {
+        const permalink = element('a','Permanent profile link');
+        permalink.href = route + '?profile=' + encodeURIComponent(card.id);
+        permalink.className = 'expert-permalink';
+        detail.append(permalink);
+    }
+    if (focus) {
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'nearest'});
+    }
 }
 
 function resetProfile() {
     selectedButton = null;
+    get('browser').classList.remove('has-profile');
+    // Restore the heading before clearing the selected badge that owns it.
+    detail.parentElement.insertBefore(heading, get('placeholder'));
+    heading.classList.remove('expert-name');
     heading.textContent = 'Expert profile';
     get('placeholder').hidden = false;
     detail.replaceChildren();
@@ -157,9 +252,51 @@ function showView(view) {
     activeView = view;
     const byDomain = view === 'domain';
     get('show-domain').setAttribute('aria-pressed', String(byDomain));
-    get('show-profiles').setAttribute('aria-pressed', String(!byDomain));
+    get('show-profiles').setAttribute('aria-pressed', String(view === 'profiles'));
+    get('show-alphabet').setAttribute('aria-pressed', String(view === 'alphabet'));
+    get('alphabet').hidden = view !== 'alphabet';
     get('domains').hidden = !byDomain;
     get('browser').hidden = byDomain;
+}
+
+function personButton(p) {
+    const button = element('button');
+    button.className = 'expert-person-card expert-reference-badge';
+    button.append(portraitNode(p), badgeCopy(p, element('strong')));
+    button.type = 'button';
+    button.addEventListener('click', () => showProfile(p, button));
+    return button;
+}
+
+function renderAlphabeticalCards(profiles) {
+    cards.replaceChildren();
+    // SQL already sorted by canonical sort key and ID across page boundaries.
+    let selected = null;
+    const requested = filters.get('profile');
+    for (const p of profiles) {
+        const panel=element('div');
+        panel.className='region-card has-people expert-alphabet-card';
+        const button=personButton(p);
+        panel.append(button); cards.append(panel);
+        if (requested === p.id || (!requested && !selected)) selected = [p,button];
+    }
+    if (selected) showProfile(selected[0],selected[1],false);
+    if (!profiles.length) cards.append(element('p',requested ? 'This profile is not currently published or available.' : 'No published profiles match these selections.'));
+}
+
+function buildAlphabet() {
+    for (const letter of ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']) {
+        const button=element('button',letter || 'All');
+        button.type='button';
+        button.dataset.letter=letter;
+        button.setAttribute('aria-pressed','false');
+        button.addEventListener('click',()=>{
+            filters.delete('profile'); filters.delete('page');
+            if (letter) filters.set('letter',letter); else filters.delete('letter');
+            load();
+        });
+        get('alphabet').append(button);
+    }
 }
 
 function renderRegionalCards(profiles, jurisdictions) {
@@ -171,6 +308,7 @@ function renderRegionalCards(profiles, jurisdictions) {
         grouped.get(region).push(p);
     }
     const regionOrder = regions;
+    let first = null;
     const sorted = [...grouped.entries()].sort((a, b) => {
         const ia = regionOrder.indexOf(a[0]);
         const ib = regionOrder.indexOf(b[0]);
@@ -179,26 +317,21 @@ function renderRegionalCards(profiles, jurisdictions) {
     for (const [region, people] of sorted) {
         people.sort((a, b) => (a.sortKey || a.name || '').localeCompare(b.sortKey || b.name || ''));
         const card = element('div');
-        card.className = 'region-card';
+        card.className = 'region-card' + (people.length ? ' has-people' : ' is-empty');
         card.append(element('h3', region));
-        card.append(element('p', people.length ? people.length + ' profiles on this page' : 'No published profiles on this page.'));
+        card.append(element('p', people.length ? people.length + (people.length===1?' profile':' profiles') : 'No profiles yet'));
         const list = element('ul');
         for (const p of people) {
             const row = element('li');
-            const button = element('button');
-            button.className = 'expert-person-card';
-            const info = element('span');
-            info.className = 'expert-person-info';
-            info.append(element('strong', p.name), element('span', p.title), element('small', p.employer), element('small', p.jurisdiction), element('small', (p.topics || []).join(' · ')));
-            button.append(portraitNode(p), info);
-            button.type = 'button';
-            button.addEventListener('click', () => showProfile(p, button));
+            const button = personButton(p);
+            if (!first) first=[p,button];
             row.append(button);
             list.append(row);
         }
-        card.append(list);
+        if(people.length) card.append(list);
         cards.append(card);
     }
+    if (first) showProfile(first[0], first[1], false);
 }
 
 function renderDomains(topics) {
@@ -254,7 +387,7 @@ async function load() {
                 action.href = '/reader/my-gpir/';
             } else {
                 action.textContent = 'Sign in to access the subscriber directory';
-                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route);
+                action.href = '/reader/sign-in/?returnTo=' + encodeURIComponent(route + (filters.has('profile') ? '?profile=' + encodeURIComponent(filters.get('profile')) : ''));
             }
             access.hidden = false;
             status.textContent = 'The expert directory requires a GPIR subscription.';
@@ -271,7 +404,11 @@ async function load() {
         renderDomains(data.topics || []);
         options('region', [...new Set([...regions, ...(data.regions || [])])]);
         options('jurisdiction', countryOptions(data.jurisdictions || []));
-        renderRegionalCards(data.cards, data.jurisdictions || []);
+        get('results-title').textContent = activeView === 'alphabet' ? 'Published professionals · A–Z' : "Who's Who · Global and Regional";
+        for (const button of get('alphabet').children) button.setAttribute('aria-pressed',
+            String(!filters.has('profile') && button.dataset.letter === (filters.get('letter') || '')));
+        if (activeView === 'alphabet') renderAlphabeticalCards(data.cards);
+        else renderRegionalCards(data.cards, data.jurisdictions || []);
         const page = Number(filters.get('page') || 1);
         const total = data.total;
         status.textContent = total + ' matching published expert profiles.';
@@ -288,13 +425,17 @@ async function load() {
 
 form.elements.namedItem('region').addEventListener('change', () => {
     form.elements.namedItem('jurisdiction').value = '';
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     options('jurisdiction', countryOptions());
     load();
 });
 form.addEventListener('submit', event => {
     event.preventDefault();
+    const letter = filters.get('letter');
     filters = new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim()));
+    if (activeView === 'alphabet' && letter) filters.set('letter',letter);
     load();
 });
 form.addEventListener('reset', () => {
@@ -309,7 +450,15 @@ for (const [id, delta] of [['previous', -1], ['next', 1]]) {
     });
 }
 get('show-domain').addEventListener('click', () => showView('domain'));
-get('show-profiles').addEventListener('click', () => showView('profiles'));
+get('show-profiles').addEventListener('click', () => {
+    filters.delete('letter'); filters.delete('profile'); filters.delete('page');
+    showView('profiles'); load();
+});
+get('show-alphabet').addEventListener('click', () => {
+    filters.delete('page'); filters.delete('profile');
+    showView('alphabet'); load();
+});
+buildAlphabet();
 try {
     session = await window.GPIRReaderAuth?.sessionReady;
 } catch {}

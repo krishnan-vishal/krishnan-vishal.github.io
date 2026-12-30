@@ -46,25 +46,39 @@ async function readBytes(response, deadline) {
   return bytes;
 }
 
-function publicationDate(pages, indexPublishedAt) {
+// Discovery may establish a missing date from an unambiguous printed publication
+// label; publication still independently repeats the original-date check.
+function publicationDate(pages, indexPublishedAt, discoveryOnly=false, now=Date.now()) {
   const indexTime = Date.parse(indexPublishedAt || '');
-  if (!Number.isFinite(indexTime)) return null;
-  const expected = new Date(indexTime).toISOString().slice(0, 10);
+  if (!Number.isFinite(indexTime) && (!discoveryOnly || indexPublishedAt)) return null;
+  const expected = Number.isFinite(indexTime) ? new Date(indexTime).toISOString().slice(0, 10) : null;
   const label = /\b(?:published|publication date|date of publication|issued|date of issue)\s*:?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})\b/ig;
+  const matches = [];
   for (const page of pages) {
     for (const match of page.text.matchAll(label)) {
       const parsed = Date.parse(`${match[1]} UTC`);
-      if (Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === expected)
-        return { date: expected, page: page.page, excerpt: match[0] };
+      if (!Number.isFinite(parsed)) continue;
+      const date = new Date(parsed).toISOString().slice(0, 10);
+      if (expected === date) return { date, page: page.page, excerpt: match[0] };
+      if (!expected) {
+        const raw=match[1],parts=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const verbal=raw.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)||raw.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
+        const claimedDay=parts?Number(parts[3]):verbal?Number(/^\d/.test(verbal[1])?verbal[1]:verbal[2]):NaN;
+        if(claimedDay!==new Date(parsed).getUTCDate()||(parts&&raw!==date))continue;
+        matches.push({date, page: page.page, excerpt: match[0], future:parsed>now});
+      }
     }
   }
-  return null;
+  // Do not infer date from a filename, download time, or report period.
+  if (!discoveryOnly || expected || new Set(matches.map(m=>m.date)).size!==1 || matches.some(m=>m.future)) return null;
+  const first=matches.find(m=>m.page<=2);
+  return first ? {date:first.date,page:first.page,excerpt:first.excerpt} : null;
 }
 
 /** @param {Response} response
- * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>, qualificationOnly?: boolean}} [options]
+ * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>, qualificationOnly?: boolean, discoveryOnly?: boolean, now?: number}} [options]
  */
-async function extractPdfEvidence(response, { indexPublishedAt, sourceUrl, loadPdf, qualificationOnly = false } = {}) {
+async function extractPdfEvidence(response, { indexPublishedAt, sourceUrl, loadPdf, qualificationOnly = false, discoveryOnly = false, now = Date.now() } = {}) {
   const deadline = Date.now() + TIMEOUT_MS;
   const resolvedUrl = new URL(response.url);
   const originalUrl = new URL(sourceUrl || response.url);
@@ -94,7 +108,7 @@ async function extractPdfEvidence(response, { indexPublishedAt, sourceUrl, loadP
       pages.push({ page, text });
     }
     if (!pages.some(page => page.text.length >= 60)) throw new Error('PDF_UNREADABLE');
-    const date = publicationDate(pages, indexPublishedAt);
+    const date = publicationDate(pages, indexPublishedAt, discoveryOnly, now);
     if (!date && !qualificationOnly) throw new Error('PDF_DATE_UNCORROBORATED');
     return {
       originalUrl: originalUrl.href,
@@ -114,7 +128,15 @@ async function extractPdfEvidence(response, { indexPublishedAt, sourceUrl, loadP
  * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>}} [options]
  */
 export async function extractOfficialPdf(response, options = {}) {
-  const evidence = await extractPdfEvidence(response, {...options, qualificationOnly:false});
+  const evidence = await extractPdfEvidence(response, {...options, qualificationOnly:false, discoveryOnly:false});
+  if (!evidence.date) throw new Error('PDF_DATE_UNCORROBORATED');
+  return {...evidence, date:evidence.date};
+}
+
+// Same bounded parser, only for a GREEN source discovery with no index date.
+// The normal publisher independently uses extractOfficialPdf with the staged date.
+export async function extractDiscoveredPdf(response, options = {}) {
+  const evidence = await extractPdfEvidence(response, {...options, qualificationOnly:false, discoveryOnly:true});
   if (!evidence.date) throw new Error('PDF_DATE_UNCORROBORATED');
   return {...evidence, date:evidence.date};
 }
@@ -124,7 +146,7 @@ export async function extractOfficialPdf(response, options = {}) {
  * @param {{indexPublishedAt?: string|null, sourceUrl?: string, loadPdf?: () => Promise<any>}} [options]
  */
 export async function extractQualificationPdf(response, options = {}) {
-  return extractPdfEvidence(response, {...options, qualificationOnly:true});
+  return extractPdfEvidence(response, {...options, qualificationOnly:true, discoveryOnly:false});
 }
 
 export function pdfEvidenceHtml(evidence, title) {

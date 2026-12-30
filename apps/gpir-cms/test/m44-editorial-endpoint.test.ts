@@ -167,3 +167,50 @@ test('dashboard-only evidence is not an exception to publication identity or ext
  const unscoped=m44EditorialQualityAudit({...published,gpirPublicationId:'VK-GPIR-P-000000000099-2'})
  assert.equal(unscoped.issues.includes('RESEARCH_CITATIONS_MISSING'),true)
 })
+
+
+test('BCP delta catalogue supplies only exact eligible projection digest and current authority metadata', async t => {
+  const doc = {
+    id:'fixture',gpirPublicationId:'VK-GPIR-P-000000000099-2',
+    supabaseRecordId:'11111111-1111-4111-8111-111111111111',_status:'published',
+    validationStatus:'PASS',publicationStatus:'CURRENT',migrationStatus:'RECONCILED',
+    accessClass:'ENTITLED',sourceHash:'a'.repeat(64),canonicalUrlCandidate:'/fixture/',
+    publicationTitle:'Synthetic fixture',executiveSummary:'Synthetic content',
+    updatedAt:'2026-12-23T00:00:00Z',sourceLineage:{
+      source:'google-drive',sourceFileId:'abcdefghijklmnopqrstuvwxyz012345',
+      reconciliationHash:'b'.repeat(64),m44Editorial:{state:'PUBLISHED_EVIDENCED',sourceFingerprint:'c'.repeat(64)},
+    },
+  }
+  const envKeys=['GPIR_CORE_SUPABASE_URL','GPIR_CORE_SUPABASE_SECRET_KEY'] as const
+  const previous=envKeys.map(k=>process.env[k])
+  process.env.GPIR_CORE_SUPABASE_URL='https://fixture.example'
+  process.env.GPIR_CORE_SUPABASE_SECRET_KEY='fixture-only'
+  t.after(()=>envKeys.forEach((k,i)=>{
+    if(previous[i]===undefined)delete process.env[k]
+    else process.env[k]=previous[i]
+  }))
+  let allowed=true
+  t.mock.method(globalThis,'fetch',async ()=>Response.json([{
+    access_class:'ENTITLED',release_eligible:allowed,review_state:'EVIDENCED',policy_status:'ACTIVE',
+  }]))
+  const req:any={...validAuth,json:async()=>({action:'candidates',projection:'bcp-delta-v1'}),
+    payload:{find:async(q:any)=>{
+      assert.equal(q.depth,1)
+      assert.equal(q.overrideAccess,false)
+      return {docs:[doc],hasNextPage:false}
+    },create:async()=>{throw Error('MUST_NOT_WRITE')},update:async()=>{throw Error('MUST_NOT_WRITE')}}}
+  const first=await m44EditorialEndpoint.handler(req)
+  assert.equal(first.status,200)
+  const manifest=await first.json()
+  assert.equal(manifest.projection,'bcp-delta-v1')
+  assert.equal(manifest.publications[0].releasePolicy,'ACTIVE_EVIDENCED')
+  assert.match(manifest.publications[0].expectedDigest,/^[a-f0-9]{64}$/)
+  assert.equal(manifest.publications[0].qualityAudit,undefined)
+  assert.equal(manifest.publications[0].executiveSummary,undefined)
+  doc.executiveSummary='Changed synthetic content'
+  allowed=false
+  const second=await m44EditorialEndpoint.handler(req)
+  const changed=await second.json()
+  assert.notEqual(changed.publications[0].expectedDigest,manifest.publications[0].expectedDigest)
+  assert.equal(changed.publications[0].releasePolicy,'REFUSED')
+})

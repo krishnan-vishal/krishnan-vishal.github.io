@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { roleOf } from '../lib/access'
 import { replicateM44Publication } from './m44-contentful-bcp'
 import recoveryEditions from './bcp/contentful-recovery-run-48703615396.json'
-import { releaseDecision, currentDashboardBcpFingerprint } from './release'
+import { releaseDecision, currentDashboardBcpFingerprint, buildPayloadSecondaryPackage, stableJson } from './release'
 import { validateM44Editorial, prepareM44PayloadEditorialPatch, m44CountrySubjectDefect } from './m44-editorial'
 import type { M44Editorial, M44Evidence } from './m44-editorial'
 import { verifyM44PublishedResearch, recoverM44CitationMetadata } from './m44-research-evidence'
@@ -186,7 +186,13 @@ export const m44EditorialEndpoint: Endpoint = {
       // The approved-country and domain publication universe exceeds the
       // initial 43-record pilot. Use a deterministic, bounded six-page crawl
       // of the existing authorized Payload collection; no new read service.
-      const eligible: ReturnType<typeof candidate>[] = []
+      // Only the existing authenticated release service can request this
+      // metadata-only, exact committed-delivery projection. The normal
+      // editorial catalogue and its consumers remain unchanged.
+      const delta = input.projection === 'bcp-delta-v1'
+      if (input.projection !== undefined && !delta)
+        return reply({error:'INVALID_BCP_PROJECTION'},400)
+      const eligible: any[] = []
       const seen = new Set<string>()
       for (let page = 1; page <= 6; page++) {
         const result = await req.payload.find({
@@ -195,18 +201,54 @@ export const m44EditorialEndpoint: Endpoint = {
             { _status: { equals: 'published' } }, { validationStatus: { equals: 'PASS' } },
             { publicationStatus: { equals: 'CURRENT' } }, { accessClass: { equals: 'ENTITLED' } },
           ] },
-          sort: 'id', limit: 100, page, depth: 0, req, overrideAccess: false,
+          sort: 'id', limit: 100, page, depth: delta ? 1 : 0, req, overrideAccess: false,
         })
         if (!Array.isArray(result.docs) || result.docs.length > 100)
           return reply({error:'CANDIDATES_UNVERIFIED'},409)
+        const deltaPolicies: { doc: any; descriptor: any }[] = []
         for (const doc of result.docs.filter(verifiedSource)) {
           if (seen.has(doc.gpirPublicationId))
             return reply({error:'CANDIDATE_IDENTITY_DUPLICATE'},409)
           seen.add(doc.gpirPublicationId)
-          eligible.push(candidate(doc))
+          if (!delta) {
+            eligible.push(candidate(doc))
+          } else {
+            const fingerprint = currentDashboardBcpFingerprint(doc)
+            if (!fingerprint) continue
+            try {
+              const publication = buildPayloadSecondaryPackage(doc, fingerprint)
+              const descriptor = {
+                publicationId: doc.gpirPublicationId, supabaseRecordId: doc.supabaseRecordId,
+                bcpFingerprint: fingerprint, editorialState: doc.sourceLineage?.m44Editorial?.state || null,
+                expectedDigest: createHash('sha256').update(stableJson(publication)).digest('hex'),
+                releasePolicy: 'UNAVAILABLE',
+              }
+              eligible.push(descriptor)
+              deltaPolicies.push({ doc, descriptor })
+            } catch {
+              // A committed projection that cannot be built is not unchanged.
+              // Refuse an incomplete delta manifest rather than silently skipping it.
+              return reply({error:'BCP_DELTA_PROJECTION_INVALID'},409)
+            }
+          }
+        }
+        // Current entitlement/release policy is an independent security
+        // check, not content reapproval. Keep it even for matching mirrors.
+        // Bound parallelism and time; a missing authority is never retained.
+        for (let i = 0; i < deltaPolicies.length; i += 8) {
+          await Promise.all(deltaPolicies.slice(i, i + 8).map(async ({doc, descriptor}) => {
+            try {
+              const decision = await releaseDecision(doc, process.env, (url, init) =>
+                fetch(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(5000) }))
+              descriptor.releasePolicy = decision.releaseEligible &&
+                decision.reviewState === 'EVIDENCED' && decision.policyStatus === 'ACTIVE' &&
+                decision.accessClass === doc.accessClass ? 'ACTIVE_EVIDENCED' : 'REFUSED'
+            } catch { descriptor.releasePolicy = 'UNAVAILABLE' }
+          }))
         }
         if (!result.hasNextPage)
-          return reply({ status:'CANDIDATES',count:eligible.length,publications:eligible })
+          return reply({ status:'CANDIDATES',count:eligible.length,publications:eligible,
+            ...(delta ? {projection:'bcp-delta-v1'} : {}) })
         if (!result.docs.length)
           return reply({error:'CANDIDATES_PAGINATION_UNSTABLE'},409)
       }

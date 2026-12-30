@@ -1,3 +1,6 @@
+import { acquireVacancyCycle } from '../_shared/gpir-open-positions-cycle.mjs';
+import vacancyRegistry from '../../../assets/data/open-positions-sources.json' with { type: 'json' };
+import vacancyCountries from '../../../assets/data/fx/country-currency-registry.json' with { type: 'json' };
 import postgres from "npm:postgres@3.4.7";
 import { stageRawRecord, scopedStagingUrl } from "../_shared/gpir-m31-stage-raw.mjs";
 import { institutionalDiscoveryTarget, isRegistryGenericSource, isRegistrySourceUrl, supplementaryArticleUrl } from "../_shared/gpir-adaptive-acquisition.mjs";
@@ -39,7 +42,10 @@ import { articleSpecificDescription, collapseOfficialPathSlashes } from "../_sha
 import { canonicalMasDiscoveryUrl, isApprovedMasOfficialUrl } from "../_shared/gpir-mas-source.mjs";
 import { governedInstitutionalDiscovery, institutionalDocumentProvenance } from "../_shared/gpir-institutional-discovery.mjs";
 import { qualifyAmberDocument, verifiedAmberInstitution, qualificationEvidence, rankQualificationRetries, qualifyAcquiredSourceDocument, qualificationDocumentKey } from "../_shared/gpir-source-qualification.mjs";
-import { extractOfficialPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
+import { officialBinaryUrl, pdfRecoveryLead, rankDocumentRecovery, binaryParentCandidates } from "../_shared/gpir-m44-recovery.mjs";
+import { binaryWorkerAction } from "../_shared/gpir-binary-worker.mjs";
+import { documentFormat, extractOfficialDocument, documentEvidenceHtml, discoverOfficialAttachments, discoverFeedAttachments, isDeferredMediaUrl } from "../_shared/gpir-document-evidence.mjs";
+import { extractOfficialPdf, extractDiscoveredPdf, extractQualificationPdf, pdfEvidenceHtml } from "../_shared/gpir-pdf-evidence.mjs";
 import {
   PAYMENTS_PUBLISHER_IDS,
   buildPaymentsPublisherDiscoveryUrl,
@@ -301,7 +307,7 @@ function looksLikeUsefulPath(url: string): boolean {
     if (path.includes("/publication/")) return true;
     if (path.includes("/publications/")) return true;
 
-    if (path.endsWith(".pdf")) return true;
+    if (/\.(?:pdf|docx|pptx|xlsx|txt|vtt|srt|jpe?g|png|webp|mp4|m4a|mp3|wav|webm|mkv|ogg)$/.test(path)) return true;
 
     return false;
   } catch {
@@ -754,13 +760,17 @@ async function sha256(value: string): Promise<string> {
 // Trusted coordinator retains its existing service client for run bookkeeping and
 // deterministic processing only. RAW staging uses a distinct authenticated login.
 let stagingDb: ReturnType<typeof postgres> | undefined;
-async function restrictedRawInsert(record: Record<string, unknown>): Promise<string> {
+function scopedRawClient() {
   if (!stagingDb) {
     const url = scopedStagingUrl(Deno.env.get("GPIR_M31_STAGE_DB_URL"), Deno.env.get("SUPABASE_URL"));
     stagingDb = postgres(url, { prepare: false, max: 1, idle_timeout: 10,
       connect_timeout: 5, ssl: { rejectUnauthorized: true } });
   }
+  return stagingDb;
+}
+async function restrictedRawInsert(record: Record<string, unknown>): Promise<string> {
   // Bind serialized JSON as TEXT first; server-inferred JSONB parameters can double-encode a string.
+  const stagingDb = scopedRawClient();
   const result = await stagingDb`select gpir_m31_private.insert_raw(${JSON.stringify(record)}::text::jsonb) as id`;
   return result[0]?.id;
 }
@@ -796,7 +806,11 @@ export default {
         // ----------------------------------------------------
 
         let payload: {
+          open_positions_action?: string;
           source_id?: string;
+          binary_evidence_action?: string;
+          lead?: unknown;
+          receipt?: unknown;
           dry_run?: boolean;
           gdelt_topic?: string;
           gdelt_event_anchors?: string[];
@@ -826,6 +840,64 @@ export default {
           }
         } catch {
           payload = {};
+        }
+
+        if (payload.open_positions_action !== undefined) {
+          if (req.method !== "POST" || payload.open_positions_action !== "cycle" ||
+              Object.keys(payload).some(key => key !== "open_positions_action")) return Response.json({error:"VACANCY_ACTION_INVALID"},{status:400});
+          try {
+            const result = await acquireVacancyCycle({
+              sources: vacancyRegistry.sources, countryRegistry: vacancyCountries.countries,
+              async rpc(name: string, args: Record<string, unknown>) {
+                const { data, error } = await ctx.supabaseAdmin.rpc(name, args);
+                if (error) throw Error("VACANCY_CORE_UNAVAILABLE");
+                return data;
+              },
+              async stage(batch: Record<string, unknown>) {
+                const rows = await scopedRawClient()`select gpir_vacancy_private.stage_cycle(${JSON.stringify(batch)}::text::jsonb) as id`;
+                return rows[0]?.id;
+              }
+            });
+            return Response.json(result);
+          } catch (error) {
+            const code = error instanceof Error ? error.message : "";
+            const allowed = ["VACANCY_STATE_WITHHELD","VACANCY_CYCLE_STATE_INVALID","VACANCY_SOURCE_OUT_OF_SCOPE","VACANCY_SOURCE_PLAN_WITHHELD","VACANCY_DATE_SCOPE_WITHHELD","VACANCY_RAW_STAGE_WITHHELD","VACANCY_RAW_RECEIPT_INVALID","VACANCY_CORE_DECISION_WITHHELD","VACANCY_CORE_APPROVAL_REFUSED"];
+            return Response.json({error:allowed.includes(code)?code:"VACANCY_CORE_WITHHELD"},{status:503});
+          }
+        }
+
+        if (payload.binary_evidence_action !== undefined) {
+          // Same secret-only governed function; evidence receipt cannot invoke
+          // source claims, RAW staging, processor, publisher or reader routes.
+          if (req.method !== "POST") return Response.json({error:"METHOD_NOT_ALLOWED"},{status:405});
+          const db = ctx.supabaseAdmin;
+          const get = async (query: any) => {
+            const {data,error} = await query;
+            if (error) throw new Error("BINARY_EVIDENCE_STORAGE_ERROR");
+            return data || [];
+          };
+          try {
+            const result = await binaryWorkerAction(payload, {
+              runs: () => get(db.from("intelligence_ingestion_runs").select("id,source_id,run_status,metadata")
+                .in("run_status",["SUCCESS","PARTIAL"]).not("metadata->deferred_media_leads","is",null)
+                .gte("completed_at",new Date(Date.now()-7*86400000).toISOString()).order("completed_at",{ascending:false}).limit(30)),
+              sources: (ids: string[]) => ids.length ? get(db.from("source_registry").select("source_id,official_url,source_status").in("source_id",ids)) : [],
+              history: async (keys: string[]) => {
+                const found: Record<string,unknown>[] = [];
+                for (let offset=0;offset<keys.length;offset+=50) {
+                  const rows=await get(db.from("gpir_m44_binary_evidence").select("lead_key,attempt,status,received_at").in("lead_key",keys.slice(offset,offset+50)));
+                  found.push(...rows);
+                }
+                return found;
+              },
+              run: async (id: string) => (await get(db.from("intelligence_ingestion_runs").select("id,source_id,run_status,metadata").eq("id",id).limit(1)))[0],
+              source: async (id: string) => (await get(db.from("source_registry").select("source_id,official_url,source_status").eq("source_id",id).limit(1)))[0],
+              insert: async (row: Record<string,unknown>) => { await get(db.from("gpir_m44_binary_evidence").insert(row)); }
+            });
+            return Response.json(result,{headers:{"Cache-Control":"no-store"}});
+          } catch {
+            return Response.json({error:"BINARY_EVIDENCE_WITHHELD"},{status:400,headers:{"Cache-Control":"no-store"}});
+          }
         }
 
         const requestedSource =
@@ -1387,6 +1459,20 @@ const source = sourceRows[0] as SourceRecord;
             ?? discoverLinks(indexHtml, indexResponse.url || discoveryUrl, source.official_url)
           : discoverLinks(indexHtml, indexResponse.url || discoveryUrl);
 
+        // Explicit, dated official enclosures join the existing queue as discovery
+        // hints only. They cannot create qualification proof or bypass validation.
+        const enclosureLeads: DiscoveredItem[] = indexResponse.ok && !qualificationProbe &&
+          source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
+          ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
+            (url: string) => isRegistrySourceUrl(url, source.official_url) &&
+              (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(officialBinaryUrl(url,source.official_url)) || Boolean(institutionalDiscoveryTarget(source))), 10)
+          : [];
+        // Media binaries are captured as private discovery leads, never as RAW
+        // evidence, until an independent bounded OCR/ASR runtime is approved.
+        const deferredMediaLeads: DiscoveredItem[] = indexResponse.ok && !qualificationProbe &&
+          source.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID
+          ? discoverFeedAttachments(indexHtml, indexResponse.url || discoveryUrl, discovered,
+            (url: string) => Boolean(officialBinaryUrl(url, source.official_url)), 10, true) : [];
         let unmatchedPublisherSources = 0;
         let routedDiscoveries = registryGeneric ? discovered.filter(item => isRegistrySourceUrl(item.url, source.official_url)) : discovered;
         if (requestedSource === GDELT_SOURCE_ID) {
@@ -1416,6 +1502,60 @@ const source = sourceRows[0] as SourceRecord;
             routedDiscoveries.push({ ...item, publisherSource });
           }
         }
+        if (!qualificationProbe && !dryRun && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          const {data: recentRecoveryRuns,error: recoveryLookupError}=await ctx.supabaseAdmin
+            .from("intelligence_ingestion_runs").select("source_id,completed_at,metadata")
+            .eq("source_id",source.source_id).gte("completed_at",new Date(Date.now()-8*3600000).toISOString())
+            .order("completed_at",{ascending:false}).limit(40);
+          if (!recoveryLookupError) routedDiscoveries=rankDocumentRecovery(routedDiscoveries,recentRecoveryRuns||[],source.source_id);
+        }
+        if (!qualificationProbe && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          // Record direct dated media without spending a fetch on known
+          // unsupported binaries. Leave supplementary/qualification work intact.
+          routedDiscoveries = routedDiscoveries.filter(item => {
+            if (item.supplementary || !isDeferredMediaUrl(item.url)) return true;
+            const time=Date.parse(item.indexPublishedAt||"");
+            if (Number.isFinite(time) && time<=Date.now() && officialBinaryUrl(item.url,source.official_url) &&
+                deferredMediaLeads.length<10 && !deferredMediaLeads.some(lead=>lead.url===item.url)) {
+              deferredMediaLeads.push({...item,discovery:{method:"OFFICIAL_MEDIA_INDEX"}});
+            }
+            // An undated/oversized queue never causes binary bytes to be parsed
+            // as HTML, and no date is fabricated for the private lead.
+            return false;
+          });
+        }
+        // Recover the official parent of already verified binary evidence via the
+        // normal acquisition and publication gates, never stage OCR/ASR as RAW.
+        if (!dryRun && !qualificationProbe && source.source_status === "GREEN" &&
+            requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID) {
+          try {
+            const {data: verifiedBinary,error: binaryError}=await ctx.supabaseAdmin
+              .from("gpir_m44_binary_evidence").select("lead_key,source_id,source_url,claimed_publication_date,ingestion_run_id,status")
+              .eq("source_id",source.source_id).eq("status","BYTES_VERIFIED_EVIDENCE_ONLY")
+              .gte("received_at",new Date(Date.now()-7*86400000).toISOString())
+              .order("received_at",{ascending:false}).limit(8);
+            if (!binaryError && verifiedBinary?.length) {
+              const {data: originals,error: originalError}=await ctx.supabaseAdmin
+                .from("intelligence_ingestion_runs").select("id,source_id,metadata")
+                .eq("source_id",source.source_id).in("id",[...new Set(verifiedBinary.map(r=>r.ingestion_run_id))]);
+              if (!originalError) {
+                const parents=binaryParentCandidates(verifiedBinary,originals||[],source) as DiscoveredItem[];
+                // Existing page budget remains fixed. A receipt is a discovery hint,
+                // not a publication decision. Put it after the first ordinary lead.
+                for(const parent of parents) {
+                  const existing=routedDiscoveries.find(i=>i.url===parent.url);
+                  if(existing && !existing.supplementary && !existing.discovery?.method) existing.discovery=parent.discovery;
+                  else if(!existing) routedDiscoveries.push(parent);
+                }
+              }
+            }
+          } catch {
+            // Binary recovery failure must not stop unrelated acquisition.
+          }
+        }
+        routedDiscoveries = [...routedDiscoveries, ...enclosureLeads];
         const indexURLs = new Set(routedDiscoveries.map(item => supplementaryArticleUrl(item.url, leadSource)));
         let supplementaryOnly = supplementary.filter(item => !indexURLs.has(item.url));
         routedDiscoveries = [...supplementaryOnly, ...routedDiscoveries];
@@ -1426,7 +1566,7 @@ const source = sourceRows[0] as SourceRecord;
         if (requestedSource !== GDELT_SOURCE_ID && routedDiscoveries.length) {
           const urls = [...new Set(routedDiscoveries.map(item => item.url))];
           // Keep URL-filter requests within existing REST gateway limits.
-          const batchSize = supplementaryOnly.length ? 10 : urls.length;
+          const batchSize = supplementaryOnly.length || enclosureLeads.length ? 10 : urls.length;
           for (let offset = 0; offset < urls.length; offset += batchSize) {
             const { data: knownRows, error: knownError } = await ctx.supabaseAdmin
               .from("intelligence_raw_ingestion")
@@ -1474,7 +1614,9 @@ const source = sourceRows[0] as SourceRecord;
             if (priorProofUrls.has(item.url) || (normalized && priorProofUrls.has(normalized))) knownUrls.add(item.url);
           }
         }
-        const unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
+        const recoveryIndex=routedDiscoveries.findIndex(item=>item.discovery?.method==="OFFICIAL_BINARY_PARENT_RECOVERY"&&!knownUrls.has(item.url));
+        if(recoveryIndex>1) routedDiscoveries.splice(1,0,...routedDiscoveries.splice(recoveryIndex,1));
+        let unseenDiscoveryCount = new Set(routedDiscoveries.filter((item) => !knownUrls.has(item.url)).map(item => item.url)).size;
         const selectedLeads = selectUnseenItems(supplementaryOnly, knownUrls, 2) as DiscoveredItem[];
         const selected = [...selectedLeads, ...selectUnseenItems(
           routedDiscoveries.filter(item => !item.supplementary),
@@ -1503,6 +1645,14 @@ const source = sourceRows[0] as SourceRecord;
             );
             const sameOriginInstitutionalUrl = !item.supplementary && verifiedInstitutionalPublisher &&
               isRegistrySourceUrl(item.url, articleSource.official_url || "");
+            const sameOriginGreenPdf = !item.supplementary && !qualificationProbe &&
+              articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
+              requestedSource !== RBA_SOURCE_ID && Boolean(officialBinaryUrl(item.url,articleSource.official_url)) &&
+              /\.pdf$/i.test(new URL(item.url).pathname);
+            const sameOriginDocumentUrl = !item.supplementary && !qualificationProbe &&
+              articleSource.source_status === "GREEN" && requestedSource !== GDELT_SOURCE_ID &&
+              Boolean(item.indexPublishedAt) && /\.(?:docx|pptx|xlsx|txt|vtt|srt)$/i.test(new URL(item.url).pathname) &&
+              isRegistrySourceUrl(item.url, articleSource.official_url || "");
             const pageOptions: RequestInit = {
               headers: {
                 "User-Agent":
@@ -1516,7 +1666,7 @@ const source = sourceRows[0] as SourceRecord;
               ? await fetchSupplementaryArticle(item.url, qualificationProbe ? leadSource : articleSource, pageOptions)
               : requestedSource === GDELT_SOURCE_ID
               ? await fetchGdeltArticle(item.url, articleSource, pageOptions)
-              : sameOriginInstitutionalUrl
+              : sameOriginInstitutionalUrl || sameOriginDocumentUrl || sameOriginGreenPdf
               ? await fetchOfficialInstitutionalArticle(item.url, articleSource, pageOptions)
               : await fetch(item.url, pageOptions);
 
@@ -1571,25 +1721,33 @@ const source = sourceRows[0] as SourceRecord;
               }
             }
             let pdfEvidence: Awaited<ReturnType<typeof extractQualificationPdf>> | null = null;
+            let documentEvidence: Awaited<ReturnType<typeof extractOfficialDocument>> | null = null;
             let pageHtml: string;
             const isPdf = contentType.toLowerCase().includes("application/pdf") ||
               pageResponse.url.toLowerCase().endsWith(".pdf");
-            if (isPdf && verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
-                requestedSource !== GDELT_SOURCE_ID && (item.indexPublishedAt || (qualificationProbe && dryRun))) {
+            if (isPdf && ((verifiedInstitutionalPublisher && sameOriginInstitutionalUrl &&
+                (item.indexPublishedAt || (qualificationProbe && dryRun))) || sameOriginGreenPdf) &&
+                requestedSource !== GDELT_SOURCE_ID) {
               try {
-                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf : extractOfficialPdf)(pageResponse, {
+                pdfEvidence = await (qualificationProbe && dryRun ? extractQualificationPdf :
+                  sameOriginGreenPdf && !item.indexPublishedAt ? extractDiscoveredPdf : extractOfficialPdf)(pageResponse, {
                   indexPublishedAt: item.indexPublishedAt,
                   sourceUrl: item.url,
                 });
                 pageHtml = pdfEvidenceHtml(pdfEvidence, item.title);
               } catch (error) {
                 deferredPdfCount++;
+                const reason=error instanceof Error ? error.message : "PDF_EXTRACTION_FAILED";
+                const recoveryLead=!qualificationProbe && !dryRun ? pdfRecoveryLead(item,articleSource,reason) : null;
+                if (recoveryLead && deferredMediaLeads.length < 10 &&
+                    !deferredMediaLeads.some(lead => lead.url === item.url)) deferredMediaLeads.push(recoveryLead);
                 await pageResponse.body?.cancel();
                 preview.push({
                   discovered_title: item.title,
                   url: pageResponse.url,
                   status: pageResponse.status,
                   type: "PDF_DEFERRED",
+                  index_published_at: item.indexPublishedAt || null,
                   reason: error instanceof Error ? error.message : String(error),
                 });
                 return;
@@ -1602,7 +1760,30 @@ const source = sourceRows[0] as SourceRecord;
                 url: pageResponse.url,
                 status: pageResponse.status,
                 type: "PDF_DEFERRED",
+                index_published_at: item.indexPublishedAt || null,
               });
+              return;
+            } else if (documentFormat(contentType, pageResponse.url || item.url)) {
+              if (!sameOriginDocumentUrl || articleSource.source_status !== "GREEN" ||
+                  qualificationProbe || requestedSource === GDELT_SOURCE_ID || !item.indexPublishedAt ||
+                  requestedSource === RBA_SOURCE_ID) {
+                await pageResponse.body?.cancel();
+                preview.push({ type: "DOCUMENT_DEFERRED", url: item.url, reason: "SOURCE_NOT_ELIGIBLE" });
+                return;
+              }
+              try {
+                documentEvidence = await extractOfficialDocument(pageResponse, {
+                  sourceUrl: item.url, indexPublishedAt: item.indexPublishedAt
+                });
+                pageHtml = documentEvidenceHtml(documentEvidence, item.title);
+              } catch (error) {
+                preview.push({ type: "DOCUMENT_DEFERRED", url: item.url,
+                  reason: error instanceof Error ? error.message : "DOCUMENT_EXTRACTION_FAILED" });
+                return;
+              }
+            } else if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+              await pageResponse.body?.cancel();
+              preview.push({ type: "DOCUMENT_DEFERRED", url: item.url, reason: "UNSUPPORTED_SOURCE_CONTENT_TYPE" });
               return;
             } else pageHtml = qualificationProbe || item.supplementary || requestedSource === GDELT_SOURCE_ID
               ? await readSupplementaryHtml(pageResponse) : await pageResponse.text();
@@ -1685,6 +1866,41 @@ const source = sourceRows[0] as SourceRecord;
           const supplementaryDate = item.supplementary ? sourcePublicationDate(pageHtml) : null;
           const resolvedPublishedAt = item.supplementary ? supplementaryDate?.value ?? null :
             meta.sourcePublishedAt || item.indexPublishedAt || null;
+            // A dated original HTML page may expose a direct attachment or its
+            // published caption track. Never displace queued GA candidates: use
+            // only unused slots in the existing page budget, one link per parent.
+            const pageBudget = paymentsHistoryWindow ? MAX_BACKFILL_PAGE_FETCHES : MAX_PAGE_FETCHES;
+            if (!pdfEvidence && !documentEvidence && !qualificationProbe && !item.supplementary &&
+                requestedSource !== GDELT_SOURCE_ID && requestedSource !== RBA_SOURCE_ID &&
+                articleSource.source_status === "GREEN" &&
+                /text\/html|application\/xhtml\+xml/i.test(contentType) &&
+                isRegistrySourceUrl(item.url, articleSource.official_url) &&
+                isRegistrySourceUrl(pageResponse.url, articleSource.official_url) &&
+                isRegistrySourceUrl(meta.canonicalUrl || pageResponse.url, articleSource.official_url)) {
+              const parentDate = sourcePublicationDate(pageHtml);
+              if (parentDate && new Date(parentDate.value).getTime() <= Date.now() &&
+                  (!item.indexPublishedAt || parentDate.value.slice(0,10) === new Date(item.indexPublishedAt).toISOString().slice(0,10))) {
+                if (deferredMediaLeads.length < 10) {
+                  const media = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
+                    url: pageResponse.url, indexPublishedAt: parentDate.value },
+                    (url: string) => Boolean(officialBinaryUrl(url,articleSource.official_url)), 2, true);
+                  for (const lead of media) if (deferredMediaLeads.length < 10 &&
+                    !deferredMediaLeads.some(existing => existing.url === lead.url)) deferredMediaLeads.push(lead);
+                }
+                const attachments = discoverOfficialAttachments(pageHtml, { title: meta.title || item.title,
+                  url: pageResponse.url, indexPublishedAt: parentDate.value },
+                  (url: string) => isRegistrySourceUrl(url, articleSource.official_url) &&
+                    (!new URL(url).pathname.toLowerCase().endsWith(".pdf") || Boolean(officialBinaryUrl(url,articleSource.official_url)) || verifiedInstitutionalPublisher), 1);
+                for (const attachment of attachments) {
+                  if (selected.length >= pageBudget || selected.some(existing => existing.url === attachment.url)) continue;
+                  const { data: existingAttachment, error: attachmentLookupError } = await ctx.supabaseAdmin
+                    .from("intelligence_raw_ingestion").select("id").eq("source_id", articleSource.source_id)
+                    .eq("discovered_url", attachment.url).neq("ingestion_status", "RAW").limit(1);
+                  if (!attachmentLookupError && !existingAttachment?.length && selected.length < pageBudget &&
+                      !selected.some(existing => existing.url === attachment.url)) { selected.push(attachment); unseenDiscoveryCount++; }
+                }
+              }
+            }
             const fingerprint =
               await sha256(
                 [
@@ -1713,6 +1929,7 @@ const source = sourceRows[0] as SourceRecord;
             const institutionalRawText=requestedSource===RBA_SOURCE_ID
               ? rbaArticleBody
               : pdfEvidence ? pdfEvidence.pages.map(page => `Page ${page.page}: ${page.text}`).join("\n").slice(0, 12000)
+              : documentEvidence ? documentEvidence.parts.map(part => part.text).join("\n").slice(0, 12000)
               : item.supplementary ? articleContent(pageHtml, true).slice(0, 12000) || publisherEvidence
                 : qualificationBody || publisherEvidence || meta.description || null;
             if (item.supplementary && (!meta.title || (institutionalRawText?.length || 0) < 600)) {
@@ -1764,6 +1981,7 @@ const source = sourceRows[0] as SourceRecord;
                   item.title,
                 content_type:
                   contentType,
+                ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
                 ...(pdfEvidence ? { pdf_evidence: {
                   original_url: pdfEvidence.originalUrl,
                   retrieved_url: pdfEvidence.retrievedUrl,
@@ -1932,6 +2150,7 @@ if (gate1Decision === "PASS") {
             },
 
                   ...(qualification ? { source_qualification: qualification } : {}),
+                  ...(documentEvidence ? { document_evidence: documentEvidence.audit } : {}),
                   ...(pdfEvidence ? { pdf_evidence: {
                     original_url: pdfEvidence.originalUrl,
                     retrieved_url: pdfEvidence.retrievedUrl,
@@ -2002,7 +2221,7 @@ if (gate1Decision === "PASS") {
 
         if (runId) {
           const rejectedCount = gate1RejectedCount + gate2RejectedCount;
-          const completedStatus = fetchErrors || processingErrors ? (inserted ? "PARTIAL" : "FAILED") : "SUCCESS";
+          const completedStatus = fetchErrors || processingErrors ? (inserted || deferredMediaLeads.length ? "PARTIAL" : "FAILED") : "SUCCESS";
           const { error: completionError } = await ctx.supabaseAdmin
             .from("intelligence_ingestion_runs")
             .update({
@@ -2027,6 +2246,8 @@ if (gate1Decision === "PASS") {
                 unseen_remaining: Math.max(0, unseenDiscoveryCount - attemptedPages),
                 fetched_count: attemptedPages - fetchErrors, raw_inserted_count: inserted,
                 pdf_deferred_count: deferredPdfCount,
+                ...(deferredMediaLeads.length ? { deferred_media_leads: deferredMediaLeads.map(lead => ({...lead,
+                  status: "UNVERIFIED", reason: "GOVERNED_BINARY_EXTRACTION_PENDING"})) } : {}),
                 acquisition_dispositions: preview.slice(0, 10),
                 review_count: reviewCount, pending_candidate_count: pendingCandidateCount,
                 gate1_rejected_count: gate1RejectedCount, gate2_rejected_count: gate2RejectedCount,

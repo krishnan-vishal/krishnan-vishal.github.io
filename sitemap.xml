@@ -268,6 +268,13 @@
     </url>
 
     <url>
+        <loc>https://krishnan-vishal.github.io/pages/trust/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>yearly</changefreq>
+        <priority>0.3</priority>
+    </url>
+
+    <url>
         <loc>https://krishnan-vishal.github.io/pages/legal/terms-of-use.html</loc>
         <lastmod>2026-08-15</lastmod>
         <changefreq>yearly</changefreq>
@@ -385,5 +392,8 @@
   <url>
     <loc>https://fintechoisis.com/pages/risk/global-country-risk-monitor.html</loc>
     <lastmod>2026-11-19</lastmod>
+  </url>
+  <url>
+    <loc>https://krishnan-vishal.github.io/pages/repository/open-positions.html</loc>
   </url>
 </urlset>

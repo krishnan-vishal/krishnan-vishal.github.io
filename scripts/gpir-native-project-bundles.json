@@ -1,0 +1,33 @@
+{
+  "gpir-public-intelligence": {
+    "entrypoint": "supabase/functions/gpir-public-intelligence/index.ts",
+    "files": {
+      "supabase/functions/gpir-public-intelligence/index.ts": "bde241ae08d2bec0b0a27cce11e1950b85553a2103bcdaae02492f5dccde2d5d",
+      "supabase/functions/gpir-public-intelligence/handler.mjs": "df011e235b80c44c796e650f6cc81da1f789e6dba0f430e71cab23019eb20215",
+      "supabase/functions/_shared/gpir-m44-recovery.mjs": "4ade484a174923043edc41c2f666926746cd4afd5ae875d789db7f29b712a214",
+      "supabase/functions/_shared/gpir-document-evidence.mjs": "887707b87bdac30369f154eb4440291758756c08648cf7f473ee73b077900cd2",
+      "supabase/functions/_shared/gpir-mcp-oauth.mjs": "d07f3b3197960fbdac650d45f3464ccd6497b0a0201d84f6933ec9f1646ec300",
+      "assets/js/announcement-lifecycle.js": "e5b833469df6c8cdfd5d290b5f23374720b9aef6c14c7c46862a9f8124d49992",
+      "supabase/functions/_shared/gpir-intelligence-validation.mjs": "6150b71e82aa9a87e966ccbd6d79745de38cce509e77963baffb478338dde4cf",
+      "supabase/functions/_shared/gpir-contentful-editorial.mjs": "53fbfa441df2f2e551cc5c02db7a2a0f68ddf6a1e6cce9e2b9827951a2afecba",
+      "supabase/functions/_shared/gpir-pdf-evidence.mjs": "ce956f7ccfd582f0f0ebdc6176e3fa9b8582d5882884dcf55ce27a3ddf23859b",
+      "supabase/functions/_shared/gpir-topic-intelligence.mjs": "dcc702c4605de98b7690a6bacf29d7c89502d67f9f058734160f25310bbab12c",
+      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "f45028ddb96ee69a2cda4fa212efb5500deefb0cb8f4d0edfdaf67b288196439",
+      "supabase/functions/_shared/gpir-research-graph.ts": "fa181ef10e60ef8f940395df18f0708c1e3d606b1b88a78292d942dfd822c5b5"
+    }
+  },
+  "gpir-source-directory": {
+    "entrypoint": "supabase/functions/gpir-source-directory/index.ts",
+    "files": {
+      "supabase/functions/gpir-source-directory/index.ts": "9eec0e0d4ff9945443547f413c0fe1979405f1345b79f7dac70a731a298f7785",
+      "supabase/functions/_shared/gpir-open-positions.mjs": "2a92713ead7f945ab61af0797cbc52881031dcb37299b65c7101f585f9c0d696",
+      "supabase/functions/_shared/gpir-open-positions-freshness.mjs": "b29cc97d65e9ed98ebf0f90e83dc95ed610bf128b9af62a799c3ae87ca3cc5ba",
+      "supabase/functions/_shared/gpir-open-positions-lever.mjs": "ba13a1ea0f2a82e187df9ac7cd86084b81ef89247feb83fdb9c1c1f4106df506",
+      "supabase/functions/_shared/gpir-open-positions-smartrecruiters.mjs": "daff4ee94028ef9b2587446b207a6a49f89d1891b0e70762ee65f9e618f7a1bc",
+      "assets/js/open-positions-model.mjs": "19219353198faf827d0f7dcf4e98340f1e63fc36c6024bc5cd8187de5efba68c",
+      "supabase/functions/_shared/gpir-mcp-oauth.mjs": "6f6e2a5c700914be5df5922d3962955bb6741661dac12d6028292de59353478d",
+      "supabase/functions/_shared/gpir-expert-directory.mjs": "f5fd957d8470817b40efd679e392424715ea04d3949cda255474b2827c588650",
+      "supabase/functions/_shared/gpir-reader-entitlement.mjs": "f45028ddb96ee69a2cda4fa212efb5500deefb0cb8f4d0edfdaf67b288196439"
+    }
+  }
+}

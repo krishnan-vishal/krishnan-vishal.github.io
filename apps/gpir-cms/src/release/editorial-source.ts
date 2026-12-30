@@ -66,7 +66,7 @@ export async function referenceBackupRecords(client: any, req: any) {
       const result = await client.find({ collection, page, limit: 100, depth: 0, req, overrideAccess: true, sort: 'id' })
       for (const doc of result.docs) {
         // Preserve the original exclusion without relying on adapter-specific negative string filters.
-        if (collection === 'editorial-metadata' && String(doc.sourceRecordKey || '').includes('m41:')) continue
+        if (collection === 'editorial-metadata' && (String(doc.sourceRecordKey || '').includes('m41:') || /^(?:gpir-vacancy:|bcp:vacancy:)/.test(String(doc.sourceRecordKey || '')))) continue
         const sourcePayload = { kind: 'payload-reference', collection, document: doc }
         records.push({ sourceRecordKey: `m41:reference:${collection}:${doc.id}`, sourcePayload, sourceHash: sha256(stableJson(sourcePayload)) })
       }
@@ -76,3 +76,4 @@ export async function referenceBackupRecords(client: any, req: any) {
   }
   return records
 }
+

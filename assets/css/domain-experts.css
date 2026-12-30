@@ -100,3 +100,171 @@ body.expert-directory {background:radial-gradient(ellipse at 75% 0%,#234458,#071
 .expert-detail details small {margin-top:.35rem;}
 #expert-pagination {align-items:center;margin-top:1rem;}
 @media(max-width:38rem){.expert-profile-identity {grid-template-columns:minmax(0,1fr);}}
+
+/* Approved navy/gold dashboard: responsive selected expert and sourced portfolio. */
+.expert-grid.has-profile {grid-template-columns:minmax(0,42fr) minmax(0,58fr);align-items:start;}
+.expert-grid.has-profile .tools {grid-column:1/-1;}
+.expert-grid.has-profile .region-grid {grid-template-columns:minmax(0,1fr)!important;}
+.expert-grid.has-profile .expert-detail {grid-column:2;grid-row:2;min-width:0;position:sticky;top:1rem;}
+.expert-grid.has-profile .region-card ul {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));}
+#expert-regional-cards .expert-person-card {border-radius:.65rem;box-shadow:inset 0 0 0 1px #ffffff08;gap:.65rem;}
+#expert-regional-cards .expert-person-card[aria-current=true] {background:linear-gradient(140deg,#234357,#142a3a);outline:2px solid #ebc883;outline-offset:-2px;}
+.expert-card-tags {display:flex;flex-wrap:wrap;gap:.3rem;}
+.expert-card-tags span {font-size:.7rem;border:1px solid #9a8463;color:#f3dfbb;border-radius:99px;padding:.18rem .4rem;}
+.expert-detail {padding:1rem;background:linear-gradient(145deg,#17394c,#061b29);}
+.expert-detail h2 {font-size:clamp(1.8rem,3vw,2.65rem);padding:0;margin:.2rem 0 .8rem;}
+#expert-profile {display:flex;flex-direction:column;gap:.8rem;}
+.expert-profile-identity {grid-template-columns:minmax(6.5rem,9rem) minmax(0,1fr);gap:1rem;}
+.expert-profile-identity :is(img,.expert-initials) {width:100%;height:10rem;object-fit:cover;border-radius:.75rem;border:2px solid #ebc883;}
+.expert-profile-identity .expert-initials {font-size:2.75rem;}
+.expert-identity-copy strong {font: bold 1.25rem Georgia,serif;}
+.expert-profile-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;}
+.expert-profile-stats div {padding:.65rem;border:1px solid #aa8e64;border-radius:.55rem;background:linear-gradient(140deg,#24485b,#102737);}
+.expert-profile-stats strong {font:bold 1.45rem Georgia,serif;color:#f4d49a;}
+.expert-profile-stats small {display:block;font-size:.72rem;margin-top:.15rem;}
+.expert-profile-tabs {display:flex;flex-wrap:wrap;gap:.3rem;padding:.3rem;border:1px solid #657b89;border-radius:.55rem;background:#0a2332;}
+.expert-profile-tabs button {flex:1 1 auto;min-height:2.4rem;background:#173446;color:#f7f0e1;border:1px solid #657b89;text-align:center;font-size:.8rem;}
+.expert-profile-tabs button[aria-pressed=true] {background:linear-gradient(115deg,#b68a49,#fae4b8);color:#0b2233;border-color:#ebc883;font-weight:bold;}
+.expert-profile-panel {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
+.expert-claim-panel {min-width:0;background:linear-gradient(135deg,#fff9ee,#efe2ce);border:1px solid #d9bd8e;border-radius:.55rem;padding:.8rem;color:#102438;}
+.expert-claim-panel h3 {font:bold 1rem Georgia,serif;margin:0 0 .65rem;border-bottom:1px solid #d6b98d;padding-bottom:.4rem;}
+.expert-claim-panel p {line-height:1.45;font-size:.83rem;margin:.5rem 0;}
+.expert-claim-panel p small {font-size:.68rem;line-height:1.35;color:#394d59;}
+.expert-claim-panel a {color:#174b72;}
+.expert-profile-panel > .expert-claim-panel:first-child {grid-column:1/-1;}
+.expert-back {align-self:flex-start;background:#173446!important;color:#f7e7c8!important;}
+@media(max-width:65rem) {
+  .expert-grid.has-profile {grid-template-columns:minmax(0,1fr);}
+  .expert-grid.has-profile .expert-detail {grid-column:1;grid-row:auto;position:static;}
+  .expert-grid.has-profile .region-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))!important;}
+}
+@media(max-width:38rem) {
+  .expert-profile-panel {grid-template-columns:minmax(0,1fr);}
+  .expert-profile-identity {grid-template-columns:minmax(5rem,7rem) minmax(0,1fr);}
+  .expert-profile-identity :is(img,.expert-initials) {height:8rem;}
+}
+
+/* Compact directory edition: visual identity, relevant evidence and optional details. */
+.expert-main {max-width:90rem;}
+.expert-metrics {gap:.5rem;margin:.55rem 0;}
+.expert-metrics > div {padding:.55rem .8rem;gap:.12rem;}
+.expert-metrics strong {font-size:1.45rem;}
+.expert-metrics span {font-size:.78rem;}
+#expert-views {margin:.5rem 0;}
+.expert-grid .tools {padding:.6rem .8rem;gap:.5rem;}
+.expert-grid.has-profile .region-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.55rem;}
+#expert-regional-cards .region-card {padding:.65rem .75rem;border-radius:.65rem;}
+#expert-regional-cards .region-card h3 {padding:.2rem 0 .4rem;margin:0;font-size:1.02rem;line-height:1.25;}
+#expert-regional-cards .region-card p {margin:.3rem 0;font-size:.78rem;}
+#expert-regional-cards .region-card.is-empty {padding:.55rem .7rem;}
+#expert-regional-cards .region-card.is-empty h3 {border-bottom:0;padding:0;font-size:.98rem;}
+#expert-regional-cards .region-card.is-empty p {color:#d3dbe1;}
+.expert-grid.has-profile .region-card.has-people {grid-column:1/-1;}
+#expert-regional-cards .region-card ul {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.45rem;margin:.35rem 0 0;}
+#expert-regional-cards .expert-person-card {display:grid;grid-template-columns:2.85rem minmax(0,1fr);align-items:start;gap:.5rem;padding:.5rem;min-height:5rem;}
+.expert-person-card > img,.expert-person-card > .expert-initials {width:2.85rem;height:3.25rem;object-fit:cover;border-radius:.35rem;font-size:.98rem;}
+.expert-person-info {gap:.17rem;line-height:1.22;}
+.expert-person-info strong {font-size:.99rem;line-height:1.25;}
+.expert-person-info > span:not(.expert-card-tags) {font-size:.8rem;}
+.expert-person-info small {font-size:.72rem;}
+.expert-name {display:flex;gap:.35rem;align-items:center;min-width:0;}
+.expert-name > span {min-width:0;overflow-wrap:anywhere;}
+.expert-name > .expert-nationality-flag {display:inline-block;flex:0 0 1.35rem;width:1.35rem;height:.9rem;object-fit:contain;border:0;border-radius:2px;box-shadow:0 0 0 1px #ffffff32;}
+.expert-detail h2.expert-name {font-size:clamp(1.25rem,2.2vw,1.9rem);margin:.05rem 0 .45rem;line-height:1.2;}
+.expert-detail h2 .expert-nationality-flag {width:1.55rem;height:1rem;flex-basis:1.55rem;}
+.expert-detail {padding:.8rem;}
+#expert-profile {gap:.5rem;}
+.expert-profile-identity {grid-template-columns:3.7rem minmax(0,1fr);align-items:start;gap:.65rem;}
+.expert-profile-identity > :is(img,.expert-initials) {width:3.7rem;height:4.3rem;object-fit:cover;border-radius:.45rem;}
+.expert-profile-identity > .expert-initials {font-size:1.3rem;}
+.expert-identity-copy strong {font-size:1.04rem;}
+.expert-identity-copy p {font-size:.85rem;margin:.12rem 0;}
+.expert-identity-copy small {font-size:.72rem;margin:.1rem 0;}
+.expert-profile-identity .expert-experience {display:inline-block;width:auto;height:auto;border:0;border-radius:99px;padding:.15rem .5rem;margin-top:.25rem;background:#edd5a3;color:#102438;font-size:.73rem;font-weight:700;}
+.expert-card-tags {gap:.2rem;}
+.expert-card-tags span {font-size:.65rem;padding:.12rem .32rem;line-height:1.25;}
+.expert-profile-tabs {gap:.2rem;padding:.2rem;}
+.expert-profile-tabs button {font-size:.73rem;min-height:2.75rem;padding:.35rem .5rem;}
+.expert-profile-panel {gap:.4rem;grid-template-columns:minmax(0,1fr);}
+.expert-claim-panel {padding:.55rem .65rem;}
+.expert-claim-panel h3 {font-size:.94rem;margin:0 0 .3rem;padding-bottom:.22rem;}
+.expert-claim-panel p {font-size:.8rem;margin:.25rem 0;line-height:1.42;}
+.expert-claim-panel p small {font-size:.68rem;}
+.expert-tags {gap:.25rem;}
+.expert-tags span {font-size:.73rem;padding:.23rem .4rem;}
+.expert-back {min-height:2.75rem;font-size:.75rem;}
+@media(min-width:65.01rem) and (min-height:40rem) {
+    .expert-grid.has-profile .expert-detail {max-height:calc(100vh - 1.5rem);overflow:auto;overscroll-behavior:contain;scrollbar-color:#b69b6c #102438;}
+}
+@media(max-width:65rem) {
+    .expert-grid.has-profile .region-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))!important;}
+    .expert-grid.has-profile .expert-detail {grid-row:2;margin-bottom:.2rem;}
+    .expert-grid.has-profile > section:first-of-type {grid-row:3;}
+}
+@media(max-width:30rem) {
+    #expert-regional-cards .region-card ul {grid-template-columns:1fr;}
+    .expert-grid.has-profile .region-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+    .expert-profile-tabs button {flex:1 1 30%;}
+}
+
+/* #1127: server-filtered alphabetical view alongside existing regional cards. */
+#expert-alphabet { display:flex; flex-wrap:wrap; gap:.3rem; margin:0 0 1rem; }
+#expert-alphabet button { min-width:2.75rem; text-align:center; }
+#expert-alphabet button[aria-pressed="true"] { color:white; background:#152b4e; border-color:#152b4e; }
+.expert-permalink { display:block; margin-top:.8rem; }
+
+/* Owner-approved compact identity badge. One template, all three expert views. */
+#expert-regional-cards .region-card.has-people > ul {
+  grid-template-columns:minmax(0,1fr); gap:0; margin:.5rem 0 0; padding:.35rem .65rem;
+  border:1px solid #dedede; border-radius:1.15rem; background:#fff; overflow:hidden;
+}
+#expert-regional-cards .region-card.has-people > ul > li {min-width:0;}
+#expert-regional-cards .region-card.has-people > ul > li + li {border-top:1px solid #e5e5e5;}
+#expert-regional-cards .expert-reference-badge.expert-person-card,
+.expert-detail .expert-reference-badge {
+  display:grid; grid-template-columns:5.75rem minmax(0,1fr); align-items:center;
+  gap:.65rem; min-width:0; padding:.85rem .4rem; width:100%;
+  background:#fff; color:#171717; border:0; border-radius:.85rem; box-shadow:none;
+  font-family:Arial,Helvetica,sans-serif; text-align:left; box-sizing:border-box; min-height:0; height:auto;
+}
+#expert-regional-cards .expert-reference-badge.expert-person-card:hover {background:#f8f7f4;color:#171717;}
+#expert-regional-cards .expert-reference-badge.expert-person-card[aria-current=true] {
+  background:#fff; color:#171717; outline:2px solid #b98d46; outline-offset:-2px;
+}
+#expert-regional-cards .expert-alphabet-card {padding:.4rem;background:#fff;border-radius:1.15rem;}
+.expert-detail .expert-selected-badge {padding:.8rem;border:1px solid #dedede;border-radius:1.15rem;}
+.expert-directory .expert-reference-badge > :is(.expert-portrait,.expert-initials),
+#expert-regional-cards .expert-reference-badge > :is(.expert-portrait,.expert-initials) {
+  display:block; width:5.75rem; height:7.65rem; border:0; border-radius:1.15rem; object-fit:cover;
+}
+.expert-directory .expert-reference-badge > .expert-initials,
+#expert-regional-cards .expert-reference-badge > .expert-initials {
+  display:grid; place-items:center; background:#e9edf1; color:#193849; font:600 1.45rem Arial,Helvetica,sans-serif;
+}
+.expert-directory .expert-reference-badge .expert-badge-copy {
+  display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; min-width:0; line-height:1.25;
+}
+.expert-directory .expert-reference-badge .expert-name,
+.expert-directory .expert-detail .expert-reference-badge h2.expert-name {
+  display:flex; align-items:center; gap:.35rem; color:#171717; background:none; margin:0; padding:0; border:0;
+  font:600 1.12rem/1.25 Arial,Helvetica,sans-serif; min-width:0;
+}
+.expert-directory .expert-reference-badge .expert-name > .expert-nationality-flag,
+#expert-regional-cards .expert-reference-badge .expert-name > .expert-nationality-flag {
+  display:inline-block; width:1.35rem; height:.9rem; flex:0 0 1.35rem; object-fit:contain;
+  border:0; border-radius:2px; box-shadow:0 0 0 1px #00000015;
+}
+.expert-directory .expert-reference-badge .expert-badge-role {color:#666; font-size:.92rem; overflow-wrap:anywhere;}
+.expert-directory .expert-reference-badge .expert-badge-experience {color:#087339; font-size:.92rem; font-weight:700;}
+.expert-directory .expert-reference-badge .expert-badge-tags {display:flex; flex-wrap:wrap; gap:.25rem; max-width:100%;}
+.expert-directory .expert-reference-badge .expert-badge-tags > span {
+  color:#202020; background:#f1f1f1; border-radius:99px; border:0; padding:.22rem .5rem;
+  font-size:.76rem; font-weight:600; overflow-wrap:anywhere; line-height:1.25;
+}
+@media(max-width:30rem) {
+  #expert-regional-cards .expert-reference-badge.expert-person-card,
+  .expert-detail .expert-reference-badge {grid-template-columns:4.25rem minmax(0,1fr);gap:.55rem;padding:.65rem .35rem;}
+  .expert-directory .expert-reference-badge > :is(.expert-portrait,.expert-initials),
+  #expert-regional-cards .expert-reference-badge > :is(.expert-portrait,.expert-initials) {width:4.25rem;height:5.65rem;border-radius:.85rem;}
+  #expert-regional-cards .region-card.has-people > ul {padding:.25rem;}
+}

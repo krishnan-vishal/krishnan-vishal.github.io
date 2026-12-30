@@ -289,6 +289,17 @@ export function createRestPublicationRepository({ config, fetchImpl = fetch, con
       return rows[0]?.discovery?.method ?? null;
     },
 
+    async binaryReceipt(rawId,sourceId) {
+      const query=new URLSearchParams({id:`eq.${rawId}`,select:'discovery:metadata->discovery',limit:'1'});
+      const rows=await jsonFetch(fetchImpl,`${base}/intelligence_raw_ingestion?${query}`,{headers});
+      const key=rows?.[0]?.discovery?.lead_key;
+      if(rows?.[0]?.discovery?.method!=='OFFICIAL_BINARY_PARENT_RECOVERY'||!/^[a-f0-9]{64}$/.test(key||'')) return null;
+      const proof=new URLSearchParams({lead_key:`eq.${key}`,source_id:`eq.${sourceId}`,
+        status:'eq.BYTES_VERIFIED_EVIDENCE_ONLY',select:'source_id,source_url,status,source_sha256,text_sha256,evidence_text,claimed_publication_date',limit:'1'});
+      const receipts=await jsonFetch(fetchImpl,`${base}/gpir_m44_binary_evidence?${proof}`,{headers});
+      return Array.isArray(receipts)&&receipts.length===1?receipts[0]:null;
+    },
+
     async source(sourceId) {
       const query = new URLSearchParams({
         select: 'source_id,source_name,official_url,trust_tier,source_status,country,region_tags,category',
@@ -458,7 +469,9 @@ export async function processCandidate({ candidate, repository, fetchImpl = fetc
     await repository.record(candidate, denied);
     return denied;
   }
-  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval, supplementary,
+  const binaryReceipt=discoveryMethod==='OFFICIAL_BINARY_PARENT_RECOVERY' && typeof repository.binaryReceipt==='function'
+    ? await repository.binaryReceipt(candidate.raw_ingestion_id,candidate.source_id).catch(()=>null) : null;
+  const validation = await validateCandidateSource({ candidate, source, fetchImpl, now, editorialApproval, supplementary, binaryReceipt,
     reassess: typeof repository.reassess === 'function' ? repository.reassess.bind(repository) : null });
   if (validation.decision !== 'PUBLISHED') {
     const supplementaryFailure = supplementary &&

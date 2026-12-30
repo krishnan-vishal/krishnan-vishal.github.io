@@ -385,3 +385,117 @@ export function regulatoryPublicationTitle(title) {
     return String(title || '').split(';').map(part => part.trim()).filter(part =>
         (topics.test(part) || sanctionsLicence.test(part)) && (!migration.test(part) || financialLink.test(part))).join('; ');
 }
+
+
+// Current-list expert name screening. A match is a review lead, never a designation.
+// This deliberately uses the existing official-host and snapshot contracts.
+function screenBlocks(xml, tag) {
+    const p = "(?:[\\w.-]+:)?" + tag;
+    const opened = [...xml.matchAll(new RegExp("<" + p + "(?=\\s|>|/)", "gi"))].length;
+    const blocks = [...xml.matchAll(new RegExp("<" + p + "(?:\\s[^>]*?)?>([\\s\\S]*?)</" + p + "\\s*>", "gi"))].map(m => m[1]);
+    if (opened !== blocks.length) throw new Error("EXPERT_SCREEN_INCOMPLETE_XML");
+    return blocks;
+}
+
+function screenText(xml, tag) {
+    const p = "(?:[\\w.-]+:)?" + tag;
+    const match = xml.match(new RegExp("<" + p + "(?:\\s[^>]*?)?>([^<]*)</" + p + "\\s*>", "i"));
+    if (!match) {
+        if (new RegExp("<" + p + "(?=\\s|>)", "i").test(xml) &&
+            !new RegExp("<" + p + "(?:\\s[^>]*?)?\\s*/>", "i").test(xml))
+            throw new Error("EXPERT_SCREEN_INVALID_NAME_FIELD");
+        return "";
+    }
+    return match[1].replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|apos|lt|gt));/gi, (_, hex, dec, named) =>
+        hex || dec ? String.fromCodePoint(parseInt(hex || dec, hex ? 16 : 10)) :
+            ({ amp: "&", quot: '"', apos: "'", lt: "<", gt: ">" })[named.toLowerCase()]
+    ).trim();
+}
+
+const screenTokens = name => name.normalize("NFKD").replace(/\p{M}/gu, "")
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+
+function oneEdit(left, right) {
+    if (left === right) return true;
+    if (Math.abs(left.length - right.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < left.length && j < right.length) {
+        if (left[i] === right[j]) { i++; j++; continue; }
+        if (++edits > 1) return false;
+        if (left.length >= right.length) i++;
+        if (right.length >= left.length) j++;
+    }
+    return edits + left.length - i + right.length - j <= 1;
+}
+
+export function validateExpertScreenNames(value) {
+    if (!Array.isArray(value) || !value.length || value.length > 20 ||
+        value.some(name => typeof name !== "string" || name.length > 120 ||
+            screenTokens(name).length < 2 || !/^[\p{L}\p{M}\p{N}\s.'’,-]+$/u.test(name)))
+        throw new Error("EXPERT_SCREEN_INVALID_NAMES");
+    return [...new Set(value.map(name => name.trim()))];
+}
+
+export function screenExpertSnapshot(xml, authority, sourceUrl, input) {
+    const names = validateExpertScreenNames(input);
+    if (typeof xml !== "string" || /<!DOCTYPE|<!ENTITY/i.test(xml))
+        throw new Error("EXPERT_SCREEN_INVALID_XML");
+    let metadata, records;
+    if (authority === "OFAC") {
+        metadata = parseOfacSnapshotMetadata(xml, sourceUrl);
+        if (!metadata.publishedDate || !/<\/(?:[\w.-]+:)?sdnList>\s*$/i.test(xml))
+            throw new Error("EXPERT_SCREEN_UNSUPPORTED_OFAC_FORMAT");
+        const items = screenBlocks(xml, "sdnEntry");
+        if (items.length !== metadata.recordCount) throw new Error("EXPERT_SCREEN_RECORD_COUNT_MISMATCH");
+        records = items.map(item => {
+            const primary = item.split(/<(?:[\w.-]+:)?akaList\b/i)[0];
+            const parts = value => [screenText(value, "firstName"), screenText(value, "lastName")].filter(Boolean).join(" ");
+            const aliases = screenBlocks(item, "aka").map(parts);
+            const name = parts(primary);
+            if (!name || aliases.some(alias => !alias)) throw new Error("EXPERT_SCREEN_MISSING_OFAC_NAME");
+            return { name, aliases };
+        });
+    } else if (authority === "UNSC") {
+        if (assertOfficialSourceUrl(sourceUrl, "UNSC") !== UNSC_XML_URL)
+            throw new Error("EXPERT_SCREEN_UNAPPROVED_UNSC_SOURCE");
+        metadata = parseUnscSnapshot(xml);
+        const individuals = screenBlocks(xml, "INDIVIDUAL");
+        const entities = screenBlocks(xml, "ENTITY");
+        if (individuals.length !== metadata.individuals || entities.length !== metadata.entities)
+            throw new Error("EXPERT_SCREEN_RECORD_COUNT_MISMATCH");
+        records = [...individuals.map(item => {
+            const primary = item.split(/<INDIVIDUAL_ALIAS\b/i)[0];
+            const name = ["FIRST_NAME", "SECOND_NAME", "THIRD_NAME", "FOURTH_NAME"]
+                .map(tag => screenText(primary, tag)).filter(v => v && v.toLowerCase() !== "na").join(" ");
+            const aliases = screenBlocks(item, "INDIVIDUAL_ALIAS").map(alias => screenText(alias, "ALIAS_NAME")).filter(Boolean);
+            const original = screenText(primary, "NAME_ORIGINAL_SCRIPT");
+            if (!name) throw new Error("EXPERT_SCREEN_MISSING_UNSC_NAME");
+            return { name, aliases: [...aliases, original].filter(Boolean) };
+        }), ...entities.map(item => {
+            const name = screenText(item, "FIRST_NAME");
+            const aliases = screenBlocks(item, "ENTITY_ALIAS").map(alias => screenText(alias, "ALIAS_NAME")).filter(Boolean);
+            if (!name) throw new Error("EXPERT_SCREEN_MISSING_UNSC_NAME");
+            return { name, aliases };
+        })];
+    } else throw new Error("EXPERT_SCREEN_AUTHORITY_NOT_ALLOWED");
+
+    // Surname-only and near-surname hits deliberately fail towards manual review.
+    // Middle initials, diacritics, punctuation and reversed list name order do not suppress a lead.
+    const results = names.map(name => {
+        const tokens = screenTokens(name);
+        const surname = tokens.at(-1);
+        const matches = records.filter(record => [record.name, ...record.aliases].some(alias => {
+            const words = screenTokens(alias);
+            return words.some(word => word === surname || (surname.length >= 6 && oneEdit(word, surname))) ||
+                words.length > 0 && tokens.every(token => words.includes(token));
+        }));
+        return { name, result: matches.length ? "POSSIBLE_MATCH_REVIEW_REQUIRED" : "NO_NAME_MATCH",
+            possibleMatchCount: matches.length,
+            possibleMatches: matches.slice(0, 25).map(record => record.name),
+            truncated: matches.length > 25 };
+    });
+    return { authority, sourceUrl, recordCount: records.length,
+        publicationDate: metadata.publishedDate || metadata.publicationDate,
+        checkedAt: new Date().toISOString(), results, historicalProof: false,
+        scope: "Current official names and aliases; potential name overlaps require identity resolution; not a legal clearance." };
+}

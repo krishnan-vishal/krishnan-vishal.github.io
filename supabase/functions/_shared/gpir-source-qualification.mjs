@@ -299,4 +299,3 @@ export function rankQualificationRetries(items, runs, sourceId, now, normalize) 
   const priority = item => recent.get(normalize(item.url)) || 0;
   return [...items].sort((a, b) => priority(a) - priority(b));
 }
-

@@ -7,13 +7,20 @@ import { stableJson } from '../release/release'
 
 // Existing metadata JSON is versioned by Payload; no production schema changes.
 // A published mirror is imported only from the actual Contentful Delivery API.
-export function guardEditorialRecord({ data, originalDoc, req }: any) {
+export function guardEditorialRecord({ data, originalDoc, req, operation }: any) {
   const next = { ...originalDoc, ...data }
   const oldKey = String(originalDoc?.sourceRecordKey || '')
   const newKey = String(next.sourceRecordKey || '')
+  if ([oldKey,newKey].some(key=>key.startsWith('gpir-expert-master:')||key.startsWith('bcp:expert-master:')))
+    throw new APIError('Expert master publication is managed by the signed release service.',403)
+  if ([oldKey,newKey].some(key=>key.startsWith('gpir-vacancy:')||key.startsWith('bcp:vacancy:')))
+    throw new APIError('Current vacancy catalogue is managed exclusively by Core and the signed release service.',403)
   if (oldKey.startsWith(expertPrefix) || newKey.startsWith(expertPrefix)) {
-    if (originalDoc && oldKey !== newKey) throw new APIError('Expert identity is immutable.', 409)
-    if (!originalDoc && next.sourcePayload?.state !== 'REVIEW') throw new APIError('New experts require editorial review.', 409)
+    // Payload may supply an empty originalDoc on create. Only persisted edits
+    // are subject to key immutability; every creation still starts in REVIEW.
+    const creating = operation === 'create' || (operation !== 'update' && !originalDoc?.id && !oldKey)
+    if (!creating && oldKey !== newKey) throw new APIError('Expert identity is immutable.', 409)
+    if (creating && next.sourcePayload?.state !== 'REVIEW') throw new APIError('New experts require editorial review.', 409)
     if (originalDoc?.sourcePayload?.state === 'PUBLIC' && roleOf(req.user) !== 'admin')
       throw new APIError('Only an admin can amend a published expert.', 403)
     if (originalDoc?.sourcePayload?.state === 'PUBLIC' && next.sourcePayload?.state === 'REVIEW')
@@ -43,3 +50,5 @@ export function guardEditorialRecord({ data, originalDoc, req }: any) {
   }
   return { ...data, sourceHash: sha256(stableJson(value)) }
 }
+
+

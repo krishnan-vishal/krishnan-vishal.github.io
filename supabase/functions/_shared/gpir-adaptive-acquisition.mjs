@@ -834,4 +834,3 @@ export function createAdaptiveAcquisition({ fetchImpl = fetch, now = Date.now } 
         };
     };
 }
-

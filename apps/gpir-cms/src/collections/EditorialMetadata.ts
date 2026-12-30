@@ -4,7 +4,13 @@ import { adminOnly, editorialRead, editorialWrite } from '../lib/access'
 
 export const EditorialMetadata: CollectionConfig = {
   slug: 'editorial-metadata',
-  admin: { useAsTitle: 'sourceRecordKey' },
+  admin: {
+    useAsTitle: 'sourceRecordKey',
+    components: {
+      beforeList: ['/src/admin/DomainExpertControls#ExpertReviewBatch'],
+      edit: { beforeDocumentControls: ['/src/admin/DomainExpertControls#ExpertReleaseControl'] },
+    },
+  },
   access: { create: editorialWrite, read: editorialRead, update: editorialWrite, delete: adminOnly },
   versions: { maxPerDoc: 100 },
   hooks: { beforeChange: [guardEditorialRecord] },
