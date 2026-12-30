@@ -29,3 +29,11 @@ select gpir_mcp_access_private.assign_access(
 3. Suspend a recorded binding with false and a new ticket. Preserve the row for denial and the event history. Revoke the client session as part of offboarding. Do not delete the row to suspend a legacy binding.
 4. Inspect private access_events for operator, ticket and decision. No future seats are pre-authorized.
 5. If a release fails before gateway activation, leave grants unchanged. Do not provision through an older gateway. Preserve the policy when recovering the gateway. Never roll back to an older gateway with active external grants.
+
+## Authenticated MCP discovery audit
+
+The existing protected Edge function logs receive a `GPIR_MCP_DISCOVERY_V1` receipt for each successful OAuth `tools/list` result. It includes the verified Reader and client IDs, effective GCAM role and vacancy entitlement, gateway version, deployment and execution IDs where supplied by the runtime, timestamp, HTTP status, and tool count and names from the serialized response. Cloud-agent and non-OAuth sessions do not emit this receipt. Use existing project-restricted log access and retention. Never capture credentials, headers, JSON-RPC arguments, or GPIR record contents in discovery evidence.
+
+The protected G1 release uses discovery-only mode for this change. It patches the current private gateway and leaves database policy and grants intact, including migration `20261230091018`. Recovery uses the same protected workflow with the reviewed pre-audit gateway bundle and retains existing receipts under the log retention policy.
+
+For acceptance, correlate one existing authenticated discovery receipt per approved hosted Reader with the catalogue exposed by ChatGPT. A receipt containing the vacancy tool plus a same-binding ChatGPT inventory omitting it establishes a connector-side discrepancy. Execute the vacancy tool once per Reader when available. Production deployment and both individually authenticated receipts are pending.
