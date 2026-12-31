@@ -20,10 +20,14 @@ const safeHttps = value => {
     } catch { return null; }
 };
 
+function hasExactHost(hosts, hostname) {
+    return Array.isArray(hosts) && hosts.some(host => host === hostname);
+}
+
 function sourceAllowsHost(source, value, field) {
     const url = safeHttps(value);
     const hosts = source?.[field];
-    return Boolean(url && Array.isArray(hosts) && hosts.includes(url.hostname.toLowerCase()));
+    return Boolean(url && hasExactHost(hosts, url.hostname));
 }
 
 // The repository registry classifies each actual employing organization.
@@ -133,7 +137,7 @@ function countryOf(job,registry){
 export async function fetchTeamtailorPostings(source,{fetchImpl=fetch,now=new Date(),countryRegistry=[]}={}){
     if(source?.approved!==true||source.enabled!==true||source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||
       !/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(source.site||'')||source.feedUrl!=='https://'+source.site+'/jobs.rss'||
-      !source.sourceHosts?.includes(source.site)||!source.applicationHosts?.includes(source.site))throw Error('TEAMTAILOR_SOURCE_NOT_AUTHORIZED');
+      !hasExactHost(source.sourceHosts, source.site)||!hasExactHost(source.applicationHosts, source.site))throw Error('TEAMTAILOR_SOURCE_NOT_AUTHORIZED');
     const recent=[],ids=new Set();let complete=false;
     for(let page=0;page<MAX_PAGES;page++){
         const url=source.feedUrl+'?offset='+page*PAGE+'&per_page='+PAGE;
@@ -314,7 +318,7 @@ export function normalizeVacancyFilters(filters = {}) {
 // company HQ, recruiter guesses, or a generic careers-page application link.
 function publicBoardLink(value,source,id) {
     const u=safeHttps(value);
-    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.hash)return null;
+    if(!u||u.port||!hasExactHost(source.applicationHosts, u.hostname)||u.hash)return null;
     // The employer's embedded Greenhouse application binds the same numeric
     // requisition in both its path and its sole query parameter.
     if (source.adapter === 'greenhouse-job-board-v1' && source.site === 'thunes' &&
@@ -394,7 +398,7 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
        !/^[a-z0-9][a-z0-9-]{0,79}$/.test(source.site||'')||!Array.isArray(source.employerNames)||!source.employerNames.length)throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const workable=source.adapter==='workable-public-v1';
     const url=workable?'https://apply.workable.com/api/v1/widget/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
-    if(source.feedUrl!==url||!source.sourceHosts?.includes(new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
+    if(source.feedUrl!==url||!hasExactHost(source.sourceHosts, new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const payload=await publicBoardJson(url,fetchImpl),jobs=payload?.jobs;
     if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||
        (workable&&!boardEmployer(payload.name,source)))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
@@ -457,27 +461,32 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
     return rows;
 }
 
-const trangloOrigin='https://tranglo.com';
+const trangloHost='tranglo.com';
+const trangloOrigin='https://'+trangloHost;
 const trangloIndex=trangloOrigin+'/career/';
 const trangloApi=trangloOrigin+'/wp-json/wp/v2/vacancy?per_page=100';
 const trangloPath=/^\/vacancy\/[a-z0-9-]+\/$/;
 // The CMS uses en dashes where the same official card uses a hyphen.
 const trangloTitleKey=title=>title.replace(/[–—]/g,'-');
 
-function trangloPostingUrl(value) {
-    const url=safeHttps(value);
-    return url?.origin===trangloOrigin&&!url.search&&!url.hash&&trangloPath.test(url.pathname)?url:null;
+function trangloPostingUrl(value, fragment = '') {
+    if (typeof value !== 'string') return null;
+    const url = safeHttps(value);
+    return url && url.hostname === trangloHost && !url.port && !url.search &&
+        url.hash === fragment && trangloPath.test(url.pathname) && url.href === value ? url : null;
 }
 
 export function isTrangloPostingLink(record,source) {
     const url=trangloPostingUrl(record.source?.url);
-    return source.feedUrl===trangloApi&&url!==null&&record.applicationUrl===url.href+'#upload';
+    const application = trangloPostingUrl(record.applicationUrl, '#upload');
+    return source.feedUrl === trangloApi && hasExactHost(source.sourceHosts, trangloHost) &&
+        hasExactHost(source.applicationHosts, trangloHost) && Boolean(url && application && url.pathname === application.pathname);
 }
 
 async function fetchTrangloPostings(source,{fetchImpl,now,countryRegistry}) {
     if(source.feedUrl!==trangloApi||source.approved!==true||source.enabled!==true||
        source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||source.publisher!=='Tranglo'||
-       !source.sourceHosts?.includes('tranglo.com')||!source.applicationHosts?.includes('tranglo.com'))
+       !hasExactHost(source.sourceHosts, trangloHost)||!hasExactHost(source.applicationHosts, trangloHost))
         throw Error('VACANCY_TRANGLO_SOURCE_NOT_AUTHORIZED');
     const [index,{data:inventory,headers}]=await Promise.all([
         getText(trangloIndex,fetchImpl,'html'),publicBoardJson(trangloApi,fetchImpl,true)
@@ -515,7 +524,7 @@ async function fetchTrangloPostings(source,{fetchImpl,now,countryRegistry}) {
         const expectedAction=url.pathname+'#wpcf7-';
         const actions=[...detail.matchAll(/<form\b[^>]*\baction=["']([^"']+)["']/gi)].map(m=>m[1]);
         if(!country||!/<a\b[^>]*href=["']#upload["'][^>]*>\s*Apply now\s*<\/a>/i.test(detail)||
-            !actions.some(action=>action.startsWith(expectedAction)))
+            !actions.some(action=>action.startsWith(expectedAction) && /^[a-z0-9-]+$/i.test(action.slice(expectedAction.length))))
             throw Error('VACANCY_TRANGLO_APPLICATION_IDENTITY');
         const row=boardRecord({id:String(post.id),title,description:post.content.rendered,department:card.department,
             country,location:card.location,source,now,day,jobUrl:url.href,applicationUrl:url.href+'#upload'});
@@ -530,7 +539,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
         const board = safeHttps(source.feedUrl);
         if (!board || board.port || board.search || board.hash || source.approved !== true ||
             source.enabled !== true || source.completeSnapshot !== true || source.sourceType !== 'OFFICIAL_EMPLOYER' ||
-            !source.sourceHosts?.includes(board.hostname) || !source.employerNames?.length)
+            !hasExactHost(source.sourceHosts, board.hostname) || !source.employerNames?.length)
             throw Error('VACANCY_SOURCE_NOT_AUTHORIZED');
         const html = await getText(board.href, fetchImpl, 'html');
         const documents = [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)]
@@ -550,7 +559,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             const jobUrl = safeHttps(job?.url);
             if (job?.['@type'] !== 'JobPosting' || typeof id !== 'string' || !/^[a-z0-9._-]{1,100}$/i.test(id) ||
                 ids.has(id) || !jobUrl || jobUrl.port || jobUrl.href === board.href ||
-                !source.sourceHosts.includes(jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
+                !hasExactHost(source.sourceHosts, jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
                 throw Error('VACANCY_CAREER_INVENTORY_IDENTITY');
             ids.add(id);
             if (job.active === false || job.status === 'CLOSED') continue;
@@ -561,7 +570,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             const country = countryOf(job, countryRegistry);
             const application = safeHttps(job.directApplyUrl || job.applicationUrl);
             if (!country || !application || application.port || application.href === board.href ||
-                !source.applicationHosts?.includes(application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
+                !hasExactHost(source.applicationHosts, application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
             const places = Array.isArray(job.jobLocation) ? job.jobLocation : [job.jobLocation];
             const location = [...new Set(places.map(place => clean(place?.address?.addressLocality)).filter(Boolean)), country.country].join(', ');
             const row = boardRecord({ id, title: job.title, description: job.description, department: job.occupationalCategory,

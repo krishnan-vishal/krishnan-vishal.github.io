@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDates} from '../supabase/functions/_shared/gpir-open-positions-freshness.mjs';
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
-import {fetchStructuredSource, isPublicJobBoardPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
+import {fetchStructuredSource, isPublicJobBoardPostingLink, isTrangloPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
 test('Workable groups matching requisitions across cities and withholds ambiguous placements', async () => {
     const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',
@@ -311,4 +311,42 @@ test('Tranglo requires API total, matching current index, publication date and e
     assert.deepEqual(await run(get({date:'2026-11-01T00:00:00'})),[]);
     await assert.rejects(run(get({total:'2'})),/INCOMPLETE/);
     await assert.rejects(run(get({action:'/vacancy/other/#wpcf7-test'})),/APPLICATION_IDENTITY/);
+});
+
+test('Tranglo authorizes only canonical official source and application URLs', async () => {
+    const source = {
+        publisher: 'Tranglo', sourceType: 'OFFICIAL_EMPLOYER', adapter: 'tranglo-wordpress-v1',
+        approved: true, enabled: true, completeSnapshot: true,
+        sourceHosts: ['tranglo.com'], applicationHosts: ['tranglo.com'],
+        feedUrl: 'https://tranglo.com/wp-json/wp/v2/vacancy?per_page=100'
+    };
+    const job = 'https://tranglo.com/vacancy/fixture/';
+    const record = {source: {url: job}, applicationUrl: job + '#upload'};
+    assert.equal(isTrangloPostingLink(record, source), true);
+    for (const url of [
+        'https://tranglo.com.example.test/vacancy/fixture/',
+        'https://example.test/vacancy/tranglo.com/',
+        'https://example.test/vacancy/fixture/?site=https://tranglo.com',
+        'https://tranglo.com@example.test/vacancy/fixture/',
+        'https://tranglo.com:8443/vacancy/fixture/',
+        'http://tranglo.com/vacancy/fixture/',
+        'https://[tranglo.com/vacancy/fixture/'
+    ]) {
+        assert.equal(isTrangloPostingLink({...record, source: {url}}, source), false, url);
+        assert.equal(isTrangloPostingLink({...record, applicationUrl: url + '#upload'}, source), false, url);
+    }
+    for (const field of ['sourceHosts', 'applicationHosts']) {
+        const invalid = {...source, [field]: 'tranglo.com.example.test'};
+        assert.equal(isTrangloPostingLink(record, invalid), false);
+        await assert.rejects(fetchStructuredSource(invalid, {
+            fetchImpl: async () => assert.fail('Unapproved source reached fetch')
+        }), /SOURCE_NOT_AUTHORIZED/);
+    }
+    await assert.rejects(fetchStructuredSource(source, {
+        fetchImpl: async (url, options) => {
+            assert.ok(['https://tranglo.com/career/', source.feedUrl].includes(url));
+            assert.equal(options.redirect, 'error');
+            return Response.redirect('https://example.test/vacancy/fixture/');
+        }
+    }), /UNAVAILABLE/);
 });
