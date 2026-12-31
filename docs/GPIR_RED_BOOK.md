@@ -438,3 +438,7 @@ Protected baseline: migration `20261230091018` and its private access audit veri
 ## 2026-12-31 — P-series protected production delivery and replication reference
 
 Protected delivery reference for PR #1083: acquisition, public reader API and publisher deployed through the existing G1 job. One live qualification decision reached governed review; conversion, GA productivity gains and new publication were not accepted on that basis. Preserve GCAM gateway and renewal controls and the established threshold. See [production and replication evidence](MASTER_PROJECT_LOG.md#2026-12-31--p-series-protected-production-delivery-and-replication-reference).
+
+## 2026-12-31 — Owner acceptance of P-series deployment
+
+The owner accepted PR #1083's production deployment as complete. Retain the verified three-service release job as the reference for scoped delivery. AA qualification, GA acquisition and publishing continue through their existing operations. Record actual productivity gains from ordinary operational receipts. The sampled France FinTech evidence remains a review decision, and sustained productivity and new publication remain separate operational outcomes. Existing M29, GCAM and Independent MCP baselines are protected.
