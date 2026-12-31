@@ -1,4 +1,4 @@
-import { fetchStructuredSource, isTeamtailorPostingLink, isPublicJobBoardPostingLink } from './gpir-open-positions.mjs';
+import { fetchStructuredSource, isTeamtailorPostingLink, isPublicJobBoardPostingLink, isTrangloPostingLink } from './gpir-open-positions.mjs';
 import { isSmartRecruitersPostingLink } from './gpir-open-positions-smartrecruiters.mjs';
 import { isLeverPostingLink } from './gpir-open-positions-lever.mjs';
 
@@ -17,6 +17,7 @@ async function verifyApplicationLink(record, source, fetchImpl) {
     if (source.adapter === 'lever-postings-v0') return isLeverPostingLink(record, source);
     if (source.adapter === 'smartrecruiters-postings-v1') return isSmartRecruitersPostingLink(record,source);
     if (['workable-public-v1','greenhouse-job-board-v1'].includes(source.adapter)) return isPublicJobBoardPostingLink(record,source);
+    if (source.adapter === 'tranglo-wordpress-v1') return isTrangloPostingLink(record,source);
     try {
         const response = await fetchImpl(record.applicationUrl, {
             method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000)

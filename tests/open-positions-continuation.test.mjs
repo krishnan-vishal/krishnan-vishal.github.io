@@ -259,3 +259,56 @@ test('Greenhouse requires matching complete board and explicit original date and
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({jobs,meta:{total:99}})}),/INVENTORY_IDENTITY/);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async url=>url===source.feedUrl?Response.json({jobs,meta:{total:jobs.length}}):Response.json({...jobs[0],company_name:'Unrelated company'})}),/DETAIL_IDENTITY/);
 });
+test('Lever bound JobPosting evidence requires a unique exact title and employer',async()=>{
+    const {originalPostingDay}=await import('../supabase/functions/_shared/gpir-open-positions-freshness.mjs');
+    const listing={title:'Director & Operations',source:{url:'https://jobs.lever.co/nium/fixture-123'},requisitionId:'fixture-123'};
+    const posting={'@type':'JobPosting',title:'Director &amp; Operations',hiringOrganization:{name:'Nium'},datePosted:'2026-12-23'};
+    const html=value=>'<script type="application/ld+json">'+JSON.stringify(value)+'</script>';
+    assert.equal(originalPostingDay(html(posting),listing,'Nium'),'2026-12-23');
+    assert.equal(originalPostingDay(html(posting),listing),null);
+    assert.equal(originalPostingDay(html({...posting,title:'Different role'}),listing,'Nium'),null);
+    assert.equal(originalPostingDay(html({...posting,url:'https://jobs.lever.co/nium/other'}),listing,'Nium'),null);
+    assert.equal(originalPostingDay(html([posting,{...posting,datePosted:'2026-12-24'}]),listing,'Nium'),null);
+});
+
+test('Greenhouse preserves explicit prefix or office country and provider work type',async()=>{
+    const source={sourceId:'greenhouse-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',
+        adapter:'greenhouse-job-board-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,
+        employerNames:['Fixture Payments'],feedUrl:'https://boards-api.greenhouse.io/v1/boards/fixture/jobs',
+        sourceHosts:['boards-api.greenhouse.io','job-boards.greenhouse.io'],applicationHosts:['job-boards.greenhouse.io']};
+    const countryRegistry=[{countryCode:'US',country:'United States',region:'NORTH AMERICA'},{countryCode:'CA',country:'Canada',region:'NORTH AMERICA'}];
+    const jobs=['USA - GA - Atlanta','Dallas, TX','Toronto, Canada'].map((location,index)=>({
+        id:index+1,internal_job_id:index+1,title:'Payments Operations',location:{name:location},
+        absolute_url:'https://job-boards.greenhouse.io/fixture/jobs/'+(index+1)
+    }));
+    const rows=await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:async url=>{
+        if(url===source.feedUrl)return Response.json({jobs,meta:{total:jobs.length}});
+        const id=Number(url.split('/').at(-1));
+        return Response.json({...jobs[id-1],company_name:'Fixture Payments',first_published:'2026-12-23T12:00:00Z',
+            offices:id===1?[]:[{location:'Texas, United States'}],
+            metadata:[{name:'Work Type',value_type:'single_select',value:'Hybrid'}]});
+    }});
+    assert.deepEqual(rows.map(row=>[row.requisitionId,row.countryCode,row.workMode]),[['1','US','HYBRID'],['2','US','HYBRID']]);
+});
+
+test('Tranglo requires API total, matching current index, publication date and exact apply form',async()=>{
+    const source={sourceId:'tranglo-wordpress',publisher:'Tranglo',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',
+        adapter:'tranglo-wordpress-v1',approved:true,enabled:true,completeSnapshot:true,sourceHosts:['tranglo.com'],
+        applicationHosts:['tranglo.com'],feedUrl:'https://tranglo.com/wp-json/wp/v2/vacancy?per_page=100'};
+    const location='Kuala Lumpur',job='https://tranglo.com/vacancy/fixture/';
+    const countryRegistry=[{countryCode:'MY',country:'Malaysia',region:'APAC'}];
+    const get=({total='1',action='/vacancy/fixture/#wpcf7-test',date='2026-12-23T00:10:00'}={})=>async url=>{
+        if(url===source.feedUrl)return Response.json([{id:42,link:job,type:'vacancy',status:'publish',date_gmt:date,
+            title:{rendered:'Payments &#8211; Analyst'},content:{protected:false,rendered:'Payments fixture'}}],
+            {headers:{'x-wp-total':total,'x-wp-totalpages':'1'}});
+        if(url==='https://tranglo.com/career/')return new Response('<a href="'+job+'" class="career-vacancy-link" data-department="payments"><p class="career-vacancy-name">Payments - Analyst</p><p class="career-vacancy-location">'+location+'</p></a>',{headers:{'content-type':'text/html'}});
+        assert.equal(url,job);
+        return new Response('<a href="#upload">Apply now</a><form action="'+action+'"></form>',{headers:{'content-type':'text/html'}});
+    };
+    const run=fetchImpl=>fetchStructuredSource(source,{fetchImpl,now,countryRegistry});
+    const rows=await run(get());
+    assert.deepEqual(rows.map(row=>[row.dedupeKey,row.source.postedAt,row.applicationUrl]),[['tranglo-wordpress:42','2026-12-23',job+'#upload']]);
+    assert.deepEqual(await run(get({date:'2026-11-01T00:00:00'})),[]);
+    await assert.rejects(run(get({total:'2'})),/INCOMPLETE/);
+    await assert.rejects(run(get({action:'/vacancy/other/#wpcf7-test'})),/APPLICATION_IDENTITY/);
+});

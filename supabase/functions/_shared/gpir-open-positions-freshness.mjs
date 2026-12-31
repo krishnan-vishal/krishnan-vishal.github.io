@@ -16,18 +16,33 @@ function jobPostings(value){
     return [...((value['@type']==='JobPosting'||Array.isArray(value['@type'])&&value['@type'].includes('JobPosting'))?[value]:[]),
       ...jobPostings(value['@graph'])];
 }
-export function originalPostingDay(html,record){
-    const dates=new Set();
+// Some Lever detail pages omit both JSON-LD link and identifier. Only
+// consider that shape on the verified requisition response, with one posting
+// and independently matching employer and full title.
+const displayText = value => typeof value==='string'
+    ? value.replace(/&amp;|&#38;/gi,'&').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
+    : '';
+export function originalPostingDay(html,record,boundEmployer=''){
+    const dates=new Set(), unlinked=[];
+    let postingCount=0;
     for(const hit of html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)){
         let parsed;try{parsed=JSON.parse(hit[1]);}catch{continue;}
         for(const job of jobPostings(parsed)){
+            postingCount++;
             const url=typeof job.url==='string'?job.url:job.mainEntityOfPage?.['@id'];
             const identifier=typeof job.identifier==='string'?job.identifier:job.identifier?.value;
             // Never trust unrelated JobPosting markup or inferred dates.
+            if(!url&&!identifier){
+                if(boundEmployer&&displayText(job.hiringOrganization?.name)===displayText(boundEmployer)&&
+                    displayText(job.title)&&displayText(job.title)===displayText(record.title))
+                    unlinked.push(postingDay(job.datePosted));
+                continue;
+            }
             if(url?url!==record.source.url:String(identifier||'')!==record.requisitionId)continue;
             const day=postingDay(job.datePosted);if(day)dates.add(day);
         }
     }
+    if(!dates.size&&postingCount===1&&unlinked.length===1)return unlinked[0];
     return dates.size===1?[...dates][0]:null;
 }
 async function readPostingDay(record,source,fetchImpl){
@@ -36,11 +51,13 @@ async function readPostingDay(record,source,fetchImpl){
         const response=await fetchImpl(record.source.url,{method:'GET',headers:{accept:'text/html'},redirect:'error',signal:AbortSignal.timeout(4000)});
         if(!response.ok||(response.url&&response.url!==record.source.url)||!/^text\/html(?:;|$)/i.test(response.headers.get('content-type')||''))return null;
         const reader=response.body?.getReader();if(!reader)return null;
+        // Nium includes large inline assets before its authoritative JobPosting JSON-LD.
+        const limit=source.sourceId==='lever-nium'&&source.site==='nium'?1000000:750000;
         const decoder=new TextDecoder();let html='',size=0;
         try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;
-            if(size>750000){await reader.cancel();return null;}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();}
+            if(size>limit){await reader.cancel();return null;}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();}
         finally{reader.releaseLock();}
-        return originalPostingDay(html,record);
+        return originalPostingDay(html,record,source.publisher);
     }catch{return null;}
 }
 export async function scopeOriginalPostingDates(listings,{active,sourceRegistry,now,fetchImpl,maxLookups=240, maxParallel=12, lookupBudgetMs=48000,lookupHints=new Map()}){
