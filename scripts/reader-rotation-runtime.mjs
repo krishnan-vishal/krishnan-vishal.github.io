@@ -9,6 +9,10 @@ const audience = 'gpir-reader-rotation-v1';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const digest = token => createHash('sha256').update(token).digest('hex');
 const boundedFetch = (fetchImpl,url,opts) => fetchImpl(url,{...opts,redirect:'error',signal:AbortSignal.timeout(15000)});
+const allowedRepositories = new Set([
+    'krishnan-vishal/krishnan-vishal.github.io',
+    'krishnan-vishal/gpir-mcp-gateway'
+]);
 
 // Stable, pseudorandom per-operation value. The existing App private key never
 // leaves GitHub. Only the digest is sent to the management action; no new
@@ -30,7 +34,11 @@ export function sealForGitHub(token,key) {
         throw Error('AGENT_ENCRYPTION_FAILED');
     return new Uint8Array(proc.stdout);
 }
-export function createRotationRuntime({env=process.env,fetchImpl=fetch,seal=sealForGitHub}={}) {
+export function createRotationRuntime({
+    env=process.env,fetchImpl=fetch,seal=sealForGitHub,
+    repository=env.GPIR_READER_ROTATION_REPOSITORY || 'krishnan-vishal/krishnan-vishal.github.io'
+}={}) {
+    if (!allowedRepositories.has(repository)) throw Error('REPOSITORY_NOT_AUTHORIZED');
     let rotation=null, revoked=false;
     const pem=()=> {
         const key=env.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY;
@@ -51,7 +59,8 @@ export function createRotationRuntime({env=process.env,fetchImpl=fetch,seal=seal
     }
     async function manage(body) {
         const r=await boundedFetch(fetchImpl,managementUrl,{method:'POST',
-            headers:{authorization:'Bearer '+await oidc(),'content-type':'application/json'},body:JSON.stringify(body)});
+            headers:{authorization:'Bearer '+await oidc(),'content-type':'application/json'},
+            body:JSON.stringify({...body,repository})});
         if(!r.ok)throw Error('ROTATION_MANAGEMENT_WITHHELD');
         return r.json();
     }
@@ -73,15 +82,17 @@ export function createRotationRuntime({env=process.env,fetchImpl=fetch,seal=seal
                 rotation=null; revoked=false;
             }
         },
-        async resumeOrIssue() {
+        async resumeOrIssue(targetRepository=repository) {
+            if(targetRepository!==repository)throw Error('REPOSITORY_NOT_AUTHORIZED');
             const id=randomUUID();
             const proposed=deriveReplacement(pem(),id);
             const result=await manage({action:'begin',id,digest:digest(proposed)});
             if(result.status==='NOT_DUE')return null;
             if(result.status==='BUSY')return result;
             if(result.status!=='ACTIVE'||!uuid.test(result.id||'')||!uuid.test(result.replacementId||'')||
-                !uuid.test(result.predecessorId||'')||!Number.isFinite(Date.parse(result.expiresAt))||
-                !/^[a-f0-9]{64}$/.test(result.digest||'')) throw Error('ROTATION_STATE_INVALID');
+                (result.predecessorId!==null&&!uuid.test(result.predecessorId||''))||
+                !Number.isFinite(Date.parse(result.expiresAt))||!/^[a-f0-9]{64}$/.test(result.digest||'')||
+                result.repository!==repository) throw Error('ROTATION_STATE_INVALID');
             rotation=result;
             return result;
         },

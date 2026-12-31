@@ -56,6 +56,7 @@ on:
       - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
       - 'supabase/functions/gpir-reader-rotation/**'
       - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
+      - 'supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql'
       - 'tests/gpir-reader-rotation*.test.mjs'
       - 'supabase/functions/_shared/gpir-payments-publishers.mjs'
       - 'supabase/functions/_shared/gpir-intelligence-validation.mjs'
@@ -207,6 +208,7 @@ on:
       - 'supabase/functions/_shared/gpir-reader-rotation-oidc.mjs'
       - 'supabase/functions/gpir-reader-rotation/**'
       - 'supabase/migrations/20261223104403_gpir_reader_rotation.sql'
+      - 'supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql'
   workflow_dispatch:
 jobs:
   targeted:
@@ -704,11 +706,15 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
-          jq -Rs '{query: .}' supabase/migrations/20261223104403_gpir_reader_rotation.sql > "$RUNNER_TEMP/gpir-reader-rotation-schema.json"
-          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
-            --data-binary @"$RUNNER_TEMP/gpir-reader-rotation-schema.json" \
-            https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+          for migration in \
+            supabase/migrations/20261223104403_gpir_reader_rotation.sql \
+            supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql; do
+            jq -Rs '{query: .}' "$migration" > "$RUNNER_TEMP/gpir-reader-rotation-schema.json"
+            curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+              --data-binary @"$RUNNER_TEMP/gpir-reader-rotation-schema.json" \
+              https://api.supabase.com/v1/projects/qlnvhfapctcpzqyuhhth/database/query
+          done
       - name: Deploy isolated Reader rotation OIDC action
         if: steps.vacancy_only.outputs.only != 'true'
         env:

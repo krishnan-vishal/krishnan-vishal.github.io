@@ -1207,3 +1207,7 @@ Owner mandate: one permanent Who’s Who — Global Domain Experts master public
 ## 2026-12-30 — Hosted GCAM parity and MCP catalogue acceptance
 
 **Production policy verified. Authenticated catalogue acceptance pending.** Capture a fresh `tools/list` for each existing hosted Reader and reconcile the same-connection ChatGPT inventory. Vacancy execution remains pending. Retain the successful relay, search and fetch receipts. See [production evidence](MASTER_PROJECT_LOG.md#2026-12-30--hosted-gcam-parity-and-mcp-catalogue-acceptance).
+
+## 2026-12-31 — Gateway Reader rotation candidate
+
+The separately authorized gateway destination lane is locally implemented and fixture-verified, without changing GCAM, Reader permissions, the website rotation lineage, or the existing schedule. The remaining acceptance gates are exact-head hosted CI, owner-controlled protected deployment, metadata-only confirmation that the gateway Agents secret was written, successful gateway consumer audit receipts for all three existing tools, and confirmation that the website credential remains operational. PR #1105 is merged; the owner authorized one consolidated continuation PR. No production provisioning or rotation is claimed.
