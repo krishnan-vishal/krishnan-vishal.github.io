@@ -5,6 +5,7 @@ import { reconcileVacancies } from '../scripts/reconcile-open-positions.mjs';
 import { validVacancyCatalogue, vacancyItemPlan, vacancyPublicationRows } from '../apps/gpir-cms/src/release/vacancy-catalogue.mjs';
 import { acquireVacancyCycle } from '../supabase/functions/_shared/gpir-open-positions-cycle.mjs';
 import { vacancyRegisters } from '../supabase/functions/_shared/gpir-open-positions-register-config.mjs';
+import { discoverVacancyRegulators } from '../supabase/functions/_shared/gpir-open-positions-regulators.mjs';
 const env={SUPABASE_URL:'https://qlnvhfapctcpzqyuhhth.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_fixture',
     PAYLOAD_PUBLIC_SERVER_URL:'https://gpir-payload-cms.fixture.workers.dev',PAYLOAD_RELEASE_API_KEY:'fixture',
     GPIR_BCP_READ_SECRET:'fixture-read-secret-000000000000000000000'};
@@ -236,4 +237,25 @@ test('acquisition failure diagnostics are allowlisted; upstream error content ca
     for(const [error,expected] of [['VACANCY_RAW_STAGE_WITHHELD','VACANCY_RAW_STAGE_WITHHELD'],['untrusted upstream diagnostic','VACANCY_ACQUISITION_WITHHELD']]){
         await assert.rejects(reconcileVacancies(env,async()=>Response.json({error},{status:503})),new RegExp(expected));
     }
+});
+
+
+test('regulator employer names decode one layer without interpreting newly exposed entities', async () => {
+    const register = vacancyRegisters.find(profile => profile.format === 'cbk-html');
+    const rows = [
+        'Alpha&amp;Beta&nbsp;Exchange',
+        'Gamma&amp;nbsp;Exchange',
+        'Delta&amp;#160;Exchange',
+    ];
+    const html = rows.map((name, i) =>
+        '<div class="list-item list-office"><h4><span class="counter">' + (i + 1) +
+        '.</span>' + name + '</h4><ul></ul></div>').join('');
+    const reports = await discoverVacancyRegulators(async url => url === register.url
+        ? new Response(html, {headers: {'content-type': 'text/html'}})
+        : new Response(null, {status: 404}));
+    const report = reports.find(entry => entry.id === register.id);
+    assert.equal(report.status, 'DISCOVERED');
+    assert.deepEqual(report.employers.map(entry => entry.employer), [
+        'Alpha&Beta Exchange', 'Gamma&nbsp;Exchange', 'Delta&#160;Exchange',
+    ]);
 });

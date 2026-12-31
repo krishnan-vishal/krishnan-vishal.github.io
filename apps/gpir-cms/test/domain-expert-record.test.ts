@@ -53,14 +53,21 @@ test('signed expert recovery packages retain only the entitled projection and re
  assert.equal(validExpertPackage({...p,state:'REVIEW'}),false)
  assert.ok(validExpertPackage({...p,state:'ARCHIVED',profile:null,releaseThrough:null}))
  const secret='x'.repeat(40)
+ const {expertMaster,masterMembers}=await import('../src/release/expert-master.mjs')
+ const members=masterMembers([{id:key,state:p.state,revision:p.revision,releaseThrough:p.releaseThrough,digest:signArtifact(p,secret).sha256}])
+ const publication=expertMaster('1',members,signArtifact(members,secret).sha256)
+ const master={publication,integrity:signArtifact(publication,secret)}
  const result=await relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async(request)=>{
    const data=await request.json() as any
    assert.deepEqual(data.publication,p)
    assert.deepEqual(data.integrity,signArtifact(p,secret))
    assert.equal(request.headers.get('authorization'),'Bearer '+secret)
-   return Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:data.integrity.sha256})
+   return Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:data.integrity.sha256,master})
  })
  assert.equal(result.outcome,'BCP_SECONDARY_EXPERT_VERIFIED')
+ assert.deepEqual(result.master,{publication,digest:master.integrity.sha256})
+ await assert.rejects(()=>relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async()=>Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:signArtifact(p,secret).sha256})),/MASTER_MISSING/)
+ await assert.rejects(()=>relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async()=>Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:signArtifact(p,secret).sha256,master:{publication,integrity:{...master.integrity,signature:'0'.repeat(64)}}})),/MASTER_INTEGRITY/)
  await assert.rejects(()=>relayExpertSecondary(p,{GPIR_BCP_RELAY_SECRET:secret,GPIR_BCP_RELAY_URL:'https://example.com/api/bcp/relay'},async()=>Response.json({status:'BCP_SECONDARY_EXPERT_VERIFIED',id:key,revision:p.revision,digest:'incorrect'})),/READBACK_MISMATCH/)
 })
 
@@ -99,4 +106,12 @@ test('owner admission rule requires more than fifteen whole evidenced years', as
   const now=new Date('2026-12-22T00:00:00Z')
   assert.equal(expertError(key,valid,'admin',now),null)
   assert.notEqual(expertError(key,{...valid,verifiedYears:15},'admin',now),null)
+})
+
+
+test('the master publication identity is protected from generic editorial mutation',()=>{
+  for(const key of ['gpir-expert-master:whos-who','bcp:expert-master:whos-who']){
+    assert.throws(()=>guardEditorialRecord({data:{sourceRecordKey:key,sourcePayload:{}},originalDoc:{},operation:'create',req}),/managed by the signed release service/)
+    assert.throws(()=>guardEditorialRecord({data:{sourceRecordKey:'other'},originalDoc:{sourceRecordKey:key},operation:'update',req}),/managed by the signed release service/)
+  }
 })

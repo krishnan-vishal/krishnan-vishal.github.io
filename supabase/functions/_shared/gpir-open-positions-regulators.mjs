@@ -1,8 +1,9 @@
 import { vacancyRegisters } from './gpir-open-positions-register-config.mjs';
 
 function plain(value) {
-    return value.replace(/<[^>]*>/g, ' ').replace(/&amp;/gi, '&')
-        .replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ').trim();
+    return value.replace(/<[^>]*>/g, ' ')
+        .replace(/&amp;|&nbsp;|&#160;/gi, entity => entity.toLowerCase() === '&amp;' ? '&' : ' ')
+        .replace(/\s+/g, ' ').trim();
 }
 
 export function regulatorIdentity(value) {

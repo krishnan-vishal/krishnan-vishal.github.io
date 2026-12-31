@@ -3,6 +3,7 @@ import { roleOf } from '../lib/access'
 import { expertError } from '../lib/domain-expert.mjs'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { relayExpertSecondary } from './payload-secondary-client'
+import { persistExpertMaster } from './expert-master-primary'
 
 export const deliveryFields = [
   'name', 'sortKey', 'title', 'employer', 'jurisdiction', 'summary', 'regions',
@@ -93,7 +94,9 @@ export const domainExpertEndpoint: Endpoint = {
           revision: record.updatedAt, releaseThrough: published ? profile.review.releaseThrough : null,
           accessClass: 'ENTITLED', profile: projected,
         }, env)
-        return reply({ id, state: profile.state, revision: record.updatedAt, core: 'VERIFIED', bcp })
+        stage = 'EXPERT_MASTER_PRIMARY_SYNC_UNAVAILABLE'
+        const master = await persistExpertMaster(bcp.master.publication,bcp.master.digest)
+        return reply({ id, state: profile.state, revision: record.updatedAt, core: 'VERIFIED', bcp: {outcome:bcp.outcome,digest:bcp.digest}, master })
       } catch {
         return reply({ error: stage, id, state: profile.state, revision: record.updatedAt, core: 'VERIFIED', bcp: 'PENDING_RETRY' }, 503)
       }
@@ -102,3 +105,4 @@ export const domainExpertEndpoint: Endpoint = {
     }
   },
 }
+

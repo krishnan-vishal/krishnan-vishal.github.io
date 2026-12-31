@@ -108,13 +108,17 @@ export function ExpertReleaseControl() {
       const r = await request('/api/release/domain-expert', { method:'POST', body:JSON.stringify({id:doc.sourceRecordKey}) })
       const receipt = await r.json()
       if (!r.ok && receipt.core === 'VERIFIED' && receipt.bcp === 'PENDING_RETRY') {
-        setResult('Reader sync confirmed; Secondary Payload recovery receipt pending. Retry the same saved record.')
+        setResult('Reader sync confirmed; signed recovery or master publication receipt pending (' +
+          (receipt.error === 'EXPERT_MASTER_PRIMARY_SYNC_UNAVAILABLE' ? 'Primary master readback' : 'Secondary master receipt') +
+          '). Retry the same saved record.')
         return
       }
       if (!r.ok || receipt.id !== doc.sourceRecordKey || receipt.state !== doc.sourcePayload.state || !receipt.revision ||
-          receipt.core !== 'VERIFIED' || receipt.bcp?.outcome !== 'BCP_SECONDARY_EXPERT_VERIFIED')
+          receipt.core !== 'VERIFIED' || receipt.bcp?.outcome !== 'BCP_SECONDARY_EXPERT_VERIFIED' ||
+          receipt.master?.publicationId !== 'gpir:domain-experts:master' || !receipt.master?.generation || !receipt.master?.digest)
         throw Error((receipt.error || 'No release receipt') + (receipt.upstreamStatus ? ' (Core HTTP ' + receipt.upstreamStatus + ')' : ''))
-      setResult('Reader sync and Secondary Payload recovery confirmed: ' + receipt.state + ' · ' + receipt.revision)
+      setResult('Reader sync and Secondary Payload recovery confirmed: ' + receipt.state + ' · ' + receipt.revision +
+        ' · Who’s Who master generation ' + receipt.master.generation + ' · ' + receipt.master.publishedCount + ' released child records')
     } catch (err) { setResult(err instanceof Error ? err.message : 'Synchronization unavailable') }
     finally { setBusy(false) }
   }
@@ -123,3 +127,4 @@ export function ExpertReleaseControl() {
     <span role="status" style={{display:'block'}}>{result}</span>
   </div>
 }
+

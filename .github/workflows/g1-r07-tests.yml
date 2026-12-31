@@ -11,6 +11,7 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
@@ -138,6 +139,7 @@ on:
       - 'admin/access-management/index.html'
       - 'admin/access-management/access.mjs'
       - 'supabase/release/gpir-core-access.sql'
+      - 'scripts/patch-gpir-mcp-discovery-audit.mjs'
       - 'scripts/patch-gpir-core-access.mjs'
       - 'scripts/release-gpir-core-access.sh'
       - 'tests/fixtures/gpir-core-access.sql'
@@ -248,6 +250,7 @@ jobs:
           node --check admin/access-management/access.mjs
           bash -n scripts/release-gpir-operator.sh
           node --check scripts/patch-gpir-core-access.mjs
+          node --check scripts/patch-gpir-mcp-discovery-audit.mjs
           bash -n scripts/release-gpir-core-access.sh
           sudo systemctl start postgresql
           sudo -u postgres createdb gpir_access_fixture
@@ -327,6 +330,7 @@ jobs:
     outputs:
       web_only: ${{ steps.vacancy_only.outputs.web_only }}
       directory_only: ${{ steps.vacancy_only.outputs.directory }}
+      p_series_only: ${{ steps.vacancy_only.outputs.p_series_only }}
       vacancy_fingerprint_only: ${{ steps.vacancy_only.outputs.vacancy_fingerprint_only }}
     runs-on: ubuntu-latest
     concurrency:
@@ -349,6 +353,40 @@ jobs:
           import {execFileSync} from 'node:child_process';
           import {appendFileSync,readFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
+          // PR #1083 updates one Public Intelligence checkout pin for the P-series release.
+          // A mixed delta or any other manifest change must use the existing release selectors.
+          const pSeriesManifest='scripts/gpir-native-reconstruction.json';
+          const pSeriesValidation='supabase/functions/_shared/gpir-intelligence-validation.mjs';
+          const pSeriesPaths=new Set([
+            '.github/workflows/g1-r07-tests.yml',
+            'assets/data/source-health.json',
+            'assets/data/trusted-sources.json',
+            'docs/MASTER_PROJECT_LOG.md',
+            'docs/PROJECT_STATUS.md',
+            pSeriesManifest,
+            'supabase/functions/_shared/gpir-adaptive-acquisition.mjs',
+            pSeriesValidation,
+            'supabase/functions/_shared/gpir-source-qualification.mjs',
+            'supabase/functions/gpir-intelligence-fetch/index.ts',
+            'tests/m44-governed-rss.test.mjs',
+          ]);
+          if(paths.includes(pSeriesManifest) && paths.includes(pSeriesValidation) &&
+             paths.includes('supabase/functions/gpir-intelligence-fetch/index.ts') &&
+             paths.every(path=>pSeriesPaths.has(path))){
+            const readManifest=ref=>JSON.parse(execFileSync('git',['show',ref+':'+pSeriesManifest],{encoding:'utf8'}));
+            const previous=readManifest('HEAD^');
+            const current=readManifest('HEAD');
+            const priorFiles=previous['gpir-public-intelligence'].files;
+            const currentFiles=current['gpir-public-intelligence'].files;
+            if(priorFiles[pSeriesValidation]==='6150b71e82aa9a87e966ccbd6d79745de38cce509e77963baffb478338dde4cf' &&
+               currentFiles[pSeriesValidation]==='06832cb2732c73c218989eabc7f70f188cd223fae7ad73b106ee2b8a91af57ed'){
+              priorFiles[pSeriesValidation]=currentFiles[pSeriesValidation];
+              if(JSON.stringify(previous)===JSON.stringify(current)){
+                appendFileSync(process.env.GITHUB_OUTPUT,'only=true\np_series_only=true\n');
+                process.exit(0);
+              }
+            }
+          }
           // #1127 is limited to existing human subscriber directory surfaces.
           // Never replay accepted acquisition, rotation, gateway or corpus work.
           const industryPaths=new Set([
@@ -400,7 +438,20 @@ jobs:
             'docs/GPIR_CORE_ACCESS.md',
             '.github/workflows/g1-r07-tests.yml',
           ]);
-          if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
+          if(paths.includes('scripts/patch-gpir-mcp-discovery-audit.mjs')){
+            const discoveryAuditPaths=new Set([
+              'scripts/patch-gpir-mcp-discovery-audit.mjs',
+              'scripts/release-gpir-core-access.sh',
+              '.github/workflows/g1-r07-tests.yml',
+              'docs/GPIR_CORE_ACCESS.md',
+              'docs/PROJECT_STATUS.md',
+              'docs/GPIR_BACKLOG.md',
+              'docs/GPIR_RED_BOOK.md',
+              'docs/MASTER_PROJECT_LOG.md',
+            ]);
+            if(!paths.every(p=>discoveryAuditPaths.has(p))) throw Error('Mixed discovery audit release');
+            appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ndiscovery_audit=true\n');
+          } else if(paths.some(p=>accessPaths.has(p)&&!p.startsWith('.github/'))){
             if(!paths.every(p=>accessPaths.has(p))) throw Error('Mixed access release');
             appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\ncore_access=true\n');
           }
@@ -535,6 +586,11 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: bash scripts/release-gpir-core-access.sh
+      - name: Deploy native MCP discovery audit without replaying Core policy
+        if: steps.vacancy_only.outputs.discovery_audit == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: bash scripts/release-gpir-core-access.sh discovery-audit
       - name: Deploy matching acquisition function
         if: steps.vacancy_only.outputs.native_only != 'true'
         env:
@@ -592,12 +648,12 @@ jobs:
           code=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' https://qlnvhfapctcpzqyuhhth.supabase.co/functions/v1/gpir-mcp-parallel)
           test "$code" = 401
       - name: Deploy matching public reader API
-        if: steps.vacancy_only.outputs.only != 'true'
+        if: steps.vacancy_only.outputs.only != 'true' || steps.vacancy_only.outputs.p_series_only == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-public-intelligence --project-ref qlnvhfapctcpzqyuhhth --use-api --no-verify-jwt
       - name: Deploy matching publisher
-        if: steps.vacancy_only.outputs.only != 'true'
+        if: steps.vacancy_only.outputs.only != 'true' || steps.vacancy_only.outputs.p_series_only == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: supabase functions deploy gpir-intelligence-publish --project-ref qlnvhfapctcpzqyuhhth --use-api
@@ -655,7 +711,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Select exact native multi-Reader delta
-        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true' && needs.release-taxonomy.outputs.vacancy_fingerprint_only != 'true'
+        if: needs.release-taxonomy.outputs.web_only != 'true' && needs.release-taxonomy.outputs.directory_only != 'true' && needs.release-taxonomy.outputs.p_series_only != 'true' && needs.release-taxonomy.outputs.vacancy_fingerprint_only != 'true'
         id: native
         run: |
           if git diff --name-only HEAD^ HEAD -- supabase/release/gpir-mcp-multi-reader.sql scripts/patch-native-gpir-multi-reader.mjs scripts/release-native-gpir-multi-reader.sh scripts/gpir-native-project-extract.py scripts/gpir-native-project-bundles.json scripts/gpir-native-reconstruct.py scripts/gpir-native-reconstruction.json scripts/gpir-native-private-download.sh | grep -q .; then
