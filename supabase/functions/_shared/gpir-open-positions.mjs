@@ -314,13 +314,19 @@ export function normalizeVacancyFilters(filters = {}) {
 // company HQ, recruiter guesses, or a generic careers-page application link.
 function publicBoardLink(value,source,id) {
     const u=safeHttps(value);
-    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.search||u.hash)return null;
+    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.hash)return null;
+    // The employer's embedded Greenhouse application binds the same numeric
+    // requisition in both its path and its sole query parameter.
+    if (source.adapter === 'greenhouse-job-board-v1' && source.site === 'thunes' &&
+        u.hostname === 'www.thunes.com' && u.pathname === '/jobs/' + id &&
+        u.search === '?gh_jid=' + id) return u.href;
+    if (u.search) return null;
     const parts=u.pathname.replace(/\/$/,'').split('/');
     if(source.adapter==='workable-public-v1'&&u.hostname==='apply.workable.com'&&
         ((parts[1]===source.site&&parts[2]==='j'&&parts[3]===id&&
         (parts.length===4||(parts.length===5&&parts[4]==='apply')))||
         (parts[1]==='j'&&parts[2]===id&&(parts.length===3||(parts.length===4&&parts[3]==='apply')))))return u.href;
-    if(source.adapter==='greenhouse-job-board-v1'&&['job-boards.greenhouse.io','boards.greenhouse.io'].includes(u.hostname)&&
+    if(source.adapter==='greenhouse-job-board-v1'&&['job-boards.greenhouse.io','boards.greenhouse.io','job-boards.eu.greenhouse.io'].includes(u.hostname)&&
         parts.length===4&&parts[1]===source.site&&parts[2]==='jobs'&&parts[3]===id)return u.href;
     return null;
 }
@@ -370,27 +376,42 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
     if(source?.approved!==true||source.enabled!==true||source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||
        !/^[a-z0-9][a-z0-9-]{0,79}$/.test(source.site||'')||!Array.isArray(source.employerNames)||!source.employerNames.length)throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const workable=source.adapter==='workable-public-v1';
-    const url=workable?'https://www.workable.com/api/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
+    const url=workable?'https://apply.workable.com/api/v1/widget/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
     if(source.feedUrl!==url||!source.sourceHosts?.includes(new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const payload=await publicBoardJson(url,fetchImpl),jobs=payload?.jobs;
     if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||
        (workable&&!boardEmployer(payload.name,source)))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
     const ids=new Set(), rows=[];
+    const organizations = new Map();
     for(const job of jobs){
         const id=workable?job?.shortcode:String(job?.id??'');
-        if(typeof id!=='string'||!(workable?/^[A-Za-z0-9]{5,24}$/:/^\d{1,16}$/).test(id)||ids.has(id)||!clean(job.title))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+        if(typeof id!=='string'||!(workable?/^[A-Za-z0-9]{5,24}$/:/^\d{1,16}$/).test(id)||(!workable&&ids.has(id))||!clean(job.title))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
         ids.add(id);
+        if(workable){
+            const group=organizations.get(id)||[];
+            if(group.length&&['title','url','application_url','shortlink','published_on','description','department','workplace_type','employment_type']
+                .some(key=>group[0][key]!==job[key]))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
+            group.push(job);
+            organizations.set(id,group);
+        }
     }
     if(workable){
-        for(const job of jobs){
+        for(const group of organizations.values()){
+            const [job]=group;
             const id=job.shortcode;
             const links=[job.url,job.application_url,job.shortlink].map(v=>publicBoardLink(v,source,id)).filter(Boolean);
             const jobUrl=links.find(v=>!new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||links[0];
             const applicationUrl=links.find(v=>new URL(v).pathname.replace(/\/$/,'').endsWith('/apply'))||jobUrl;
             if(!jobUrl||!applicationUrl)throw Error('PUBLIC_BOARD_LINK_IDENTITY');
             const country=boardCountry(job.country||job.location?.country||job.location?.countryCode,countryRegistry);
-            if(Array.isArray(job.locations)&&job.locations.some(l=>boardCountry(l?.country||l?.countryCode,countryRegistry)?.countryCode!==country?.countryCode))continue;
-            const location=country?[clean(job.city||job.location?.city),clean(job.state||job.location?.region),country.country].filter(Boolean).join(', '):'';
+            if(!country||group.some(entry=>{
+                const actual=boardCountry(entry.country||entry.location?.country||entry.location?.countryCode,countryRegistry);
+                return actual?.countryCode!==country.countryCode||
+                    (Array.isArray(entry.locations)&&entry.locations.some(l=>boardCountry(l?.country||l?.countryCode,countryRegistry)?.countryCode!==country.countryCode));
+            }))continue;
+            const places=[...new Set(group.map(entry=>[clean(entry.city||entry.location?.city),
+                clean(entry.state||entry.location?.region)].filter(Boolean).join(', ')).filter(Boolean))];
+            const location=[places.join(' / '),country.country].filter(Boolean).join(', ');
             const row=boardRecord({id,title:job.title,description:job.description,department:job.department,country,location,source,now,
                 day:postingDay(job.published_on),mode:job.workplace_type,type:job.employment_type,jobUrl,applicationUrl});
             if(row)rows.push(row);
@@ -421,6 +442,51 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
 
 export async function fetchStructuredSource(source, { fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null } = {}) {
     if (source?.paymentScope?.startsWith('EXCLUDED_') || source?.sourceType==='RECOGNIZED_PORTAL') throw new Error('VACANCY_SOURCE_OUT_OF_SCOPE');
+    if (source?.adapter === 'official-careers-jsonld-v1') {
+        const board = safeHttps(source.feedUrl);
+        if (!board || board.port || board.search || board.hash || source.approved !== true ||
+            source.enabled !== true || source.completeSnapshot !== true || source.sourceType !== 'OFFICIAL_EMPLOYER' ||
+            !source.sourceHosts?.includes(board.hostname) || !source.employerNames?.length)
+            throw Error('VACANCY_SOURCE_NOT_AUTHORIZED');
+        const html = await getText(board.href, fetchImpl, 'html');
+        const documents = [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)]
+            .map(match => JSON.parse(match[1]));
+        const lists = documents.flatMap(doc => Array.isArray(doc) ? doc : [doc])
+            .flatMap(doc => [doc, ...(Array.isArray(doc?.['@graph']) ? doc['@graph'] : [])])
+            .filter(doc => doc?.['@type'] === 'ItemList' && doc.url === board.href);
+        const list = lists[0];
+        if (lists.length !== 1 || !Array.isArray(list.itemListElement) ||
+            list.numberOfItems !== list.itemListElement.length || 'nextItem' in list || 'nextPage' in list)
+            throw Error('VACANCY_CAREER_INVENTORY_INCOMPLETE');
+        const rows = [];
+        const ids = new Set();
+        for (const entry of list.itemListElement) {
+            const job = entry?.item;
+            const id = job?.identifier?.value;
+            const jobUrl = safeHttps(job?.url);
+            if (job?.['@type'] !== 'JobPosting' || typeof id !== 'string' || !/^[a-z0-9._-]{1,100}$/i.test(id) ||
+                ids.has(id) || !jobUrl || jobUrl.port || jobUrl.href === board.href ||
+                !source.sourceHosts.includes(jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
+                throw Error('VACANCY_CAREER_INVENTORY_IDENTITY');
+            ids.add(id);
+            if (job.active === false || job.status === 'CLOSED') continue;
+            const day = postingDay(job.datePosted);
+            const deadline = job.validThrough ? postingDay(job.validThrough) : null;
+            if (!day || (job.validThrough && !deadline)) throw Error('VACANCY_CAREER_POSTING_DATE');
+            if (!eligiblePostingDay(day, now)) continue;
+            const country = countryOf(job, countryRegistry);
+            const application = safeHttps(job.directApplyUrl || job.applicationUrl);
+            if (!country || !application || application.port || application.href === board.href ||
+                !source.applicationHosts?.includes(application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
+            const places = Array.isArray(job.jobLocation) ? job.jobLocation : [job.jobLocation];
+            const location = [...new Set(places.map(place => clean(place?.address?.addressLocality)).filter(Boolean)), country.country].join(', ');
+            const row = boardRecord({ id, title: job.title, description: job.description, department: job.occupationalCategory,
+                country, location, source, now, day, deadline, type: job.employmentType,
+                mode: job.jobLocationType === 'TELECOMMUTE' ? 'remote' : null, jobUrl: jobUrl.href, applicationUrl: application.href });
+            if (row && eligiblePaymentsVacancy(row, source)) rows.push(normalizeVacancy(row, { source, now }));
+        }
+        return rows;
+    }
     if (['workable-public-v1','greenhouse-job-board-v1'].includes(source?.adapter)) {
         return (await fetchPublicJobBoard(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
     }

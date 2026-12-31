@@ -63,11 +63,12 @@
   "overrides": {
     "dompurify": "3.5.0",
     "happy-dom": "21.0.4",
-    "glob": "14.0.6",
-    "minimatch": "11.0.10",
+    "glob": "15.0.14",
+    "minimatch": "11.0.26",
     "esbuild": "0.28.2",
     "cross-spawn": "7.1.1",
-    "ws": "8.23.0",
-    "terser": "5.51.4"
+    "ws": "8.23.4",
+    "terser": "5.51.4",
+    "js-yaml": "4.3.3"
   }
 }

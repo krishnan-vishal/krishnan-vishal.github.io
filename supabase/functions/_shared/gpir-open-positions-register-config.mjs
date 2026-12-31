@@ -1,0 +1,28 @@
+const mas = 'https://eservices.mas.gov.sg/fid/institution/print?sector=Payments';
+export const vacancyRegisters = Object.freeze([
+    { id: 'ae-cbuae', regulator: 'CBUAE', countryCode: 'AE', format: 'pdf',
+        url: 'https://centralbank.ae/media/jzwdqulb/cb-register-nov-2026.pdf', scope: 'DATED_SNAPSHOT', edition: 'November 2026' },
+    { id: 'sa-sama-payments', regulator: 'SAMA', countryCode: 'SA', format: 'official-reference',
+        url: 'https://sama.gov.sa/en-US/Supervision/LicenseEntities/Pages/Licensed_Payment_Service_Providers_companies.aspx' },
+    { id: 'sa-sama-exchange', regulator: 'SAMA', countryCode: 'SA', format: 'official-reference',
+        url: 'https://sama.gov.sa/en-US/Supervision/LicenseEntities/Pages/Licensed-Money-Exchangers-Centers.aspx' },
+    { id: 'qa-qcb', regulator: 'QCB', countryCode: 'QA', format: 'official-reference',
+        url: 'https://www.qcb.gov.qa/en/Supervision/Pages/ManagementofOtherFinancialInstitutionsDepartment.aspx' },
+    { id: 'bh-cbb', regulator: 'CBB', countryCode: 'BH', format: 'official-reference',
+        url: 'https://www.cbb.gov.bh/' },
+    { id: 'kw-cbk', regulator: 'CBK', countryCode: 'KW', format: 'cbk-html',
+        url: 'https://www.cbk.gov.kw/en/supervision/regulated-entities/exchange-companies', scope: 'EXCHANGE_DIRECTORY' },
+    { id: 'om-cbo', regulator: 'CBO', countryCode: 'OM', format: 'official-reference',
+        url: 'https://cbo.gov.om/Pages/MoneyExchangeCompanies.aspx' },
+    { id: 'sg-mas-payments', regulator: 'MAS', countryCode: 'SG', format: 'mas-print',
+        url: mas, scope: 'PAYMENT_INSTITUTIONS' },
+    { id: 'sg-mas-youtrip', regulator: 'MAS', countryCode: 'SG', format: 'mas-entity-html',
+        url: 'https://eservices.mas.gov.sg/fid/institution/detail/227802-YOU-TECHNOLOGIES-GROUP-SINGAPORE-PTE-LTD',
+        scope: 'ONE_PAYMENT_INSTITUTION' },
+    { id: 'au-austrac-networks', regulator: 'AUSTRAC', countryCode: 'AU', format: 'austrac-network-html',
+        url: 'https://online.apps.austrac.gov.au/rsr/rnp-list', scope: 'NETWORK_PROVIDERS_ONLY' },
+    { id: 'au-austrac-independent-affiliates', regulator: 'AUSTRAC', countryCode: 'AU', format: 'official-reference',
+        url: 'https://online.apps.austrac.gov.au/rsr/' },
+    { id: 'au-asic', regulator: 'ASIC', countryCode: 'AU', format: 'official-reference',
+        url: 'https://asic.gov.au/online-services/search-asic-registers/' }
+].map(Object.freeze));

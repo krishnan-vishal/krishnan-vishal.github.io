@@ -25,13 +25,13 @@ async function verifyApplicationLink(record, source, fetchImpl) {
     } catch { return false; }
 }
 
-export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null, isolateUnavailable = false }) {
+export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, now = new Date(), countryRegistry = [], lookupHints = null, preloaded = [], isolateUnavailable = false }) {
     const enabled = sources.filter(source => source.approved === true && source.enabled === true && source.completeSnapshot === true);
     const report = { discovery: 0, refreshed: 0, retired: 0, expired: 0 };
     await rpc('gpir_open_positions_sync_source_registry', { p_sources: enabled });
     report.expired = await rpc('gpir_open_positions_retire_expired', {});
     const schedule = await rpc('gpir_open_positions_schedule_state', {});
-    const feeds = new Map();
+    const feeds = new Map(preloaded);
     const unavailable = new Set();
     const budget = isolateUnavailable ? AbortSignal.timeout(55000) : null;
     const getFeed = async source => {
@@ -71,7 +71,11 @@ export async function runOpenPositionsCycle({ sources, rpc, fetchImpl = fetch, n
         } else {
             for(let i=0;i<enabled.length;i+=4)await Promise.all(enabled.slice(i,i+4).map(getFeed));
         }
-        if(isolateUnavailable)report.unavailableSources=[...unavailable].sort();
+        if(isolateUnavailable){
+            report.unavailableSources=[...unavailable].sort();
+            report.verifiedEmptySources=[...feeds].filter(([, records])=>records.length===0)
+                .map(([sourceId])=>sourceId).sort();
+        }
     }
 
     if (schedule.validateDue) {

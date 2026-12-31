@@ -1,5 +1,15 @@
 {
     "schemaVersion": "1.0",
+    "prioritySourceIds": [
+        "workable-nalamoney",
+        "workable-moyasar-financial-company-1",
+        "greenhouse-terrapay",
+        "greenhouse-thunes",
+        "workable-youtrip",
+        "workable-transfermate",
+        "workable-paysend",
+        "greenhouse-convera"
+    ],
     "sources": [
         {
             "sourceId": "teamtailor-tap",
@@ -66,7 +76,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "nalamoney",
-            "feedUrl": "https://www.workable.com/api/accounts/nalamoney?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/nalamoney?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -77,11 +87,11 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://apply.workable.com/nalamoney/; official public ATS board: https://apply.workable.com/nalamoney/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / cross-border PSP; priority Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://apply.workable.com/nalamoney/; official public ATS board: https://apply.workable.com/nalamoney/; documented public inventory: https://workable.readme.io/reference/jobs-1; MTO / cross-border PSP; priority Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/nalamoney/; direct public Workable inventory independently checked. Payments employer; no licence claim.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -98,7 +108,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "moyasar-financial-company-1",
-            "feedUrl": "https://www.workable.com/api/accounts/moyasar-financial-company-1?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/moyasar-financial-company-1?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -109,18 +119,19 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://www.moyasar.com/en/careers/; official public ATS board: https://apply.workable.com/moyasar-financial-company-1/; documented public inventory: https://workable.readme.io/reference/jobs-1; PSP / gateway; priority GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://www.moyasar.com/en/careers/; official public ATS board: https://apply.workable.com/moyasar-financial-company-1/; documented public inventory: https://workable.readme.io/reference/jobs-1; PSP / gateway; priority GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/moyasar-financial-company-1/; direct public Workable inventory independently checked. SAMA licensed Moyasar Financial Company for e-commerce payment services: https://sama.gov.sa/en-US/MediaCenter/News/Pages/news-741.aspx. Current SAMA payments register lists the EMI (unified number 7010466964): https://sama.gov.sa/en-US/Supervision/LicenseEntities/Pages/Licensed_Payment_Service_Providers_companies.aspx.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
             "employerNames": [
                 "Moyasar",
                 "Moyasar Financial Company",
-                "Moyasar Financial Company 1"
+                "Moyasar Financial Company 1",
+                "Moyasar Financial Company"
             ]
         },
         {
@@ -250,20 +261,22 @@
             "sourceHosts": [
                 "boards-api.greenhouse.io",
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "www.thunes.com"
             ],
             "applicationHosts": [
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "www.thunes.com"
             ],
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://www.thunes.com/life-at-thunes/; official public ATS board: https://job-boards.greenhouse.io/thunes; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Singapore, Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://www.thunes.com/life-at-thunes/; official public ATS board: https://job-boards.greenhouse.io/thunes; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments network; priority Singapore, Africa, GCC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding qualification: MAS lists THUNES ASIA PRIVATE LIMITED as a Major Payment Institution (https://eservices.mas.gov.sg/fid/institution/detail/228840-THUNES-ASIA-PRIVATE-LIMITED). Employer careers: https://www.thunes.com/life-at-thunes/; exact official Greenhouse inventory and detail match: 5 eligible postings on 2026-12-28.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -278,7 +291,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "youtrip",
-            "feedUrl": "https://www.workable.com/api/accounts/youtrip?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/youtrip?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -289,8 +302,8 @@
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://apply.workable.com/youtrip/; official public ATS board: https://apply.workable.com/youtrip/; documented public inventory: https://workable.readme.io/reference/jobs-1; Digital wallet / cross-border payments; priority Singapore/APAC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation.",
-            "verifiedAt": "2026-12-26",
+            "approvalReference": "Employer careers: https://apply.workable.com/youtrip/; official public ATS board: https://apply.workable.com/youtrip/; documented public inventory: https://workable.readme.io/reference/jobs-1; Digital wallet / cross-border payments; priority Singapore/APAC; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Superseding acquisition evidence: Official employer board https://apply.workable.com/youtrip/; direct public Workable inventory independently checked. The Singapore entity is a MAS Major Payment Institution: https://eservices.mas.gov.sg/fid/institution/detail/227802-YOU-TECHNOLOGIES-GROUP-SINGAPORE-PTE-LTD. Direct inventory responded, but the governed board verifier rejected the inventory; hold until identity and application links verify. Owner-scoped automatic qualification candidate: require a fresh exact MAS employer and licence match plus complete verified official Workable inventory. Existing withheld state remains until both pass. Exact MAS entity-level revalidation endpoint: https://eservices.mas.gov.sg/fid/institution/detail/227802-YOU-TECHNOLOGIES-GROUP-SINGAPORE-PTE-LTD. Requisition identity and explicit country remain required when Workable supplies one posting across multiple cities.",
+            "verifiedAt": "2026-12-28",
             "approved": false,
             "enabled": false,
             "completeSnapshot": false,
@@ -299,7 +312,13 @@
             "paymentScope": "PAYMENTS",
             "employerNames": [
                 "YouTrip"
-            ]
+            ],
+            "regulatoryQualification": {
+                "autoPromote": true,
+                "registerId": "sg-mas-youtrip",
+                "legalName": "YOU TECHNOLOGIES GROUP (SINGAPORE) PTE. LTD.",
+                "classification": "Major Payment Institution"
+            }
         },
         {
             "sourceId": "smartrecruiters-visa",
@@ -335,7 +354,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "transfermate",
-            "feedUrl": "https://www.workable.com/api/accounts/transfermate?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/transfermate?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -367,7 +386,7 @@
             "accessMethod": "PERMITTED_API",
             "adapter": "workable-public-v1",
             "site": "paysend",
-            "feedUrl": "https://www.workable.com/api/accounts/paysend?details=true",
+            "feedUrl": "https://apply.workable.com/api/v1/widget/accounts/paysend?details=true",
             "sourceHosts": [
                 "www.workable.com",
                 "apply.workable.com"
@@ -401,20 +420,22 @@
             "sourceHosts": [
                 "boards-api.greenhouse.io",
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "job-boards.eu.greenhouse.io"
             ],
             "applicationHosts": [
                 "job-boards.greenhouse.io",
-                "boards.greenhouse.io"
+                "boards.greenhouse.io",
+                "job-boards.eu.greenhouse.io"
             ],
             "employerCountryHosts": [],
             "hiringCountryCode": null,
             "hiringCountryEvidenceUrl": null,
-            "approvalReference": "Employer careers: https://job-boards.greenhouse.io/convera; official public ATS board: https://job-boards.greenhouse.io/convera; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments; priority North America, SEPA, Australia; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link.",
-            "verifiedAt": "2026-12-26",
-            "approved": false,
-            "enabled": false,
-            "completeSnapshot": false,
+            "approvalReference": "Employer careers: https://job-boards.greenhouse.io/convera; official public ATS board: https://job-boards.greenhouse.io/convera; documented public inventory: https://docs.greenhouse.io/job-board; Cross-border payments; priority North America, SEPA, Australia; hosted live source-contract verification required; no publication receipt implied. Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding qualification: MAS lists Convera Singapore Pte Ltd as a Major Payment Institution (https://eservices.mas.gov.sg/fid/institution/detail/347-CONVERA-SINGAPORE-PTE-LTD). Employer careers: https://convera.com/en-sg/about-us/careers/; exact official Greenhouse inventory and detail match: 0 eligible postings on 2026-12-28.",
+            "verifiedAt": "2026-12-28",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENTS",
@@ -1187,7 +1208,7 @@
             "category": "MTO / cross-border PSP",
             "officialCareerUrl": "https://apply.workable.com/nalamoney/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct board is now configured for governed acquisition under workable-nalamoney; signed production delivery remains unevidenced."
         },
         {
             "region": "GCC & Middle East",
@@ -1195,15 +1216,16 @@
             "category": "PSP / gateway",
             "officialCareerUrl": "https://www.moyasar.com/en/careers/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct board is now configured for governed acquisition under workable-moyasar-financial-company-1; signed production delivery remains unevidenced."
         },
         {
             "region": "APAC / Africa / GCC & Middle East",
             "organization": "Thunes",
             "category": "Cross-border payments network",
             "officialCareerUrl": "https://www.thunes.com/life-at-thunes/",
-            "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
+            "state": "QUALIFIED_SOURCE",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-thunes has entity-level MAS and direct board evidence. Signed publication remains pending.",
+            "sourceId": "greenhouse-thunes"
         },
         {
             "region": "Singapore / APAC",
@@ -1211,7 +1233,7 @@
             "category": "Digital wallet / cross-border payments",
             "officialCareerUrl": "https://apply.workable.com/youtrip/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation."
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (fetch failed). Not a verified source or an empty inventory. Documented Workable endpoint may redirect (official help https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page); confirm the actual exact redirect and original posting/application identity before activation. Direct inventory responded; governed board verification failed. Remains withheld."
         },
         {
             "region": "Global / SEPA / North America",
@@ -1234,8 +1256,9 @@
             "organization": "Convera",
             "category": "Cross-border payments",
             "officialCareerUrl": "https://job-boards.greenhouse.io/convera",
-            "state": "DISCOVERY_ONLY",
-            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link."
+            "state": "QUALIFIED_SOURCE",
+            "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-convera has entity-level MAS and direct board evidence. Signed publication remains pending.",
+            "sourceId": "greenhouse-convera"
         }
     ]
 }

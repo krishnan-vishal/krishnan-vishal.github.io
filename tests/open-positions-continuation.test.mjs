@@ -2,7 +2,64 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDates} from '../supabase/functions/_shared/gpir-open-positions-freshness.mjs';
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
+import {fetchStructuredSource, isPublicJobBoardPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
+test('Workable groups matching requisitions across cities and withholds ambiguous placements', async () => {
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',
+        paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,
+        employerNames:['Fixture Payments'],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/fixture?details=true',
+        sourceHosts:['apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const countryRegistry=[{countryCode:'IN',country:'India',region:'APAC'},{countryCode:'SG',country:'Singapore',region:'APAC'}];
+    const job={shortcode:'ABCDE12345',title:'Payments Manager',description:'Process payments',published_on:'2026-12-23',
+        country:'India',city:'Chennai',url:'https://apply.workable.com/j/ABCDE12345'};
+    let duplicate={...job,city:'Bengaluru'};
+    const run=()=>fetchStructuredSource(source,{now,countryRegistry,
+        fetchImpl:async()=>Response.json({name:source.publisher,jobs:[job,duplicate]})});
+    const records=await run();
+    assert.equal(records.length,1);
+    assert.equal(records[0].location,'Chennai / Bengaluru, India');
+    duplicate={...duplicate,country:'Singapore'};
+    assert.deepEqual(await run(),[]);
+    duplicate={...job,published_on:'2026-12-22'};
+    await assert.rejects(run(),/PUBLIC_BOARD_INVENTORY_IDENTITY/);
+});
+test('Greenhouse employer-hosted and EU application links retain exact requisition binding', () => {
+    const source = { adapter: 'greenhouse-job-board-v1', site: 'thunes', applicationHosts: ['www.thunes.com'] };
+    const posting = url => ({ requisitionId: '123', applicationUrl: url, source: { url } });
+    assert.ok(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123'), source));
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=456'), source), false);
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123&next=other'), source), false);
+    assert.ok(isPublicJobBoardPostingLink(posting('https://job-boards.eu.greenhouse.io/convera/jobs/123'),
+        { ...source, site: 'convera', applicationHosts: ['job-boards.eu.greenhouse.io'] }));
+});
+test('official employer HTML requires a complete structured inventory and an allowlisted application URL', async () => {
+    const host = 'jobs.example.test';
+    const url = 'https://' + host + '/careers';
+    const source = { sourceId: 'exchange-fixture', publisher: 'Fixture Exchange',
+        adapter: 'official-careers-jsonld-v1', paymentScope: 'PAYMENTS', sourceType: 'OFFICIAL_EMPLOYER',
+        approved: true, enabled: true, completeSnapshot: true, feedUrl: url,
+        sourceHosts: [host], applicationHosts: [host], employerNames: ['Fixture Exchange'] };
+    const posting = { '@type': 'JobPosting', identifier: { value: 'ROLE-1' },
+        hiringOrganization: { name: 'Fixture Exchange' }, title: 'Settlement Analyst',
+        datePosted: '2026-12-23', validThrough: '2026-12-29',
+        url: url + '/role-1', directApplyUrl: url + '/role-1/apply',
+        jobLocation: { address: { addressCountry: 'KW', addressLocality: 'Kuwait City' } } };
+    const inventory = { '@type': 'ItemList', url, numberOfItems: 1, itemListElement: [{ item: posting }] };
+    const run = () => fetchStructuredSource(source, { now,
+        countryRegistry: [{ countryCode: 'KW', country: 'Kuwait', region: 'GCC & MIDDLE EAST' }],
+        fetchImpl: async (target, options) => {
+            assert.equal(target, url);
+            assert.equal(options.redirect, 'error');
+            return new Response('<script type="application/ld+json">' + JSON.stringify(inventory) + '</script>',
+                { headers: { 'content-type': 'text/html' } });
+        }
+    });
+    assert.equal((await run())[0].source.postedAt, '2026-12-23');
+    posting.directApplyUrl = 'https://other.example.test/apply';
+    await assert.rejects(run, /VACANCY_CAREER_APPLICATION_IDENTITY/);
+    inventory.numberOfItems = 2;
+    await assert.rejects(run, /VACANCY_CAREER_INVENTORY_INCOMPLETE/);
+});
 const src={sourceId:'lever-fixture',adapter:'lever-postings-v0',site:'fixture'};
 const record=(id,postedAt)=>({dedupeKey:'lever-fixture:'+id,requisitionId:id,source:{sourceId:src.sourceId,url:'https://jobs.lever.co/fixture/'+id,...(postedAt?{postedAt}:{})},applicationUrl:'https://jobs.lever.co/fixture/'+id+'/apply'});
 const html=(r,date,url=r.source.url)=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'JobPosting',url,identifier:{value:r.requisitionId},datePosted:date})+'</script>';
@@ -168,7 +225,7 @@ test('Lever permits one bounded transport retry, still rejects second failure an
 
 test('Workable public job board uses original publication date, exact employer and requisition links',async()=>{
     const {fetchStructuredSource}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
-    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://www.workable.com/api/accounts/fixture?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/fixture?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']};
     const registry=[{countryCode:'AE',country:'United Arab Emirates',region:'GCC'}];
     const job=(id,props={})=>({shortcode:id,title:'Payments Partnerships',country:'United Arab Emirates',city:'Dubai',published_on:'2026-12-23',workplace_type:'hybrid',employment_type:'Full time',description:'Build cross-border payments',url:'https://apply.workable.com/fixture/j/'+id+'/apply/',application_url:'https://apply.workable.com/fixture/j/'+id+'/',...props});
     const payload={name:'Fixture Payments',jobs:[job('ABCDE12345'),job('ABCDE12346',{published_on:'2026-11-24'}),job('ABCDE12347',{published_on:undefined,created_at:'2026-12-23'}),job('ABCDE12348',{country:'Unknown'}),job('ABCDE12349',{title:'Bank Branch Manager'}),job('ABCDE12340',{locations:[{country:'United Arab Emirates'},{country:'Singapore'}]})]};
