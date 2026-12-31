@@ -7,6 +7,7 @@ on:
       - 'tests/fixtures/gpir-reader-rotation-*.sql'
       - 'tests/fixtures/gpir-vacancy-release-test.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'supabase/release/gpir-open-positions-native-audit.sql'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'tests/fixtures/gpir-mcp-multi-reader-*.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
@@ -89,6 +90,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-schema.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-test.sql
 
 
@@ -102,10 +105,30 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/vacancy-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
-          create table public.mcp_audit_logs(tool_name text not null constraint mcp_audit_logs_tool_name_check check(tool_name in ('search_gpir','fetch_gpir_record','get_relay_health')));
+          create table public.mcp_audit_logs(tool_name text not null);
+          alter table public.mcp_audit_logs add constraint mcp_audit_logs_tool_name_check
+            check(tool_name in ('search_gpir','fetch_gpir_record','get_relay_health','search_open_positions',
+              'list_gpir_tasks','create_gpir_task','update_gpir_task','list_gpir_prs','read_gpir_code','create_gpir_draft_pr')) not valid;
+          create table expected_native_audit as
+            select pg_get_constraintdef(oid) as definition,convalidated
+            from pg_constraint where conrelid='public.mcp_audit_logs'::regclass
+              and conname='mcp_audit_logs_tool_name_check';
           SQL
           psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
           psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-continuation.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            if (select jsonb_build_array(pg_get_constraintdef(oid),convalidated) from pg_constraint
+                 where conrelid='public.mcp_audit_logs'::regclass and conname='mcp_audit_logs_tool_name_check')
+               is distinct from (select jsonb_build_array(definition,convalidated) from expected_native_audit)
+            then raise exception 'VACANCY_RELEASE_TOUCHED_NATIVE_AUDIT'; end if;
+          end $$;
+          drop table public.mcp_audit_logs;
+          create table public.mcp_audit_logs(tool_name text not null constraint mcp_audit_logs_tool_name_check check(tool_name in ('search_gpir','fetch_gpir_record','get_relay_health')));
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-native-audit.sql
+          psql -X -v ON_ERROR_STOP=1 -1 -f supabase/release/gpir-open-positions-native-audit.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-vacancy-release-test.sql
       - name: Verify multi-Reader grants, renewal, revocation and direct denial in disposable PostgreSQL
         run: |

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { activeEmployers, countryFlagPath, currencyMiniature, employerKey, regionGroup } from '../assets/js/open-positions-identity.mjs';
 import { runGovernedOpenPositionsCycle } from '../scripts/open-positions-lifecycle.mjs';
 
 const now = new Date('2026-12-23T12:00:00Z');
@@ -89,4 +91,34 @@ test('confirmed source closure uses the governed retirement binding', async () =
     const f = fixture({ active: [{ dedupeKey, source: { sourceId: source.sourceId } }] });
     assert.equal((await f.run()).retired, 1);
     assert.deepEqual(f.events, ['expiry', 'withdrawal', 'schedule']);
+});
+
+test('every Career Atlas country has a local flag, a currency miniature and one regional card',()=>{
+    const countries=JSON.parse(readFileSync(new URL('../assets/data/fx/country-currency-registry.json',import.meta.url),'utf8')).countries;
+    const groups=new Set(), codes=new Set();
+    for (const country of countries) {
+        assert.ok(!codes.has(country.countryCode),country.countryCode);
+        codes.add(country.countryCode);
+        const group=regionGroup(country);
+        assert.ok(group,country.countryCode);
+        groups.add(group);
+        const asset=countryFlagPath(country.countryCode);
+        assert.match(readFileSync(new URL('..'+asset,import.meta.url),'utf8'),/<svg\b/,asset);
+        const currency=currencyMiniature(country.currencyCode);
+        assert.ok(currency.endsWith(' '+country.currencyCode)&&currency.length>4,country.countryCode);
+    }
+    assert.deepEqual([...groups].sort(),['AF','APAC','CIS','GCC','LATAM','NA','SEPA','UK']);
+    assert.equal(countryFlagPath('../AE'),'');
+});
+
+test('organization filter options derive only from eligible entitled vacancies',()=>{
+    const now=new Date('2026-12-31T12:00:00Z');
+    const live={accessClass:'ENTITLED',status:'ACTIVE',expiresAt:'2027-01-01T00:00:00Z',lastVerifiedAt:'2026-12-31T00:00:00Z'};
+    const records=[
+        {...live,employer:'Thunes'}, {...live,employer:' thunes '}, {...live,employer:'Nium'},
+        {...live,employer:'Unentitled employer',accessClass:'PUBLIC'},
+        {...live,employer:'Expired employer',expiresAt:'2026-12-31T11:00:00Z'}
+    ];
+    assert.deepEqual(activeEmployers(records,now),[['nium','Nium'],['thunes','Thunes']]);
+    assert.equal(employerKey('Nium Labs'),'nium labs');
 });

@@ -3,7 +3,7 @@ import { timingSafeEqual, randomUUID } from 'node:crypto'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { signArtifact } from './signing'
 import { expertMaster, expertMasterSecondaryKey, masterMembers, validExpertMaster } from './expert-master.mjs'
-import { validVacancyCatalogue, validVacancyEditionId, validVacancyGeneration, vacancySecondaryKey, vacancyItemPlan } from './vacancy-catalogue.mjs'
+import { validVacancyCatalogue, validVacancyDigest, validVacancyEditionId, validVacancyGeneration, vacancySecondaryKey, vacancyItemPlan, vacancyPublicationRows } from './vacancy-catalogue.mjs'
 
 const ID = /^VK-GPIR-P-[0-9]{12}-[0-9]$/
 const SHA = /^[a-f0-9]{64}$/
@@ -188,15 +188,42 @@ async function readVacancy(editionId:string,generation:string,relaySecret:string
     const p=decodeVacancyReplica(rows[0],relaySecret)
     if(p.editionId!==editionId||p.generation!==generation)return reply({error:'BCP_VERSION_CONFLICT'},409)
     if(!validVacancyCatalogue(p))return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
-    const plan=await vacancyPlan(db,p)
-    if(!plan.complete)return reply({error:'BCP_RECORD_UNAVAILABLE'},404)
-    const itemReceipts=plan.target.map(item=>{
+    const itemReceipts=vacancyPublicationRows(p,'secondary').map(item=>{
       const integrity=signArtifact(item.publication,readSecret)
       return {publicationId:item.publication.publicationId,digest:integrity.sha256,signature:integrity.signature}
     })
+    const storage={mode:'MASTER',masterBodies:1,legacyBodies:await vacancyLegacyCount(db)}
     return reply({status:'BCP_SECONDARY_VACANCY_VERIFIED',editionId,generation,digest:rows[0].source_hash,
-      publication:p,integrity:signArtifact(p,readSecret),itemReceipts})
+      publication:p,integrity:signArtifact(p,readSecret),itemReceipts,storage,
+      storageIntegrity:signArtifact({editionId,generation,digest:rows[0].source_hash,storage},readSecret)})
   }catch{return reply({error:'BCP_VACANCY_READ_FAILED'},503)}
+}
+async function vacancyLegacyCount(db:ReplicaDB) {
+  const result=await db.prepare("select count(*) as total from editorial_metadata where source_record_key like 'bcp:vacancy:item:%'").bind().all<{total:number}>()
+  const total=result.results?.[0]?.total
+  if(!result.success||!Number.isSafeInteger(total)||total<0)throw Error('BCP_PERSISTENCE_FAILED')
+  return total
+}
+async function compactVacancy(input:any,secret:string){
+  if(!validVacancyEditionId(input.editionId)||!validVacancyGeneration(input.generation)||
+      !validVacancyDigest(input.digest)||Object.keys(input).some(k=>!['action','editionId','generation','digest'].includes(k)))
+    return reply({error:'BCP_INVALID_IDENTITY'},400)
+  try{
+    const db=await replicaDB(),rows=await readReplica(db,vacancySecondaryKey)
+    if(rows.length!==1||rows[0].source_hash!==input.digest)return reply({error:'BCP_VERSION_CONFLICT'},409)
+    const p=decodeVacancyReplica(rows[0],secret)
+    if(p.editionId!==input.editionId||p.generation!==input.generation)return reply({error:'BCP_VERSION_CONFLICT'},409)
+    const {legacyRows}=await vacancyPlan(db,p)
+    if(legacyRows.length){
+      const result=await db.prepare(`DELETE FROM editorial_metadata
+        WHERE EXISTS (SELECT 1 FROM json_each(?) WHERE json_extract(value,'$.key')=editorial_metadata.source_record_key
+          AND json_extract(value,'$.digest')=editorial_metadata.source_hash)
+        AND EXISTS (SELECT 1 FROM editorial_metadata AS master WHERE master.source_record_key=? AND master.source_hash=?)`
+      ).bind(JSON.stringify(legacyRows),vacancySecondaryKey,input.digest).run()
+      if(!result.success)return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)
+    }
+    return await readVacancy(input.editionId,input.generation,secret,secret)
+  }catch{return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)}
 }
 async function vacancyPlan(db:ReplicaDB,p:any){
   const rows=await db.prepare("select source_record_key,source_payload,source_hash from editorial_metadata where source_record_key like 'bcp:vacancy:item:%'").bind().all<{source_record_key:string;source_payload:string;source_hash:string|null}>()
@@ -216,7 +243,7 @@ async function mirrorVacancy(p:any,secret:string){
       if(prior.generation===p.generation&&existing.source_hash!==integrity.sha256)
         return reply({error:'BCP_VERSION_CONFLICT'},409)
     }
-    const delta=await vacancyPlan(db,p),statements:ReplicaStatement[]=[]
+    const statements:ReplicaStatement[]=[]
     if(!existing){
       statements.push(db.prepare(
         'INSERT INTO editorial_metadata (id, source_record_key, source_payload, source_hash, source_validation_summary, migration_status) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source_record_key) DO NOTHING'
@@ -226,19 +253,6 @@ async function mirrorVacancy(p:any,secret:string){
         "UPDATE editorial_metadata SET source_payload = ?, source_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND source_record_key = ? AND source_hash = ?"
       ).bind(JSON.stringify(p),integrity.sha256,existing.id,vacancySecondaryKey,existing.source_hash))
     }
-    // Only the exact committed catalogue hash may authorize these scoped item
-    // writes. D1 batch is atomic; a stale concurrent request cannot mutate
-    // the individual projections of a newer catalogue.
-    if(delta.changes.length)statements.push(db.prepare(`
-      INSERT INTO editorial_metadata(id,source_record_key,source_payload,source_hash,source_validation_summary,migration_status)
-      SELECT json_extract(value,'$.id'),json_extract(value,'$.key'),json_extract(value,'$.publication'),json_extract(value,'$.digest'),'Signed current entitled vacancy.','RECONCILED'
-      FROM json_each(?) WHERE EXISTS(SELECT 1 FROM editorial_metadata WHERE source_record_key=? AND source_hash=?)
-      ON CONFLICT(source_record_key) DO UPDATE SET source_payload=excluded.source_payload,source_hash=excluded.source_hash,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      WHERE editorial_metadata.source_hash<>excluded.source_hash
-      `).bind(JSON.stringify(delta.changes.map(item=>({...item,id:randomUUID()}))),vacancySecondaryKey,integrity.sha256))
-    if(delta.retire.length)statements.push(db.prepare(
-      'DELETE FROM editorial_metadata WHERE source_record_key IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM editorial_metadata WHERE source_record_key=? AND source_hash=?)'
-    ).bind(JSON.stringify(delta.retire),vacancySecondaryKey,integrity.sha256))
     if(statements.length&&(await db.batch(statements)).some(r=>!r.success))return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)
     return await readVacancy(p.editionId,p.generation,secret,secret)
   }catch{return reply({error:'BCP_VACANCY_PERSISTENCE_FAILED'},503)}
@@ -255,6 +269,7 @@ export const secondaryRelayEndpoint: Endpoint = {
     if (!equal(token, 'Bearer ' + secret)) return reply({ error: 'BCP_AUTH_REQUIRED' }, 401)
     let input: any
     try { input = await req.json!() } catch { return reply({ error: 'INVALID_JSON' }, 400) }
+    if(input?.action==='compact-vacancy')return compactVacancy(input,secret)
     if(input?.action==='verify-vacancy'){
       if(Object.keys(input).some(k=>!['action','editionId','generation'].includes(k)))return reply({error:'BCP_INVALID_IDENTITY'},400)
       return readVacancy(input.editionId,input.generation,secret,secret)
@@ -356,6 +371,3 @@ export const secondaryReadEndpoint: Endpoint = {
     } catch { return reply({ error: 'BCP_READ_FAILED' }, 503) }
   },
 }
-
-
-

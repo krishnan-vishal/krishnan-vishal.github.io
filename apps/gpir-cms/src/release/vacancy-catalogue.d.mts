@@ -8,4 +8,4 @@ export function validVacancyCatalogue(value: unknown,options?:{allowLegacyDates?
 
 export type VacancyItem={key:string;publication:any;digest:string}
 export function vacancyPublicationRows(p:unknown,namespace:'primary'|'secondary'):VacancyItem[];
-export function vacancyItemPlan(p:unknown,namespace:'primary'|'secondary',rows:Array<{source_record_key:string;source_payload:unknown;source_hash:string|null}>):{target:VacancyItem[];changes:VacancyItem[];retire:string[];complete:boolean};
+export function vacancyItemPlan(p:unknown,namespace:'primary'|'secondary',rows:Array<{source_record_key:string;source_payload:unknown;source_hash:string|null}>):{target:VacancyItem[];changes:VacancyItem[];retire:string[];complete:boolean;legacyRows:Array<{key:string;digest:string}>};

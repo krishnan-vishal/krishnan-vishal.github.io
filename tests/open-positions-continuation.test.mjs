@@ -2,7 +2,64 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {postingDay,eligiblePostingDay,originalPostingDay,scopeOriginalPostingDates} from '../supabase/functions/_shared/gpir-open-positions-freshness.mjs';
 import {patchGateway,gatewayDigest} from '../scripts/patch-native-gpir-vacancy-tool.mjs';
+import {fetchStructuredSource, isPublicJobBoardPostingLink, isTrangloPostingLink} from '../supabase/functions/_shared/gpir-open-positions.mjs';
 const now=new Date('2026-12-24T10:00:00Z');
+test('Workable groups matching requisitions across cities and withholds ambiguous placements', async () => {
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',
+        paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,
+        employerNames:['Fixture Payments'],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/fixture?details=true',
+        sourceHosts:['apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const countryRegistry=[{countryCode:'IN',country:'India',region:'APAC'},{countryCode:'SG',country:'Singapore',region:'APAC'}];
+    const job={shortcode:'ABCDE12345',title:'Payments Manager',description:'Process payments',published_on:'2026-12-23',
+        country:'India',city:'Chennai',url:'https://apply.workable.com/j/ABCDE12345'};
+    let duplicate={...job,city:'Bengaluru'};
+    const run=()=>fetchStructuredSource(source,{now,countryRegistry,
+        fetchImpl:async()=>Response.json({name:source.publisher,jobs:[job,duplicate]})});
+    const records=await run();
+    assert.equal(records.length,1);
+    assert.equal(records[0].location,'Chennai / Bengaluru, India');
+    duplicate={...duplicate,country:'Singapore'};
+    assert.deepEqual(await run(),[]);
+    duplicate={...job,published_on:'2026-12-22'};
+    await assert.rejects(run(),/PUBLIC_BOARD_INVENTORY_IDENTITY/);
+});
+test('Greenhouse employer-hosted and EU application links retain exact requisition binding', () => {
+    const source = { adapter: 'greenhouse-job-board-v1', site: 'thunes', applicationHosts: ['www.thunes.com'] };
+    const posting = url => ({ requisitionId: '123', applicationUrl: url, source: { url } });
+    assert.ok(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123'), source));
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=456'), source), false);
+    assert.equal(isPublicJobBoardPostingLink(posting('https://www.thunes.com/jobs/123?gh_jid=123&next=other'), source), false);
+    assert.ok(isPublicJobBoardPostingLink(posting('https://job-boards.eu.greenhouse.io/convera/jobs/123'),
+        { ...source, site: 'convera', applicationHosts: ['job-boards.eu.greenhouse.io'] }));
+});
+test('official employer HTML requires a complete structured inventory and an allowlisted application URL', async () => {
+    const host = 'jobs.example.test';
+    const url = 'https://' + host + '/careers';
+    const source = { sourceId: 'exchange-fixture', publisher: 'Fixture Exchange',
+        adapter: 'official-careers-jsonld-v1', paymentScope: 'PAYMENTS', sourceType: 'OFFICIAL_EMPLOYER',
+        approved: true, enabled: true, completeSnapshot: true, feedUrl: url,
+        sourceHosts: [host], applicationHosts: [host], employerNames: ['Fixture Exchange'] };
+    const posting = { '@type': 'JobPosting', identifier: { value: 'ROLE-1' },
+        hiringOrganization: { name: 'Fixture Exchange' }, title: 'Settlement Analyst',
+        datePosted: '2026-12-23', validThrough: '2026-12-29',
+        url: url + '/role-1', directApplyUrl: url + '/role-1/apply',
+        jobLocation: { address: { addressCountry: 'KW', addressLocality: 'Kuwait City' } } };
+    const inventory = { '@type': 'ItemList', url, numberOfItems: 1, itemListElement: [{ item: posting }] };
+    const run = () => fetchStructuredSource(source, { now,
+        countryRegistry: [{ countryCode: 'KW', country: 'Kuwait', region: 'GCC & MIDDLE EAST' }],
+        fetchImpl: async (target, options) => {
+            assert.equal(target, url);
+            assert.equal(options.redirect, 'error');
+            return new Response('<script type="application/ld+json">' + JSON.stringify(inventory) + '</script>',
+                { headers: { 'content-type': 'text/html' } });
+        }
+    });
+    assert.equal((await run())[0].source.postedAt, '2026-12-23');
+    posting.directApplyUrl = 'https://other.example.test/apply';
+    await assert.rejects(run, /VACANCY_CAREER_APPLICATION_IDENTITY/);
+    inventory.numberOfItems = 2;
+    await assert.rejects(run, /VACANCY_CAREER_INVENTORY_INCOMPLETE/);
+});
 const src={sourceId:'lever-fixture',adapter:'lever-postings-v0',site:'fixture'};
 const record=(id,postedAt)=>({dedupeKey:'lever-fixture:'+id,requisitionId:id,source:{sourceId:src.sourceId,url:'https://jobs.lever.co/fixture/'+id,...(postedAt?{postedAt}:{})},applicationUrl:'https://jobs.lever.co/fixture/'+id+'/apply'});
 const html=(r,date,url=r.source.url)=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'JobPosting',url,identifier:{value:r.requisitionId},datePosted:date})+'</script>';
@@ -168,7 +225,7 @@ test('Lever permits one bounded transport retry, still rejects second failure an
 
 test('Workable public job board uses original publication date, exact employer and requisition links',async()=>{
     const {fetchStructuredSource}=await import('../supabase/functions/_shared/gpir-open-positions.mjs');
-    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://www.workable.com/api/accounts/fixture?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']};
+    const source={sourceId:'workable-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',adapter:'workable-public-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,employerNames:['Fixture Payments'],feedUrl:'https://apply.workable.com/api/v1/widget/accounts/fixture?details=true',sourceHosts:['www.workable.com','apply.workable.com'],applicationHosts:['apply.workable.com']};
     const registry=[{countryCode:'AE',country:'United Arab Emirates',region:'GCC'}];
     const job=(id,props={})=>({shortcode:id,title:'Payments Partnerships',country:'United Arab Emirates',city:'Dubai',published_on:'2026-12-23',workplace_type:'hybrid',employment_type:'Full time',description:'Build cross-border payments',url:'https://apply.workable.com/fixture/j/'+id+'/apply/',application_url:'https://apply.workable.com/fixture/j/'+id+'/',...props});
     const payload={name:'Fixture Payments',jobs:[job('ABCDE12345'),job('ABCDE12346',{published_on:'2026-11-24'}),job('ABCDE12347',{published_on:undefined,created_at:'2026-12-23'}),job('ABCDE12348',{country:'Unknown'}),job('ABCDE12349',{title:'Bank Branch Manager'}),job('ABCDE12340',{locations:[{country:'United Arab Emirates'},{country:'Singapore'}]})]};
@@ -176,6 +233,12 @@ test('Workable public job board uses original publication date, exact employer a
     const rows=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:request});
     assert.equal(rows.length,1);assert.equal(rows[0].countryCode,'AE');assert.equal(rows[0].workMode,'HYBRID');assert.equal(rows[0].source.postedAt,'2026-12-23');
     assert.match(rows[0].applicationUrl,/ABCDE12345\/apply\/$/);
+    const offsite=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({
+        name:payload.name,jobs:[job('ABCDE12345',{workplace_type:'off-site'})]
+    })});
+    assert.equal(offsite.length,1);
+    assert.equal(offsite[0].workMode,'OFFSITE');
+    assert.equal(offsite[0].dedupeKey,rows[0].dedupeKey);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({...payload,name:'Unrelated company'})}),/INVENTORY_IDENTITY/);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({name:payload.name,jobs:[job('ABCDE12345',{url:'https://apply.workable.com/other/j/9999999999/apply',application_url:'https://example.test'})]})}),/LINK_IDENTITY/);
 });
@@ -195,4 +258,95 @@ test('Greenhouse requires matching complete board and explicit original date and
     assert.equal(rows.length,1);assert.equal(rows[0].countryCode,'SG');assert.equal(rows[0].source.postedAt,'2026-12-23');
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({jobs,meta:{total:99}})}),/INVENTORY_IDENTITY/);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async url=>url===source.feedUrl?Response.json({jobs,meta:{total:jobs.length}}):Response.json({...jobs[0],company_name:'Unrelated company'})}),/DETAIL_IDENTITY/);
+});
+test('Lever bound JobPosting evidence requires a unique exact title and employer',async()=>{
+    const {originalPostingDay}=await import('../supabase/functions/_shared/gpir-open-positions-freshness.mjs');
+    const listing={title:'Director & Operations',source:{url:'https://jobs.lever.co/nium/fixture-123'},requisitionId:'fixture-123'};
+    const posting={'@type':'JobPosting',title:'Director &amp; Operations',hiringOrganization:{name:'Nium'},datePosted:'2026-12-23'};
+    const html=value=>'<script type="application/ld+json">'+JSON.stringify(value)+'</script>';
+    assert.equal(originalPostingDay(html(posting),listing,'Nium'),'2026-12-23');
+    assert.equal(originalPostingDay(html(posting),listing),null);
+    assert.equal(originalPostingDay(html({...posting,title:'Different role'}),listing,'Nium'),null);
+    assert.equal(originalPostingDay(html({...posting,url:'https://jobs.lever.co/nium/other'}),listing,'Nium'),null);
+    assert.equal(originalPostingDay(html([posting,{...posting,datePosted:'2026-12-24'}]),listing,'Nium'),null);
+});
+
+test('Greenhouse preserves explicit prefix or office country and provider work type',async()=>{
+    const source={sourceId:'greenhouse-fixture',publisher:'Fixture Payments',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',
+        adapter:'greenhouse-job-board-v1',site:'fixture',approved:true,enabled:true,completeSnapshot:true,
+        employerNames:['Fixture Payments'],feedUrl:'https://boards-api.greenhouse.io/v1/boards/fixture/jobs',
+        sourceHosts:['boards-api.greenhouse.io','job-boards.greenhouse.io'],applicationHosts:['job-boards.greenhouse.io']};
+    const countryRegistry=[{countryCode:'US',country:'United States',region:'NORTH AMERICA'},{countryCode:'CA',country:'Canada',region:'NORTH AMERICA'}];
+    const jobs=['USA - GA - Atlanta','Dallas, TX','Toronto, Canada'].map((location,index)=>({
+        id:index+1,internal_job_id:index+1,title:'Payments Operations',location:{name:location},
+        absolute_url:'https://job-boards.greenhouse.io/fixture/jobs/'+(index+1)
+    }));
+    const rows=await fetchStructuredSource(source,{now,countryRegistry,fetchImpl:async url=>{
+        if(url===source.feedUrl)return Response.json({jobs,meta:{total:jobs.length}});
+        const id=Number(url.split('/').at(-1));
+        return Response.json({...jobs[id-1],company_name:'Fixture Payments',first_published:'2026-12-23T12:00:00Z',
+            offices:id===1?[]:[{location:'Texas, United States'}],
+            metadata:[{name:'Work Type',value_type:'single_select',value:'Hybrid'}]});
+    }});
+    assert.deepEqual(rows.map(row=>[row.requisitionId,row.countryCode,row.workMode]),[['1','US','HYBRID'],['2','US','HYBRID']]);
+});
+
+test('Tranglo requires API total, matching current index, publication date and exact apply form',async()=>{
+    const source={sourceId:'tranglo-wordpress',publisher:'Tranglo',sourceType:'OFFICIAL_EMPLOYER',paymentScope:'PAYMENTS',
+        adapter:'tranglo-wordpress-v1',approved:true,enabled:true,completeSnapshot:true,sourceHosts:['tranglo.com'],
+        applicationHosts:['tranglo.com'],feedUrl:'https://tranglo.com/wp-json/wp/v2/vacancy?per_page=100'};
+    const location='Kuala Lumpur',job='https://tranglo.com/vacancy/fixture/';
+    const countryRegistry=[{countryCode:'MY',country:'Malaysia',region:'APAC'}];
+    const get=({total='1',action='/vacancy/fixture/#wpcf7-test',date='2026-12-23T00:10:00'}={})=>async url=>{
+        if(url===source.feedUrl)return Response.json([{id:42,link:job,type:'vacancy',status:'publish',date_gmt:date,
+            title:{rendered:'Payments &#8211; Analyst'},content:{protected:false,rendered:'Payments fixture'}}],
+            {headers:{'x-wp-total':total,'x-wp-totalpages':'1'}});
+        if(url==='https://tranglo.com/career/')return new Response('<a href="'+job+'" class="career-vacancy-link" data-department="payments"><p class="career-vacancy-name">Payments - Analyst</p><p class="career-vacancy-location">'+location+'</p></a>',{headers:{'content-type':'text/html'}});
+        assert.equal(url,job);
+        return new Response('<a href="#upload">Apply now</a><form action="'+action+'"></form>',{headers:{'content-type':'text/html'}});
+    };
+    const run=fetchImpl=>fetchStructuredSource(source,{fetchImpl,now,countryRegistry});
+    const rows=await run(get());
+    assert.deepEqual(rows.map(row=>[row.dedupeKey,row.source.postedAt,row.applicationUrl]),[['tranglo-wordpress:42','2026-12-23',job+'#upload']]);
+    assert.deepEqual(await run(get({date:'2026-11-01T00:00:00'})),[]);
+    await assert.rejects(run(get({total:'2'})),/INCOMPLETE/);
+    await assert.rejects(run(get({action:'/vacancy/other/#wpcf7-test'})),/APPLICATION_IDENTITY/);
+});
+
+test('Tranglo authorizes only canonical official source and application URLs', async () => {
+    const source = {
+        publisher: 'Tranglo', sourceType: 'OFFICIAL_EMPLOYER', adapter: 'tranglo-wordpress-v1',
+        approved: true, enabled: true, completeSnapshot: true,
+        sourceHosts: ['tranglo.com'], applicationHosts: ['tranglo.com'],
+        feedUrl: 'https://tranglo.com/wp-json/wp/v2/vacancy?per_page=100'
+    };
+    const job = 'https://tranglo.com/vacancy/fixture/';
+    const record = {source: {url: job}, applicationUrl: job + '#upload'};
+    assert.equal(isTrangloPostingLink(record, source), true);
+    for (const url of [
+        'https://tranglo.com.example.test/vacancy/fixture/',
+        'https://example.test/vacancy/tranglo.com/',
+        'https://example.test/vacancy/fixture/?site=https://tranglo.com',
+        'https://tranglo.com@example.test/vacancy/fixture/',
+        'https://tranglo.com:8443/vacancy/fixture/',
+        'http://tranglo.com/vacancy/fixture/',
+        'https://[tranglo.com/vacancy/fixture/'
+    ]) {
+        assert.equal(isTrangloPostingLink({...record, source: {url}}, source), false, url);
+        assert.equal(isTrangloPostingLink({...record, applicationUrl: url + '#upload'}, source), false, url);
+    }
+    for (const field of ['sourceHosts', 'applicationHosts']) {
+        const invalid = {...source, [field]: 'tranglo.com.example.test'};
+        assert.equal(isTrangloPostingLink(record, invalid), false);
+        await assert.rejects(fetchStructuredSource(invalid, {
+            fetchImpl: async () => assert.fail('Unapproved source reached fetch')
+        }), /SOURCE_NOT_AUTHORIZED/);
+    }
+    await assert.rejects(fetchStructuredSource(source, {
+        fetchImpl: async (url, options) => {
+            assert.ok(['https://tranglo.com/career/', source.feedUrl].includes(url));
+            assert.equal(options.redirect, 'error');
+            return Response.redirect('https://example.test/vacancy/fixture/');
+        }
+    }), /UNAVAILABLE/);
 });

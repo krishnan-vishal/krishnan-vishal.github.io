@@ -248,7 +248,10 @@ export async function fetchLeverPostings(source, { fetchImpl = fetch, now = new 
                 remote: 'REMOTE',
                 hybrid: 'HYBRID',
                 onsite: 'ONSITE',
-                'on-site': 'ONSITE'
+                'on-site': 'ONSITE',
+                offsite: 'OFFSITE',
+                'off-site': 'OFFSITE',
+                off_site: 'OFFSITE'
             })[workplace] || 'NOT_STATED';
             const location = labels.join(' / ') ||
                 (workMode === 'REMOTE' ? 'Remote; location not stated' : 'Location not stated');

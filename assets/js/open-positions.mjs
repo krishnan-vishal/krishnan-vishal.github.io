@@ -1,11 +1,13 @@
 import { filterVacancies, sortVacancies, vacancyAggregates, vacancyExpiryReason } from './open-positions-model.mjs';
+import { activeEmployers, countryFlagPath, currencyMiniature, employerKey, regionGroup } from './open-positions-identity.mjs';
 
 const atlas = document.querySelector('#op-atlas');
 const form = document.querySelector('#op-filters');
 const status = document.querySelector('#op-status');
 const countryFilter = form.elements.countryCode;
+const employerFilter = form.elements.employer;
 const labels = {
-    REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site', NOT_STATED: 'Not stated',
+    REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site', OFFSITE: 'Off-site', NOT_STATED: 'Not stated',
     FULL_TIME: 'Full-time', PART_TIME: 'Part-time', CONTRACT: 'Contract', FREELANCE: 'Freelancer',
     INTERNSHIP: 'Internship', TEMPORARY: 'Temporary', BUSINESS_LEADERSHIP: 'Business / leadership',
     IT_FRONTEND: 'IT · frontend', IT_BACKEND: 'IT · backend', IT_FULL_STACK: 'IT · full-stack',
@@ -13,7 +15,7 @@ const labels = {
     AML_RISK_COMPLIANCE: 'AML / risk / compliance', FINANCE_TREASURY: 'Finance / treasury',
     CYBER_AI_DATA: 'Cyber / AI / data', OTHER: 'Other'
 };
-const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', NOT_STATED: '?' };
+const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', OFFSITE: '↗', NOT_STATED: '?' };
 let countries = [];
 let records = [];
 let configured = false;
@@ -52,7 +54,9 @@ async function writePreferences(action){
         const url=new URL('/functions/v1/gpir-source-directory?catalog=open-positions&preferences=1',config.url);
         if(url.protocol!=='https:'||! /^[a-z0-9]{20}\.supabase\.co$/.test(url.hostname))throw Error('PREFERENCE_UNAVAILABLE');
         const headers=new Headers({'content-type':'application/json'});headers.set('apikey',config.publishableKey);headers.set('Authorization','Bearer '+session.access_token);
-        const body=action==='save'?{action,filters:Object.fromEntries(new FormData(form).entries())}:{action};
+        const filters=new FormData(form);
+        filters.delete('employer');
+        const body=action==='save'?{action,filters:Object.fromEntries(filters)}:{action};
         const response=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(8000)});
         if(!response.ok||preferenceOwner!==owner)throw Error('PREFERENCE_NOT_SAVED');
         preferenceMessage.textContent=action==='save'?'Your requirements are saved to your GPIR account.':'Saved requirements cleared.';
@@ -123,21 +127,6 @@ const regionDesign = [
     ['UK','United Kingdom','UK payments and financial technology','#ff9eb8','#4b2944'],
     ['NA','North America','United States and Canada','#b5e9f8','#244452']
 ];
-// EPC geographical scope v8.0; UK is separately presented. The display
-// taxonomy never changes the source region stored or the signed record.
-const sepaCodes=new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS NO LI AL AD MD MC ME MK SM RS CH VA'.split(' '));
-const regionGroup=c=>{
-    if(!c?.countryCode)return '';
-    if(c.countryCode==='GB')return 'UK';
-    if(sepaCodes.has(c.countryCode))return 'SEPA';
-    if(['US','CA'].includes(c.countryCode))return 'NA';
-    if(c.countryCode==='MX'||c.region==='LATAM')return 'LATAM';
-    if(['SOUTH ASIA','APAC','OCEANIA'].includes(c.region))return 'APAC';
-    if(c.region==='GCC / MIDDLE EAST')return 'GCC';
-    if(c.region==='CIS')return 'CIS';
-    if(c.region==='AFRICA')return 'AF';
-    return '';
-};
 const southeastCodes=new Set(['BN','KH','ID','LA','MY','MM','PH','SG','TH','TL','VN']);
 function matchesGroup(c,key){
     if(key==='SA')return c.region==='SOUTH ASIA';
@@ -224,7 +213,17 @@ function renderMaster(current) {
         const card=node('article','op-master-region');
         applyRegionTheme(card,key);
         const heading=node('div','op-master-region-head');
-        heading.append(node('span','op-eyebrow','REGION · '+key),verified&&totals.active?endorsementSeal():node('span','op-master-state',verified?'No active roles':'Awaiting verification'));
+        const identity=node('div','op-region-identity');
+        identity.append(node('span','op-eyebrow','REGION · '+key));
+        if(list.length){
+            const country=list[0];
+            const miniature=node('span','op-region-miniature');
+            miniature.title=country.country;
+            addFlag(miniature,country);
+            miniature.append(node('span','',currencyMiniature(country.currencyCode)));
+            identity.append(miniature);
+        }
+        heading.append(identity,verified&&totals.active?endorsementSeal():node('span','op-master-state',verified?'No active roles':'Awaiting verification'));
         const title=node('h3');const regionLink=node('a','op-region-title',name);regionLink.href=regionHref(key);
         regionLink.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectRegion(key);}});
         title.append(regionLink);card.append(heading,title,node('p','op-muted',description));
@@ -251,22 +250,25 @@ function node(tag, className, text) {
     return element;
 }
 
-function flag(code) {
-    if (!/^[A-Z]{2}$/.test(code || '')) return '';
-    return String.fromCodePoint(...[...code].map(char => char.charCodeAt(0) + 127397));
-}
-
 function addFlag(parent, country) {
+    const path = countryFlagPath(country.countryCode);
+    if (!path) return;
     const image = node('img', 'op-flag-art');
-    image.src = `/assets/icons/flags/${country.countryCode.toLowerCase()}.svg`;
+    image.src = path;
     image.alt = '';
     image.width = 24;
     image.height = 16;
     image.loading = 'lazy';
+    image.decoding = 'async';
     image.addEventListener('error', () => {
-        image.replaceWith(node('span', 'op-flag-fallback', flag(country.countryCode)));
+        image.replaceWith(node('span', 'op-flag-fallback', country.countryCode));
     }, { once: true });
     parent.append(image);
+}
+
+function currencySuffix(country) {
+    const miniature = currencyMiniature(country.currencyCode);
+    return miniature ? ' · ' + miniature : '';
 }
 
 function countryHue(code) {
@@ -317,6 +319,19 @@ function populateCountries(selected='') {
     countryFilter.disabled=available.length===0;
     if(available.some(country=>country.countryCode===selected))countryFilter.value=selected;
 }
+function populateEmployers(available, now) {
+    const chosen = employerFilter.value;
+    const employers = activeEmployers(available, now);
+    if (employerFilter.options.length !== employers.length + 1 ||
+        employers.some(([key, name], index) => employerFilter.options[index + 1]?.value !== key ||
+            employerFilter.options[index + 1]?.text !== name)) {
+        employerFilter.replaceChildren(new Option('All hiring organizations', ''));
+        for (const [key, name] of employers) option(employerFilter, key, name);
+    }
+    employerFilter.value = employers.some(([key]) => key === chosen) ? chosen : '';
+    employerFilter.disabled = employers.length === 0;
+}
+
 function addCount(parent, value, label) {
     const item = node('span', 'op-country-count', `${value} ${label}`);
     parent.append(item);
@@ -335,7 +350,7 @@ function miniBrand(){
 }
 function compactModes(aggregate){
     const modes=node('span','op-compact-modes');
-    if(verified)for(const mode of ['ONSITE','REMOTE','HYBRID','NOT_STATED']){
+    if(verified)for(const mode of ['ONSITE','OFFSITE','REMOTE','HYBRID','NOT_STATED']){
         const count=aggregate.workModes[mode];if(!count)continue;
         const pill=node('span','op-compact-mode',workIcons[mode]+' '+labels[mode]+' '+count);
         modes.append(pill);
@@ -357,7 +372,7 @@ function renderJobTile(record){
     const prefix=node('p','op-eyebrow');prefix.append(node('span','','ENTITLED'),document.createTextNode(' · '+(labels[record.roleFamily]||'Career opportunity')));const lockup=node('div','op-compact-lockup');lockup.append(miniBrand(),prefix);identity.append(lockup);
     const title=node('h4');const button=node('button','op-title-link',record.title);button.type='button';button.setAttribute('aria-haspopup','dialog');title.append(button);identity.append(title,node('p','op-job-employer',record.employer+' · '+record.location));
     const country=countries.find(c=>c.countryCode===record.countryCode&&c.region===record.region);
-    if(country){const location=node('span','op-compact-location');addFlag(location,country);location.append(document.createTextNode('Vacancy location · '+country.country+(country.currencyCode?' · '+country.currencyCode:'')));identity.append(location);}
+    if(country){const location=node('span','op-compact-location');addFlag(location,country);location.append(document.createTextNode('Vacancy location · '+country.country+currencySuffix(country)));identity.append(location);}
     const firm=employerFlag(record);if(firm){const label=node('span','op-firm-country');addFlag(label,firm);label.append(document.createTextNode('Hiring organization · '+firm.country));identity.append(label);}
     card.append(identity);
     const detail=node('div','op-compact-detail');
@@ -401,7 +416,7 @@ function renderJob(record) {
     const identity=node('div','op-passport-identity');
     const copy=node('div','op-passport-identity-copy');
     if(country?.countryCode){
-        const locationLabel=node('div','op-job-country');addFlag(locationLabel,country);locationLabel.append(document.createTextNode(country.country.toUpperCase()+' · '+regionLabel(country)+(country.currencyCode?' · '+country.currencyCode:'')));
+        const locationLabel=node('div','op-job-country');addFlag(locationLabel,country);locationLabel.append(document.createTextNode(country.country.toUpperCase()+' · '+regionLabel(country)+currencySuffix(country)));
         copy.append(locationLabel);
     }
     const title=node('h4');const titleLink=node('a','op-title-link',record.title);
@@ -432,7 +447,7 @@ function renderJob(record) {
     else panel.append(node('h5','op-eyebrow','Requirements / core expertise'),node('p','op-muted','Not stated by the employer.'));
     const details=node('dl','op-passport-details');
     const metadata=vacancyMetadata(record);
-    for(const [label,value] of [['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
+    for(const [label,value] of [['Function',labels[record.roleFamily]||'Not classified'],['Sub-function',record.vertical||'Not stated'],['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
         if(value){details.append(node('dt','',label),node('dd','',value));}
     }
     panel.append(details);
@@ -456,7 +471,7 @@ function renderCountry(country,countryRecords) {
     const label=node('span','op-country-hero-label');
     if(country.countryCode)addFlag(label,country);
     label.append(node('span','op-country-name',country.countryCode==='AE'?'UAE':country.country));
-    label.append(node('span','op-country-subtitle',regionLabel(country)+' · COUNTRY CAREER INTELLIGENCE'+(country.currencyCode?' · '+country.currencyCode:'')));
+    label.append(node('span','op-country-subtitle',regionLabel(country)+' · COUNTRY CAREER INTELLIGENCE'+currencySuffix(country)));
     const aggregate=vacancyAggregates(countryRecords);
     const summaryMeta=node('div','op-country-summary-meta');
     summaryMeta.append(metric(aggregate.active,'Matching roles'),compactModes(aggregate));
@@ -481,8 +496,8 @@ function renderCountry(country,countryRecords) {
         const meter=node('div','op-role-meter');const fill=node('div','op-role-fill');const peak=Math.max(1,...buckets.map(([,n])=>n));fill.style.width=(100*count/peak)+'%';meter.append(fill);row.append(text,meter);distribution.append(row);
     }
     const modes=node('div','op-country-metrics op-mode-metrics');
-    for(const mode of ['ONSITE','REMOTE','HYBRID','NOT_STATED']){
-        if(mode==='NOT_STATED'&&!aggregate.workModes[mode])continue;
+    for(const mode of ['ONSITE','OFFSITE','REMOTE','HYBRID','NOT_STATED']){
+        if((mode==='NOT_STATED'||mode==='OFFSITE')&&!aggregate.workModes[mode])continue;
         const item=metric(aggregate.workModes[mode],labels[mode]);item.prepend(node('span','op-mode-icon',workIcons[mode]));modes.append(item);
     }
     distribution.append(modes);body.append(distribution);
@@ -521,9 +536,12 @@ function renderAtlas() {
     }
     if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderAtlas, Math.max(0, nextExpiry - Date.now()));
     const geographic=records.filter(eligibleGeo);
+    populateEmployers(verified?geographic:[], now);
     const filters = Object.fromEntries(new FormData(form).entries());
     const scope=selectedGroup?new Set(countries.filter(c=>matchesGroup(c,selectedGroup)).map(c=>c.countryCode)):null;
-    const filtered = sortVacancies(filterVacancies(verified?geographic:[], {...filters,region:''}, now).filter(r=>!scope||scope.has(r.countryCode||'')), filters.sort);
+    const filtered = sortVacancies(filterVacancies(verified?geographic:[], {...filters,region:''}, now).filter(record =>
+        (!scope||scope.has(record.countryCode||'')) &&
+        (!filters.employer||employerKey(record.employer)===filters.employer)), filters.sort);
     const overall = vacancyAggregates(filtered, now);
     renderMaster(filtered);
     const world=vacancyAggregates(geographic,now);
@@ -549,7 +567,7 @@ function renderAtlas() {
         const subset=countries.filter(c=>c.countryCode&&matchesGroup(c,displayGroup));const data=filtered.filter(r=>matchesGroup(r,displayGroup));const totals=vacancyAggregates(data,now);
         const metrics=node('div','op-region-metrics');metrics.append(metric(totals.active,'Open roles'),metric(totals.employers,'Employers'));const coverage=node('div','op-metric');coverage.append(node('strong','',String(subset.length)),node('span','','Countries'));metrics.append(coverage);copy.append(metrics);if(verified&&totals.active)brand.append(endorsementSeal());overview.append(copy,signatureMap(displayGroup));region.append(brand,overview);
         region.append(node('h4','op-eyebrow','Select a country'));const grid=node('div','op-signature-countries');grid.id='op-region-countries';
-        for(const country of subset){const tile=node('a','op-signature-country');tile.href=countryHref(country);tile.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectCountry(country);}});const top=node('div','op-signature-country-top');addFlag(top,country);const aggregate=vacancyAggregates(data.filter(r=>r.countryCode===country.countryCode),now);const total=aggregate.active;top.append(node('span','op-signature-count',verified?(total?total+' role'+(total===1?'':'s'):'No matching roles'):'Entitled'));tile.append(top,node('strong','',country.country),node('small','',country.currencyCode||country.countryCode),compactModes(aggregate));if(verified&&total)tile.append(endorsementSeal());grid.append(tile);}
+        for(const country of subset){const tile=node('a','op-signature-country');tile.href=countryHref(country);tile.addEventListener('click',event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectCountry(country);}});const top=node('div','op-signature-country-top');addFlag(top,country);const aggregate=vacancyAggregates(data.filter(r=>r.countryCode===country.countryCode),now);const total=aggregate.active;top.append(node('span','op-signature-count',verified?(total?total+' role'+(total===1?'':'s'):'No matching roles'):'Entitled'));tile.append(top,node('strong','',country.country),node('small','',currencyMiniature(country.currencyCode)),compactModes(aggregate));if(verified&&total)tile.append(endorsementSeal());grid.append(tile);}
         region.append(grid,node('p','op-muted','Map is schematic and shows no national boundaries.'));atlas.append(region);if(!verified)atlas.append(gateNotice());
     }else if(functionName){atlas.append(renderJobStream('op-jobs-function',functionName,filtered));}
     else if(!verified){atlas.append(gateNotice());}

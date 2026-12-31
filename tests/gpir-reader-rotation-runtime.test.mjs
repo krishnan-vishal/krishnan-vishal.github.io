@@ -12,6 +12,7 @@ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const pem=privateKey.export({type:'pkcs8',format:'pem'});
 const jwk={...publicKey.export({format:'jwk'}),kid:'fixture-kid',alg:'RS256',use:'sig'};
 const repo='krishnan-vishal/krishnan-vishal.github.io';
+const gateway='krishnan-vishal/gpir-mcp-gateway';
 const sha='a'.repeat(40);
 const claims={
     iss:'https://token.actions.githubusercontent.com',aud:rotationAudience,
@@ -40,12 +41,14 @@ test('handler permits only defined management actions after OIDC authorization',
     let called=0;
     const handle=createRotationHandler({verify:t=>verifyRotationOidc(t,options),perform:async args=>{called++;assert.equal(args.p_run,'1234:1');return {status:'NOT_DUE'};}});
     const request=(bearer,body)=>new Request('https://example.test',{method:'POST',headers:{authorization:'Bearer '+bearer,'content-type':'application/json'},body:JSON.stringify(body)});
-    const good={action:'begin',id:randomUUID(),digest:'a'.repeat(64)};
+    const good={action:'begin',id:randomUUID(),digest:'a'.repeat(64),repository:repo};
     assert.equal((await handle(request('opaque-reader-token',good))).status,401);
     assert.equal((await handle(request(jwt({aud:'incorrect'}),good))).status,401);
     assert.equal((await handle(request(jwt(),{...good,actor:'arbitrary'}))).status,400);
     assert.equal(called,0);
     assert.equal((await handle(request(jwt(),good))).status,200);
+    assert.equal(called,1);
+    assert.equal((await handle(request(jwt(),{...good,repository:'krishnan-vishal/other'}))).status,400);
     assert.equal(called,1);
 });
 test('replacement derivation is stable, distinct per rotation and sealed with actual LibSodium',()=>{
@@ -72,7 +75,7 @@ test('replacement derivation is stable, distinct per rotation and sealed with ac
 test('real runtime binding runs three direct probes, updates once and waits for actual consumer evidence',async()=>{
     const actors=[randomUUID(),randomUUID()],record=randomUUID();
     const toolNames=['get_relay_health','search_gpir','fetch_gpir_record'];
-    let journal=null, hasConsumer=false, probes=0, writes=0, revokes=0;
+    let journal=null, hasConsumer=false, probes=0, writes=0, revokes=0, secretReads=0;
     const fakeFetch=async(url,opts)=>{
         const u=new URL(url);
         if(u.hostname==='fixture.actions.githubusercontent.com') {
@@ -81,9 +84,10 @@ test('real runtime binding runs three direct probes, updates once and waits for 
         if(u.pathname.endsWith('/gpir-reader-rotation')){
             assert.equal(opts.headers.authorization,'Bearer fixture-oidc');
             const b=JSON.parse(opts.body);
+            assert.equal(b.repository,repo);
             switch(b.action){
                 case 'begin':
-                    if(!journal)journal={status:'ACTIVE',id:b.id,replacementId:actors[1],predecessorId:actors[0],digest:b.digest,stage:'ISSUED',expiresAt:new Date(now+3600000).toISOString()};
+                    if(!journal)journal={status:'ACTIVE',id:b.id,repository:b.repository,replacementId:actors[1],predecessorId:actors[0],digest:b.digest,stage:'ISSUED',expiresAt:new Date(now+3600000).toISOString()};
                     return Response.json(journal);
                 case 'receipts': return Response.json({receipts:b.phase==='consumer'&&!hasConsumer?[]:toolNames.map(tool=>({tool,credentialId:actors[1],ok:true,auditId:randomUUID()}))});
                 case 'advance':assert.equal(journal.stage,b.expectedStage);journal.stage=b.next;return Response.json({status:'ADVANCED'});
@@ -99,15 +103,40 @@ test('real runtime binding runs three direct probes, updates once and waits for 
         }
         if(u.pathname.endsWith('/public-key'))return Response.json({key:Buffer.alloc(32).toString('base64'),key_id:'fixture-key'});
         if(opts.method==='PUT'){writes++;assert.ok(!opts.body.includes('gpir_ca_'));return new Response(null,{status:204});}
-        return Response.json({name:'COPILOT_MCP_GPIR_READER_TOKEN'});
+        secretReads++;
+        return Response.json({
+            name:'COPILOT_MCP_GPIR_READER_TOKEN',
+            updated_at:secretReads===1?'2026-12-23T09:00:00Z':'2026-12-23T10:01:00Z'
+        });
     };
     const runtime=createRotationRuntime({env:{GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY:pem,ACTIONS_ID_TOKEN_REQUEST_URL:'https://fixture.actions.githubusercontent.com/token',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'fixture'},fetchImpl:fakeFetch,seal:t=>new Uint8Array(t.length+48)});
     runtime.getInstallationToken=async()=>'fixture-installation';
-    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{status:'WAITING_CONSUMER'});
+    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{
+        repository:repo,status:'WAITING_CONSUMER',
+        secret:{name:'COPILOT_MCP_GPIR_READER_TOKEN',updatedAt:'2026-12-23T10:01:00Z'}
+    });
     assert.deepEqual([probes,writes,revokes],[3,1,0]);
-    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{status:'WAITING_CONSUMER'});
+    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{
+        repository:repo,status:'WAITING_CONSUMER',secret:null
+    });
     assert.deepEqual([probes,writes,revokes],[3,1,0]);
     hasConsumer=true;
-    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{status:'ROTATED'});
+    assert.deepEqual(await rotateReaderCredential(runtime,fakeFetch,()=>now),{repository:repo,status:'ROTATED',secret:null});
     assert.deepEqual([probes,writes,revokes],[3,1,1]);
+});
+
+test('rotation client binds each management request to one approved repository',async()=>{
+    const requests=[];
+    const runtime=createRotationRuntime({
+        repository:gateway,
+        env:{GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY:pem,ACTIONS_ID_TOKEN_REQUEST_URL:'https://fixture.actions.githubusercontent.com/token',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'fixture'},
+        fetchImpl:async(url,opts)=>{
+            if(new URL(url).hostname==='fixture.actions.githubusercontent.com')return Response.json({value:'fixture-oidc'});
+            requests.push(JSON.parse(opts.body));
+            return Response.json({status:'NOT_DUE'});
+        }
+    });
+    await runtime.withLease(()=>runtime.resumeOrIssue());
+    assert.equal(requests[0].repository,gateway);
+    assert.throws(()=>createRotationRuntime({repository:'krishnan-vishal/other'}),/REPOSITORY_NOT_AUTHORIZED/);
 });

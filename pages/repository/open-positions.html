@@ -32,6 +32,9 @@
         <div class="op-filter-heading"><h2>Find open positions</h2><p>Choose a region and then a country, or select a function.</p></div>
         <label>Region <select name="region"><option value="">Choose region</option></select></label>
         <label>Country <select name="countryCode" disabled><option value="">Choose region first</option></select></label>
+        <label>Hiring organization
+            <select name="employer" disabled><option value="">All hiring organizations</option></select>
+        </label>
         <label>Role family / function
             <select name="roleFamily">
                 <option value="">Choose function or all roles</option>
@@ -50,7 +53,7 @@
             </select>
         </label>
         <label>Work arrangement
-            <select name="workMode"><option value="">Any arrangement</option><option value="REMOTE">Remote</option><option value="HYBRID">Hybrid</option><option value="ONSITE">On-site</option><option value="NOT_STATED">Not stated</option></select>
+            <select name="workMode"><option value="">Any arrangement</option><option value="REMOTE">Remote</option><option value="HYBRID">Hybrid</option><option value="ONSITE">On-site</option><option value="OFFSITE">Off-site</option><option value="NOT_STATED">Not stated</option></select>
         </label>
         <label>Employment
             <select name="employmentType"><option value="">Any type</option><option value="FULL_TIME">Full-time</option><option value="PART_TIME">Part-time</option><option value="CONTRACT">Contract</option><option value="FREELANCE">Freelancer</option><option value="INTERNSHIP">Internship</option><option value="TEMPORARY">Temporary</option><option value="NOT_STATED">Not stated</option></select>

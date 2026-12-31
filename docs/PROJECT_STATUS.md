@@ -1,5 +1,9 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2026-12-31 — Gateway Reader rotation candidate
+
+An authorized destination-specific extension to the existing credential rotator is implemented locally: a separate gateway Agents-secret lane, independent first issuance, exact per-repository App token scope, idempotent journal migration, and consumer-audit-gated revocation. Focused Node tests passed 11/11 and the disposable PostgreSQL migration/continuity fixture passed twice-applied migration and two-lane rotation checks. No hosted CI or production change has occurred. PR #1105 is merged; the owner authorized one consolidated continuation PR. Actual gateway secret provisioning remains pending the protected release and production three-tool consumer audit. See the [master log](MASTER_PROJECT_LOG.md#2026-12-31--gateway-specific-reader-rotation-lane-local-candidate).
+
 ## 2026-12-01 — M44 autonomous blueprint reconciled release candidate
 
 The release candidate repairs the existing MAS acquisition boundary, extends

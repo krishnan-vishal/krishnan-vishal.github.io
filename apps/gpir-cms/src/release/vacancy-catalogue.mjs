@@ -66,6 +66,7 @@ export function vacancyItemPlan(p,namespace,rows) {
     }
     return {
         target,
+        legacyRows: [...observed].map(([key, digest]) => ({ key, digest })),
         changes:target.filter(item=>observed.get(item.key)!==item.digest),
         retire:[...observed.keys()].filter(key=>!expected.has(key)),
         complete:target.length===observed.size&&target.every(item=>observed.get(item.key)===item.digest)
