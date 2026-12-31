@@ -359,6 +359,11 @@ test('explicitly corroborated T3 payment operators qualify without changing trus
     assert.equal(qualificationEvidence(source,[first],now).length,1);
     assert.equal(qualificationEvidence(source,[first,{...second,id:'one'}],now).length,1);
     assert.equal(qualificationEvidence(source,[first,second],now).length,2);
+    const duplicateAlias=run('alias','article-one','c');
+    duplicateAlias.metadata.acquisition_dispositions[0].source_qualification.canonicalUrl=
+        'https://www.payments.ca/article-one/?utm_source=feed#section';
+    assert.equal(qualificationEvidence(source,[first,duplicateAlias],now).length,1);
+    assert.equal(qualifiedActivation(source,[first,duplicateAlias],now),null);
     assert.equal(qualifiedActivation(source,[first,{...second,id:'one'}],now),null);
     const activation=qualifiedActivation(source,[first,second],now);
     assert.equal(activation.patch.source_status,'GREEN');
@@ -592,7 +597,8 @@ test('qualification accelerates valid first-proof retry while respecting publish
  const run={run_status:'SUCCESS',started_at:new Date(now-600_000).toISOString(),metadata:{acquisition_dispositions:[{source_qualification:{status:'EVIDENCE_READY_FOR_GOVERNED_REVIEW',publicationEligible:false}}]}};
  assert.equal(qualificationDue(run,now),true);
  assert.equal(qualificationDue({...run,metadata:{}},now),false);
- assert.equal(qualificationDue({...run,metadata:{}},now,true),true);
+ assert.equal(qualificationDue({...run,metadata:{}},now,true),false);
+ assert.equal(qualificationDue({...run,metadata:{}},now+3600_000,true),true);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_403'},now),false);
  assert.equal(qualificationDue({...run,run_status:'FAILED',error_message:'INDEX_FETCH_FAILED_HTTP_429',metadata:{retry_after:new Date(now+600_000).toISOString()}},now),false);
 });
@@ -994,4 +1000,74 @@ test('GA evidence review backlog includes every resolved alert beyond the twenty
     assert.equal(result.receipt.resolved,35);
     assert.equal(result.reviewLinks.length,35);
     assert.equal(result.receipt.links.length,20);
+});
+
+
+test('qualification document identity collapses tracking and host aliases but preserves real articles',async()=>{
+ const {qualificationDocumentKey}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ assert.equal(qualificationDocumentKey('https://www.example.com/news/article/?utm_source=feed&b=2&a=1#top'),
+   'https://example.com/news/article?a=1&b=2');
+ assert.notEqual(qualificationDocumentKey('https://example.com/news/a'),qualificationDocumentKey('https://example.com/news/b'));
+ assert.equal(qualificationDocumentKey('http://example.com/news/a'),null);
+ assert.equal(qualificationDocumentKey('https://user@example.com/news/a'),null);
+});
+
+test('P-series expands qualification categories without accepting unclassified or uncorroborated identities', async () => {
+ const {verifiedAmberInstitution}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ for(const [source_id,source_name,country,category,host,index] of [
+ ['COMM-MSBA-026','Money Services Business Association','United States','Industry Association','msbassociation.org','/news'],
+ ['RES-RATHAGLOBAL-026','Ratha Global','Global','Research / Advisory','rathaglobal.com','/'],
+ ['COMM-STRIPE-026','Stripe','Global','Payment Gateway','stripe.com','/newsroom/news']]){
+   const source={source_id,source_name,country,category,official_url:'https://'+host+'/',feed_or_index_url:'https://'+host+index,source_status:'AMBER',trust_tier:'T3'};
+   assert.ok(verifiedAmberInstitution(source),source_id);
+   assert.equal(verifiedAmberInstitution({...source,category:'Bank directory — classification pending'}),null);
+   assert.equal(verifiedAmberInstitution({...source,source_name:'Unverified publisher'}),null);
+   assert.equal(verifiedAmberInstitution({...source,official_url:'https://unrelated.example/'}),null);
+ }
+});
+
+test('P-series dated substantive proof accelerates T3 source activation without authorizing article publication', async () => {
+ const {qualifyAcquiredSourceDocument,qualifiedActivation}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ const source={source_id:'COMM-STRIPE-026',source_name:'Stripe',country:'Global',category:'Payment Service Provider',
+  official_url:'https://stripe.com',feed_or_index_url:'https://stripe.com/newsroom/news',source_status:'AMBER',trust_tier:'T3'};
+ const date=Date.parse('2026-12-20T00:00:00Z'), title='Stripe expands cross-border payment settlement';
+ const body='Stripe is expanding its network of cross-border payment partners to provide merchants with more reliable access to international settlements. Merchants can receive settlement transfers through eligible partner institutions and reduce reconciliation delays across their international payment operations. The payment platform provides additional tools for businesses to manage their treasury transactions across multiple currencies. The new settlement routing capabilities support businesses operating across multiple markets with transparent transaction reporting and new reconciliation tools. The clearing and settlement network provides merchants with access to transaction reporting across multiple payment corridors.';
+ const url='https://stripe.com/newsroom/news/dated-settlement';
+ const fixture={source,discoveredUrl:url,retrievedUrl:url,url,title,html:'<html><head><link rel="canonical" href="'+url+'"><meta property="article:published_time" content="2026-12-19T00:00:00Z"></head><body><article><h1>'+title+'</h1><p>'+body+'</p></article></body></html>',httpStatus:200,assessment:{decision:'CANDIDATE',score:60},now:()=>date};
+ const proof=await qualifyAcquiredSourceDocument(fixture);
+ assert.equal(proof.activationProof?.version,'DATED_SUBSTANTIVE_V1');
+ assert.equal(proof.publicationEligible,false);
+ const run=p=>({id:'a',source_id:source.source_id,completed_at:new Date(date+2000).toISOString(),run_status:'SUCCESS',metadata:{qualification_probe:true,acquisition_dispositions:[{source_qualification:p}]}});
+ assert.equal(qualifiedActivation(source,[run(proof)],date+3000)?.patch.source_status,'GREEN');
+ for(const invalid of [{...proof,publishedAt:null},{...proof,activationProof:undefined},{...proof,publicationEligible:true},{...proof,canonicalUrl:source.official_url},{...proof,evidenceExcerpt:'An unrelated human resources report. '.repeat(10)}]){
+  assert.equal(qualifiedActivation(source,[run(invalid)],date+3000),null);
+ }
+});
+
+test('expanded worldwide payment terminology still needs substantive operations context', async () => {
+ const {hasSubstantivePaymentsContext}=await import('../supabase/functions/_shared/gpir-intelligence-validation.mjs');
+ assert.equal(hasSubstantivePaymentsContext('Diaspora finance and money transmission',[
+  'Diaspora finance institutions provide money transfer services to migrant workers through licensed operators.',
+  'Money services businesses process payouts and settlements across underserved international corridors.'
+ ]),true);
+ assert.equal(hasSubstantivePaymentsContext('Employee compensation and equal pay',[
+  'The company reviewed salary payments to employees and published a report about gender pay differences.',
+  'The review discusses pay and promotional opportunities for employees across departments.'
+ ]),false);
+});
+
+test('P-series seven existing directory publishers become eligible only on explicit corroborated identity', async () => {
+ const {verifiedAmberInstitution}=await import('../supabase/functions/_shared/gpir-source-qualification.mjs');
+ for (const [name,country,host] of [
+ ['Fintechs Canada','Canada','fintechscanada.ca'],
+ ['Fintech Association of Nigeria (FintechNGR)','Nigeria','fintechng.org'],
+ ['FinTechNZ / New Zealand Financial Innovation and Technology Association','New Zealand','fintechnz.org.nz'],
+ ['France FinTech','France','francefintech.org'],
+ ['FinTech México','Mexico','fintechmexico.org'],
+ ['Thai E-Payment Trade Association (TEPA)','Thailand','tepa.or.th'],
+ ['FinTech Alliance.ph','Philippines','fintechalliance.ph']]){
+  const source={source_id:host,source_name:name,country,category:'Industry association directory',official_url:'https://'+host,source_status:'AMBER',trust_tier:'T3'};
+  assert.ok(verifiedAmberInstitution(source),name);
+  assert.equal(verifiedAmberInstitution({...source,country:'Different country'}),null);
+ }
 });
