@@ -3237,6 +3237,159 @@
       "t3QualificationEligible": true,
       "verificationUrl": "https://www.mastercard.com/gb/en/business/services/mastercard-partner-advantage-program/find-a-partner/paymentgenes-consultancy.html",
       "officialAnnouncementUrl": "https://www.paymentgenes.com/blog"
+    },
+    {
+      "id": "msba-commercial",
+      "organization": "Money Services Business Association",
+      "officialDomains": [
+        "msbassociation.org"
+      ],
+      "country": "United States",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.csbs.org/newsroom/csbs-launches-nonbank-industry-advisory-council",
+      "officialAnnouncementUrl": "https://www.msbassociation.org/news"
+    },
+    {
+      "id": "ratha-global-research",
+      "organization": "Ratha Global",
+      "officialDomains": [
+        "rathaglobal.com"
+      ],
+      "country": "Global",
+      "tier": 2,
+      "sourceType": "Research / Advisory",
+      "region": "Global",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.moneycontrol.com/world/global-remittances-buck-us-migrant-curbs-war-to-top-1-trillion-article-14105640.html",
+      "officialAnnouncementUrl": "https://www.rathaglobal.com/"
+    },
+    {
+      "id": "fintech-canada-qualification",
+      "organization": "Fintechs Canada",
+      "officialDomains": [
+        "fintechscanada.ca"
+      ],
+      "country": "Canada",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "North America",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://competition-bureau.canada.ca/sites/default/files/documents/2025-10-31--Fintechs-Canada.pdf",
+      "officialAnnouncementUrl": "https://fintechscanada.ca/resources/"
+    },
+    {
+      "id": "fintechnigeria-qualification",
+      "organization": "Fintech Association of Nigeria (FintechNGR)",
+      "officialDomains": [
+        "fintechng.org"
+      ],
+      "country": "Nigeria",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "Africa",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.cbn.gov.ng/Out/2026/RSD/Ocassional%20Paper%20Series%20Number%2081_Fintech%20Development%20in%20Nigeria.pdf",
+      "officialAnnouncementUrl": "https://fintechng.org/category/news/"
+    },
+    {
+      "id": "fintechnz-qualification",
+      "organization": "FinTechNZ / New Zealand Financial Innovation and Technology Association",
+      "officialDomains": [
+        "fintechnz.org.nz"
+      ],
+      "country": "New Zealand",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "APAC",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://fintech.govt.nz/resources/",
+      "officialAnnouncementUrl": "https://fintechnz.org.nz/news/"
+    },
+    {
+      "id": "francefintech-qualification",
+      "organization": "France FinTech",
+      "officialDomains": [
+        "francefintech.org"
+      ],
+      "country": "France",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "Europe",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.amf-france.org/fr/actualites-publications/actualites/france-fintech-lacpr-et-lamf-lancent-lappel-candidatures-pour-participer-la-6eme-edition-des-french",
+      "officialAnnouncementUrl": "https://francefintech.org/en/category/actualite/"
+    },
+    {
+      "id": "fintechmexico-qualification",
+      "organization": "FinTech México",
+      "officialDomains": [
+        "fintechmexico.org"
+      ],
+      "country": "Mexico",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "LATAM",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.banxico.org.mx/ConsultaRegulacionWeb/downloadFile?fileId=%7BD17826A3-28DA-FC25-2259-CCE1A5B04653%7D",
+      "officialAnnouncementUrl": "https://www.fintechmexico.org/noticias"
+    },
+    {
+      "id": "tepa-qualification",
+      "organization": "Thai E-Payment Trade Association (TEPA)",
+      "officialDomains": [
+        "tepa.or.th"
+      ],
+      "country": "Thailand",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "APAC",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.bot.or.th/en/news-and-media/news/news-20260910.html",
+      "officialAnnouncementUrl": "https://tepa.or.th/en/tepa-news/"
+    },
+    {
+      "id": "fintechallianceph-qualification",
+      "organization": "FinTech Alliance.ph",
+      "officialDomains": [
+        "fintechalliance.ph"
+      ],
+      "country": "Philippines",
+      "tier": 2,
+      "sourceType": "Industry Association",
+      "region": "APAC",
+      "lastVerifiedDate": "2026-12-20",
+      "sourceTrustStatus": "VERIFIED_OFFICIAL",
+      "active": false,
+      "t3QualificationEligible": true,
+      "verificationUrl": "https://www.bsp.gov.ph/Regulations/Issuances/2023/CL-2023-007.pdf",
+      "officialAnnouncementUrl": "https://fintechalliance.ph/category/news/"
     }
   ]
 }
