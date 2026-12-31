@@ -75,9 +75,9 @@ export async function verifyRotationOidc(token, { keys = trustedKeys, now = Date
     return { run: c.run_id + ':' + c.run_attempt, replayHash: await sha(c.jti) };
 }
 const shapes = {
-    begin: ['action','id','digest'], receipts: ['action','id','phase'],
-    advance: ['action','id','expectedStage','next','auditIds'], revoke: ['action','id'],
-    release: ['action','id']
+    begin: ['action','id','digest','repository'], receipts: ['action','id','phase','repository'],
+    advance: ['action','id','expectedStage','next','auditIds','repository'],
+    revoke: ['action','id','repository'], release: ['action','id','repository']
 };
 const uuid = s => typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s);
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -92,7 +92,8 @@ export function createRotationHandler({ perform, verify = verifyRotationOidc }) 
             if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw Error();
             const body = await boundedJson(req,4096);
             const shape = shapes[body.action];
-            if (!shape || Object.keys(body).length !== shape.length || Object.keys(body).some(k => !shape.includes(k)) ||
+            if (!shape || !['krishnan-vishal/krishnan-vishal.github.io','krishnan-vishal/gpir-mcp-gateway'].includes(body.repository) ||
+                Object.keys(body).length !== shape.length || Object.keys(body).some(k => !shape.includes(k)) ||
                 !uuid(body.id) || (body.action === 'begin' && !/^[a-f0-9]{64}$/.test(body.digest || '')) ||
                 (body.action === 'receipts' && !['direct','consumer'].includes(body.phase)) ||
                 (body.action === 'advance' && (!Array.isArray(body.auditIds) || body.auditIds.length > 3 || body.auditIds.some(s => !uuid(s)) ||

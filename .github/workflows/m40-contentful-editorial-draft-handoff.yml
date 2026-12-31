@@ -133,6 +133,11 @@ jobs:
         env:
           GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY: ${{ secrets.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY }}
         run: node scripts/rotate-reader-credential.mjs
+      - name: Provision or renew the gateway Reader secret independently
+        env:
+          GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY: ${{ secrets.GPIR_CREDENTIAL_ROTATION_APP_PRIVATE_KEY }}
+          GPIR_READER_ROTATION_REPOSITORY: krishnan-vishal/gpir-mcp-gateway
+        run: node scripts/rotate-reader-credential.mjs
 
 
 

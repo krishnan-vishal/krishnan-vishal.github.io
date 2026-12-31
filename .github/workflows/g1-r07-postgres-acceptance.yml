@@ -89,6 +89,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-schema.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223104403_gpir_reader_rotation.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231000000_gpir_reader_rotation_destinations.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-reader-rotation-test.sql
 
 
