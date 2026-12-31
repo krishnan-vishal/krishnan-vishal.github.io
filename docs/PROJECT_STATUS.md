@@ -2318,3 +2318,7 @@ Reconciled the existing P-series branch with main while retaining both M44 hando
 ### 2026-12-30 — PR #1083 protected P-series release selector
 
 Owner-authorized follow-up to the G1 checkout-digest failure. Updated the exact Public Intelligence pin for the existing shared validation change. The protected workflow selects the established acquisition, Public Intelligence and publisher deployments only when the PR #1083 file scope and exact single-pin transition match. Native and mixed deltas retain the existing release routing. No GCAM, gateway, credential, or policy replay is part of this delta. Local selector assertions passed for the exact delta, genuine native paths and changed manifest metadata. All 40 checkout digest entries match the tracked bytes. Reuse the previous M29 receipt (148 registered, 43 activated). Exact-head CI, owner merge and live P-series readback remain pending. Recovery is an owner-reviewed revert, with the existing delivery and integrity gates retained.
+
+## 2026-12-31 — P-series protected production delivery and replication reference
+
+PR #1083 is deployed through the verified P-series route. Initial acquisition and qualification evidence is recorded; source conversion and new live publication remain operational observations. Continue independent pending work through its existing review gates. #1143 remains separately gated by its recorded checks and owner review. See [production and replication evidence](MASTER_PROJECT_LOG.md#2026-12-31--p-series-protected-production-delivery-and-replication-reference).
