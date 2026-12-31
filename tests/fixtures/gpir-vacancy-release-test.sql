@@ -19,7 +19,7 @@ begin
       'employerCountryHosts','[]'::jsonb,'regions','[]'::jsonb,'countries','[]'::jsonb,'approved',true,'enabled',true,'completeSnapshot',true));
     listing:=jsonb_build_object('id','fixture-employer:ROLE-1','dedupeKey','fixture-employer:ROLE-1',
       'requisitionId','ROLE-1','title','Synthetic vacancy','employer','Synthetic fixture','location','London',
-      'status','ACTIVE','roleFamily','BANKING_PAYMENTS','workMode','HYBRID','employmentType','FULL_TIME',
+      'status','ACTIVE','roleFamily','BANKING_PAYMENTS','workMode','OFFSITE','employmentType','FULL_TIME',
       'skills','[]'::jsonb,'source',jsonb_build_object('sourceId','fixture-employer','url','https://jobs.example.test/role',
       'publisher','Synthetic fixture','evidence','Synthetic test only','postedAt',(now() at time zone 'UTC')::date::text,'validatedAt',(now() at time zone 'UTC')::date::text),
       'applicationUrl','https://jobs.example.test/apply');

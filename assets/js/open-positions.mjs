@@ -5,7 +5,7 @@ const form = document.querySelector('#op-filters');
 const status = document.querySelector('#op-status');
 const countryFilter = form.elements.countryCode;
 const labels = {
-    REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site', NOT_STATED: 'Not stated',
+    REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site', OFFSITE: 'Off-site', NOT_STATED: 'Not stated',
     FULL_TIME: 'Full-time', PART_TIME: 'Part-time', CONTRACT: 'Contract', FREELANCE: 'Freelancer',
     INTERNSHIP: 'Internship', TEMPORARY: 'Temporary', BUSINESS_LEADERSHIP: 'Business / leadership',
     IT_FRONTEND: 'IT · frontend', IT_BACKEND: 'IT · backend', IT_FULL_STACK: 'IT · full-stack',
@@ -13,7 +13,7 @@ const labels = {
     AML_RISK_COMPLIANCE: 'AML / risk / compliance', FINANCE_TREASURY: 'Finance / treasury',
     CYBER_AI_DATA: 'Cyber / AI / data', OTHER: 'Other'
 };
-const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', NOT_STATED: '?' };
+const workIcons = { REMOTE: '⌂', HYBRID: '◫', ONSITE: '⌖', OFFSITE: '↗', NOT_STATED: '?' };
 let countries = [];
 let records = [];
 let configured = false;
@@ -335,7 +335,7 @@ function miniBrand(){
 }
 function compactModes(aggregate){
     const modes=node('span','op-compact-modes');
-    if(verified)for(const mode of ['ONSITE','REMOTE','HYBRID','NOT_STATED']){
+    if(verified)for(const mode of ['ONSITE','OFFSITE','REMOTE','HYBRID','NOT_STATED']){
         const count=aggregate.workModes[mode];if(!count)continue;
         const pill=node('span','op-compact-mode',workIcons[mode]+' '+labels[mode]+' '+count);
         modes.append(pill);
@@ -432,7 +432,7 @@ function renderJob(record) {
     else panel.append(node('h5','op-eyebrow','Requirements / core expertise'),node('p','op-muted','Not stated by the employer.'));
     const details=node('dl','op-passport-details');
     const metadata=vacancyMetadata(record);
-    for(const [label,value] of [['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
+    for(const [label,value] of [['Function',labels[record.roleFamily]||'Not classified'],['Sub-function',record.vertical||'Not stated'],['Organization type',metadata.classification],['Hiring consultant',metadata.consultant],['Original published date',record.source?.postedAt],['GPIR last verified',record.source?.validatedAt],['Compensation',record.compensation||'Not disclosed'],['Visa sponsorship',record.visa||'Not specified'],['Relocation',record.relocation],['Source',record.source?.publisher]]){
         if(value){details.append(node('dt','',label),node('dd','',value));}
     }
     panel.append(details);
@@ -481,8 +481,8 @@ function renderCountry(country,countryRecords) {
         const meter=node('div','op-role-meter');const fill=node('div','op-role-fill');const peak=Math.max(1,...buckets.map(([,n])=>n));fill.style.width=(100*count/peak)+'%';meter.append(fill);row.append(text,meter);distribution.append(row);
     }
     const modes=node('div','op-country-metrics op-mode-metrics');
-    for(const mode of ['ONSITE','REMOTE','HYBRID','NOT_STATED']){
-        if(mode==='NOT_STATED'&&!aggregate.workModes[mode])continue;
+    for(const mode of ['ONSITE','OFFSITE','REMOTE','HYBRID','NOT_STATED']){
+        if((mode==='NOT_STATED'||mode==='OFFSITE')&&!aggregate.workModes[mode])continue;
         const item=metric(aggregate.workModes[mode],labels[mode]);item.prepend(node('span','op-mode-icon',workIcons[mode]));modes.append(item);
     }
     distribution.append(modes);body.append(distribution);

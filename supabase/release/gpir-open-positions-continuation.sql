@@ -161,7 +161,7 @@ begin
     if coalesce(jsonb_typeof(p_filters),'null') <> 'object'
        or (country_filter <> '' and country_filter !~ '^[A-Z]{2}$')
        or (role_filter <> '' and role_filter not in ('BUSINESS_LEADERSHIP','IT_FRONTEND','IT_BACKEND','IT_FULL_STACK','IT_OTHER','BANKING_PAYMENTS','PRODUCT_OPERATIONS','AML_RISK_COMPLIANCE','FINANCE_TREASURY','CYBER_AI_DATA','OTHER'))
-       or (mode_filter <> '' and mode_filter not in ('REMOTE','HYBRID','ONSITE','NOT_STATED'))
+       or (mode_filter <> '' and mode_filter not in ('REMOTE','HYBRID','ONSITE','OFFSITE','NOT_STATED'))
        or (employment_filter <> '' and employment_filter not in ('FULL_TIME','PART_TIME','CONTRACT','FREELANCE','INTERNSHIP','TEMPORARY','NOT_STATED'))
        or (experience_filter <> '' and experience_filter not in ('FRESHER','UNKNOWN','1','3','5','10'))
        or sort_filter not in ('NEWEST','OLDEST','EMPLOYER','ROLE','LOCATION')
@@ -227,7 +227,7 @@ begin
             or coalesce(p_filters->>'experience','') not in ('','FRESHER','UNKNOWN','1','3','5','10')
             or coalesce(p_filters->>'sort','NEWEST') not in ('NEWEST','OLDEST','EMPLOYER','ROLE','LOCATION')
             or coalesce(p_filters->>'roleFamily','') not in ('','BUSINESS_LEADERSHIP','IT_FRONTEND','IT_BACKEND','IT_FULL_STACK','IT_OTHER','BANKING_PAYMENTS','PRODUCT_OPERATIONS','AML_RISK_COMPLIANCE','FINANCE_TREASURY','CYBER_AI_DATA','OTHER')
-            or coalesce(p_filters->>'workMode','') not in ('','REMOTE','HYBRID','ONSITE','NOT_STATED')
+            or coalesce(p_filters->>'workMode','') not in ('','REMOTE','HYBRID','ONSITE','OFFSITE','NOT_STATED')
             or coalesce(p_filters->>'employmentType','') not in ('','FULL_TIME','PART_TIME','CONTRACT','FREELANCE','INTERNSHIP','TEMPORARY','NOT_STATED')
         then raise exception 'VACANCY_PREFERENCE_INVALID'; end if;
         insert into gpir_vacancy_private.reader_preferences(user_id,filters) values(p_user_id,p_filters)
@@ -242,40 +242,102 @@ end $$;
 revoke all on function public.gpir_open_positions_preferences(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.gpir_open_positions_preferences(uuid,text,jsonb) to service_role;
 
--- Only the existing native MCP gateway service may call this read-only
--- projection after verifying its OAuth client, reader entitlement and quota.
-create or replace function public.gpir_open_positions_mcp(p_filters jsonb,p_limit integer)
-returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare rows jsonb;
+-- Extend the approved Core enum for explicitly stated off-site work.
+create or replace function public.gpir_open_positions_sync(p_listing jsonb)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+    source_row public.gpir_open_positions_sources%rowtype;
+    key text := p_listing->>'dedupeKey';
+    requisition text := p_listing->>'requisitionId';
+    source_key text := p_listing #>> '{source,sourceId}';
+    source_url text := p_listing #>> '{source,url}';
+    apply_url text := p_listing->>'applicationUrl';
+    role text := p_listing->>'roleFamily';
+    work_mode text := p_listing->>'workMode';
+    employment text := p_listing->>'employmentType';
+    firm_country_url text := p_listing #>> '{firmCountryEvidence,url}';
+    firm_country_date text := p_listing #>> '{firmCountryEvidence,checkedAt}';
+    deadline date;
+    existing_first timestamptz;
+    new_expiry timestamptz;
+    inserted integer;
 begin
-    if p_limit is null or p_limit<1 or p_limit>25 or jsonb_typeof(p_filters) is distinct from 'object'
-      or exists(select 1 from jsonb_object_keys(p_filters) k where k not in ('q','region','countryCode'))
-    then raise exception 'VACANCY_MCP_FILTER_INVALID'; end if;
-    if public.gpir_open_positions_catalogue()->>'status'<>'VERIFIED' then
-        raise exception 'VACANCY_PUBLICATION_WITHHELD';
+    if p_listing is null or jsonb_typeof(p_listing) <> 'object'
+       or coalesce(p_listing->>'status','') <> 'ACTIVE'
+       or coalesce(length(key),0) = 0 or length(key) > 250 or coalesce(length(requisition),0) = 0
+       or coalesce(length(source_key),0) = 0 or coalesce(length(source_url),0) = 0
+       or coalesce(length(apply_url),0) = 0 or key <> source_key || ':' || requisition
+       or coalesce(length(p_listing->>'title'),0) = 0 or length(p_listing->>'title') > 180
+       or coalesce(length(p_listing->>'employer'),0) = 0 or length(p_listing->>'employer') > 180
+       or coalesce(length(p_listing->>'location'),0) = 0 or length(p_listing->>'location') > 180
+       or coalesce(length(p_listing #>> '{source,evidence}'),0) = 0
+       or length(p_listing #>> '{source,evidence}') > 1000
+       or coalesce(length(p_listing->>'summary'),0) > 800
+       or coalesce(jsonb_typeof(p_listing->'skills'),'') <> 'array'
+       or coalesce(p_listing #>> '{source,validatedAt}','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+       or coalesce(role,'') not in ('BUSINESS_LEADERSHIP','IT_FRONTEND','IT_BACKEND','IT_FULL_STACK','IT_OTHER',
+           'BANKING_PAYMENTS','PRODUCT_OPERATIONS','AML_RISK_COMPLIANCE','FINANCE_TREASURY','CYBER_AI_DATA','OTHER')
+       or coalesce(work_mode,'') not in ('REMOTE','HYBRID','ONSITE','OFFSITE','NOT_STATED')
+       or coalesce(employment,'') not in ('FULL_TIME','PART_TIME','CONTRACT','FREELANCE','INTERNSHIP','TEMPORARY','NOT_STATED')
+       or (p_listing->>'experienceYears' is not null and p_listing->>'experienceYears' <> 'null'
+           and p_listing->>'experienceYears' !~ '^(0|[1-9]|[1-5][0-9]|60)$')
+       or (p_listing->>'countryCode' is not null and p_listing->>'countryCode' <> 'null' and p_listing->>'countryCode' !~ '^[A-Z]{2}$')
+       or (p_listing->>'hiringCountryCode' is not null and p_listing->>'hiringCountryCode' <> 'null' and p_listing->>'hiringCountryCode' !~ '^[A-Z]{2}$') then
+        raise exception 'OPEN_POSITION_INVALID';
     end if;
-    select coalesce(jsonb_agg(value order by ord),'[]'::jsonb) into rows
-    from (select value,ord from jsonb_array_elements(public.gpir_open_positions_reader(p_filters)) with ordinality r(value,ord)
-      where value->>'accessClass'='ENTITLED' order by ord limit p_limit) scoped;
-    return jsonb_build_object('access','ENTITLED','records',rows);
-end $$;
-revoke all on function public.gpir_open_positions_mcp(jsonb,integer) from public,anon,authenticated;
-grant execute on function public.gpir_open_positions_mcp(jsonb,integer) to service_role;
-
--- Preserve the three established audit names and add exactly one scoped tool.
--- NOT VALID enforces subsequent writes without scanning already accepted rows;
--- the prior validated narrower check guarantees the old rows satisfy this set.
-do $$
-declare existing text; checked boolean;
-begin
-    select pg_get_constraintdef(oid),convalidated into existing,checked
-    from pg_constraint where conrelid='public.mcp_audit_logs'::regclass
-      and conname='mcp_audit_logs_tool_name_check' and contype='c';
-    if existing = 'CHECK ((tool_name = ANY (ARRAY[''search_gpir''::text, ''fetch_gpir_record''::text, ''get_relay_health''::text, ''search_open_positions''::text]))) NOT VALID'
-       or existing = 'CHECK ((tool_name = ANY (ARRAY[''search_gpir''::text, ''fetch_gpir_record''::text, ''get_relay_health''::text, ''search_open_positions''::text])))' then return; end if;
-    if existing is distinct from 'CHECK ((tool_name = ANY (ARRAY[''search_gpir''::text, ''fetch_gpir_record''::text, ''get_relay_health''::text])))' or checked is not true
-       then raise exception 'GPIR_NATIVE_AUDIT_CONTRACT_CHANGED'; end if;
-    alter table public.mcp_audit_logs drop constraint mcp_audit_logs_tool_name_check;
-    alter table public.mcp_audit_logs add constraint mcp_audit_logs_tool_name_check
-      check(tool_name in ('search_gpir','fetch_gpir_record','get_relay_health','search_open_positions')) not valid;
-end $$;
+    if p_listing->>'deadline' is not null and p_listing->>'deadline' <> 'null' then
+        if p_listing->>'deadline' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'OPEN_POSITION_INVALID'; end if;
+        deadline := (p_listing->>'deadline')::date;
+        if to_char(deadline, 'YYYY-MM-DD') <> p_listing->>'deadline' then raise exception 'OPEN_POSITION_INVALID'; end if;
+    end if;
+    if to_char((p_listing #>> '{source,validatedAt}')::date, 'YYYY-MM-DD') <> p_listing #>> '{source,validatedAt}'
+       or (p_listing #>> '{source,validatedAt}')::date <> (now() at time zone 'UTC')::date then
+        raise exception 'OPEN_POSITION_INVALID';
+    end if;
+    select * into source_row from public.gpir_open_positions_sources
+      where source_id = source_key and approved and enabled and complete_snapshot;
+    if not found or left(source_url, 8) <> 'https://' or left(apply_url, 8) <> 'https://'
+       or lower(substring(source_url from '^https://([^/:?#]+)')) <> all (source_row.source_hosts)
+       or lower(substring(apply_url from '^https://([^/:?#]+)')) <> all (source_row.application_hosts)
+       or (cardinality(source_row.regions) > 0 and not (coalesce(p_listing->>'region','') = any(source_row.regions)))
+       or (cardinality(source_row.countries) > 0 and not (coalesce(p_listing->>'countryCode','') = any(source_row.countries)))
+       or (p_listing->>'hiringCountryCode' is not null and p_listing->>'hiringCountryCode' <> 'null' and
+           (firm_country_url is null or left(firm_country_url,8) <> 'https://' or
+            lower(substring(firm_country_url from '^https://([^/:?#]+)')) <> all (source_row.employer_country_hosts) or
+            coalesce(firm_country_date,'') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or
+            to_char(firm_country_date::date, 'YYYY-MM-DD') <> firm_country_date)) then
+        raise exception 'OPEN_POSITION_SOURCE_NOT_AUTHORIZED';
+    end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(key, 0));
+    if exists (select 1 from public.gpir_open_positions_retired where dedupe_key = key) then return false; end if;
+    select first_published_at into existing_first from public.gpir_open_positions_active where dedupe_key = key;
+    new_expiry := least(coalesce(existing_first, now()) + interval '14 days',
+        case when deadline is null then 'infinity'::timestamptz else ((deadline + 1)::timestamp at time zone 'UTC') end);
+    if new_expiry <= now() then
+        delete from public.gpir_open_positions_active where dedupe_key = key;
+        insert into public.gpir_open_positions_retired(dedupe_key, first_published_at, reason)
+        values (key, coalesce(existing_first, now()), case when deadline is not null then 'deadline-passed' else 'expired' end)
+        on conflict (dedupe_key) do nothing;
+        return false;
+    end if;
+    insert into public.gpir_open_positions_active as previous
+        (dedupe_key, requisition_id, source_id, listing, first_published_at, expires_at, last_verified_at)
+    values (key, requisition, source_key, p_listing, now(), new_expiry, now())
+    on conflict (dedupe_key) do update set
+        requisition_id = excluded.requisition_id,
+        source_id = excluded.source_id,
+        listing = excluded.listing,
+        expires_at = least(previous.first_published_at + interval '14 days',
+            case when deadline is null then 'infinity'::timestamptz else ((deadline + 1)::timestamp at time zone 'UTC') end),
+        last_verified_at = now()
+    where previous.expires_at > now()
+      and not exists (select 1 from public.gpir_open_positions_retired where dedupe_key = key)
+    returning 1 into inserted;
+    if inserted is not null then
+        insert into public.gpir_open_positions_audit(dedupe_key, action)
+        values (key, case when existing_first is null then 'CORE_APPROVED' else 'CORE_UPDATED' end);
+        return true;
+    end if;
+    return false;
+end;
+$$;
