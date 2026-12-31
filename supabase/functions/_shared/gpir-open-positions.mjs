@@ -3,7 +3,7 @@ import { fetchSmartRecruitersPostings } from './gpir-open-positions-smartrecruit
 import { fetchLeverPostings, roleFor, experienceFor, employmentTypeFor } from './gpir-open-positions-lever.mjs';
 import { vacancyExpiryReason } from '../../../assets/js/open-positions-model.mjs';
 export { vacancyExpiryReason, filterVacancies, sortVacancies, vacancyAggregates } from '../../../assets/js/open-positions-model.mjs';
-const workModes = new Set(['REMOTE', 'HYBRID', 'ONSITE', 'NOT_STATED']);
+const workModes = new Set(['REMOTE', 'HYBRID', 'ONSITE', 'OFFSITE', 'NOT_STATED']);
 const employmentTypes = new Set(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'FREELANCE', 'INTERNSHIP', 'TEMPORARY', 'NOT_STATED']);
 const roleFamilies = new Set(['BUSINESS_LEADERSHIP', 'IT_FRONTEND', 'IT_BACKEND', 'IT_FULL_STACK', 'IT_OTHER', 'BANKING_PAYMENTS', 'PRODUCT_OPERATIONS', 'AML_RISK_COMPLIANCE', 'FINANCE_TREASURY', 'CYBER_AI_DATA', 'OTHER']);
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -365,7 +365,7 @@ function boardRecord({id,title,description,department,country,location,source,no
     if(!day||!eligiblePostingDay(day,now)||!country||!clean(title)||!clean(location)||!jobUrl||!applicationUrl)return null;
     if(deadline&&Date.parse(deadline+'T00:00:00Z')+86400000<=new Date(now).getTime())return null;
     const desc=clean(decode(typeof description==='string'?description:''),20000),team=clean(department,100);
-    const workMode={remote:'REMOTE',hybrid:'HYBRID',on_site:'ONSITE',onsite:'ONSITE','on-site':'ONSITE'}[String(mode||'').toLowerCase()]||'NOT_STATED';
+    const workMode={remote:'REMOTE',hybrid:'HYBRID',on_site:'ONSITE',onsite:'ONSITE','on-site':'ONSITE',offsite:'OFFSITE',off_site:'OFFSITE','off-site':'OFFSITE'}[String(mode||'').toLowerCase()]||'NOT_STATED';
     return {requisitionId:id,title:clean(title),employer:source.publisher,location:clean(location),region:country.region,countryCode:country.countryCode,
         experienceYears:experienceFor(desc),roleFamily:roleFor(title,team),vertical:team,workMode,employmentType:employmentTypeFor(type),
         summary:clean(desc,500),skills:[],deadline,datePosted:day,applicationUrl,sourceUrl:jobUrl,

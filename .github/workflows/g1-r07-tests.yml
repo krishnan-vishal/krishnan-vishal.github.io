@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'supabase/release/gpir-open-positions-native-audit.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
       - 'supabase/release/gpir-admin-operations.sql'
       - 'scripts/patch-gpir-operator.mjs'
@@ -132,6 +133,7 @@ on:
       - 'supabase/functions/_shared/gpir-open-positions*.mjs'
       - 'supabase/migrations/20261223*_gpir_open_positions*.sql'
       - 'supabase/release/gpir-open-positions-continuation.sql'
+      - 'supabase/release/gpir-open-positions-native-audit.sql'
       - 'scripts/patch-native-gpir-vacancy-tool.mjs'
       - 'supabase/release/gpir-admin-operations.sql'
       - 'scripts/patch-gpir-operator.mjs'
@@ -352,6 +354,7 @@ jobs:
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
           import {appendFileSync,readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
           const paths=execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n');
           // PR #1083 updates one Public Intelligence checkout pin for the P-series release.
           // A mixed delta or any other manifest change must use the existing release selectors.
@@ -483,7 +486,9 @@ jobs:
           ]);
           if(paths.some(path=>['scripts/gpir-native-private-download.sh','scripts/gpir-native-project-extract.py','scripts/gpir-native-reconstruct.py'].includes(path))&&paths.every(path=>nativeRecoveryPaths.has(path)))appendFileSync(process.env.GITHUB_OUTPUT,'only=true\nnative_only=true\n');
           // #1104 acquisition/Atlas-only path: no unrelated SQL, gateway or rotation redeploy.
+          const vacancyNativeAudit='supabase/release/gpir-open-positions-native-audit.sql';
           const acquisitionPaths=new Set([
+            vacancyNativeAudit,'assets/js/open-positions-model.mjs',
             'scripts/gpir-native-reconstruction.json',
             'apps/gpir-cms/src/release/vacancy-catalogue.mjs','apps/gpir-cms/src/release/vacancy-catalogue.d.mts',
             'apps/gpir-cms/src/release/vacancy-release.ts','apps/gpir-cms/src/release/secondary-relay.ts',
@@ -508,14 +513,31 @@ jobs:
             '.github/workflows/g1-r07-postgres-acceptance.yml',
             '.github/workflows/g1-r07-tests.yml'
           ]);
-          if(paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')&&paths.every(path=>acquisitionPaths.has(path))){
+          // Only an exact relocation may leave the native audit out of this vacancy release.
+          const vacancyContinuation='supabase/release/gpir-open-positions-continuation.sql';
+          const auditMarker='-- Only the existing native MCP gateway service may call';
+          const relocatedAudit=paths.includes(vacancyNativeAudit)&&paths.includes(vacancyContinuation)&&(()=>{
+            const former=execFileSync('git',['show','HEAD^:'+vacancyContinuation],{encoding:'utf8'});
+            const offset=former.indexOf(auditMarker);
+            return offset>=0 && former.slice(offset)===readFileSync(vacancyNativeAudit,'utf8');
+          })();
+          if(paths.includes(vacancyNativeAudit)&&!relocatedAudit&&!paths.includes('scripts/patch-native-gpir-vacancy-tool.mjs'))
+            throw Error('Native vacancy audit changes require the protected gateway release');
+          if((paths.includes('supabase/functions/_shared/gpir-open-positions-cycle.mjs')||relocatedAudit)&&paths.every(path=>acquisitionPaths.has(path))){
             appendFileSync(process.env.GITHUB_OUTPUT,'only=true\n');
             const manifest='scripts/gpir-native-reconstruction.json';
-            const file='supabase/functions/_shared/gpir-open-positions.mjs';
-            if(paths.includes(manifest)&&paths.includes(file)&&!paths.some(path=>/multi-reader|gpir-mcp|gpir-oauth/.test(path))){
+            const pins=['supabase/functions/_shared/gpir-open-positions.mjs',
+              'supabase/functions/_shared/gpir-open-positions-lever.mjs','assets/js/open-positions-model.mjs'];
+            const changedPins=pins.filter(file=>paths.includes(file));
+            if(paths.includes(manifest)&&changedPins.length&&!paths.some(path=>/multi-reader|gpir-mcp|gpir-oauth|patch-native-gpir-vacancy-tool/.test(path))){
               const before=JSON.parse(execFileSync('git',['show','HEAD^:'+manifest],{encoding:'utf8'}));
               const after=JSON.parse(readFileSync(manifest,'utf8'));
-              before['gpir-source-directory'].files[file]=after['gpir-source-directory'].files[file];
+              for(const file of changedPins){
+                const hash=createHash('sha256').update(execFileSync('git',['show','HEAD:'+file])).digest('hex');
+                if(!before['gpir-source-directory'].files[file]||after['gpir-source-directory'].files[file]!==hash)
+                  throw Error('Vacancy checkout pin mismatch');
+                before['gpir-source-directory'].files[file]=hash;
+              }
               if(JSON.stringify(before)===JSON.stringify(after))
                 appendFileSync(process.env.GITHUB_OUTPUT,'vacancy_fingerprint_only=true\n');
             }
@@ -559,7 +581,7 @@ jobs:
             echo 'gateway=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Install isolated vacancy Core and signed release gate atomically
-        if: steps.vacancy_changes.outputs.base == 'true' || steps.vacancy_changes.outputs.continuation == 'true'
+        if: steps.vacancy_changes.outputs.base == 'true' || steps.vacancy_changes.outputs.continuation == 'true' || steps.vacancy_changes.outputs.gateway == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
         run: |
@@ -570,6 +592,9 @@ jobs:
               sed -e '/^begin;$/d' -e '/^commit;$/d' supabase/migrations/20261223030000_gpir_open_positions.sql supabase/migrations/20261223113000_gpir_open_positions_release.sql
             fi
             cat supabase/release/gpir-open-positions-continuation.sql
+            if [ "${{ steps.vacancy_changes.outputs.gateway }}" = 'true' ]; then
+              cat supabase/release/gpir-open-positions-native-audit.sql
+            fi
             echo 'COMMIT;'
           } > "$RUNNER_TEMP/vacancy.sql" 
           jq -Rs '{query: .}' "$RUNNER_TEMP/vacancy.sql" > "$RUNNER_TEMP/vacancy.json"

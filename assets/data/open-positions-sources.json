@@ -1,14 +1,61 @@
 {
     "schemaVersion": "1.0",
     "prioritySourceIds": [
-        "workable-nalamoney",
-        "workable-moyasar-financial-company-1",
         "greenhouse-terrapay",
+        "lever-dlocal",
         "greenhouse-thunes",
-        "workable-youtrip",
-        "workable-transfermate",
-        "workable-paysend",
-        "greenhouse-convera"
+        "smartrecruiters-visa",
+        "lever-nium"
+    ],
+    "priorityOrganizations": [
+        {
+            "organization": "MoneyGram",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "Western Union",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "TerraPay",
+            "sourceId": "greenhouse-terrapay"
+        },
+        {
+            "organization": "Remitly",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "Intermex",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "dLocal",
+            "sourceId": "lever-dlocal"
+        },
+        {
+            "organization": "Thunes",
+            "sourceId": "greenhouse-thunes"
+        },
+        {
+            "organization": "Mastercard",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "Visa Direct",
+            "sourceId": "smartrecruiters-visa"
+        },
+        {
+            "organization": "Tranglo",
+            "state": "DISCOVERY_ONLY"
+        },
+        {
+            "organization": "Nium",
+            "sourceId": "lever-nium"
+        },
+        {
+            "organization": "Instant Cash",
+            "state": "DISCOVERY_ONLY"
+        }
     ],
     "sources": [
         {
@@ -1088,7 +1135,8 @@
             "category": "Card network",
             "officialCareerUrl": "https://careers.mastercard.com/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required."
+            "reason": "Employer careers identified; permitted complete source contract, hiring entity and posting evidence still required.",
+            "priority": 8
         },
         {
             "region": "Global",
@@ -1176,7 +1224,8 @@
             "category": "MTO",
             "officialCareerUrl": "https://careers.remitly.com/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Qualify official complete public career inventory and original posting-date/direct application evidence."
+            "reason": "Qualify official complete public career inventory and original posting-date/direct application evidence.",
+            "priority": 4
         },
         {
             "region": "Global; North America, GCC, Africa",
@@ -1184,7 +1233,8 @@
             "category": "MTO",
             "officialCareerUrl": "https://corporate.moneygram.com/careers",
             "state": "DISCOVERY_ONLY",
-            "reason": "Official employer career page; qualify its Dayforce inventory and exact application contract before activation."
+            "reason": "Official employer career page; qualify its Dayforce inventory and exact application contract before activation.",
+            "priority": 1
         },
         {
             "region": "Global; Africa, GCC, North America, Australia",
@@ -1192,7 +1242,8 @@
             "category": "MTO",
             "officialCareerUrl": "https://careers.westernunion.com/",
             "state": "DISCOVERY_ONLY",
-            "reason": "Qualify official current ATS; do not activate a test or prospect-only board."
+            "reason": "Qualify official current ATS; do not activate a test or prospect-only board.",
+            "priority": 2
         },
         {
             "region": "GCC & Middle East",
@@ -1225,7 +1276,8 @@
             "officialCareerUrl": "https://www.thunes.com/life-at-thunes/",
             "state": "QUALIFIED_SOURCE",
             "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-thunes has entity-level MAS and direct board evidence. Signed publication remains pending.",
-            "sourceId": "greenhouse-thunes"
+            "sourceId": "greenhouse-thunes",
+            "priority": 7
         },
         {
             "region": "Singapore / APAC",
@@ -1259,6 +1311,41 @@
             "state": "QUALIFIED_SOURCE",
             "reason": "Quarantined on actual hosted run 51879086394, job 160393957963 at 2026-12-26T01:42:39.777Z: SOURCE_UNVERIFIED (PUBLIC_BOARD_LINK_IDENTITY). Not a verified source or an empty inventory. Confirm live inventory and detail application URL equality for the exact employer, requisition and allowlisted HTTPS host before activation; no inferred link. Superseding approved source record greenhouse-convera has entity-level MAS and direct board evidence. Signed publication remains pending.",
             "sourceId": "greenhouse-convera"
+        },
+        {
+            "region": "Global",
+            "organization": "Intermex",
+            "category": "MTO",
+            "officialCareerUrl": "https://www.intermexonline.com/Careers",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Official career landing page. Require complete direct employer inventory, original date and matching application evidence.",
+            "priority": 5
+        },
+        {
+            "region": "Global",
+            "organization": "Visa Direct",
+            "category": "Payments network",
+            "officialCareerUrl": "https://corporate.visa.com/en/careers.html",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Retain the existing Visa source; identify Visa Direct only with explicit role evidence. No duplicate board.",
+            "priority": 9
+        },
+        {
+            "region": "APAC; Global",
+            "organization": "Tranglo",
+            "category": "Cross-border payments",
+            "officialCareerUrl": "https://tranglo.com/career/",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Official employer inventory lead. Require supported complete parsing, stable original identity, posting date and exact direct application link.",
+            "priority": 10
+        },
+        {
+            "region": "GCC; Global",
+            "organization": "Instant Cash",
+            "category": "MTO",
+            "state": "DISCOVERY_ONLY",
+            "reason": "Owner-prioritized employer. An official career endpoint and supported complete inventory are still required.",
+            "priority": 12
         }
     ]
 }

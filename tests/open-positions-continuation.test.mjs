@@ -233,6 +233,12 @@ test('Workable public job board uses original publication date, exact employer a
     const rows=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:request});
     assert.equal(rows.length,1);assert.equal(rows[0].countryCode,'AE');assert.equal(rows[0].workMode,'HYBRID');assert.equal(rows[0].source.postedAt,'2026-12-23');
     assert.match(rows[0].applicationUrl,/ABCDE12345\/apply\/$/);
+    const offsite=await fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({
+        name:payload.name,jobs:[job('ABCDE12345',{workplace_type:'off-site'})]
+    })});
+    assert.equal(offsite.length,1);
+    assert.equal(offsite[0].workMode,'OFFSITE');
+    assert.equal(offsite[0].dedupeKey,rows[0].dedupeKey);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({...payload,name:'Unrelated company'})}),/INVENTORY_IDENTITY/);
     await assert.rejects(fetchStructuredSource(source,{now,countryRegistry:registry,fetchImpl:async()=>Response.json({name:payload.name,jobs:[job('ABCDE12345',{url:'https://apply.workable.com/other/j/9999999999/apply',application_url:'https://example.test'})]})}),/LINK_IDENTITY/);
 });
