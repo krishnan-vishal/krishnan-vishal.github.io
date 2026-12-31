@@ -115,7 +115,7 @@ test('matched reviewed sources persist through Core even with zero jobs, while i
     let staged;
     const requests = [];
     const run = () => acquireVacancyCycle({
-        sources, countryRegistry: [],
+        sources, prioritySourceIds: ['workable-offline'], countryRegistry: [],
         rpc: async (name, args) => {
             if (name === 'gpir_open_positions_cycle_state') return { generation: '1', sourceConfig: persisted,
                 schedule: { discoverDue: due, validateDue: due }, active: [] };
@@ -142,6 +142,7 @@ test('matched reviewed sources persist through Core even with zero jobs, while i
     assert.deepEqual(persisted.map(item => item.sourceId), ['workable-empty']);
     assert.equal(staged.listings.length, 0);
     assert.equal(requests.length, 2);
+    assert.ok(requests[0].includes('/offline?'), 'prioritized review is fetched first');
     due = false;
     assert.equal((await run()).status, 'NOT_DUE');
     assert.equal(requests.length, 2);

@@ -848,7 +848,8 @@ export default {
               Object.keys(payload).some(key => key !== "open_positions_action")) return Response.json({error:"VACANCY_ACTION_INVALID"},{status:400});
           try {
             const result = await acquireVacancyCycle({
-              sources: vacancyRegistry.sources, countryRegistry: vacancyCountries.countries,
+              sources: vacancyRegistry.sources, prioritySourceIds: vacancyRegistry.prioritySourceIds,
+              countryRegistry: vacancyCountries.countries,
               discoverRegulator: (fetchImpl: typeof fetch) => discoverVacancyRegulators(fetchImpl, readCbuaeSnapshot),
               async rpc(name: string, args: Record<string, unknown>) {
                 const { data, error } = await ctx.supabaseAdmin.rpc(name, args);

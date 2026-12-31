@@ -15,9 +15,13 @@ async function phase(code,operation) {
 // Plan with the existing source-verification/lifecycle contract. No per-item
 // server mutation; the scoped RAW login commits one bounded batch, then Core
 // applies the exact batch in one transaction. Counts here are approvals only.
-export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage, discoverRegulator, fetchImpl=fetch, now=new Date() }) {
+export async function acquireVacancyCycle({ sources, prioritySourceIds = [], countryRegistry, rpc, stage, discoverRegulator, fetchImpl=fetch, now=new Date() }) {
     const enabled = sources.filter(s=>s.approved===true&&s.enabled===true&&s.completeSnapshot===true);
     const fixedSourceCount = enabled.length;
+    // Prioritize fetches only. Preserve the existing exact Core source order.
+    const priority = new Map(prioritySourceIds.map((id, index) => [id, index]));
+    const priorityOf = source => priority.get(source.sourceId) ?? priority.size;
+    const byPriority = (left, right) => priorityOf(left) - priorityOf(right);
     // The production registry must not activate a bank or an uncorroborated recruiter.
     if(enabled.some(s=>s.paymentScope?.startsWith('EXCLUDED_')||s.sourceType==='RECOGNIZED_PORTAL'))throw Error('VACANCY_SOURCE_OUT_OF_SCOPE');
     const state=await phase('VACANCY_STATE_WITHHELD',()=>rpc('gpir_open_positions_cycle_state',{p_sources:enabled}));
@@ -49,7 +53,8 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     const preloaded = new Map();
     const lookupHints=new Map();
     if (discovery?.length && prior) {
-        const matched = pending.filter(entry => regulatorPromotionMatch(entry.policy, discovery));
+        const matched = pending.filter(entry => regulatorPromotionMatch(entry.policy, discovery))
+            .sort((left, right) => byPriority(left.approved, right.approved));
         qualification.matched = matched.length;
         const budget = AbortSignal.timeout(20000);
         const boundedFetch = (url, options = {}) => fetchImpl(url, {
@@ -76,7 +81,7 @@ export async function acquireVacancyCycle({ sources, countryRegistry, rpc, stage
     }
     enabled.splice(fixedSourceCount, enabled.length - fixedSourceCount, ...retained.sort(bySourceId));
     const batch={baseGeneration:state.generation,sources:enabled,listings:[],retirements:[],marks:[]};
-    const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:enabled,countryRegistry,fetchImpl,now,lookupHints,preloaded,isolateUnavailable:true,async rpc(name,args) {
+    const report=await phase('VACANCY_SOURCE_PLAN_WITHHELD',()=>runOpenPositionsCycle({sources:[...enabled].sort(byPriority),countryRegistry,fetchImpl,now,lookupHints,preloaded,isolateUnavailable:true,async rpc(name,args) {
         switch(name){
             case 'gpir_open_positions_sync_source_registry': return 0;
             case 'gpir_open_positions_retire_expired': return 0;

@@ -1,5 +1,15 @@
 {
     "schemaVersion": "1.0",
+    "prioritySourceIds": [
+        "workable-nalamoney",
+        "workable-moyasar-financial-company-1",
+        "greenhouse-terrapay",
+        "greenhouse-thunes",
+        "workable-youtrip",
+        "workable-transfermate",
+        "workable-paysend",
+        "greenhouse-convera"
+    ],
     "sources": [
         {
             "sourceId": "teamtailor-tap",

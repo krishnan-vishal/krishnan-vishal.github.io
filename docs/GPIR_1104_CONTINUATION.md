@@ -293,3 +293,16 @@ The existing failed CodeQL check identified double entity unescaping in regulato
 | Independent MCP vacancy tool | Existing read-only gateway and OAuth controls are protected. | Isolated outstanding `search_open_positions` exception. No gateway work or alternative access is part of this release. |
 
 Use the existing mandatory exact-head CI, owner-controlled single-delta merge and protected G1, CMS and M40 delivery mechanisms. Existing scheduled operations provide live evidence. Do not force releases or treat candidate evidence as publication. Recovery uses a reviewed revert of the scoped delta and retention of signed and audit receipts.
+
+
+## PR #1143 — Master Publication and CMS audit correction
+
+The owner accepted the single-pass regulator parser correction and P-series deployment as completed milestones. Reuse the [CodeQL result](https://github.com/krishnan-vishal/krishnan-vishal.github.io/runs/163740683602) and [P-series scoped production release](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/52887803617/job/163732408364) by reference.
+
+The [recorded CMS audit](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/52890144488) reported 16 high and 3 moderate findings. The same CMS lockfile now resolves patched glob, minimatch, ws and js-yaml versions. The unchanged fail-closed audit returned CLEAN and PASS with zero findings, and its seven policy and resolved-version tests passed. Hosted CMS builds and all exact-head gates remain required.
+
+Use the existing entitled Primary Master and matching signed Secondary recovery copy. Current records keep established requisition identities and classification by region, country, function/role and work arrangement. The existing AA cycle uses direct evidence for additions, modifications, reclassification and retirement. Core approval, signed relay, independent readback and activation govern the existing Smart Job Cards. No additional edition or scheduler is introduced. Until successful replacement activation, the prior edition remains authoritative subject to the existing eligibility and expiry rules.
+
+The priority cohort uses the eight existing registered employers in the 26 December checkpoint: NALA, Moyasar, TerraPay, Thunes, YouTrip, TransferMate, Paysend and Convera. Approved sources and reviewed promotion candidates are fetched first under existing bounds. Mastercard/Transfast, Remitly, MoneyGram and Western Union remain qualification-only until exact employer and direct inventory gates pass. Verified empty remains distinct from unavailable. The focus test confirmed ordering without changing Core approved-source order or activating a withheld source.
+
+Latest existing scheduled [M40 production receipt](https://github.com/krishnan-vishal/krishnan-vishal.github.io/actions/runs/52889250630) reports generation 28, 43 signed records, CORE_APPROVED, VERIFIED, one relay attempt and zero unavailable sources. That is the retained signed production baseline, separate from the owner-reported 25 entitled vacancies. The exact overlap and currently rendered entitled-card count have not been independently verified. The candidate does not retire or replace production data. New live delivery and expansion toward 100+ require their own signed and entitled-reader receipts. The MCP vacancy exception remains isolated.

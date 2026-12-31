@@ -488,6 +488,7 @@ jobs:
             'apps/gpir-cms/src/release/vacancy-catalogue.mjs','apps/gpir-cms/src/release/vacancy-catalogue.d.mts',
             'apps/gpir-cms/src/release/vacancy-release.ts','apps/gpir-cms/src/release/secondary-relay.ts',
             'apps/gpir-cms/test/vacancy-release.test.ts',
+            'apps/gpir-cms/package.json','apps/gpir-cms/package-lock.json','apps/gpir-cms/scripts/advisory-policy.test.mjs',
             'assets/data/open-positions-sources.json','assets/js/open-positions.mjs',
             'assets/css/open-positions-endorsement.css','pages/repository/open-positions.html',
             'assets/branding/career-atlas/signature-sans.woff','assets/branding/career-atlas/signature-display-regular.woff2','assets/branding/career-atlas/signature-display-bold.woff2',

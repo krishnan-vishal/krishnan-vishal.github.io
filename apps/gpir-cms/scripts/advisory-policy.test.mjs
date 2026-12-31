@@ -11,17 +11,17 @@ test('critical blocked',()=>assert.equal(classify(report(entry('picomatch',[{...
 test('cycle without advisory blocked',()=>assert.equal(classify(report(entry('a',['b']),entry('b',['a']))),'BLOCK'));
 test('malformed report blocked',()=>{assert.throws(()=>classify({error:'registry unavailable'}));assert.throws(()=>classify(report(entry('a',['missing']))));});
 
-// These pinned transitive versions remove current ws/terser advisories without
-// upgrading Payload/OpenNext/Wrangler or bypassing the native npm audit gate.
+// Keep resolved transitive security fixes pinned without changing the audit policy.
 import {readFileSync} from 'node:fs';
 const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url),'utf8'));
-test('transitive ws and terser security fixes are pinned consistently',()=>{
- assert.equal(manifest.overrides.ws,'8.23.0');
- assert.equal(manifest.overrides.terser,'5.51.4');
- for(const [name,item] of Object.entries(lock.packages)){
-  if(name==='node_modules/ws'||name.endsWith('/node_modules/ws')) assert.ok(item.version==='8.23.0','unpatched ws: '+name);
-  if(name==='node_modules/terser'||name.endsWith('/node_modules/terser')) assert.ok(item.version==='5.51.4','unpatched terser: '+name);
+test('patched transitive packages are pinned consistently',()=>{
+ const patched={'glob':'15.0.14','minimatch':'11.0.26','ws':'8.23.4','js-yaml':'4.3.3','terser':'5.51.4'};
+ for(const [name,version] of Object.entries(patched)){
+  assert.equal(manifest.overrides[name],version);
+  const installed=Object.entries(lock.packages).filter(([path])=>path==='node_modules/'+name||path.endsWith('/node_modules/'+name));
+  assert.ok(installed.length,'missing '+name);
+  for(const [path,item] of installed) assert.equal(item.version,version,'unpatched '+path);
  }
  assert.equal(manifest.devDependencies['@opennextjs/cloudflare'],'1.20.17');
  assert.equal(manifest.devDependencies.wrangler,'4.162.0');
