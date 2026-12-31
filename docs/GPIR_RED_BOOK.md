@@ -438,3 +438,7 @@ Protected baseline: migration `20261230091018` and its private access audit veri
 ## 2026-12-31 — Career Atlas scoped production recovery receipt
 
 Verified protected vacancy Core, acquisition, subscriber directory and Pages deployment for PR #1148. Preserve the paired CMS Workers, generation 28 and the existing entitlement and native MCP controls. New signed replacement activation and entitled live card acceptance remain pending. See [release and replication evidence](MASTER_PROJECT_LOG.md#2026-12-31--career-atlas-scoped-production-recovery-receipt).
+
+## 2026-12-31 — Owner acceptance of Career Atlas technical deployment
+
+The owner accepted PR #1148's protected technical deployment as complete. Preserve the production Core, acquisition, subscriber directory and Pages deployment receipts and reuse the verified paired CMS release by reference. Existing M40 cadence remains the only operational path for acquisition, evidence validation, signed replacement and activation. Generation 28 remains the last verified 43-vacancy baseline until the ordinary activation gate succeeds. Keep the twelve priority employers in governed acquisition or qualification according to their current source approval. New, changed, retired and active totals, signed successor readback, and entitled browser availability require independent operational receipts. No manual combined vacancy and Reader renewal dispatch was requested or run.
