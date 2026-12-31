@@ -346,3 +346,7 @@ main{padding-block:.75rem;text-align:left}
 .op-signature-dialog .op-ask-seal>.op-ask-seal-mark,.op-signature-dialog .op-ask-seal>.op-ask-seal-words{
  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
+
+.op-region-identity{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .45rem;min-width:0}
+.op-region-miniature{display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap;font-size:.68rem}
+.op-region-miniature .op-flag-art{width:16px;height:11px;object-fit:contain}
