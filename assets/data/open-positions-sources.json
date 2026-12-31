@@ -1,10 +1,13 @@
 {
     "schemaVersion": "1.0",
     "prioritySourceIds": [
+        "greenhouse-westernunion",
         "greenhouse-terrapay",
+        "greenhouse-intermexwiretransfer",
         "lever-dlocal",
         "greenhouse-thunes",
         "smartrecruiters-visa",
+        "tranglo-wordpress",
         "lever-nium"
     ],
     "priorityOrganizations": [
@@ -14,7 +17,7 @@
         },
         {
             "organization": "Western Union",
-            "state": "DISCOVERY_ONLY"
+            "sourceId": "greenhouse-westernunion"
         },
         {
             "organization": "TerraPay",
@@ -26,7 +29,7 @@
         },
         {
             "organization": "Intermex",
-            "state": "DISCOVERY_ONLY"
+            "sourceId": "greenhouse-intermexwiretransfer"
         },
         {
             "organization": "dLocal",
@@ -46,7 +49,7 @@
         },
         {
             "organization": "Tranglo",
-            "state": "DISCOVERY_ONLY"
+            "sourceId": "tranglo-wordpress"
         },
         {
             "organization": "Nium",
@@ -1006,6 +1009,96 @@
             "regions": [],
             "countries": [],
             "paymentScope": "PAYMENT_ROLE_ONLY"
+        },
+        {
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "paymentScope": "PAYMENTS",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "verifiedAt": "2026-12-31",
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "regions": [],
+            "countries": [],
+            "sourceId": "greenhouse-westernunion",
+            "publisher": "Western Union",
+            "employerNames": [
+                "Western Union"
+            ],
+            "site": "westernunion",
+            "adapter": "greenhouse-job-board-v1",
+            "feedUrl": "https://boards-api.greenhouse.io/v1/boards/westernunion/jobs",
+            "sourceHosts": [
+                "boards-api.greenhouse.io",
+                "job-boards.greenhouse.io"
+            ],
+            "applicationHosts": [
+                "job-boards.greenhouse.io"
+            ],
+            "approvalReference": "Employer careers redirect: https://careers.westernunion.com/ to https://job-boards.greenhouse.io/westernunion. Public Greenhouse contract: https://docs.greenhouse.io/job-board. Complete 14-item inventory and exact detail checks verified; 9 originally dated eligible US rows in read-only rehearsal."
+        },
+        {
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "paymentScope": "PAYMENTS",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "verifiedAt": "2026-12-31",
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "regions": [],
+            "countries": [],
+            "sourceId": "greenhouse-intermexwiretransfer",
+            "publisher": "Intermex",
+            "employerNames": [
+                "Intermex Wire Transfer",
+                "Intermex Wire Transfer LLC"
+            ],
+            "site": "intermexwiretransfer",
+            "adapter": "greenhouse-job-board-v1",
+            "feedUrl": "https://boards-api.greenhouse.io/v1/boards/intermexwiretransfer/jobs",
+            "sourceHosts": [
+                "boards-api.greenhouse.io",
+                "job-boards.greenhouse.io"
+            ],
+            "applicationHosts": [
+                "job-boards.greenhouse.io"
+            ],
+            "approvalReference": "First-party hiring board https://job-boards.greenhouse.io/intermexwiretransfer identifies Intermex Wire Transfer and the listing identifies the same legal employer. Public Greenhouse contract: https://docs.greenhouse.io/job-board. Complete 11-item inventory and exact details verified; 1 originally dated eligible US row in read-only rehearsal."
+        },
+        {
+            "sourceType": "OFFICIAL_EMPLOYER",
+            "accessMethod": "PERMITTED_API",
+            "paymentScope": "PAYMENTS",
+            "approved": true,
+            "enabled": true,
+            "completeSnapshot": true,
+            "verifiedAt": "2026-12-31",
+            "employerCountryHosts": [],
+            "hiringCountryCode": null,
+            "hiringCountryEvidenceUrl": null,
+            "regions": [],
+            "countries": [],
+            "sourceId": "tranglo-wordpress",
+            "site": "tranglo.com",
+            "publisher": "Tranglo",
+            "employerNames": [
+                "Tranglo"
+            ],
+            "adapter": "tranglo-wordpress-v1",
+            "feedUrl": "https://tranglo.com/wp-json/wp/v2/vacancy?per_page=100",
+            "sourceHosts": [
+                "tranglo.com"
+            ],
+            "applicationHosts": [
+                "tranglo.com"
+            ],
+            "approvalReference": "Official careers index https://tranglo.com/career/ and exact public WordPress vacancy endpoint. Count and pagination contract https://developer.wordpress.org/rest-api/using-the-rest-api/pagination/. Verified all 13 public vacancies agree with index; zero inside the original posting window."
         }
     ],
     "qualificationQueue": [
@@ -1243,7 +1336,8 @@
             "officialCareerUrl": "https://careers.westernunion.com/",
             "state": "DISCOVERY_ONLY",
             "reason": "Qualify official current ATS; do not activate a test or prospect-only board.",
-            "priority": 2
+            "priority": 2,
+            "supersededBy": "greenhouse-westernunion"
         },
         {
             "region": "GCC & Middle East",
@@ -1319,7 +1413,8 @@
             "officialCareerUrl": "https://www.intermexonline.com/Careers",
             "state": "DISCOVERY_ONLY",
             "reason": "Official career landing page. Require complete direct employer inventory, original date and matching application evidence.",
-            "priority": 5
+            "priority": 5,
+            "supersededBy": "greenhouse-intermexwiretransfer"
         },
         {
             "region": "Global",
@@ -1337,7 +1432,8 @@
             "officialCareerUrl": "https://tranglo.com/career/",
             "state": "DISCOVERY_ONLY",
             "reason": "Official employer inventory lead. Require supported complete parsing, stable original identity, posting date and exact direct application link.",
-            "priority": 10
+            "priority": 10,
+            "supersededBy": "tranglo-wordpress"
         },
         {
             "region": "GCC; Global",

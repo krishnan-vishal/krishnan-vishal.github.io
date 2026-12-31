@@ -20,10 +20,14 @@ const safeHttps = value => {
     } catch { return null; }
 };
 
+function hasExactHost(hosts, hostname) {
+    return Array.isArray(hosts) && hosts.some(host => host === hostname);
+}
+
 function sourceAllowsHost(source, value, field) {
     const url = safeHttps(value);
     const hosts = source?.[field];
-    return Boolean(url && Array.isArray(hosts) && hosts.includes(url.hostname.toLowerCase()));
+    return Boolean(url && hasExactHost(hosts, url.hostname));
 }
 
 // The repository registry classifies each actual employing organization.
@@ -133,7 +137,7 @@ function countryOf(job,registry){
 export async function fetchTeamtailorPostings(source,{fetchImpl=fetch,now=new Date(),countryRegistry=[]}={}){
     if(source?.approved!==true||source.enabled!==true||source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||
       !/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(source.site||'')||source.feedUrl!=='https://'+source.site+'/jobs.rss'||
-      !source.sourceHosts?.includes(source.site)||!source.applicationHosts?.includes(source.site))throw Error('TEAMTAILOR_SOURCE_NOT_AUTHORIZED');
+      !hasExactHost(source.sourceHosts, source.site)||!hasExactHost(source.applicationHosts, source.site))throw Error('TEAMTAILOR_SOURCE_NOT_AUTHORIZED');
     const recent=[],ids=new Set();let complete=false;
     for(let page=0;page<MAX_PAGES;page++){
         const url=source.feedUrl+'?offset='+page*PAGE+'&per_page='+PAGE;
@@ -314,7 +318,7 @@ export function normalizeVacancyFilters(filters = {}) {
 // company HQ, recruiter guesses, or a generic careers-page application link.
 function publicBoardLink(value,source,id) {
     const u=safeHttps(value);
-    if(!u||u.port||!source.applicationHosts?.includes(u.hostname)||u.hash)return null;
+    if(!u||u.port||!hasExactHost(source.applicationHosts, u.hostname)||u.hash)return null;
     // The employer's embedded Greenhouse application binds the same numeric
     // requisition in both its path and its sole query parameter.
     if (source.adapter === 'greenhouse-job-board-v1' && source.site === 'thunes' &&
@@ -334,14 +338,15 @@ export function isPublicJobBoardPostingLink(record,source) {
     return !!publicBoardLink(record.applicationUrl,source,record.requisitionId)&&
         !!publicBoardLink(record.source?.url,source,record.requisitionId);
 }
-async function publicBoardJson(url,fetchImpl) {
+async function publicBoardJson(url,fetchImpl,withHeaders=false) {
     const res=await fetchImpl(url,{method:'GET',redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(7000)});
     if(!res.ok||(res.url&&res.url!==url)||!/^application\/json(?:\s*;|$)/i.test(res.headers.get('content-type')||''))throw Error('PUBLIC_BOARD_UNAVAILABLE');
     const reader=res.body?.getReader();if(!reader)throw Error('PUBLIC_BOARD_BODY');
     const decoder=new TextDecoder();let size=0,body='';
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2500000){await reader.cancel();throw Error('PUBLIC_BOARD_LIMIT');}body+=decoder.decode(value,{stream:true});}
     body+=decoder.decode();
-    return JSON.parse(body);
+    const data=JSON.parse(body);
+    return withHeaders?{data,headers:res.headers}:data;
 }
 function boardCountry(value,registry) {
     if(typeof value!=='string'||!value.trim())return null;
@@ -357,6 +362,22 @@ function boardLocation(value,registry) {
     if(!tail||/^[A-Za-z]{2}$/.test(tail)&&tail.toUpperCase()!=='UK'||
        (parts.length>1&&tail.toLowerCase()==='georgia'))return null;
     return boardCountry(tail,registry);
+}
+function greenhouseCountry(detail,location,registry) {
+    const prefix=typeof location==='string'?location.split(' - ')[0].trim():'';
+    const tailCountry=boardLocation(location,registry);
+    const prefixCountry=prefix!==location&&prefix.length>2?boardCountry(prefix,registry):null;
+    const offices=Array.isArray(detail.offices)?detail.offices:[];
+    const countries=offices.map(office=>boardLocation(office?.location,registry));
+    const known=[tailCountry,prefixCountry,...countries].filter(Boolean);
+    if(new Set(known.map(country=>country.countryCode)).size>1)return null;
+    return tailCountry||prefixCountry||(countries.length&&countries.every(Boolean)?countries[0]:null);
+}
+function greenhouseWorkMode(detail) {
+    const values=(Array.isArray(detail.metadata)?detail.metadata:[])
+        .filter(entry=>entry?.name==='Work Type'&&entry.value_type==='single_select')
+        .map(entry=>entry.value);
+    return values.length===1&&typeof values[0]==='string'?values[0]:null;
 }
 function boardEmployer(value,source) {
     return typeof value==='string'&&source.employerNames?.some(n=>n.toLowerCase()===value.trim().toLowerCase());
@@ -377,7 +398,7 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
        !/^[a-z0-9][a-z0-9-]{0,79}$/.test(source.site||'')||!Array.isArray(source.employerNames)||!source.employerNames.length)throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const workable=source.adapter==='workable-public-v1';
     const url=workable?'https://apply.workable.com/api/v1/widget/accounts/'+source.site+'?details=true':'https://boards-api.greenhouse.io/v1/boards/'+source.site+'/jobs';
-    if(source.feedUrl!==url||!source.sourceHosts?.includes(new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
+    if(source.feedUrl!==url||!hasExactHost(source.sourceHosts, new URL(url).hostname))throw Error('PUBLIC_BOARD_SOURCE_NOT_AUTHORIZED');
     const payload=await publicBoardJson(url,fetchImpl),jobs=payload?.jobs;
     if(!Array.isArray(jobs)||jobs.length>500||(!workable&&payload.meta?.total!==jobs.length)||
        (workable&&!boardEmployer(payload.name,source)))throw Error('PUBLIC_BOARD_INVENTORY_IDENTITY');
@@ -431,11 +452,83 @@ export async function fetchPublicJobBoard(source,{fetchImpl=fetch,now=new Date()
             const day=postingDay(detail.first_published), deadline=detail.application_deadline?postingDay(detail.application_deadline):null;
             if(detail.application_deadline&&!deadline)return null;
             const location=detail.location?.name||job.location?.name;
-            const country=boardLocation(location,countryRegistry);
+            const country=greenhouseCountry(detail,location,countryRegistry);
             return boardRecord({id,title:detail.title,description:detail.content,department:detail.departments?.[0]?.name,country,location,source,now,
-                day,deadline,mode:null,type:null,jobUrl,applicationUrl:jobUrl});
+                day,deadline,mode:greenhouseWorkMode(detail),type:null,jobUrl,applicationUrl:jobUrl});
         }));
         rows.push(...batch.filter(Boolean));
+    }
+    return rows;
+}
+
+const trangloHost='tranglo.com';
+const trangloOrigin='https://'+trangloHost;
+const trangloIndex=trangloOrigin+'/career/';
+const trangloApi=trangloOrigin+'/wp-json/wp/v2/vacancy?per_page=100';
+const trangloPath=/^\/vacancy\/[a-z0-9-]+\/$/;
+// The CMS uses en dashes where the same official card uses a hyphen.
+const trangloTitleKey=title=>title.replace(/[–—]/g,'-');
+
+function trangloPostingUrl(value, fragment = '') {
+    if (typeof value !== 'string') return null;
+    const url = safeHttps(value);
+    return url && url.hostname === trangloHost && !url.port && !url.search &&
+        url.hash === fragment && trangloPath.test(url.pathname) && url.href === value ? url : null;
+}
+
+export function isTrangloPostingLink(record,source) {
+    const url=trangloPostingUrl(record.source?.url);
+    const application = trangloPostingUrl(record.applicationUrl, '#upload');
+    return source.feedUrl === trangloApi && hasExactHost(source.sourceHosts, trangloHost) &&
+        hasExactHost(source.applicationHosts, trangloHost) && Boolean(url && application && url.pathname === application.pathname);
+}
+
+async function fetchTrangloPostings(source,{fetchImpl,now,countryRegistry}) {
+    if(source.feedUrl!==trangloApi||source.approved!==true||source.enabled!==true||
+       source.completeSnapshot!==true||source.sourceType!=='OFFICIAL_EMPLOYER'||source.publisher!=='Tranglo'||
+       !hasExactHost(source.sourceHosts, trangloHost)||!hasExactHost(source.applicationHosts, trangloHost))
+        throw Error('VACANCY_TRANGLO_SOURCE_NOT_AUTHORIZED');
+    const [index,{data:inventory,headers}]=await Promise.all([
+        getText(trangloIndex,fetchImpl,'html'),publicBoardJson(trangloApi,fetchImpl,true)
+    ]);
+    const total=headers.get('x-wp-total'),pages=headers.get('x-wp-totalpages');
+    if(!Array.isArray(inventory)||total!==String(inventory.length)||inventory.length>100||
+       !(inventory.length?pages==='1':pages==='0')||!/<[^>]+class=["'][^"']*career-vacanc/i.test(index))
+        throw Error('VACANCY_TRANGLO_INVENTORY_INCOMPLETE');
+    const cards=new Map();
+    for(const [,attrs,body] of index.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)){
+        if(!/\bclass=["'][^"']*\bcareer-vacancy-link\b/i.test(attrs))continue;
+        const url=trangloPostingUrl(attrs.match(/\bhref=["']([^"']+)["']/i)?.[1]);
+        const title=clean(decode(body.match(/<p class="career-vacancy-name">([^<]+)<\/p>/i)?.[1]||''));
+        const location=clean(body.match(/<p class="career-vacancy-location">([^<]+)<\/p>/i)?.[1]);
+        if(!url||!title||!location)throw Error('VACANCY_TRANGLO_INVENTORY_IDENTITY');
+        const prior=cards.get(url.href);
+        if(prior&&(prior.title!==title||prior.location!==location))throw Error('VACANCY_TRANGLO_INVENTORY_IDENTITY');
+        cards.set(url.href,{title,location,department:attrs.match(/data-department=["']([a-z0-9-]+)["']/i)?.[1]?.replace(/-/g,' ')});
+    }
+    if(cards.size!==inventory.length)throw Error('VACANCY_TRANGLO_INVENTORY_INCOMPLETE');
+    const ids=new Set(),links=new Set(),rows=[];
+    for(const post of inventory){
+        const url=trangloPostingUrl(post?.link),card=url&&cards.get(url.href);
+        const day=typeof post?.date_gmt==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(post.date_gmt)
+            ?postingDay(post.date_gmt+'Z'):null;
+        const title=clean(decode(typeof post?.title?.rendered==='string'?post.title.rendered:''));
+        if(!card||!Number.isSafeInteger(post.id)||post.id<=0||ids.has(post.id)||links.has(url.href)||
+           post.status!=='publish'||post.type!=='vacancy'||post.content?.protected!==false||!day||trangloTitleKey(title)!==trangloTitleKey(card.title))
+            throw Error('VACANCY_TRANGLO_INVENTORY_IDENTITY');
+        ids.add(post.id);links.add(url.href);
+        if(!eligiblePostingDay(day,now))continue;
+        const country=boardLocation(card.location,countryRegistry)||
+            (card.location==='Kuala Lumpur'?boardCountry('MY',countryRegistry):null);
+        const detail=await getText(url.href,fetchImpl,'html');
+        const expectedAction=url.pathname+'#wpcf7-';
+        const actions=[...detail.matchAll(/<form\b[^>]*\baction=["']([^"']+)["']/gi)].map(m=>m[1]);
+        if(!country||!/<a\b[^>]*href=["']#upload["'][^>]*>\s*Apply now\s*<\/a>/i.test(detail)||
+            !actions.some(action=>action.startsWith(expectedAction) && /^[a-z0-9-]+$/i.test(action.slice(expectedAction.length))))
+            throw Error('VACANCY_TRANGLO_APPLICATION_IDENTITY');
+        const row=boardRecord({id:String(post.id),title,description:post.content.rendered,department:card.department,
+            country,location:card.location,source,now,day,jobUrl:url.href,applicationUrl:url.href+'#upload'});
+        if(row)rows.push({...row,evidence:'Complete official Tranglo vacancy register matches the careers index, original vacancy publication time and on-page application form.'});
     }
     return rows;
 }
@@ -446,7 +539,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
         const board = safeHttps(source.feedUrl);
         if (!board || board.port || board.search || board.hash || source.approved !== true ||
             source.enabled !== true || source.completeSnapshot !== true || source.sourceType !== 'OFFICIAL_EMPLOYER' ||
-            !source.sourceHosts?.includes(board.hostname) || !source.employerNames?.length)
+            !hasExactHost(source.sourceHosts, board.hostname) || !source.employerNames?.length)
             throw Error('VACANCY_SOURCE_NOT_AUTHORIZED');
         const html = await getText(board.href, fetchImpl, 'html');
         const documents = [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)]
@@ -466,7 +559,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             const jobUrl = safeHttps(job?.url);
             if (job?.['@type'] !== 'JobPosting' || typeof id !== 'string' || !/^[a-z0-9._-]{1,100}$/i.test(id) ||
                 ids.has(id) || !jobUrl || jobUrl.port || jobUrl.href === board.href ||
-                !source.sourceHosts.includes(jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
+                !hasExactHost(source.sourceHosts, jobUrl.hostname) || !boardEmployer(job.hiringOrganization?.name, source))
                 throw Error('VACANCY_CAREER_INVENTORY_IDENTITY');
             ids.add(id);
             if (job.active === false || job.status === 'CLOSED') continue;
@@ -477,7 +570,7 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             const country = countryOf(job, countryRegistry);
             const application = safeHttps(job.directApplyUrl || job.applicationUrl);
             if (!country || !application || application.port || application.href === board.href ||
-                !source.applicationHosts?.includes(application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
+                !hasExactHost(source.applicationHosts, application.hostname)) throw Error('VACANCY_CAREER_APPLICATION_IDENTITY');
             const places = Array.isArray(job.jobLocation) ? job.jobLocation : [job.jobLocation];
             const location = [...new Set(places.map(place => clean(place?.address?.addressLocality)).filter(Boolean)), country.country].join(', ');
             const row = boardRecord({ id, title: job.title, description: job.description, department: job.occupationalCategory,
@@ -486,6 +579,9 @@ export async function fetchStructuredSource(source, { fetchImpl = fetch, now = n
             if (row && eligiblePaymentsVacancy(row, source)) rows.push(normalizeVacancy(row, { source, now }));
         }
         return rows;
+    }
+    if (source?.adapter === 'tranglo-wordpress-v1') {
+        return (await fetchTrangloPostings(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
     }
     if (['workable-public-v1','greenhouse-job-board-v1'].includes(source?.adapter)) {
         return (await fetchPublicJobBoard(source,{fetchImpl,now,countryRegistry})).filter(row=>eligiblePaymentsVacancy(row,source)).map(row=>normalizeVacancy(row,{source,now}));
