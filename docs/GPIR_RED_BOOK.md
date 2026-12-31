@@ -434,3 +434,7 @@ The frontend candidate is not a verified production accomplishment; see [#1104 c
 ## 2026-12-30 — Hosted GCAM parity and MCP catalogue acceptance
 
 Protected baseline: migration `20261230091018` and its private access audit verify administrator and vacancy policy parity for both approved hosted Readers. Preserve the existing connection, callback, identity and renewal boundaries. End-to-end vacancy acceptance remains open. See [production evidence](MASTER_PROJECT_LOG.md#2026-12-30--hosted-gcam-parity-and-mcp-catalogue-acceptance).
+
+## 2026-12-31 — P-series protected production delivery and replication reference
+
+Protected delivery reference for PR #1083: acquisition, public reader API and publisher deployed through the existing G1 job. One live qualification decision reached governed review; conversion, GA productivity gains and new publication were not accepted on that basis. Preserve GCAM gateway and renewal controls and the established threshold. See [production and replication evidence](MASTER_PROJECT_LOG.md#2026-12-31--p-series-protected-production-delivery-and-replication-reference).
