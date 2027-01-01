@@ -36,6 +36,9 @@ jobs:
       - name: Verify M31 OAuth consent recovery
         run: node --test tests/m31-oauth-consent-recovery.test.mjs
 
+      - name: Verify Industry Intelligence Card evidence boundary
+        run: node --test tests/industry-card.test.mjs
+
       - name: Validate structured content
         run: node scripts/validate-content.js
 
