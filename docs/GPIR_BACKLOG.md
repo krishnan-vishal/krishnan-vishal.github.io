@@ -25,7 +25,7 @@ Status values: `ACTIONABLE`, `IN PROGRESS`, `PARKED`, `BLOCKED`, `COMPLETED`,
 
 | ID | Date Raised | Requirement | Category | Priority | Status | Dependency | Outcome |
 |---|---|---|---|---|---|---|---|
-| GPIR-INDUSTRY-CARD-1126 | 2027-01-01 | Launch the Industry Smart Card from the existing Repository menu with responsive cited intelligence and Glossary integration | INTELLIGENCE, CONTENT, READER EXPERIENCE | High | IN PROGRESS | Exact-head hosted CI, owner review and merge, existing Pages release, post-release browser acceptance | Candidate uses the existing published/content-verified announcement dataset, links to the existing research and subscriber-controlled Industry Directory, and points to the GPIR and BIS CPMI glossaries. No directory access, source registry, CMS, or production control is changed. Hosted CI and deployment remain pending. |
+| GPIR-INDUSTRY-CARD-1126 | 2027-01-01 | Launch the Industry Smart Card from the existing Repository menu with responsive cited intelligence and Glossary integration | INTELLIGENCE, CONTENT, READER EXPERIENCE | High | IN PROGRESS | Exact-head hosted CI, owner review and merge, existing Pages release, post-release browser acceptance | Candidate uses the existing published/content-verified announcement dataset, links to the existing research and subscriber-controlled Industry Directory, and points to the GPIR and BIS CPMI glossaries. PR #1151 is open; hosted CI and deployment remain pending. No directory access, source registry, CMS, or production control is changed. |
 
 ## SEP-01 central command controller
 
