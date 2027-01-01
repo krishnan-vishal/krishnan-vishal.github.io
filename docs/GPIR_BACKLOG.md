@@ -21,6 +21,12 @@ Status values: `ACTIONABLE`, `IN PROGRESS`, `PARKED`, `BLOCKED`, `COMPLETED`,
 |---|---|---|---|---|---|---|---|
 | M45-DRIVE-PUBLICATION | 2026-11-27 | Publish the 43 eligible hash-bound dashboards through Payload primary, Supabase identity/entitlement authority, Contentful passive BCP and the existing GitHub Pages release while continuing PR #724 only | CMS, CONTENT, ENTITLEMENT, RELEASE, GOVERNANCE | Critical | IN PROGRESS | PR checks; exact-head Worker and Edge deployment; owner-dispatched batch workflow; human merge; live acceptance | Implementation reconciles 48 images/45 rows/44 annotations into 43 eligible, two held and three unmatched; creates/reuses 24 governed categories; reuses media without treating asset presence as a publication duplicate; prepares/stages one immutable edition on PR #724; and retains individual publication/BCP evidence. Production execution and live receipts remain pending. |
 
+## 2027-01-01 — GPIR Industry Intelligence Card (#1126)
+
+| ID | Date Raised | Requirement | Category | Priority | Status | Dependency | Outcome |
+|---|---|---|---|---|---|---|---|
+| GPIR-INDUSTRY-CARD-1126 | 2027-01-01 | Launch the Industry Smart Card from the existing Repository menu with responsive cited intelligence and Glossary integration | INTELLIGENCE, CONTENT, READER EXPERIENCE | High | IN PROGRESS | Exact-head hosted CI, owner review and merge, existing Pages release, post-release browser acceptance | Candidate uses the existing published/content-verified announcement dataset, links to the existing research and subscriber-controlled Industry Directory, and points to the GPIR and BIS CPMI glossaries. PR #1151 is open; hosted CI and deployment remain pending. No directory access, source registry, CMS, or production control is changed. |
+
 ## SEP-01 central command controller
 
 | ID | Date Raised | Requirement | Category | Priority | Status | Dependency | Outcome |
