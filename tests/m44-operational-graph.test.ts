@@ -243,6 +243,30 @@ Deno.test("open-source 384-dimensional adapter calls the pgvector RPC contract",
   assert.equal((requestBody?.p_embedding as string).split(",").length, 384);
 });
 
+Deno.test("domain-concept vector features rank paraphrased corridor evidence above unrelated text", async () => {
+  const query = await hashedTextEmbedding("cross-border transfer delays");
+  const relevant = await hashedTextEmbedding("international settlement corridor lag");
+  const unrelated = await hashedTextEmbedding("agricultural harvest seasonal rainfall");
+  const cosine = (left: number[], right: number[]) =>
+    left.reduce((sum, value, index) => sum + value * right[index], 0);
+  assert.ok(cosine(query, relevant) > cosine(query, unrelated));
+  assert.ok(cosine(query, relevant) > 0.2);
+});
+
+Deno.test("pgvector HTTP failure is surfaced to the graph for lexical fallback", async () => {
+  const adapter = createPgVectorDraftAdapter({
+    url: "https://fixture.supabase.co",
+    key: "fixture-service-role",
+    fetchImpl: async () => new Response("not available", { status: 503 })
+  });
+  await assert.rejects(() => adapter.search({
+    query: "payment settlement",
+    eligibleRecordIds: ["a".repeat(64)],
+    limit: 10,
+    signal: new AbortController().signal
+  }), /PGVECTOR_HTTP_503/);
+});
+
 Deno.test("optional vector adapter is scoped to eligible IDs and falls back when absent", async () => {
   const records = [
     { id: "lexical", title: "Payment settlement research", summary: "Historical payments." },

@@ -5,6 +5,7 @@ import unittest
 import zipfile
 import os
 import json
+from unittest.mock import patch
 
 path = pathlib.Path(__file__).resolve().parents[1] / 'scripts/m44/research-intake.py'
 spec = importlib.util.spec_from_file_location('intake', path)
@@ -60,6 +61,7 @@ class TestIntake(unittest.TestCase):
             first.write_text('Approved-source text is still unverified evidence.')
             (root/'one.txt.metadata.json').write_text(json.dumps({
                 'source_url':'https://authority.example/research',
+                'source_title':'Official settlement research',
                 'publication_date':'2026-12-20'
             }))
             second=root/'two.txt'
@@ -117,7 +119,10 @@ class TestIntake(unittest.TestCase):
             self.assertEqual(len(result),1)
             self.assertEqual(result[0]['sourceUrl'],'https://authority.example/report.pdf')
             self.assertEqual(result[0]['publicationDate'],'2027-01-01')
+            self.assertEqual(result[0]['sourceTitle'],'Payment research')
             self.assertTrue((root/'input'/'report.pdf').is_file())
+            metadata=json.loads((root/'input'/'report.pdf.metadata.json').read_text())
+            self.assertEqual(metadata['source_title'],'Payment research')
 
     def test_document_limit_cannot_be_increased_by_manual_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -139,15 +144,79 @@ class TestIntake(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertAlmostEqual(sum(value * value for value in first), 1.0, places=6)
         self.assertEqual(intake.pgvector_literal(first).count(','), intake.EMBEDDING_DIMENSIONS - 1)
+    def test_domain_concept_features_retrieve_synonymous_corridor_evidence(self):
+        query = intake.hashed_embedding('cross-border transfer delays')
+        relevant = intake.hashed_embedding('international settlement corridor lag')
+        unrelated = intake.hashed_embedding('agricultural harvest seasonal rainfall')
+        cosine = lambda left, right: sum(a * b for a, b in zip(left, right))
+        self.assertGreater(cosine(query, relevant), cosine(query, unrelated))
+        self.assertGreater(cosine(query, relevant), 0.2)
+    def test_rfc2822_feed_publication_dates_are_normalized(self):
+        self.assertEqual(intake.normalized_publication_date(
+            'Fri, 02 Jan 2027 14:42:00 GMT'), '2027-01-02')
+    def test_persistence_uses_one_atomic_rpc_and_keeps_citation_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / 'document.txt'
+            source.write_text('International settlement corridor research.')
+            candidate = intake.prepare(source, '2027-01-02',
+                'https://authority.example/research', 'Official research title')
+            calls = []
+
+            class RPCResponse:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def read(self):
+                    return json.dumps({'status': 'persisted',
+                        'chunksPersisted': len(json.loads(calls[0].data)['p_chunks'])}).encode()
+
+            def fake_urlopen(request, timeout):
+                calls.append(request)
+                return RPCResponse()
+
+            with patch.object(intake.urllib.request, 'urlopen', fake_urlopen):
+                persisted = intake.persist_draft_candidate(candidate,
+                    'https://qlnvhfapctcpzqyuhhth.supabase.co', 'test-only-key', 'run-1', 'a' * 40)
+            self.assertEqual(persisted, len(candidate['chunks']))
+            self.assertEqual(len(calls), 1)
+            self.assertTrue(calls[0].full_url.endswith('/rpc/gpir_persist_research_draft'))
+            body = json.loads(calls[0].data)
+            self.assertEqual(body['p_draft']['citation_complete'], True)
+            self.assertEqual(body['p_draft']['source_url'], candidate['sourceUrl'])
+            self.assertEqual(body['p_draft']['source_title'], 'Official research title')
+            self.assertEqual(body['p_draft']['metadata']['workflowRunId'], 'run-1')
+            self.assertEqual(body['p_draft']['visibility'], 'DRAFT_ONLY')
+    def test_incomplete_citations_never_attempt_database_persistence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory) / 'input'
+            root.mkdir()
+            (root / 'one.txt').write_text('Evidence without a publication date.')
+            with patch.object(intake.urllib.request, 'urlopen') as request:
+                receipt = intake.process_batch(root, pathlib.Path(directory) / 'drafts',
+                    pathlib.Path(directory) / 'receipt.json',
+                    supabase_url='https://qlnvhfapctcpzqyuhhth.supabase.co',
+                    supabase_service_role_key='test-only-key')
+            request.assert_not_called()
+            self.assertEqual(receipt['documentsPersistedAsDrafts'], 0)
+            self.assertEqual(receipt['citationIncompleteNotPersisted'], 1)
     def test_migration_keeps_drafts_private_and_defines_hybrid_contract(self):
         migration = (pathlib.Path(__file__).resolve().parents[1] /
                      'supabase/migrations/20270102140000_gpir_research_drafts.sql').read_text()
         self.assertIn('create extension if not exists vector', migration)
         self.assertIn('embedding vector(384)', migration)
+        self.assertIn('source_title text', migration)
         self.assertIn("visibility text not null default 'DRAFT_ONLY'", migration)
         self.assertIn('gpir_hybrid_research_drafts', migration)
+        self.assertIn('gpir_persist_research_draft', migration)
+        self.assertIn('on conflict (content_hash) do update', migration)
+        self.assertIn('set search_path = pg_catalog, public, extensions', migration)
         self.assertIn('revoke all on public.gpir_research_drafts', migration)
         self.assertIn('grant all on public.gpir_research_drafts, public.gpir_research_draft_chunks to service_role', migration)
+        rollback = (pathlib.Path(__file__).resolve().parents[1] /
+                    'supabase/rollback/20270102140000_gpir_research_drafts.rollback.sql').read_text()
+        self.assertIn('revoke execute', rollback)
+        self.assertNotIn('drop table', rollback.lower())
 
 if __name__ == '__main__':
     unittest.main()

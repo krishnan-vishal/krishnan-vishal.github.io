@@ -39,7 +39,18 @@ export interface VectorSearchAdapter {
 
 export async function hashedTextEmbedding(text: string): Promise<number[]> {
   const vector = new Array(384).fill(0);
-  const tokens = text.normalize("NFKC").toLowerCase().match(/[^\W_]{3,}/gu) || [];
+  const normalized = text.normalize("NFKC").toLowerCase();
+  const tokens: string[] = normalized.match(/[^\W_]{3,}/gu) || [];
+  const semanticConcepts: Array<[string, RegExp]> = [
+    ["global_corridor", /\b(?:cross[\s-]?border|international|transnational|overseas)\b/],
+    ["funds_movement", /\b(?:remittance|transfer|settlement|clearing|payout|payment|money movement)\b/],
+    ["currency_exchange", /\b(?:fx|foreign exchange|currency exchange|exchange rate)\b/],
+    ["liquidity_funding", /\b(?:liquidity|working capital|cash flow|funding)\b/],
+    ["regulatory_obligation", /\b(?:regulation|regulatory|compliance|licen[cs]e|sanctions|reporting obligation)\b/]
+  ];
+  tokens.push(...semanticConcepts
+    .filter(([, pattern]) => pattern.test(normalized))
+    .map(([name]) => `concept:${name}`));
   for (const token of tokens.slice(0, 100_000)) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
     const bytes = new Uint8Array(digest);
@@ -77,7 +88,7 @@ export function createPgVectorDraftAdapter({ url, key, limit = 10, fetchImpl = f
         }),
         redirect: "error"
       });
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error(`PGVECTOR_HTTP_${response.status}`);
       const rows = await response.json();
       if (!Array.isArray(rows)) return [];
       const eligible = new Set(eligibleRecordIds);

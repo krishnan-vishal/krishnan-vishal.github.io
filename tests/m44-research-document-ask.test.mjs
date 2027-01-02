@@ -96,6 +96,35 @@ test('concept request is explicit and cannot silently use an older service',asyn
   await assert.rejects(retrieveGovernedEvidence('https://example.supabase.co','payment rail',{searchMode:'concept',fetchImpl}),/GOVERNED_SEARCH_MODE_UNAVAILABLE/);
 });
 
+test('paid ASK loads only citation-complete draft rows with source attribution',async()=>{
+  const eligible='a'.repeat(64),incomplete='b'.repeat(64);
+  let retrieved;
+  const h=createPublicIntelligenceHandler({
+    env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY:'fixture-only',GPIR_RESEARCH_DRAFT_READ_ENABLED:'true'},
+    entitlement:async()=>({decision:'ALLOW'}),
+    loadRows:async()=>({sources:[source],announcements:rows}),
+    retrieveEvidence:async input=>{retrieved=input.records;return []},
+    fetchImpl:async url=>{
+      assert.match(String(url),/gpir_research_drafts/);
+      return Response.json([
+        {content_hash:eligible,source_title:'Official settlement report',
+          source_url:'https://bank.example/research',publication_date:'2026-11-10',
+          format:'pdf',content:'Source-backed settlement evidence.',citation_complete:true},
+        {content_hash:incomplete,source_title:null,source_url:'https://bank.example/incomplete',
+          publication_date:'2026-11-10',format:'pdf',content:'Incomplete citation.',citation_complete:false}
+      ]);
+    }
+  });
+  await h(request('&q=cross-border%20settlement'));
+  const draft=retrieved.find(record=>record.id===eligible);
+  assert.equal(draft.title,'Official settlement report');
+  assert.equal(draft.canonicalUrl,'https://bank.example/research');
+  assert.equal(draft.publishedAt,'2026-11-10T00:00:00Z');
+  assert.equal(draft.citationComplete,true);
+  assert.equal(retrieved.some(record=>record.id===incomplete),false);
+});
+
 test('Edge ASK returns validated three-layer synthesis without changing the records contract',async()=>{
   const { createPublicIntelligenceHandler } = await import('../supabase/functions/gpir-public-intelligence/handler.mjs');
   const evidence = {

@@ -1,9 +1,10 @@
-"""Offline research evidence candidate preparation; never authenticates or publishes.
-The owner supplies an authorised local file. OCR/captions are unverified evidence,
-not an approved publication. No network, model download, or production credentials.
+"""Bounded draft-only research intake; never authenticates as a Reader or publishes.
+Online discovery is restricted to verified official sources. Extracted content and
+publication metadata remain unverified evidence until independently reviewed.
 """
 import argparse
 import datetime
+import email.utils
 import hashlib
 import json
 import os
@@ -34,14 +35,27 @@ SUPPORTED_SUFFIXES = frozenset(('.docx', '.pptx', '.xlsx', '.jpeg', '.jpg', '.pn
     '.mp4', '.mkv', '.webm', '.m4a', '.mp3', '.wav', '.txt', '.md', '.vtt', '.srt', '.pdf'))
 EMBEDDING_DIMENSIONS = 384
 DISCOVERY_TIMEOUT_SECONDS = 8
+GPIR_CONFIG = {
+    'supabase_project_ref': 'qlnvhfapctcpzqyuhhth',
+}
+SEMANTIC_CONCEPTS = (
+    ('global_corridor', r'\b(?:cross[\s-]?border|international|transnational|overseas)\b'),
+    ('funds_movement', r'\b(?:remittance|transfer|settlement|clearing|payout|payment|money movement)\b'),
+    ('currency_exchange', r'\b(?:fx|foreign exchange|currency exchange|exchange rate)\b'),
+    ('liquidity_funding', r'\b(?:liquidity|working capital|cash flow|funding)\b'),
+    ('regulatory_obligation', r'\b(?:regulation|regulatory|compliance|licen[cs]e|sanctions|reporting obligation)\b'),
+)
 
 def clean(text):
     return re.sub(r'\s+', ' ', text).strip()[:MAX_TEXT]
 
 def hashed_embedding(text):
-    """Deterministic open-source hashed text embedding; no model download or paid API."""
+    """Project deterministic GPIR domain-concept features into the 384-D vector space."""
     vector = [0.0] * EMBEDDING_DIMENSIONS
-    tokens = re.findall(r"[^\W_]{3,}", unicodedata.normalize('NFKC', str(text or '')).lower(), flags=re.UNICODE)
+    normalized = unicodedata.normalize('NFKC', str(text or '')).lower()
+    tokens = re.findall(r"[^\W_]{3,}", normalized, flags=re.UNICODE)
+    tokens.extend('concept:' + name for name, pattern in SEMANTIC_CONCEPTS
+                  if re.search(pattern, normalized))
     for token in tokens[:MAX_TEXT]:
         digest = hashlib.sha256(token.encode('utf-8')).digest()
         dimension = int.from_bytes(digest[:4], 'little') % EMBEDDING_DIMENSIONS
@@ -130,6 +144,12 @@ def normalized_publication_date(value):
     try:
         return datetime.datetime.fromisoformat(str(value).strip().replace('Z', '+00:00')).date().isoformat()
     except ValueError:
+        try:
+            parsed = email.utils.parsedate_to_datetime(str(value).strip())
+            if parsed:
+                return parsed.date().isoformat()
+        except (TypeError, ValueError, OverflowError):
+            pass
         match = re.search(r'20\d{2}-\d{2}-\d{2}', str(value))
         if match:
             try:
@@ -221,10 +241,11 @@ def run_local(args, destination):
         raise ValueError('LOCAL_EXTRACTION_LIMIT')
     return destination.read_text(encoding='utf-8')
 
-def prepare(file, published_date=None, source_url=None):
+def prepare(file, published_date=None, source_url=None, source_title=None):
     file = pathlib.Path(file)
     date = datetime.date.fromisoformat(published_date) if published_date else None
     source_url = normalized_source_url(source_url)
+    source_title = clean(re.sub(r'<[^>]*>', ' ', html.unescape(str(source_title or ''))))[:240] or None
     if not file.is_file() or file.stat().st_size > MAX_BYTES:
         raise ValueError('INPUT_FILE_LIMIT')
     data = file.read_bytes()
@@ -278,10 +299,12 @@ def prepare(file, published_date=None, source_url=None):
     return {'schema':'gpir.research-candidate.v1','status':'UNVERIFIED',
         'sha256':content_hash,'contentHash':content_hash,'documentIdentity':document_identity,
         'format':suffix[1:],'extractionMethod':method,'sourceUrl':source_url,
+        'sourceTitle':source_title,
         'claimedPublicationDate':date.isoformat() if date else None,
         'claimedPeriod':f'{date.year}-Q{(date.month-1)//3+1}' if date else None,
-        'citationComplete':bool(source_url and date),
+        'citationComplete':bool(source_url and date and source_title),
         'visibility':'DRAFT_ONLY_LOCAL','embeddingStatus':'AVAILABLE_HASHED_384',
+        'embeddingModel':'gpir-domain-concepts-v1',
         'evidence':parts,'chunks':chunks,
         'limitations':['Source and publication date are unverified claims','Extraction may omit structure or content',
         'Draft-only local evidence; no database persistence or publication is performed']}
@@ -353,9 +376,11 @@ def discover_online_documents(input_dir, max_documents=MAX_DOCUMENTS, registry_p
                 continue
             target.write_bytes(body)
             sidecar = pathlib.Path(str(target) + '.metadata.json')
-            sidecar.write_text(json.dumps({'publication_date': date, 'source_url': final_url},
+            sidecar.write_text(json.dumps({'publication_date': date, 'source_url': final_url,
+                                           'source_title': clean(item.get('title', ''))[:240]},
                                           ensure_ascii=False), encoding='utf-8')
             discovered.append({'sourceUrl': final_url, 'publicationDate': date,
+                               'sourceTitle': clean(item.get('title', ''))[:240],
                                'document': target.name, 'sourceId': source.get('id')})
     return discovered
 
@@ -381,41 +406,40 @@ def atomic_json(path, value):
     temp.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     os.replace(temp, path)
 
-def persist_draft_candidate(candidate, supabase_url, service_role_key, timeout_seconds=15):
+def persist_draft_candidate(candidate, supabase_url, service_role_key, workflow_run_id=None,
+                             commit_sha=None, timeout_seconds=15):
     if not supabase_url or not service_role_key:
         raise ValueError('SUPABASE_DRAFT_BINDING_UNAVAILABLE')
+    if not candidate.get('citationComplete') or not candidate.get('sourceUrl') or \
+            not candidate.get('claimedPublicationDate') or not candidate.get('sourceTitle'):
+        raise ValueError('CITATION_INCOMPLETE')
     base = supabase_url.rstrip('/')
+    target = urllib.parse.urlsplit(base)
+    if target.scheme != 'https' or target.hostname != \
+            f"{GPIR_CONFIG['supabase_project_ref']}.supabase.co" or target.username or \
+            target.password or target.port or target.path or target.query or target.fragment:
+        raise ValueError('SUPABASE_TARGET_MISMATCH')
     content = '\n'.join(part['text'] for part in candidate['evidence'])
     vectors = [hashed_embedding(chunk['text']) for chunk in candidate['chunks']]
     document_embedding = hashed_embedding(content)
     draft = {
         'content_hash': candidate['contentHash'],
         'document_identity': candidate['documentIdentity'],
+        'source_title': candidate['sourceTitle'],
         'source_url': candidate['sourceUrl'],
         'publication_date': candidate['claimedPublicationDate'],
         'format': candidate['format'],
         'extraction_method': candidate['extractionMethod'],
         'visibility': 'DRAFT_ONLY',
         'embedding_status': 'AVAILABLE_HASHED_384',
-        'metadata': {'schema': candidate['schema'], 'limitations': candidate['limitations']},
+        'embedding_model': candidate.get('embeddingModel', 'gpir-domain-concepts-v1'),
+        'metadata': {'schema': candidate['schema'], 'limitations': candidate['limitations'],
+                     'workflowRunId': workflow_run_id, 'commitSha': commit_sha},
         'content': content[:MAX_TEXT],
         'embedding': pgvector_literal(document_embedding),
-        'citation_complete': candidate['citationComplete']
+        'citation_complete': True
     }
-    headers = {'apikey': service_role_key, 'Authorization': 'Bearer ' + service_role_key,
-               'Content-Type': 'application/json', 'Prefer': 'resolution=ignore-duplicates,return=minimal'}
-
-    def post(table, payload):
-        request = urllib.request.Request(base + '/rest/v1/' + table,
-                                         data=json.dumps(payload).encode('utf-8'),
-                                         headers=headers, method='POST')
-        with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-            if response.status not in (200, 201, 204):
-                raise ValueError('DRAFT_PERSISTENCE_FAILED')
-
-    post('gpir_research_drafts', draft)
-    for chunk, embedding in zip(candidate['chunks'], vectors):
-        post('gpir_research_draft_chunks', {
+    chunks = [{
             'content_hash': candidate['contentHash'],
             'chunk_id': chunk['chunk_id'],
             'locator': chunk['locator'],
@@ -423,8 +447,22 @@ def persist_draft_candidate(candidate, supabase_url, service_role_key, timeout_s
             'end_offset': chunk['end'],
             'content': chunk['text'],
             'embedding': pgvector_literal(embedding)
-        })
-    return len(vectors)
+        } for chunk, embedding in zip(candidate['chunks'], vectors)]
+    headers = {'apikey': service_role_key, 'Authorization': 'Bearer ' + service_role_key,
+               'Content-Type': 'application/json'}
+    request = urllib.request.Request(
+        base + '/rest/v1/rpc/gpir_persist_research_draft',
+        data=json.dumps({'p_draft': draft, 'p_chunks': chunks}).encode('utf-8'),
+        headers=headers, method='POST')
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+            result = json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as error:
+        raise ValueError(f'SUPABASE_RPC_HTTP_{error.code}') from None
+    if not isinstance(result, dict) or result.get('status') != 'persisted' or \
+            result.get('chunksPersisted') != len(chunks):
+        raise ValueError('SUPABASE_RPC_RESPONSE_INVALID')
+    return result['chunksPersisted']
 
 def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENTS,
         publication_date=None, source_url=None, known_hashes=(), workflow_run_id=None, commit_sha=None,
@@ -444,11 +482,14 @@ def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENT
     existing_hashes = set(known_hashes)
     seen_hashes = set()
     processed = deduplicated = rejected = draft_artifacts = citation_complete = 0
-    embeddings_generated = embedding_failures = documents_persisted = 0
+    embeddings_generated = embedding_failures = persistence_failures = documents_persisted = 0
+    citation_incomplete_not_persisted = 0
+    persistence_errors = {}
     receipt = {
         'schema': 'gpir.research-ingestion-receipt.v1',
         'mode': 'draft_only',
         'status': 'DRAFT_ONLY_LOCAL',
+        'persistenceStatus': 'NOT_CONFIGURED',
         'workflowRunId': workflow_run_id,
         'commitSha': commit_sha,
         'documentLimit': max_documents,
@@ -462,6 +503,9 @@ def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENT
         'documentsPersistedAsDrafts': 0,
         'embeddingsGenerated': 0,
         'embeddingFailures': 0,
+        'persistenceFailures': 0,
+        'persistenceErrors': {},
+        'citationIncompleteNotPersisted': 0,
         'embeddingStatus': 'AVAILABLE_HASHED_384',
         'onlineDiscoveryStatus': 'NOT_REQUESTED',
         'citationComplete': 0,
@@ -479,7 +523,8 @@ def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENT
             metadata = load_sidecar(file)
             date = metadata.get('publication_date') or publication_date
             url = metadata.get('source_url') or source_url
-            candidate = prepare(file, date, url)
+            title = metadata.get('source_title')
+            candidate = prepare(file, date, url, title)
             seen_hashes.add(digest)
             processed += 1
             citation_complete += int(candidate['citationComplete'])
@@ -494,16 +539,33 @@ def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENT
             draft_artifacts += 1
             embeddings_generated += 1 + len(candidate['chunks'])
             if supabase_url and supabase_service_role_key:
-                try:
-                    persist_draft_candidate(candidate, supabase_url, supabase_service_role_key)
-                    documents_persisted += 1
-                except (ValueError, TypeError, OSError, urllib.error.URLError, urllib.error.HTTPError,
-                        json.JSONDecodeError):
-                    embedding_failures += 1
+                if not candidate['citationComplete']:
+                    citation_incomplete_not_persisted += 1
+                else:
+                    try:
+                        persist_draft_candidate(candidate, supabase_url, supabase_service_role_key,
+                                                workflow_run_id, commit_sha)
+                        documents_persisted += 1
+                    except (ValueError, TypeError, OSError, urllib.error.URLError,
+                            json.JSONDecodeError) as error:
+                        persistence_failures += 1
+                        error_code = str(error) if re.fullmatch(r'SUPABASE_RPC_HTTP_[0-9]{3}', str(error)) \
+                            else 'SUPABASE_RPC_FAILED'
+                        persistence_errors[error_code] = persistence_errors.get(error_code, 0) + 1
         except (ValueError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile,
                 ET.ParseError, json.JSONDecodeError):
             rejected += 1
     receipt.update({
+        'status': ('DRAFT_ONLY_PERSISTED' if supabase_url and supabase_service_role_key and
+                   documents_persisted == processed and persistence_failures == 0 and
+                   citation_incomplete_not_persisted == 0 else
+                   'DRAFT_ONLY_PARTIAL' if supabase_url and supabase_service_role_key else
+                   'DRAFT_ONLY_LOCAL'),
+        'persistenceStatus': ('COMPLETE' if supabase_url and supabase_service_role_key and
+                              documents_persisted == processed and persistence_failures == 0 and
+                              citation_incomplete_not_persisted == 0 else
+                              'PARTIAL' if supabase_url and supabase_service_role_key else
+                              'NOT_CONFIGURED'),
         'documentsProcessed': processed,
         'documentsDeduplicated': deduplicated,
         'documentsRejected': rejected + len(discovered) - len(eligible),
@@ -513,6 +575,9 @@ def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENT
         'documentsPersistedAsDrafts': documents_persisted,
         'embeddingsGenerated': embeddings_generated,
         'embeddingFailures': embedding_failures,
+        'persistenceFailures': persistence_failures,
+        'persistenceErrors': persistence_errors,
+        'citationIncompleteNotPersisted': citation_incomplete_not_persisted,
         'executionDurationMs': round((time.monotonic() - started) * 1000)
     })
     atomic_json(receipt_path, receipt)

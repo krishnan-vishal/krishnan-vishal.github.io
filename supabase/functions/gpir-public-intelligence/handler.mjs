@@ -642,7 +642,7 @@ function researchPeriod(record) {
 async function loadDraftResearchRecords(config, fetchImpl) {
   if (!config) return [];
   const params = new URLSearchParams({
-    select: 'content_hash,document_identity,source_url,publication_date,format,extraction_method,metadata,content,citation_complete,created_at',
+    select: 'content_hash,document_identity,source_title,source_url,publication_date,format,extraction_method,metadata,content,citation_complete,created_at',
     visibility: 'eq.DRAFT_ONLY',
     order: 'created_at.desc',
     limit: '25'
@@ -659,10 +659,12 @@ async function loadDraftResearchRecords(config, fetchImpl) {
     const rows = await response.json();
     if (!Array.isArray(rows)) return [];
     return rows.filter(row => row && typeof row.content_hash === 'string' &&
-      row.content_hash.length === 64).map(row => ({
+      row.content_hash.length === 64 && row.citation_complete === true &&
+      typeof row.source_title === 'string' && row.source_title.trim() &&
+      typeof row.source_url === 'string' && typeof row.publication_date === 'string').map(row => ({
         id: row.content_hash,
         dataClass: 'RESEARCH_DRAFT',
-        title: `${row.format || 'Research'} draft`,
+        title: row.source_title,
         summary: typeof row.content === 'string' ? row.content.slice(0, 900) : '',
         canonicalUrl: typeof row.source_url === 'string' ? row.source_url : null,
         publishedAt: typeof row.publication_date === 'string'
@@ -674,7 +676,7 @@ async function loadDraftResearchRecords(config, fetchImpl) {
         source: typeof row.source_url === 'string'
           ? { name: 'Authorized draft research', url: row.source_url } : null,
         draftOnly: true,
-        citationComplete: row.citation_complete === true
+        citationComplete: true
       }));
   } catch {
     return [];

@@ -10,6 +10,16 @@ on:
         type: boolean
         required: true
         default: true
+      run_online_discovery:
+        description: Run bounded official-source discovery after target verification
+        type: boolean
+        required: true
+        default: false
+      persist_drafts:
+        description: Persist cited drafts only after the approved schema release
+        type: boolean
+        required: true
+        default: false
   push:
     branches:
       - feat/ask-gpir-tri-layer
@@ -55,12 +65,15 @@ jobs:
 
       - name: Prepare bounded local draft-only intake
         id: intake
-        if: github.event_name != 'workflow_dispatch' || inputs.tests_only != true
+        if: >-
+          (github.event_name == 'schedule' && vars.GPIR_RESEARCH_DISCOVERY_ENABLED == 'true') ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+           inputs.tests_only != true && inputs.run_online_discovery == true)
         env:
           GPIR_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GPIR_WORKFLOW_RUN_ID: ${{ github.run_id }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ ((github.event_name == 'schedule' && vars.GPIR_RESEARCH_DRAFT_PERSIST_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.persist_drafts == true)) && secrets.SUPABASE_URL || '' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ ((github.event_name == 'schedule' && vars.GPIR_RESEARCH_DRAFT_PERSIST_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.persist_drafts == true)) && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/gpir-research-input" "$RUNNER_TEMP/gpir-research-drafts"
@@ -91,11 +104,14 @@ jobs:
                           "documentsEligible", "documentsProcessed", "documentsDeduplicated",
                           "documentsRejected", "draftArtifactsWritten",
                           "documentsPersistedAsDrafts", "embeddingsGenerated",
-                          "embeddingFailures", "citationComplete", "citationIncomplete",
+                          "persistenceStatus",
+                  "embeddingFailures", "persistenceFailures", "persistenceErrors",
+                  "citationIncompleteNotPersisted", "citationComplete",
+                  "citationIncomplete",
                           "onlineDiscoveryStatus", "onlineDocumentsDiscovered",
                           "embeddingStatus", "executionDurationMs"):
                   summary.write(f"- {key}: {receipt.get(key)}\n")
-              summary.write("\nDraft artifacts are runner-local only; no database persistence or publication occurred.\n")
+              summary.write("\nPublished content is never written by this intake. Draft persistence requires the explicit release gate and complete citations.\n")
           PY
 
       - name: Preserve counts-only ingestion receipt

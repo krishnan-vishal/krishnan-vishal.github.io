@@ -80,9 +80,14 @@ on:
       - 'supabase/functions/_shared/gpir-ask-synthesis.mjs'
       - 'supabase/functions/gpir-public-intelligence/index.ts'
       - 'supabase/migrations/20270102140000_gpir_research_drafts.sql'
+      - 'supabase/rollback/20270102140000_gpir_research_drafts.rollback.sql'
+      - 'tests/fixtures/gpir-research-drafts-acceptance.sql'
       - 'scripts/m44/research-intake.py'
+      - 'scripts/gpir-research-target-preflight.py'
       - '.github/workflows/evolving_intel.yml'
       - 'tests/m44-research-intake.test.py'
+      - 'tests/gpir-research-target-preflight.test.py'
+      - '.github/workflows/g1-r07-postgres-acceptance.yml'
       - 'supabase/functions/gpir-intelligence-publish/index.ts'
       - 'supabase/functions/gpir-intelligence-publish/handler.mjs'
       - 'supabase/functions/gpir-fx-snapshot/**'
@@ -337,6 +342,14 @@ jobs:
         run: >-
           npx --yes deno@2.9.6 test --allow-env --allow-net=registry.npmjs.org --allow-read=tests/fixtures/m44-langsmith.json
           --no-lock --node-modules-dir=none tests/m44-operational-graph.test.ts
+      - name: Test read-only Supabase preflight
+        run: python3 tests/gpir-research-target-preflight.test.py
+      - name: Read-only ASK research target verification
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/ask-gpir-tri-layer'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GPIR_SUPABASE_DEPLOY_TOKEN: ${{ secrets.GPIR_SUPABASE_DEPLOY_TOKEN }}
+        run: python3 scripts/gpir-research-target-preflight.py
 
   release-taxonomy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
