@@ -5,6 +5,7 @@ import "../../../assets/js/announcement-lifecycle.js";
 import { isOfficialUrl, isWithinLiveWindow } from '../_shared/gpir-intelligence-validation.mjs';
 import { TOPIC_TAXONOMY, buildTopicContext, classifyDevelopment, groupRelayItems } from '../_shared/gpir-topic-intelligence.mjs';
 import { resolveSubscriberAccess } from '../_shared/gpir-reader-entitlement.mjs';
+import { synthesizeAskResponse } from '../_shared/gpir-ask-synthesis.mjs';
 
 export const PUBLIC_REPOSITORY_WINDOW_DAYS = 15;
 export const BIS_SOURCE_ID = 'BIS-GLOBAL-001';
@@ -578,42 +579,55 @@ async function loadRepositoryEvidence({ fetchImpl, config, requestNow, history, 
   const referenceIds = statistics ? [BIS_SOURCE_ID, RPW_SOURCE_ID]
     : technical ? Object.keys(TECHNICAL_SOURCES).filter(id => id !== HYPERSWITCH_SOURCE_ID)
     : REFERENCE_SOURCE_IDS;
-  const [announcements, sources, topics, developments, topicSources, statisticalObservations, regulatoryDocuments] =
-    await Promise.all([
-      referencesOnly ? [] : allRows('global_announcements', {
+  const reads = {
+    announcements: referencesOnly ? Promise.resolve([]) : allRows('global_announcements', {
         select: 'id,source_id,title,summary_narration,canonical_url,published_at,publication_date,ticker_eligible,topic_headers,publication_status',
         publication_status: 'eq.approved',
         ...(history ? {} : { published_at: `gte.${new Date(requestNow - PUBLIC_REPOSITORY_WINDOW_MS).toISOString()}` }),
         order: 'gpir_archive_sort_at.desc.nullslast,id.asc'
       }),
-      allRows('source_registry', {
+    sources: allRows('source_registry', {
         select: 'source_id,source_name,official_url,source_status,country,region_tags,category,trust_tier',
         source_status: 'eq.GREEN', order: 'source_id.asc'
       }),
-      referencesOnly ? [] : allRows('gpir_intelligence_topics', {
+    topics: referencesOnly ? Promise.resolve([]) : allRows('gpir_intelligence_topics', {
         select: 'id,announcement_id,keywords,outcome_status,geography', order: 'id.asc'
       }),
-      referencesOnly ? [] : allRows('gpir_intelligence_developments', {
+    developments: referencesOnly ? Promise.resolve([]) : allRows('gpir_intelligence_developments', {
         select: 'id,topic_id,event_type,effective_date,summary,outcome_status', order: 'id.asc'
       }),
-      referencesOnly ? [] : allRows('gpir_intelligence_topic_sources', {
+    topicSources: referencesOnly ? Promise.resolve([]) : allRows('gpir_intelligence_topic_sources', {
         select: 'topic_id,development_id,source_id,canonical_url,source_published_at,verified_at',
         order: 'topic_id.asc,development_id.asc,source_id.asc,canonical_url.asc'
       }),
-      history && collection !== 'announcements' ? allRows('intelligence_raw_ingestion', {
+    statisticalObservations: history && collection !== 'announcements' ? allRows('intelligence_raw_ingestion', {
         select: 'id,source_id,raw_title,canonical_url,source_published_at,ingestion_status,metadata',
         source_id: `in.(${referenceIds.join(',')})`,
         ingestion_status: 'eq.PROCESSED', order: 'discovered_at.desc,id.asc'
-      }) : [],
-      history && !referencesOnly && (askView || !collection) ? allRows('gpir_regulatory_documents', {
+      }) : Promise.resolve([]),
+    regulatoryDocuments: history && !referencesOnly && (askView || !collection) ? allRows('gpir_regulatory_documents', {
         select: 'id,source_id,canonical_url,document_kind,publication_date,published_at,publication_precision,content_sha256,validation_state,metadata',
         validation_state: 'eq.VALIDATED', 'metadata->>reader_reference': 'eq.true',
         publication_precision: 'eq.DATE_ONLY', order: 'publication_date.desc,id.asc'
-      }) : []
-    ]);
-  // Keep core history independent of optional audit latency. Enrichment is deferred.
+      }) : Promise.resolve([])
+  };
+  const settled = await Promise.allSettled(Object.values(reads));
+  if (!askView && settled.some(result => result.status === 'rejected'))
+    throw new Error('REPOSITORY_UNAVAILABLE');
+  const values = {};
+  const loadErrors = {};
+  for (const [index, [name]] of Object.entries(reads).entries()) {
+    const result = settled[index];
+    if (result.status === 'fulfilled') values[name] = result.value;
+    else {
+      values[name] = [];
+      loadErrors[name] = 'SOURCE_READ_FAILED';
+    }
+  }
+  // Optional relationship/history reads fail independently; available records
+  // continue to the layered retriever with explicit source-read status.
   const retrievalEvidence = [];
-  return { announcements, sources, topics, developments, topicSources, retrievalEvidence, statisticalObservations, regulatoryDocuments };
+  return { ...values, retrievalEvidence, loadErrors };
 }
 
 // Research filters use original publication dates, never ingestion dates.
@@ -694,7 +708,13 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
     const entry = { expiresAt: Infinity, promise: load() };
     historicalEvidence.set(key, entry);
     entry.promise.then(
-      () => { entry.expiresAt = now() + HISTORY_EVIDENCE_TTL_MS; },
+      rows => {
+        if (Object.keys(rows?.loadErrors || {}).length) {
+          if (historicalEvidence.get(key) === entry) historicalEvidence.delete(key);
+          return;
+        }
+        entry.expiresAt = now() + HISTORY_EVIDENCE_TTL_MS;
+      },
       () => { if (historicalEvidence.get(key) === entry) historicalEvidence.delete(key); }
     );
     return entry.promise;
@@ -712,6 +732,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       return response(503, { status: 'ERROR', code: 'REPOSITORY_CONFIGURATION_REQUIRED' }, origin, env);
     const requestUrl = new URL(request.url);
     const queryText = String(requestUrl.searchParams.get('q') || '').trim().toLowerCase().slice(0, 120);
+    const corridor = String(requestUrl.searchParams.get('corridor') || '').trim().slice(0, 120) || null;
     const limit = Math.max(1, Math.min(1000, Number(requestUrl.searchParams.get('limit')) || 50));
     const offset = Math.max(0, Math.min(50000, Number(requestUrl.searchParams.get('offset')) || 0));
     const requestNow = now();
@@ -739,6 +760,8 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
         askGeographies.length > 3 || askGeographies.some(value => !value.trim() ||
           value.length > 80 || /[<>\u0000-\u001f\u007f]/u.test(value))))
       return response(400, { status: 'ERROR', code: 'INVALID_ASK_TERMS' }, origin, env, { private: true });
+    if (corridor && (!rankedAsk || /[<>\u0000-\u001f\u007f-\u009f]/u.test(corridor)))
+      return response(400, { status: 'ERROR', code: 'INVALID_CORRIDOR' }, origin, env, { private: true });
     if (askView && topicContext) return response(400, { status: 'ERROR', code: 'INVALID_ASK_CONTEXT' }, origin, env, { private: true });
     const history = askView || requestUrl.searchParams.get('scope') === 'history' || Boolean(topicContext);
     const requestedCollection = requestUrl.searchParams.get('collection');
@@ -906,6 +929,8 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
         allowArchiveMetadata: history && (!askView || archiveView) && !topicContext, tickerProjection: relayView,
         includeUndatedArchive: archiveView && collection === 'announcements' });
+      if (askView && !records.length && Object.keys(rows.loadErrors || {}).length)
+        return response(503, { status: 'ERROR', code: 'REPOSITORY_PARTIALLY_UNAVAILABLE' }, origin, env, { private: true });
       if (topicContext) {
         const context = buildTopicContext(records.find(record => record.id === topicContext) || { id: null }, records, requestNow);
         return context
@@ -945,8 +970,18 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
       if (lifecycle) records = records.filter(record=>record.displayLifecycleStatus===lifecycle);
       if (category) records = records.filter(record=>record.category.toLowerCase()===category);
       if (day) records = records.filter(record=>new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(record.publishedAt || record.publicationDate)).toLowerCase()===day);
+      let askResponse = null;
       if (rankedAsk && (queryText || askTerms.length || askGeographies.length || !researchRequested)) {
-        records = await retrieveEvidence({ records, query: queryText, terms: askTerms, geographies: askGeographies, searchMode: searchMode || 'keyword' });
+        const retrieved = await retrieveEvidence({
+          records, query: queryText, terms: askTerms, geographies: askGeographies,
+          searchMode: searchMode || 'keyword', corridor, now: requestNow,
+          dataErrors: rows.loadErrors || {}
+        });
+        if (Array.isArray(retrieved)) records = retrieved;
+        else {
+          records = Array.isArray(retrieved?.records) ? retrieved.records : [];
+          askResponse = synthesizeAskResponse(retrieved, { now: requestNow });
+        }
       } else if (queryText) records = records.filter(record => [
         record.title, record.summary, record.category, record.source?.name
       ].filter(Boolean).join(' ').toLowerCase().includes(queryText));
@@ -966,7 +1001,7 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
         ...(rankedAsk && { match: 'ranked' }), ...(searchMode && {searchMode}), ...(researchRequested && { researchFilters: { periods, topics: researchTopics }, ...(documentEvidence && { documentEvidenceStatus }) }), collection, source: history && collection !== 'announcements' ? 'global_announcements+verified_reference_history' : 'global_announcements', total, limit, offset,
         windowDays: history ? null : PUBLIC_REPOSITORY_WINDOW_DAYS,
         scope: history ? 'history' : 'recent',
-        records, generatedAt: new Date(requestNow).toISOString()
+        records, ...(askResponse && { askResponse }), generatedAt: new Date(requestNow).toISOString()
       }, origin, env, { private: askView });
     } catch {
       return response(503, { status: 'ERROR', code: 'REPOSITORY_UNAVAILABLE' }, origin, env,

@@ -95,6 +95,49 @@ test('concept request is explicit and cannot silently use an older service',asyn
   };
   await assert.rejects(retrieveGovernedEvidence('https://example.supabase.co','payment rail',{searchMode:'concept',fetchImpl}),/GOVERNED_SEARCH_MODE_UNAVAILABLE/);
 });
+
+test('Edge ASK returns validated three-layer synthesis without changing the records contract',async()=>{
+  const { createPublicIntelligenceHandler } = await import('../supabase/functions/gpir-public-intelligence/handler.mjs');
+  const evidence = {
+    query: 'USD INR settlement', corridor: 'GCC to South Asia',
+    retrievedAt: '2026-12-20T12:00:00.000Z', status: 'partial', latencyMs: 8,
+    layers: {
+      real_time: { status: 'available', count: 1, latencyMs: 2, error: null, records: [
+        { id: 'live', layer: 'real_time', citationId: 'RT-001', title: 'Current settlement update',
+          summary: 'The source reports settlement changes.', publishedAt: '2026-12-20T11:00:00Z' }
+      ] },
+      practicable: { status: 'empty', count: 0, latencyMs: 1, error: null, records: [] },
+      theoretical_evolving: { status: 'timeout', count: 0, latencyMs: 8, error: 'LAYER_TIMEOUT', records: [] }
+    },
+    records: [{ id: 'live', layer: 'real_time', citationId: 'RT-001', title: 'Current settlement update',
+      summary: 'The source reports settlement changes.', publishedAt: '2026-12-20T11:00:00Z' }],
+    citations: [{ citationId: 'RT-001', recordId: 'live', layer: 'real_time',
+      title: 'Current settlement update', sourceUrl: 'https://bank.example/live',
+      publishedAt: '2026-12-20T11:00:00Z', updatedAt: null, citationComplete: true }],
+    coverage: { realTime: 1, practicable: 0, theoreticalEvolving: 0 },
+    vectorStatus: 'unavailable', synthesisConstraints: []
+  };
+  const handler = createPublicIntelligenceHandler({
+    env: {},
+    now: () => Date.parse('2026-12-20T12:00:00Z'),
+    entitlement: async () => ({ decision: 'ALLOW' }),
+    loadRows: async () => ({ sources: [source], announcements: [rows[0]] }),
+    retrieveEvidence: async () => evidence
+  });
+  const response = await handler(new Request('https://example.test/?view=ask&match=ranked&q=USD%20INR%20settlement', {
+    headers: { authorization: 'Bearer allowed' }
+  }));
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.records[0].id, 'live');
+  assert.equal(body.askResponse.status, 'partial');
+  assert.deepEqual(body.askResponse.sections.map(section => section.title), [
+    'Live Pulse (0-12h)', 'Practicable Execution',
+    'Theoretical & Historical Basis', 'Source Citations'
+  ]);
+  assert.equal(body.askResponse.sections[2].status, 'unavailable');
+  assert.equal(body.askResponse.citations[0].citationId, 'RT-001');
+});
 test('structured brief carries only approved source-attributed summary text',()=>{
   const result=summarizeGovernedAsk('settlement',[
     {id:'a',title:'Published',summary:'Verified settlement research.',canonicalUrl:'https://bank.example/report',publication_status:'approved',publicationDate:'2026-09-10',category:'Payments'},

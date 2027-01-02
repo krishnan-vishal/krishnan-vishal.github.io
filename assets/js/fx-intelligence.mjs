@@ -803,6 +803,9 @@ class GpirFxCard extends HTMLElementBase {
           const text = [item.title,item.summary,item.category,item.pair,item.currencyPair,...(Array.isArray(item.keywords)?item.keywords:[])].filter(Boolean).join(' ').toUpperCase();
           return text.includes(pair.base+'/'+pair.quote) || (text.includes(pair.base) && text.includes(pair.quote));
         });
+        if (records.askResponse) Object.defineProperty(matching, 'askResponse', {
+          value: records.askResponse, enumerable: false
+        });
         const p = document.createElement('p'); p.textContent = matching.length ? matching.length+' currency-pair-relevant records' : 'No approved pair-specific records found in this bounded query.'; target.append(p);
         for (const item of matching) {
           const article = document.createElement('article');

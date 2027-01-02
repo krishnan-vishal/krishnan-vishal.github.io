@@ -1303,14 +1303,47 @@ export async function initializeSmartIntelligence({ global = window,
       const answerText = document.createElement('p');
       answerText.textContent = intelligenceError
         ? 'Governed intelligence is temporarily unavailable; the published research index is shown separately below.'
-        : answer.answer;
+        : answer.sections ? 'Deterministic synthesis uses only eligible records returned for this query.'
+          : answer.answer;
       askResults.append(answerHeading, answerText);
       if (keywordFallback) {
         const note=document.createElement('p');
         note.textContent='Keyword retrieval is available while concept search awaits the matching service release.';
         askResults.append(note);
       }
-      if (!intelligenceError && answer.findings.length) {
+      if (!intelligenceError && answer.sections) {
+        for (const section of answer.sections) {
+          const sectionHeading = document.createElement('h4');
+          sectionHeading.textContent = section.title;
+          askResults.append(sectionHeading);
+          if (section.notice) {
+            const notice = document.createElement('p');
+            notice.textContent = section.notice;
+            askResults.append(notice);
+          }
+          if (section.items.length) {
+            const list = document.createElement('ul');
+            for (const evidence of section.items) {
+              const item = document.createElement('li');
+              const link = document.createElement('a');
+              const sourceUrl = evidence.sourceUrl;
+              const verifiedUrl = safeHttps(sourceUrl);
+              if (verifiedUrl) {
+                link.href = verifiedUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+              }
+              link.textContent = evidence.title || 'Verified intelligence record';
+              const detail = document.createElement('p');
+              detail.textContent = [evidence.evidence, evidence.publishedAt, `[${evidence.citationId}]`]
+                .filter(Boolean).join(' · ');
+              item.append(link, detail);
+              list.append(item);
+            }
+            askResults.append(list);
+          }
+        }
+      } else if (!intelligenceError && answer.findings.length) {
         const list = document.createElement('ul');
         for (const finding of answer.findings) {
           const item = document.createElement('li');

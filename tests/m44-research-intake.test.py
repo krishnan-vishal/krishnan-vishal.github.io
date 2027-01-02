@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import zipfile
 import os
+import json
 
 path = pathlib.Path(__file__).resolve().parents[1] / 'scripts/m44/research-intake.py'
 spec = importlib.util.spec_from_file_location('intake', path)
@@ -46,6 +47,53 @@ class TestIntake(unittest.TestCase):
             self.assertEqual(result['claimedPeriod'],'2026-Q4')
             self.assertEqual(result['evidence'][0]['text'],'Research report. Settlement operations.')
             self.assertNotIn('publication_status',result)
+            self.assertEqual(result['visibility'],'DRAFT_ONLY_LOCAL')
+            self.assertGreaterEqual(len(result['chunks']),1)
+            self.assertEqual(result['chunks'][0]['chunk_id'],
+                intake.prepare(file,'2026-12-20')['chunks'][0]['chunk_id'])
+    def test_batch_is_bounded_deduplicated_and_never_publishes_or_embeds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)/'input'
+            drafts=pathlib.Path(directory)/'drafts'
+            root.mkdir()
+            first=root/'one.txt'
+            first.write_text('Approved-source text is still unverified evidence.')
+            (root/'one.txt.metadata.json').write_text(json.dumps({
+                'source_url':'https://authority.example/research',
+                'publication_date':'2026-12-20'
+            }))
+            second=root/'two.txt'
+            second.write_bytes(first.read_bytes())
+            (root/'unsupported.pdf').write_bytes(b'%PDF')
+            receipt=intake.process_batch(root,drafts,pathlib.Path(directory)/'receipt.json',
+                workflow_run_id='run-fixture',commit_sha='a'*40)
+            self.assertEqual(receipt['mode'],'draft_only')
+            self.assertEqual(receipt['workflowRunId'],'run-fixture')
+            self.assertEqual(receipt['commitSha'],'a'*40)
+            self.assertEqual(receipt['documentsDiscovered'],3)
+            self.assertEqual(receipt['documentsProcessed'],1)
+            self.assertEqual(receipt['documentsDeduplicated'],1)
+            self.assertEqual(receipt['documentsRejected'],1)
+            self.assertEqual(receipt['draftArtifactsWritten'],1)
+            self.assertEqual(receipt['documentsPersistedAsDrafts'],0)
+            self.assertEqual(receipt['embeddingsGenerated'],0)
+            self.assertEqual(receipt['citationComplete'],1)
+            draft=json.loads(next(drafts.glob('*.json')).read_text())
+            self.assertEqual(draft['visibility'],'DRAFT_ONLY_LOCAL')
+            self.assertNotIn('publication_status',draft)
+    def test_document_limit_cannot_be_increased_by_manual_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)/'input'
+            root.mkdir()
+            with self.assertRaisesRegex(ValueError,'DOCUMENT_LIMIT_INVALID'):
+                intake.process_batch(root,pathlib.Path(directory)/'drafts',
+                    pathlib.Path(directory)/'receipt.json',max_documents=26)
+    def test_source_url_rejects_non_https_and_credentials(self):
+        for value in ('http://authority.example/report',
+                      'https://user:password@authority.example/report',
+                      'javascript:alert(1)'):
+            with self.assertRaisesRegex(ValueError,'SOURCE_URL_INVALID'):
+                intake.normalized_source_url(value)
 
 if __name__ == '__main__':
     unittest.main()

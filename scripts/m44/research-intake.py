@@ -12,6 +12,8 @@ import re
 import resource
 import subprocess
 import tempfile
+import time
+from urllib.parse import urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -19,9 +21,47 @@ MAX_BYTES = 16 * 1024 * 1024
 MAX_TEXT = 100_000
 MAX_UNPACK = 32 * 1024 * 1024
 MAX_PARTS = 40
+MAX_DOCUMENTS = 25
+CHUNK_SIZE = 1800
+CHUNK_OVERLAP = 180
+SUPPORTED_SUFFIXES = frozenset(('.docx', '.pptx', '.xlsx', '.jpeg', '.jpg', '.png',
+    '.mp4', '.mkv', '.webm', '.m4a', '.mp3', '.wav', '.txt', '.md', '.vtt', '.srt'))
 
 def clean(text):
     return re.sub(r'\s+', ' ', text).strip()[:MAX_TEXT]
+
+def normalized_source_url(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        if len(value) > 2048:
+            raise ValueError('SOURCE_URL_INVALID')
+        parsed = urlsplit(value.strip())
+        if parsed.scheme.lower() != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.port or parsed.fragment:
+            raise ValueError('SOURCE_URL_INVALID')
+        return urlunsplit(('https', parsed.netloc.lower(), parsed.path or '/', parsed.query, ''))
+    except (ValueError, TypeError):
+        raise ValueError('SOURCE_URL_INVALID')
+
+def chunk_text(text, locator):
+    text = clean(text)
+    if not text:
+        return []
+    chunks = []
+    start = 0
+    while start < len(text):
+        end = min(start + CHUNK_SIZE, len(text))
+        if end < len(text):
+            boundary = text.rfind(' ', start, end)
+            if boundary > start + CHUNK_SIZE // 2:
+                end = boundary
+        value = text[start:end].strip()
+        if value:
+            chunks.append({'locator': locator, 'start': start, 'end': end, 'text': value})
+        if end >= len(text):
+            break
+        start = max(start + 1, end - CHUNK_OVERLAP)
+    return chunks
 
 def office_parts(file, suffix):
     patterns = {
@@ -73,9 +113,10 @@ def run_local(args, destination):
         raise ValueError('LOCAL_EXTRACTION_LIMIT')
     return destination.read_text(encoding='utf-8')
 
-def prepare(file, published_date):
+def prepare(file, published_date=None, source_url=None):
     file = pathlib.Path(file)
-    date = datetime.date.fromisoformat(published_date)
+    date = datetime.date.fromisoformat(published_date) if published_date else None
+    source_url = normalized_source_url(source_url)
     if not file.is_file() or file.stat().st_size > MAX_BYTES:
         raise ValueError('INPUT_FILE_LIMIT')
     data = file.read_bytes()
@@ -111,19 +152,150 @@ def prepare(file, published_date):
     parts = [p for p in parts if p['text'].strip()]
     if not parts or sum(len(p['text']) for p in parts)>MAX_TEXT:
         raise ValueError('EVIDENCE_EMPTY_OR_LIMIT')
+    content_hash = hashlib.sha256(data).hexdigest()
+    document_identity = hashlib.sha256(
+        (source_url or 'content:' + content_hash).encode('utf-8')).hexdigest()
+    chunks = [chunk for part in parts for chunk in chunk_text(part['text'], part['locator'])]
+    for chunk in chunks:
+        chunk['chunk_id'] = hashlib.sha256(
+            (content_hash + '\n' + chunk['locator'] + '\n' + str(chunk['start']) + '\n' + chunk['text']).encode('utf-8')
+        ).hexdigest()
     return {'schema':'gpir.research-candidate.v1','status':'UNVERIFIED',
-        'sha256':hashlib.sha256(data).hexdigest(),'format':suffix[1:],
-        'extractionMethod':method,'claimedPublicationDate':date.isoformat(),
-        'claimedPeriod':f'{date.year}-Q{(date.month-1)//3+1}',
-        'evidence':parts,'limitations':['Owner-supplied date unverified','Extraction may omit structure or content',
-        'Not approved; independent corroboration and existing publication validation required']}
+        'sha256':content_hash,'contentHash':content_hash,'documentIdentity':document_identity,
+        'format':suffix[1:],'extractionMethod':method,'sourceUrl':source_url,
+        'claimedPublicationDate':date.isoformat() if date else None,
+        'claimedPeriod':f'{date.year}-Q{(date.month-1)//3+1}' if date else None,
+        'citationComplete':bool(source_url and date),
+        'visibility':'DRAFT_ONLY_LOCAL','embeddingStatus':'UNAVAILABLE',
+        'evidence':parts,'chunks':chunks,
+        'limitations':['Source and publication date are unverified claims','Extraction may omit structure or content',
+        'Draft-only local evidence; no database persistence or publication is performed']}
+
+def load_sidecar(file):
+    sidecar = pathlib.Path(str(file) + '.metadata.json')
+    if not sidecar.is_file():
+        sidecar = file.with_suffix('.metadata.json')
+    if not sidecar.is_file():
+        return {}
+    if sidecar.is_symlink():
+        raise ValueError('METADATA_UNSAFE')
+    if sidecar.stat().st_size > 64 * 1024:
+        raise ValueError('METADATA_LIMIT')
+    value = json.loads(sidecar.read_text(encoding='utf-8'))
+    if not isinstance(value, dict):
+        raise ValueError('METADATA_INVALID')
+    return value
+
+def atomic_json(path, value):
+    path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + '.tmp')
+    temp.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    os.replace(temp, path)
+
+def process_batch(input_dir, draft_dir, receipt_path, max_documents=MAX_DOCUMENTS,
+        publication_date=None, source_url=None, known_hashes=(), workflow_run_id=None, commit_sha=None):
+    started = time.monotonic()
+    if not isinstance(max_documents, int) or max_documents < 1 or max_documents > MAX_DOCUMENTS:
+        raise ValueError('DOCUMENT_LIMIT_INVALID')
+    root = pathlib.Path(input_dir)
+    if not root.is_dir():
+        raise ValueError('INPUT_DIRECTORY_UNAVAILABLE')
+    resolved_root = root.resolve()
+    discovered = sorted((path for path in root.rglob('*') if path.is_file() and not path.is_symlink() and
+        path.resolve().is_relative_to(resolved_root) and not path.name.endswith('.metadata.json')),
+        key=lambda path: path.as_posix().lower())
+    eligible = [path for path in discovered if path.suffix.lower() in SUPPORTED_SUFFIXES]
+    selected = eligible[:max_documents]
+    existing_hashes = set(known_hashes)
+    seen_hashes = set()
+    processed = deduplicated = rejected = draft_artifacts = citation_complete = 0
+    receipt = {
+        'schema': 'gpir.research-ingestion-receipt.v1',
+        'mode': 'draft_only',
+        'status': 'DRAFT_ONLY_LOCAL',
+        'workflowRunId': workflow_run_id,
+        'commitSha': commit_sha,
+        'documentLimit': max_documents,
+        'documentsDiscovered': len(discovered),
+        'documentsEligible': len(eligible),
+        'documentsDeferredByLimit': max(0, len(eligible) - len(selected)),
+        'documentsProcessed': 0,
+        'documentsDeduplicated': 0,
+        'documentsRejected': 0,
+        'draftArtifactsWritten': 0,
+        'documentsPersistedAsDrafts': 0,
+        'embeddingsGenerated': 0,
+        'embeddingFailures': 0,
+        'embeddingStatus': 'UNAVAILABLE_NO_APPROVED_CAPABILITY',
+        'citationComplete': 0,
+        'citationIncomplete': 0,
+        'executionDurationMs': 0
+    }
+    for file in selected:
+        try:
+            if file.stat().st_size > MAX_BYTES:
+                raise ValueError('INPUT_FILE_LIMIT')
+            digest = hashlib.sha256(file.read_bytes()).hexdigest()
+            if digest in existing_hashes or digest in seen_hashes:
+                deduplicated += 1
+                continue
+            metadata = load_sidecar(file)
+            date = metadata.get('publication_date') or publication_date
+            url = metadata.get('source_url') or source_url
+            candidate = prepare(file, date, url)
+            seen_hashes.add(digest)
+            processed += 1
+            citation_complete += int(candidate['citationComplete'])
+            name = candidate['documentIdentity'] + '-' + candidate['contentHash'] + '.json'
+            target = pathlib.Path(draft_dir) / name
+            if target.exists():
+                deduplicated += 1
+                processed -= 1
+                citation_complete -= int(candidate['citationComplete'])
+                continue
+            atomic_json(target, candidate)
+            draft_artifacts += 1
+        except (ValueError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile,
+                ET.ParseError, json.JSONDecodeError):
+            rejected += 1
+    receipt.update({
+        'documentsProcessed': processed,
+        'documentsDeduplicated': deduplicated,
+        'documentsRejected': rejected + len(discovered) - len(eligible),
+        'draftArtifactsWritten': draft_artifacts,
+        'citationComplete': citation_complete,
+        'citationIncomplete': max(0, processed - citation_complete),
+        'executionDurationMs': round((time.monotonic() - started) * 1000)
+    })
+    atomic_json(receipt_path, receipt)
+    return receipt
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('file')
-    parser.add_argument('--publication-date',required=True)
+    parser.add_argument('file', nargs='?')
+    parser.add_argument('--mode', choices=('candidate', 'draft_only'), default='candidate')
+    parser.add_argument('--publication-date')
+    parser.add_argument('--source-url')
+    parser.add_argument('--input-dir')
+    parser.add_argument('--draft-dir')
+    parser.add_argument('--receipt')
+    parser.add_argument('--known-hashes')
+    parser.add_argument('--max-documents', type=int, default=MAX_DOCUMENTS)
+    parser.add_argument('--workflow-run-id', default=os.environ.get('GITHUB_RUN_ID'))
+    parser.add_argument('--commit-sha', default=os.environ.get('GITHUB_SHA'))
     args=parser.parse_args()
     try:
-        print(json.dumps(prepare(args.file,args.publication_date),ensure_ascii=False))
-    except (ValueError,OSError,subprocess.SubprocessError,zipfile.BadZipFile,ET.ParseError):
+        if args.mode == 'draft_only':
+            if not all((args.input_dir, args.draft_dir, args.receipt)):
+                raise ValueError('DRAFT_ONLY_PATHS_REQUIRED')
+            known_hashes = pathlib.Path(args.known_hashes).read_text(encoding='utf-8').splitlines() if args.known_hashes else []
+            print(json.dumps(process_batch(args.input_dir, args.draft_dir, args.receipt,
+                args.max_documents, args.publication_date, args.source_url, known_hashes,
+                args.workflow_run_id, args.commit_sha), ensure_ascii=False))
+        elif args.file and args.publication_date:
+            print(json.dumps(prepare(args.file,args.publication_date,args.source_url),ensure_ascii=False))
+        else:
+            raise ValueError('CANDIDATE_INPUT_REQUIRED')
+    except (ValueError,OSError,subprocess.SubprocessError,zipfile.BadZipFile,ET.ParseError,json.JSONDecodeError):
         parser.exit(2,'RESEARCH_INTAKE_DEFERRED: unsupported, missing/invalid evidence or local extraction unavailable\n')
