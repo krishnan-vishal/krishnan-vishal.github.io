@@ -26,6 +26,13 @@ reliable prompt-level record, that fact is stated rather than inferred.
 - See [DEVELOPMENT_GOVERNANCE.md](DEVELOPMENT_GOVERNANCE.md) and
   [GPIR_BACKLOG.md](GPIR_BACKLOG.md).
 
+## 2027-01-02 — ASK GPIR functional research closure candidate
+
+- **Implementation:** commit `36246da466dc60ea286c0f5bc323960abdb1ee0c` adds authority-scoped online document discovery through existing active verified-official feeds, bounded PDF/Office/text extraction, open-source 384-dimensional hashed embeddings, additive pgvector draft and chunk persistence, and entitlement-gated hybrid draft retrieval in the existing ASK Edge graph.
+- **Draft-only boundary:** migrations add private `gpir_research_drafts` and `gpir_research_draft_chunks` tables plus the `gpir_hybrid_research_drafts` RPC. The migration remains unapplied to production; no draft or publication is automatically public.
+- **Local evidence:** 10/10 Python intake tests, 17/17 Deno graph tests, 51/51 Node ASK/document tests, reconstruction verification, Edge type-check, workflow YAML parsing and secret scanning passed. A disposable pg17/pgvector fixture applied the migration twice and executed a hybrid retrieval row; anon access was denied.
+- **Pending functional evidence:** actual hosted feed discovery and document processing, durable Supabase persistence, paid Reader end-to-end ASK retrieval and exact-head hosted CI. These require the existing GitHub workflow approval, protected migration/release process and authorized Supabase/Reader runtime; no production mutation or spending occurred.
+
 ## 2027-01-02 — ASK GPIR three-layer release candidate
 
 - **Objective:** complete the owner-authorized ASK GPIR Sprint 1 correction in the existing Deno/TypeScript Edge and LangGraph implementation, without a parallel runtime, paid service, production mutation or duplicate acquisition pipeline.

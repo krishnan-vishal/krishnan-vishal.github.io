@@ -1,5 +1,9 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2027-01-02 — ASK GPIR functional research closure candidate
+
+Feature commit `36246da466dc60ea286c0f5bc323960abdb1ee0c` adds authority-scoped online research discovery to the existing evolving-intelligence workflow, open-source 384-dimensional hashed embeddings, an additive pgvector draft and chunk persistence contract, and entitlement-gated draft retrieval from the existing ASK path. Local validation passed 10/10 Python intake tests, 17/17 Deno graph tests, 51/51 Node ASK/document tests, reconstruction verification, Edge type-check and secret scanning. Disposable PostgreSQL twice-applied the migration and returned one hybrid retrieval row; anon access was denied. Actual hosted online discovery, Supabase persistence, paid-Reader end-to-end retrieval and exact-head hosted CI remain pending. The migration is prepared only and has not been applied to production.
+
 ## 2027-01-02 — ASK GPIR three-layer release candidate
 
 PR #1152 on `feat/ask-gpir-tri-layer` extends the existing Deno/TypeScript Edge and LangGraph ASK path. Implementation commit `33cf815b031117f30ef43c902549315f86d7d0d1` adds concurrent real-time, source-backed practicable, and historical/evolving retrieval, deterministic four-section citation-validated synthesis, and bounded local draft-only research processing. Local Deno (16/16), Node (51/51), Python (7/7), Edge type-check, syntax, YAML, diff and high-confidence secret scan pass. Exact-head GitHub Actions has `action_required` with zero jobs; no hosted CI success is claimed. No staging access, database persistence, vector/embedding integration, online source discovery, production write, deployment or merge is claimed. The optional vector adapter is not configured; research drafts remain local, unverified and unpublished. See the [master log](MASTER_PROJECT_LOG.md#2027-01-02--ask-gpir-three-layer-release-candidate).
