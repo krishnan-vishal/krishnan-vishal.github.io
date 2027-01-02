@@ -1,5 +1,9 @@
 # FINTECHOISIS / GPIR Project Status
 
+## 2027-01-02 — ASK GPIR three-layer release candidate
+
+PR #1152 on `feat/ask-gpir-tri-layer` extends the existing Deno/TypeScript Edge and LangGraph ASK path. Implementation commit `33cf815b031117f30ef43c902549315f86d7d0d1` adds concurrent real-time, source-backed practicable, and historical/evolving retrieval, deterministic four-section citation-validated synthesis, and bounded local draft-only research processing. Local Deno (16/16), Node (51/51), Python (7/7), Edge type-check, syntax, YAML, diff and high-confidence secret scan pass. Exact-head GitHub Actions has `action_required` with zero jobs; no hosted CI success is claimed. No staging access, database persistence, vector/embedding integration, online source discovery, production write, deployment or merge is claimed. The optional vector adapter is not configured; research drafts remain local, unverified and unpublished. See the [master log](MASTER_PROJECT_LOG.md#2027-01-02--ask-gpir-three-layer-release-candidate).
+
 ## 2026-12-31 — Gateway Reader rotation candidate
 
 An authorized destination-specific extension to the existing credential rotator is implemented locally: a separate gateway Agents-secret lane, independent first issuance, exact per-repository App token scope, idempotent journal migration, and consumer-audit-gated revocation. Focused Node tests passed 11/11 and the disposable PostgreSQL migration/continuity fixture passed twice-applied migration and two-lane rotation checks. No hosted CI or production change has occurred. PR #1105 is merged; the owner authorized one consolidated continuation PR. Actual gateway secret provisioning remains pending the protected release and production three-tool consumer audit. See the [master log](MASTER_PROJECT_LOG.md#2026-12-31--gateway-specific-reader-rotation-lane-local-candidate).
