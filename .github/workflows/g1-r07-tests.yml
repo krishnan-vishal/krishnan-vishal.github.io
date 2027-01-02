@@ -78,6 +78,8 @@ on:
       - 'supabase/functions/gpir-intelligence-fetch/index.ts'
       - 'supabase/functions/_shared/gpir-research-graph.ts'
       - 'supabase/functions/_shared/gpir-ask-synthesis.mjs'
+      - 'supabase/functions/gpir-public-intelligence/index.ts'
+      - 'supabase/migrations/20270102140000_gpir_research_drafts.sql'
       - 'scripts/m44/research-intake.py'
       - '.github/workflows/evolving_intel.yml'
       - 'tests/m44-research-intake.test.py'

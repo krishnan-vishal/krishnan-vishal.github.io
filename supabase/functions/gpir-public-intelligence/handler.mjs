@@ -639,6 +639,48 @@ function researchPeriod(record) {
   return [date.slice(0, 4), date.slice(0, 7), date.slice(0, 4) + '-Q' + Math.ceil(month / 3)];
 }
 
+async function loadDraftResearchRecords(config, fetchImpl) {
+  if (!config) return [];
+  const params = new URLSearchParams({
+    select: 'content_hash,document_identity,source_url,publication_date,format,extraction_method,metadata,content,citation_complete,created_at',
+    visibility: 'eq.DRAFT_ONLY',
+    order: 'created_at.desc',
+    limit: '25'
+  });
+  const headers = new Headers();
+  headers.set('apikey', config.key);
+  headers.set('authorization', `Bearer ${config.key}`);
+  try {
+    const response = await fetchImpl(`${config.url}/rest/v1/gpir_research_drafts?${params}`, {
+      headers,
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return [];
+    const rows = await response.json();
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(row => row && typeof row.content_hash === 'string' &&
+      row.content_hash.length === 64).map(row => ({
+        id: row.content_hash,
+        dataClass: 'RESEARCH_DRAFT',
+        title: `${row.format || 'Research'} draft`,
+        summary: typeof row.content === 'string' ? row.content.slice(0, 900) : '',
+        canonicalUrl: typeof row.source_url === 'string' ? row.source_url : null,
+        publishedAt: typeof row.publication_date === 'string'
+          ? `${row.publication_date}T00:00:00Z` : null,
+        publicationDate: typeof row.publication_date === 'string' ? row.publication_date : null,
+        publicationPrecision: typeof row.publication_date === 'string' ? 'DATE_ONLY' : null,
+        topics: ['payments', 'research'],
+        keywords: ['payments', 'research'],
+        source: typeof row.source_url === 'string'
+          ? { name: 'Authorized draft research', url: row.source_url } : null,
+        draftOnly: true,
+        citationComplete: row.citation_complete === true
+      }));
+  } catch {
+    return [];
+  }
+}
+
 // Only query the already-approved, entitled result page by its canonical IDs.
 // Never disclose audit payloads, raw page excerpts, or non-published candidates.
 async function loadPdfCitations(records, config, fetchImpl) {
@@ -958,6 +1000,9 @@ export function createPublicIntelligenceHandler({ env, fetchImpl = fetch,
         // Choose a deterministic subset before filters or pagination so queries
         // cannot expose different private records by changing their parameters.
         records = records.slice(0, Math.floor(records.length / 10));
+      } else if (askView && askFullAccess && rankedAsk && env.GPIR_RESEARCH_DRAFT_READ_ENABLED === 'true') {
+        const draftRecords = await loadDraftResearchRecords(config, fetchImpl);
+        if (draftRecords.length) records = [...records, ...draftRecords];
       }
       if (periods.length) records = records.filter(record => researchPeriod(record).some(period => periods.includes(period)));
       if (researchTopics.length) {

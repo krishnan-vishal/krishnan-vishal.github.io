@@ -45,6 +45,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install existing open-source PDF text extraction
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
       - name: Run existing intake acceptance tests
         run: python3 tests/m44-research-intake.test.py
 
@@ -54,6 +59,8 @@ jobs:
         env:
           GPIR_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GPIR_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/gpir-research-input" "$RUNNER_TEMP/gpir-research-drafts"
@@ -64,8 +71,10 @@ jobs:
             --receipt "$RUNNER_TEMP/gpir-research-receipt.json" \
             --max-documents 25 \
             --workflow-run-id "$GPIR_WORKFLOW_RUN_ID" \
-            --commit-sha "$GPIR_COMMIT_SHA"
-          python3 -c 'import json,os; r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"gpir-research-receipt.json"))); assert r["mode"]=="draft_only" and r["documentLimit"]<=25 and r["documentsProcessed"]<=25 and r["documentsPersistedAsDrafts"]==0 and r["embeddingsGenerated"]==0'
+            --commit-sha "$GPIR_COMMIT_SHA" \
+            --discover-online \
+            --registry-path "$GITHUB_WORKSPACE/assets/data/trusted-sources.json"
+          python3 -c 'import json,os; r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"gpir-research-receipt.json"))); assert r["mode"]=="draft_only" and r["documentLimit"]<=25 and r["documentsProcessed"]<=25 and r["onlineDiscoveryStatus"]=="EXECUTED" and r["embeddingStatus"]=="AVAILABLE_HASHED_384"'
 
       - name: Record counts-only research receipt
         if: always() && steps.intake.outcome != 'skipped'
@@ -83,7 +92,8 @@ jobs:
                           "documentsRejected", "draftArtifactsWritten",
                           "documentsPersistedAsDrafts", "embeddingsGenerated",
                           "embeddingFailures", "citationComplete", "citationIncomplete",
-                          "executionDurationMs"):
+                          "onlineDiscoveryStatus", "onlineDocumentsDiscovered",
+                          "embeddingStatus", "executionDurationMs"):
                   summary.write(f"- {key}: {receipt.get(key)}\n")
               summary.write("\nDraft artifacts are runner-local only; no database persistence or publication occurred.\n")
           PY

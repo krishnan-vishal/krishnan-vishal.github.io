@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { createOperationalPublicationHandler, selectGraphicalIntelligence } from "../supabase/functions/_shared/gpir-operational-graph.ts";
 import { createAdaptiveAcquisition, nextHistoryWindow } from "../supabase/functions/_shared/gpir-adaptive-acquisition.mjs";
-import { createResearchEvidenceRetriever } from "../supabase/functions/_shared/gpir-research-graph.ts";
+import { createPgVectorDraftAdapter, createResearchEvidenceRetriever, hashedTextEmbedding } from "../supabase/functions/_shared/gpir-research-graph.ts";
 import { sanitizeEvidenceText, synthesizeAskResponse } from "../supabase/functions/_shared/gpir-ask-synthesis.mjs";
 import { createPublicationPipeline } from "../supabase/functions/gpir-intelligence-publish/handler.mjs";
 import { extractOfficialPdf } from "../supabase/functions/_shared/gpir-pdf-evidence.mjs";
@@ -215,6 +215,32 @@ Deno.test("layer deadline is isolated and does not discard results from other la
   assert.equal(result.layers.real_time.status, "timeout");
   assert.equal(result.layers.practicable.records[0].id, "pr");
   assert.equal(result.layers.theoretical_evolving.status, "empty");
+});
+
+Deno.test("open-source 384-dimensional adapter calls the pgvector RPC contract", async () => {
+  let requestBody: any = null;
+  const adapter = createPgVectorDraftAdapter({
+    url: "https://fixture.supabase.co",
+    key: "fixture-service-role",
+    fetchImpl: async (input, init) => {
+      assert.equal(String(input), "https://fixture.supabase.co/rest/v1/rpc/gpir_hybrid_research_drafts");
+      requestBody = JSON.parse(String(init?.body));
+      return Response.json([{ content_hash: "a".repeat(64) }]);
+    }
+  });
+  const embedding = await hashedTextEmbedding("Payment settlement corridor liquidity");
+  assert.equal(embedding.length, 384);
+  assert.equal(Math.abs(Math.sqrt(embedding.reduce((sum, value) => sum + value * value, 0)) - 1) < 1e-6, true);
+  const ids = await adapter.search({
+    query: "payment settlement",
+    eligibleRecordIds: ["a".repeat(64)],
+    limit: 10,
+    signal: new AbortController().signal
+  });
+  assert.deepEqual(ids, ["a".repeat(64)]);
+  assert.equal(typeof requestBody?.p_embedding, "string");
+  assert.equal((requestBody?.p_embedding as string).startsWith("[") && (requestBody?.p_embedding as string).endsWith("]"), true);
+  assert.equal((requestBody?.p_embedding as string).split(",").length, 384);
 });
 
 Deno.test("optional vector adapter is scoped to eligible IDs and falls back when absent", async () => {

@@ -51,7 +51,7 @@ class TestIntake(unittest.TestCase):
             self.assertGreaterEqual(len(result['chunks']),1)
             self.assertEqual(result['chunks'][0]['chunk_id'],
                 intake.prepare(file,'2026-12-20')['chunks'][0]['chunk_id'])
-    def test_batch_is_bounded_deduplicated_and_never_publishes_or_embeds(self):
+    def test_batch_is_bounded_deduplicated_and_never_publishes(self):
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory)/'input'
             drafts=pathlib.Path(directory)/'drafts'
@@ -76,11 +76,49 @@ class TestIntake(unittest.TestCase):
             self.assertEqual(receipt['documentsRejected'],1)
             self.assertEqual(receipt['draftArtifactsWritten'],1)
             self.assertEqual(receipt['documentsPersistedAsDrafts'],0)
-            self.assertEqual(receipt['embeddingsGenerated'],0)
+            self.assertGreaterEqual(receipt['embeddingsGenerated'],1)
             self.assertEqual(receipt['citationComplete'],1)
             draft=json.loads(next(drafts.glob('*.json')).read_text())
             self.assertEqual(draft['visibility'],'DRAFT_ONLY_LOCAL')
             self.assertNotIn('publication_status',draft)
+    def test_online_discovery_is_authority_scoped_and_document_only(self):
+        registry = {'registry': [{'id':'fixture','active':True,'sourceTrustStatus':'VERIFIED_OFFICIAL',
+                                  'officialDomains':['authority.example'],
+                                  'refreshEndpoint':'https://authority.example/feed.xml'}]}
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            root.joinpath('trusted.json').write_text(json.dumps(registry))
+            original=intake.urllib.request.urlopen
+            calls=[]
+            class Response:
+                def __init__(self, body, url, status=200, content_type='application/rss+xml'):
+                    self.body=body
+                    self.url=url
+                    self.status=status
+                    self.headers=type('Headers',(),{'get_content_type':lambda self:content_type})()
+                def __enter__(self): return self
+                def __exit__(self,*args): return False
+                def geturl(self): return self.url
+                def read(self,*args): return self.body
+            def fake(url, timeout=None, **kwargs):
+                request_url=url.full_url if hasattr(url,'full_url') else str(url)
+                calls.append(request_url)
+                if request_url.endswith('/feed.xml'):
+                    body=b'<rss><channel><item><title>Payment research</title><link>https://authority.example/report.pdf</link><pubDate>2027-01-01</pubDate></item><item><title>Unsafe</title><link>https://outside.example/report.pdf</link></item></channel></rss>'
+                    return Response(body,request_url)
+                if request_url.endswith('/report.pdf'):
+                    return Response(b'%PDF-1.7 fixture',request_url)
+                raise intake.urllib.error.URLError('unexpected')
+            try:
+                intake.urllib.request.urlopen=fake
+                result=intake.discover_online_documents(root/'input',25,str(root/'trusted.json'))
+            finally:
+                intake.urllib.request.urlopen=original
+            self.assertEqual(len(result),1)
+            self.assertEqual(result[0]['sourceUrl'],'https://authority.example/report.pdf')
+            self.assertEqual(result[0]['publicationDate'],'2027-01-01')
+            self.assertTrue((root/'input'/'report.pdf').is_file())
+
     def test_document_limit_cannot_be_increased_by_manual_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory)/'input'
@@ -94,6 +132,22 @@ class TestIntake(unittest.TestCase):
                       'javascript:alert(1)'):
             with self.assertRaisesRegex(ValueError,'SOURCE_URL_INVALID'):
                 intake.normalized_source_url(value)
+    def test_hashed_embedding_is_normalized_and_deterministic(self):
+        first = intake.hashed_embedding('Payment settlement corridor liquidity')
+        second = intake.hashed_embedding('Payment settlement corridor liquidity')
+        self.assertEqual(len(first), intake.EMBEDDING_DIMENSIONS)
+        self.assertEqual(first, second)
+        self.assertAlmostEqual(sum(value * value for value in first), 1.0, places=6)
+        self.assertEqual(intake.pgvector_literal(first).count(','), intake.EMBEDDING_DIMENSIONS - 1)
+    def test_migration_keeps_drafts_private_and_defines_hybrid_contract(self):
+        migration = (pathlib.Path(__file__).resolve().parents[1] /
+                     'supabase/migrations/20270102140000_gpir_research_drafts.sql').read_text()
+        self.assertIn('create extension if not exists vector', migration)
+        self.assertIn('embedding vector(384)', migration)
+        self.assertIn("visibility text not null default 'DRAFT_ONLY'", migration)
+        self.assertIn('gpir_hybrid_research_drafts', migration)
+        self.assertIn('revoke all on public.gpir_research_drafts', migration)
+        self.assertIn('grant all on public.gpir_research_drafts, public.gpir_research_draft_chunks to service_role', migration)
 
 if __name__ == '__main__':
     unittest.main()

@@ -37,6 +37,55 @@ export interface VectorSearchAdapter {
   }): Promise<string[]>;
 }
 
+export async function hashedTextEmbedding(text: string): Promise<number[]> {
+  const vector = new Array(384).fill(0);
+  const tokens = text.normalize("NFKC").toLowerCase().match(/[^\W_]{3,}/gu) || [];
+  for (const token of tokens.slice(0, 100_000)) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const bytes = new Uint8Array(digest);
+    const dimension = bytes[0] +
+      (bytes[1] * 256) + (bytes[2] * 65536) + (bytes[3] * 16777216);
+    const index = dimension % 384;
+    vector[index] += bytes[4] & 1 ? 1 : -1;
+  }
+  const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+  return magnitude ? vector.map(value => value / magnitude) : vector;
+}
+
+export function createPgVectorDraftAdapter({ url, key, limit = 10, fetchImpl = fetch }: {
+  url: string;
+  key: string;
+  limit?: number;
+  fetchImpl?: typeof fetch;
+}): VectorSearchAdapter {
+  return {
+    async search({ query, eligibleRecordIds, limit: candidateLimit, signal }) {
+      if (!url || !key) return [];
+      const embedding = await hashedTextEmbedding(query);
+      const headers = new Headers();
+      headers.set("apikey", key);
+      headers.set("authorization", `Bearer ${key}`);
+      headers.set("content-type", "application/json");
+      const response = await fetchImpl(`${url.replace(/\/$/, "")}/rest/v1/rpc/gpir_hybrid_research_drafts`, {
+        method: "POST",
+        signal,
+        headers,
+        body: JSON.stringify({
+          p_query: query,
+          p_embedding: `[${embedding.join(",")}]`,
+          p_limit: Math.min(limit, candidateLimit)
+        }),
+        redirect: "error"
+      });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      if (!Array.isArray(rows)) return [];
+      const eligible = new Set(eligibleRecordIds);
+      return rows.map(row => String(row.content_hash)).filter(id => eligible.has(id));
+    }
+  };
+}
+
 const GPIR_CONFIG = Object.freeze({
   realTimeDeadlineMs: 5_000,
   practicableDeadlineMs: 5_000,
