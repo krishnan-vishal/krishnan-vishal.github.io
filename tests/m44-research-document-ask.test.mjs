@@ -95,6 +95,78 @@ test('concept request is explicit and cannot silently use an older service',asyn
   };
   await assert.rejects(retrieveGovernedEvidence('https://example.supabase.co','payment rail',{searchMode:'concept',fetchImpl}),/GOVERNED_SEARCH_MODE_UNAVAILABLE/);
 });
+
+test('paid ASK loads only citation-complete draft rows with source attribution',async()=>{
+  const eligible='a'.repeat(64),incomplete='b'.repeat(64);
+  let retrieved;
+  const h=createPublicIntelligenceHandler({
+    env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY:'fixture-only',GPIR_RESEARCH_DRAFT_READ_ENABLED:'true'},
+    entitlement:async()=>({decision:'ALLOW'}),
+    loadRows:async()=>({sources:[source],announcements:rows}),
+    retrieveEvidence:async input=>{retrieved=input.records;return []},
+    fetchImpl:async url=>{
+      assert.match(String(url),/gpir_research_drafts/);
+      return Response.json([
+        {content_hash:eligible,source_title:'Official settlement report',
+          source_url:'https://bank.example/research',publication_date:'2026-11-10',
+          format:'pdf',content:'Source-backed settlement evidence.',citation_complete:true},
+        {content_hash:incomplete,source_title:null,source_url:'https://bank.example/incomplete',
+          publication_date:'2026-11-10',format:'pdf',content:'Incomplete citation.',citation_complete:false}
+      ]);
+    }
+  });
+  await h(request('&q=cross-border%20settlement'));
+  const draft=retrieved.find(record=>record.id===eligible);
+  assert.equal(draft.title,'Official settlement report');
+  assert.equal(draft.canonicalUrl,'https://bank.example/research');
+  assert.equal(draft.publishedAt,'2026-11-10T00:00:00Z');
+  assert.equal(draft.citationComplete,true);
+  assert.equal(retrieved.some(record=>record.id===incomplete),false);
+});
+
+test('Edge ASK returns validated three-layer synthesis without changing the records contract',async()=>{
+  const { createPublicIntelligenceHandler } = await import('../supabase/functions/gpir-public-intelligence/handler.mjs');
+  const evidence = {
+    query: 'USD INR settlement', corridor: 'GCC to South Asia',
+    retrievedAt: '2026-12-20T12:00:00.000Z', status: 'partial', latencyMs: 8,
+    layers: {
+      real_time: { status: 'available', count: 1, latencyMs: 2, error: null, records: [
+        { id: 'live', layer: 'real_time', citationId: 'RT-001', title: 'Current settlement update',
+          summary: 'The source reports settlement changes.', publishedAt: '2026-12-20T11:00:00Z' }
+      ] },
+      practicable: { status: 'empty', count: 0, latencyMs: 1, error: null, records: [] },
+      theoretical_evolving: { status: 'timeout', count: 0, latencyMs: 8, error: 'LAYER_TIMEOUT', records: [] }
+    },
+    records: [{ id: 'live', layer: 'real_time', citationId: 'RT-001', title: 'Current settlement update',
+      summary: 'The source reports settlement changes.', publishedAt: '2026-12-20T11:00:00Z' }],
+    citations: [{ citationId: 'RT-001', recordId: 'live', layer: 'real_time',
+      title: 'Current settlement update', sourceUrl: 'https://bank.example/live',
+      publishedAt: '2026-12-20T11:00:00Z', updatedAt: null, citationComplete: true }],
+    coverage: { realTime: 1, practicable: 0, theoreticalEvolving: 0 },
+    vectorStatus: 'unavailable', synthesisConstraints: []
+  };
+  const handler = createPublicIntelligenceHandler({
+    env: {},
+    now: () => Date.parse('2026-12-20T12:00:00Z'),
+    entitlement: async () => ({ decision: 'ALLOW' }),
+    loadRows: async () => ({ sources: [source], announcements: [rows[0]] }),
+    retrieveEvidence: async () => evidence
+  });
+  const response = await handler(new Request('https://example.test/?view=ask&match=ranked&q=USD%20INR%20settlement', {
+    headers: { authorization: 'Bearer allowed' }
+  }));
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.records[0].id, 'live');
+  assert.equal(body.askResponse.status, 'partial');
+  assert.deepEqual(body.askResponse.sections.map(section => section.title), [
+    'Live Pulse (0-12h)', 'Practicable Execution',
+    'Theoretical & Historical Basis', 'Source Citations'
+  ]);
+  assert.equal(body.askResponse.sections[2].status, 'unavailable');
+  assert.equal(body.askResponse.citations[0].citationId, 'RT-001');
+});
 test('structured brief carries only approved source-attributed summary text',()=>{
   const result=summarizeGovernedAsk('settlement',[
     {id:'a',title:'Published',summary:'Verified settlement research.',canonicalUrl:'https://bank.example/report',publication_status:'approved',publicationDate:'2026-09-10',category:'Payments'},

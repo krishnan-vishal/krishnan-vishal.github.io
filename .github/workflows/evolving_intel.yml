@@ -1,0 +1,124 @@
+name: GPIR evolving research draft intake
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tests_only:
+        description: Run acceptance tests without processing research documents
+        type: boolean
+        required: true
+        default: true
+      run_online_discovery:
+        description: Run bounded official-source discovery after target verification
+        type: boolean
+        required: true
+        default: false
+      persist_drafts:
+        description: Persist cited drafts only after the approved schema release
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches:
+      - feat/ask-gpir-tri-layer
+    paths:
+      - 'scripts/m44/research-intake.py'
+      - 'tests/m44-research-intake.test.py'
+      - '.github/workflows/evolving_intel.yml'
+  pull_request:
+    paths:
+      - 'scripts/m44/research-intake.py'
+      - 'tests/m44-research-intake.test.py'
+      - '.github/workflows/evolving_intel.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpir-evolving-research-draft-intake
+  cancel-in-progress: false
+
+jobs:
+  draft-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install existing open-source PDF text extraction
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - name: Run existing intake acceptance tests
+        run: python3 tests/m44-research-intake.test.py
+
+      - name: Prepare bounded local draft-only intake
+        id: intake
+        if: >-
+          (github.event_name == 'schedule' && vars.GPIR_RESEARCH_DISCOVERY_ENABLED == 'true') ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+           inputs.tests_only != true && inputs.run_online_discovery == true)
+        env:
+          GPIR_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GPIR_WORKFLOW_RUN_ID: ${{ github.run_id }}
+          SUPABASE_URL: ${{ ((github.event_name == 'schedule' && vars.GPIR_RESEARCH_DRAFT_PERSIST_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.persist_drafts == true)) && secrets.SUPABASE_URL || '' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ ((github.event_name == 'schedule' && vars.GPIR_RESEARCH_DRAFT_PERSIST_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.persist_drafts == true)) && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gpir-research-input" "$RUNNER_TEMP/gpir-research-drafts"
+          python3 scripts/m44/research-intake.py \
+            --mode=draft_only \
+            --input-dir "$RUNNER_TEMP/gpir-research-input" \
+            --draft-dir "$RUNNER_TEMP/gpir-research-drafts" \
+            --receipt "$RUNNER_TEMP/gpir-research-receipt.json" \
+            --max-documents 25 \
+            --workflow-run-id "$GPIR_WORKFLOW_RUN_ID" \
+            --commit-sha "$GPIR_COMMIT_SHA" \
+            --discover-online \
+            --registry-path "$GITHUB_WORKSPACE/assets/data/trusted-sources.json"
+          python3 -c 'import json,os; r=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"gpir-research-receipt.json"))); assert r["mode"]=="draft_only" and r["documentLimit"]<=25 and r["documentsProcessed"]<=25 and r["onlineDiscoveryStatus"]=="EXECUTED" and r["embeddingStatus"]=="AVAILABLE_HASHED_384"'
+
+      - name: Record counts-only research receipt
+        if: always() && steps.intake.outcome != 'skipped'
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "gpir-research-receipt.json")
+          receipt = json.load(open(path, encoding="utf-8"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## GPIR draft-only research receipt\n\n")
+              for key in ("workflowRunId", "commitSha", "mode", "documentsDiscovered",
+                          "documentsEligible", "documentsProcessed", "documentsDeduplicated",
+                          "documentsRejected", "draftArtifactsWritten",
+                          "documentsPersistedAsDrafts", "embeddingsGenerated",
+                          "persistenceStatus",
+                  "embeddingFailures", "persistenceFailures", "persistenceErrors",
+                  "citationIncompleteNotPersisted", "citationComplete",
+                  "citationIncomplete",
+                          "onlineDiscoveryStatus", "onlineDocumentsDiscovered",
+                          "embeddingStatus", "executionDurationMs"):
+                  summary.write(f"- {key}: {receipt.get(key)}\n")
+              summary.write("\nPublished content is never written by this intake. Draft persistence requires the explicit release gate and complete citations.\n")
+          PY
+
+      - name: Preserve counts-only ingestion receipt
+        if: always() && steps.intake.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpir-research-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/gpir-research-receipt.json
+          retention-days: 30
+          if-no-files-found: error

@@ -70,7 +70,7 @@ export function verifiedOriginalMediaCitation(document,parent) {
         return u.href;
     }catch{return null;}
 }
-export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false,searchMode=null}={}) {
+export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=fetch,periods=[],topics=[],documentEvidence=false,searchMode=null,corridor=null}={}) {
   const originalPhrase = String(query || '').trim().slice(0, 120);
   const phrase = originalPhrase.replace(/\b\d{4}-q[1-4]\b/gi, '').replace(/\s+/g, ' ').trim();
   const terms = governedTerms(phrase).filter(term => term.length <= 32);
@@ -80,6 +80,12 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
   const requestLimit = String(Math.min(25, Math.max(1, limit)));
   const filters = new URLSearchParams({ q: phrase, limit: requestLimit, match: 'ranked' });
   if (searchMode) filters.set('searchMode', searchMode);
+  if (corridor) {
+    const cleanCorridor = String(corridor).normalize('NFKC').trim().slice(0, 120);
+    if (!cleanCorridor || /[<>\u0000-\u001f\u007f-\u009f]/u.test(cleanCorridor))
+      throw Error('INVALID_ASK_CORRIDOR');
+    filters.set('corridor', cleanCorridor);
+  }
   const queryPeriods = [...new Set(originalPhrase.match(/\b\d{4}-q[1-4]\b/gi) || [])].map(value => value.toUpperCase());
   const periodFilters = [...new Set([...periods, ...queryPeriods])];
   const wantsDocumentEvidence = documentEvidence || /\b(?:pdfs?|docx|pptx|xlsx|spreadsheets?|subtitles?|transcripts?|white[ -]?papers?|audio|video|images?|infographics?|multimodal)\b/i.test(phrase);
@@ -108,7 +114,9 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
     throw Error('GOVERNED_RESEARCH_FILTER_UNAVAILABLE');
   if (policyQuestion && (first.collection !== 'statistics' || first.match !== 'ranked'))
     throw Error('GOVERNED_STATISTICS_UNAVAILABLE');
+  let structuredResponse = null;
   const consume = data => {
+    if (!structuredResponse && data?.askResponse) structuredResponse = data.askResponse;
     for(const item of data.records){
       if(!item?.id||records.has(item.id))continue;
       records.set(item.id,item);
@@ -122,7 +130,11 @@ export async function retrieveGovernedEvidence(origin,query,{limit=10,fetchImpl=
       consume(await fetchGovernedAskPage(origin, { q: term, limit: requestLimit }, fetchImpl));
     }
   }
-  return [...records.values()].slice(0,limit);
+  const output = [...records.values()].slice(0,limit);
+  if (structuredResponse) Object.defineProperty(output, 'askResponse', {
+    value: structuredResponse, enumerable: false, configurable: false
+  });
+  return output;
 }
 
 /**
@@ -144,6 +156,64 @@ export function contextualAskQuery(question, context = {}) {
  */
 export function summarizeGovernedAsk(question, records, context = {}) {
   const query = String(question || '').trim().slice(0, 120);
+  const structured = records?.askResponse;
+  const expectedSections = [
+    'Live Pulse (0-12h)',
+    'Practicable Execution',
+    'Theoretical & Historical Basis',
+    'Source Citations'
+  ];
+  if (structured && Array.isArray(structured.sections) && structured.sections.length === expectedSections.length &&
+      structured.sections.every((section, index) => section?.title === expectedSections[index] && Array.isArray(section.items))) {
+    const citationById = new Map((Array.isArray(structured.citations) ? structured.citations : [])
+      .filter(item => item && typeof item.citationId === 'string').map(item => [item.citationId, item]));
+    const sections = structured.sections.map((section, index) => {
+      if (index === 3) return Object.freeze({ ...section, items: Object.freeze(section.items.filter(item => {
+        const citation = citationById.get(item.citationId);
+        return citation && citation.layer === item.layer && String(citation.recordId) === String(item.recordId);
+      })) });
+      const expectedLayer = ['real_time', 'practicable', 'theoretical_evolving'][index];
+      return Object.freeze({ ...section, items: Object.freeze(section.items.filter(item => {
+        const citation = citationById.get(item.citationId);
+        return item.layer === expectedLayer && citation?.layer === expectedLayer &&
+          String(citation.recordId) === String(item.recordId);
+      })) });
+    });
+    const cited = sections.slice(0, 3).flatMap(section => section.items);
+    const citations = sections[3].items.map(item => {
+      const url = typeof item.sourceUrl === 'string' && /^https:\/\//.test(item.sourceUrl) ? item.sourceUrl : null;
+      return Object.freeze({
+        id: item.recordId,
+        citationId: item.citationId,
+        layer: item.layer,
+        title: String(item.title || 'Verified intelligence record').slice(0, 180),
+        url,
+        publishedDate: item.publishedAt || null,
+        citationComplete: item.citationComplete === true
+      });
+    });
+    const formatted = sections.map(section => {
+      const lines = section.items.map(item => {
+        const content = String(item.evidence || item.title || 'Evidence text unavailable').slice(0, 900);
+        return `${content} [${item.citationId}]`;
+      });
+      return `${section.title}\n${lines.length ? lines.join('\n') : section.notice || 'No eligible evidence was retrieved.'}`;
+    }).join('\n\n');
+    const findings = cited.filter(item => item.evidence && item.sourceUrl).map(item => Object.freeze({
+      id: item.recordId, title: item.title || 'Verified intelligence record', url: item.sourceUrl,
+      publishedDate: item.publishedAt || null, topic: item.layer, summary: item.evidence
+    }));
+    return Object.freeze({
+      question: query,
+      context: [context.topic, context.country, context.currencyPair, context.period]
+        .filter(Boolean).map(value => String(value).slice(0, 60)).join(' · '),
+      status: cited.length ? 'EVIDENCE_FOUND' : 'NO_APPROVED_EVIDENCE',
+      answer: formatted,
+      sections: Object.freeze(sections),
+      findings: Object.freeze(findings),
+      citations: Object.freeze(citations)
+    });
+  }
   const items = Array.isArray(records) ? records.filter(record => {
     if (!record || typeof record !== 'object' || typeof record.id !== 'string') return false;
     const publication = record.publication_status || record.publicationStatus;

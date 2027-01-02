@@ -40,6 +40,39 @@ test('ranked ASK completes exact and keyword retrieval in one request', async ()
   assert.deepEqual(results, [{ id: 'a' }]);
 });
 
+test('layered ASK preserves the structured response and renders the four ordered sections', async () => {
+  const titles = ['Live Pulse (0-12h)', 'Practicable Execution',
+    'Theoretical & Historical Basis', 'Source Citations'];
+  const askResponse = {
+    status: 'complete',
+    citations: [{ citationId: 'RT-001', recordId: 'a', layer: 'real_time', title: 'Current FX update',
+      sourceUrl: 'https://authority.example/fx', publishedAt: '2027-01-02T11:00:00Z', citationComplete: true }],
+    sections: [
+      { title: titles[0], status: 'available', notice: null, items: [{ citationId: 'RT-001', recordId: 'a',
+        layer: 'real_time', title: 'Current FX update', evidence: 'USD/INR market update.',
+        sourceUrl: 'https://authority.example/fx', publishedAt: '2027-01-02T11:00:00Z' }] },
+      { title: titles[1], status: 'empty', notice: 'No eligible evidence was retrieved.', items: [] },
+      { title: titles[2], status: 'empty', notice: 'No eligible evidence was retrieved.', items: [] },
+      { title: titles[3], items: [{ citationId: 'RT-001', recordId: 'a', layer: 'real_time',
+        title: 'Current FX update', sourceUrl: 'https://authority.example/fx',
+        publishedAt: '2027-01-02T11:00:00Z', citationComplete: true }] }
+    ]
+  };
+  const records = await retrieveGovernedEvidence('https://example.supabase.co', 'USD INR FX', {
+    corridor: 'GCC to South Asia',
+    fetchImpl: async url => {
+      assert.equal(new URL(url).searchParams.get('corridor'), 'GCC to South Asia');
+      return { ok: true, json: async () => ({ status: 'OK', access: 'preview', match: 'ranked',
+        records: [{ id: 'a' }], askResponse }) };
+    }
+  });
+  const answer = summarizeGovernedAsk('USD INR FX', records);
+  assert.deepEqual(answer.sections.map(section => section.title), titles);
+  assert.match(answer.answer, /Live Pulse \(0-12h\)/);
+  assert.match(answer.answer, /\[RT-001\]/);
+  assert.deepEqual(answer.citations.map(item => item.citationId), ['RT-001']);
+});
+
 test('country evidence refuses an Edge revision without explicit geography matching', async () => {
   await assert.rejects(() => retrieveGovernedCountryEvidence('https://example.supabase.co',
     { countryCode2: 'JP', countryCode: 'JPN', countryName: 'Japan' }, async url => {

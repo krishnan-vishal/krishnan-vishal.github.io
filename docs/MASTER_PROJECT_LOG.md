@@ -26,6 +26,22 @@ reliable prompt-level record, that fact is stated rather than inferred.
 - See [DEVELOPMENT_GOVERNANCE.md](DEVELOPMENT_GOVERNANCE.md) and
   [GPIR_BACKLOG.md](GPIR_BACKLOG.md).
 
+## 2027-01-02 — ASK GPIR functional research closure candidate
+
+- **Implementation:** commit `36246da466dc60ea286c0f5bc323960abdb1ee0c` adds authority-scoped online document discovery through existing active verified-official feeds, bounded PDF/Office/text extraction, open-source 384-dimensional hashed embeddings, additive pgvector draft and chunk persistence, and entitlement-gated hybrid draft retrieval in the existing ASK Edge graph.
+- **Draft-only boundary:** migrations add private `gpir_research_drafts` and `gpir_research_draft_chunks` tables plus the `gpir_hybrid_research_drafts` RPC. The migration remains unapplied to production; no draft or publication is automatically public.
+- **Local evidence:** 10/10 Python intake tests, 17/17 Deno graph tests, 51/51 Node ASK/document tests, reconstruction verification, Edge type-check, workflow YAML parsing and secret scanning passed. A disposable pg17/pgvector fixture applied the migration twice and executed a hybrid retrieval row; anon access was denied.
+- **Pending functional evidence:** actual hosted feed discovery and document processing, durable Supabase persistence, paid Reader end-to-end ASK retrieval and exact-head hosted CI. These require the existing GitHub workflow approval, protected migration/release process and authorized Supabase/Reader runtime; no production mutation or spending occurred.
+
+## 2027-01-02 — ASK GPIR three-layer release candidate
+
+- **Objective:** complete the owner-authorized ASK GPIR Sprint 1 correction in the existing Deno/TypeScript Edge and LangGraph implementation, without a parallel runtime, paid service, production mutation or duplicate acquisition pipeline.
+- **Implementation:** commit `33cf815b031117f30ef43c902549315f86d7d0d1` adds concurrent bounded real-time, source-backed practicable, and historical/evolving retrieval; deterministic four-section synthesis with sanitized evidence and citation membership validation; existing UI integration; and a maximum-25-document local draft-only research intake with extraction metadata, hashes, deduplication and chunks. Existing retrieval ranking, authentication, entitlement, approved repository records and publication controls remain authoritative.
+- **Validation:** Deno graph 16/16, Node ASK/document 51/51, Python intake 7/7; Edge Function TypeScript check, changed-module syntax, YAML parse, diff check and repository high-confidence secret scan passed. These are local fixture checks, not database or production integration receipts.
+- **Hosted CI:** Draft PR #1152 exact-head workflow runs concluded `action_required` with zero jobs. No hosted CI pass is claimed; execution remains subject to GitHub's configured action requirement. The PR remains draft and unmerged.
+- **Limitations and boundary:** no verified pgvector schema/dimensions or embedding integration; no approved online research source catalog; no database draft persistence contract; no staging access. Vector retrieval is optional and unconfigured. Workflow candidates are local, unverified and unpublished. No migration, live database write, deployment, merge or spending occurred.
+- **Recovery:** reviewed revert of the PR #1152 implementation commit, preserving the existing ASK and publication baseline.
+
 ## PR #724 automated Drive publication implementation — 2026-11-27
 
 - **Owner objective:** complete the existing PR #724 assignment through actual publication of the 43 eligible dashboards, without a second PR or individual editorial approvals.

@@ -68,6 +68,13 @@ class Cases(unittest.TestCase):
         release=(ROOT/"scripts/release-native-gpir-multi-reader.sh").read_text()
         self.assertIn('&& [ ! -f reconstructed-needs-deploy ]',release)
         self.assertLess(release.index('--recheck'),release.index('sql "$root/supabase/release/gpir-mcp-multi-reader.sql"'))
+    def test_public_intelligence_stages_ask_synthesis(self):
+        slug = "gpir-public-intelligence"
+        files = m.verified_checkout(ROOT, slug, m.manifest()[slug])
+        synthesis = "supabase/functions/_shared/gpir-ask-synthesis.mjs"
+        self.assertIn(synthesis, files)
+        m.stage(files, self.target)
+        self.assertEqual((self.target / synthesis).read_bytes(), (ROOT / synthesis).read_bytes())
     def test_unsafe_manifest(self):
         s={**S,"files":{**S["files"],"assets/js/../escape":"a"*64}}
         with self.assertRaisesRegex(m.Rejected,"PATH"):

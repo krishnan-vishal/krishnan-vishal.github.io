@@ -10,6 +10,7 @@ on:
       - 'supabase/release/gpir-open-positions-native-audit.sql'
       - 'supabase/release/gpir-mcp-multi-reader.sql'
       - 'tests/fixtures/gpir-mcp-multi-reader-*.sql'
+      - 'tests/fixtures/gpir-research-drafts-acceptance.sql'
       - 'tests/fixtures/g1-r07-postgres-schema.sql'
       - 'supabase/release/m44-rss-publication-precision.sql'
       - 'supabase/release/m31-restricted-raw-staging.sql'
@@ -144,3 +145,36 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/native-multi-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/native-multi-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-mcp-multi-reader-test.sql
+      - name: Validate private research persistence, recovery, hybrid search and rollback
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name gpir-research-pg -e POSTGRES_PASSWORD=postgres \
+            -p 127.0.0.1:55435:5432 pgvector/pgvector:pg16
+          trap 'docker stop gpir-research-pg >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if pg_isready -h 127.0.0.1 -p 55435 -U postgres; then break; fi
+            sleep 1
+          done
+          export PGHOST=127.0.0.1 PGPORT=55435 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+          END $$;
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102140000_gpir_research_drafts.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102140000_gpir_research_drafts.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/gpir-research-drafts-acceptance.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/rollback/20270102140000_gpir_research_drafts.rollback.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM public.gpir_research_drafts WHERE content_hash=repeat('a',64))
+              THEN RAISE EXCEPTION 'ROLLBACK_DELETED_DRAFT_DATA'; END IF;
+            IF has_function_privilege('service_role',
+                 'public.gpir_persist_research_draft(jsonb,jsonb)','execute')
+              THEN RAISE EXCEPTION 'ROLLBACK_DID_NOT_REVOKE_DRAFT_WRITE'; END IF;
+          END $$;
+          SQL

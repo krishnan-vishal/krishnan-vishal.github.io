@@ -54,11 +54,34 @@ sql() {
    -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
    --data-binary @"$work/query.json" "https://api.supabase.com/v1/projects/$project/database/query" > "$work/sql-response.json" 2>&1 || { echo 'MCP_REGISTRY_SQL_FAILED'; exit 1; }
 }
+ask_migration_path="supabase/migrations/20270102140000_gpir_research_drafts.sql"
+ask_migration="$root/$ask_migration_path"
 # Registry starts disabled. Incomplete releases cannot grant any new Reader.
 # Recheck the pinned reconstructed bundles immediately before the first live write.
 for slug in gpir-public-intelligence gpir-source-directory gpir-onetime-webhook gpir-onetime-create-order gpir-sep01-owner-command gpir-reader-summary; do
  python3 "$root/scripts/gpir-native-reconstruct.py" --recheck "$root" "$project" "$slug"
 done
+if git diff --name-only HEAD^ HEAD -- "$ask_migration_path" | grep -q .; then
+ test -s "$ask_migration" || { echo 'ASK_RESEARCH_MIGRATION_MISSING'; exit 1; }
+ sql "$ask_migration" || { echo 'ASK_RESEARCH_MIGRATION_FAILED'; exit 1; }
+ cat > "$work/ask-research-postflight.sql" <<'SQL'
+do $$
+begin
+ if not exists (select 1 from pg_catalog.pg_extension where extname='vector') or
+   pg_catalog.to_regclass('public.gpir_research_drafts') is null or
+   pg_catalog.to_regclass('public.gpir_research_draft_chunks') is null or
+   not exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+               where n.nspname='public' and p.proname='gpir_persist_research_draft') or
+   not exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+               where n.nspname='public' and p.proname='gpir_hybrid_research_drafts') then
+   raise exception 'ASK_RESEARCH_POSTFLIGHT_FAILED';
+ end if;
+end
+$$;
+SQL
+ sql "$work/ask-research-postflight.sql" || { echo 'ASK_RESEARCH_POSTFLIGHT_FAILED'; exit 1; }
+ echo 'ASK_RESEARCH_SCHEMA_APPLIED_AND_VERIFIED'
+fi
 sql "$root/supabase/release/gpir-mcp-multi-reader.sql"
 # Denial-only guards first; the one existing native gateway last.
 for target in "${targets[@]}"; do
