@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T22:12:51.648Z",
+  "generatedAt": "2027-01-02T02:54:37.061Z",
   "source": "fx_historical_archive",
   "summaries": [
     {
@@ -7,19 +7,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 92.946475,
-      "latestRate": 93.627083,
+      "weeklyStartLevel": 92.951312,
+      "latestRate": 93.671708,
       "high": 93.766649,
-      "low": 92.946475,
-      "weeklyChange": 0.6806079999999923,
-      "weeklyChangePercent": 0.7322580011775511,
+      "low": 92.951312,
+      "weeklyChange": 0.7203959999999938,
+      "weeklyChangePercent": 0.7750251013132486,
       "direction": "up",
-      "rangePercent": 0.8824153901479259,
+      "rangePercent": 0.8771656714216142,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 92.946475
-        },
         {
           "date": "2026-12-27",
           "rate": 92.951312
@@ -43,10 +39,14 @@
         {
           "date": "2027-01-01",
           "rate": 93.627083
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 93.671708
         }
       ],
       "statements": [
-        "USD/INR closed the 6-day observation period 0.7% above the period's starting level.",
+        "USD/INR closed the 6-day observation period 0.8% above the period's starting level.",
         "The pair traded within a 0.9% high-low range during the period."
       ]
     },
@@ -55,19 +55,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 99.450966,
-      "latestRate": 98.983579,
+      "weeklyStartLevel": 99.474129,
+      "latestRate": 98.930246,
       "high": 99.873624,
-      "low": 98.983579,
-      "weeklyChange": -0.467386999999988,
-      "weeklyChangePercent": -0.4699672801569248,
+      "low": 98.930246,
+      "weeklyChange": -0.5438830000000081,
+      "weeklyChangePercent": -0.5467582430402663,
       "direction": "down",
-      "rangePercent": 0.8991845000876363,
+      "rangePercent": 0.9535789489495556,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 99.450966
-        },
         {
           "date": "2026-12-27",
           "rate": 99.474129
@@ -91,11 +87,15 @@
         {
           "date": "2027-01-01",
           "rate": 98.983579
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 98.930246
         }
       ],
       "statements": [
         "EUR/INR closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "The pair traded within a 1.0% high-low range during the period."
       ]
     },
     {
@@ -103,19 +103,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 118.867873,
-      "latestRate": 118.857273,
+      "weeklyStartLevel": 118.86129,
+      "latestRate": 118.86277,
       "high": 119.473901,
       "low": 118.857273,
-      "weeklyChange": -0.010599999999996612,
-      "weeklyChangePercent": -0.008917464183107416,
-      "direction": "down",
+      "weeklyChange": 0.001480000000000814,
+      "weeklyChangePercent": 0.0012451488621744002,
+      "direction": "up",
       "rangePercent": 0.5187970280960355,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 118.867873
-        },
         {
           "date": "2026-12-27",
           "rate": 118.86129
@@ -139,10 +135,14 @@
         {
           "date": "2027-01-01",
           "rate": 118.857273
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 118.86277
         }
       ],
       "statements": [
-        "GBP/INR closed the 6-day observation period 0.0% below the period's starting level.",
+        "GBP/INR closed the 6-day observation period 0.0% above the period's starting level.",
         "The pair traded within a 0.5% high-low range during the period."
       ]
     },
@@ -151,19 +151,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 25.308775,
-      "latestRate": 25.4941,
+      "weeklyStartLevel": 25.310092,
+      "latestRate": 25.506251,
       "high": 25.532103,
-      "low": 25.308775,
-      "weeklyChange": 0.18532499999999885,
-      "weeklyChangePercent": 0.7322559072890681,
+      "low": 25.310092,
+      "weeklyChange": 0.19615899999999797,
+      "weeklyChangePercent": 0.775022864397324,
       "direction": "up",
-      "rangePercent": 0.8824133131690436,
+      "rangePercent": 0.8771639391907322,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 25.308775
-        },
         {
           "date": "2026-12-27",
           "rate": 25.310092
@@ -187,10 +183,14 @@
         {
           "date": "2027-01-01",
           "rate": 25.4941
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 25.506251
         }
       ],
       "statements": [
-        "AED/INR closed the 6-day observation period 0.7% above the period's starting level.",
+        "AED/INR closed the 6-day observation period 0.8% above the period's starting level.",
         "The pair traded within a 0.9% high-low range during the period."
       ]
     },
@@ -199,19 +199,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 71.5596,
-      "latestRate": 71.842884,
+      "weeklyStartLevel": 71.540467,
+      "latestRate": 71.871004,
       "high": 72.008768,
       "low": 71.540467,
-      "weeklyChange": 0.28328399999999476,
-      "weeklyChangePercent": 0.3958714134791066,
+      "weeklyChange": 0.33053699999999253,
+      "weeklyChangePercent": 0.46202801555655554,
       "direction": "up",
       "rangePercent": 0.6545959505687833,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 71.5596
-        },
         {
           "date": "2026-12-27",
           "rate": 71.540467
@@ -235,10 +231,14 @@
         {
           "date": "2027-01-01",
           "rate": 71.842884
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 71.871004
         }
       ],
       "statements": [
-        "SGD/INR closed the 6-day observation period 0.4% above the period's starting level.",
+        "SGD/INR closed the 6-day observation period 0.5% above the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -247,19 +247,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 60.606766,
-      "latestRate": 60.665274,
+      "weeklyStartLevel": 60.608497,
+      "latestRate": 60.692615,
       "high": 60.890237,
       "low": 60.541558,
-      "weeklyChange": 0.05850799999999623,
-      "weeklyChangePercent": 0.09653707640496151,
+      "weeklyChange": 0.08411800000000369,
+      "weeklyChangePercent": 0.13878912060796308,
       "direction": "up",
       "rangePercent": 0.5759333117922024,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 60.606766
-        },
         {
           "date": "2026-12-27",
           "rate": 60.608497
@@ -283,6 +279,10 @@
         {
           "date": "2027-01-01",
           "rate": 60.665274
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 60.692615
         }
       ],
       "statements": [
@@ -295,19 +295,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 64.777292,
-      "latestRate": 64.831741,
+      "weeklyStartLevel": 64.781295,
+      "latestRate": 64.837275,
       "high": 65.162568,
-      "low": 64.777292,
-      "weeklyChange": 0.05444899999999109,
-      "weeklyChangePercent": 0.08405569037988048,
+      "low": 64.781295,
+      "weeklyChange": 0.05598000000000525,
+      "weeklyChangePercent": 0.0864138328818608,
       "direction": "up",
-      "rangePercent": 0.5947701549487286,
+      "rangePercent": 0.5885541497742413,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 64.777292
-        },
         {
           "date": "2026-12-27",
           "rate": 64.781295
@@ -331,6 +327,10 @@
         {
           "date": "2027-01-01",
           "rate": 64.831741
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 64.837275
         }
       ],
       "statements": [
@@ -343,19 +343,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.574119,
-      "latestRate": 0.575322,
+      "weeklyStartLevel": 0.574064,
+      "latestRate": 0.575341,
       "high": 0.577164,
       "low": 0.574064,
-      "weeklyChange": 0.001202999999999954,
-      "weeklyChangePercent": 0.20953844063686344,
+      "weeklyChange": 0.0012769999999999726,
+      "weeklyChangePercent": 0.2224490649126182,
       "direction": "up",
       "rangePercent": 0.5400094762953245,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.574119
-        },
         {
           "date": "2026-12-27",
           "rate": 0.574064
@@ -379,6 +375,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.575322
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.575341
         }
       ],
       "statements": [
@@ -391,19 +391,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 13.896271,
-      "latestRate": 14.023802,
+      "weeklyStartLevel": 13.893388,
+      "latestRate": 14.023781,
       "high": 14.046588,
       "low": 13.893388,
-      "weeklyChange": 0.1275309999999994,
-      "weeklyChangePercent": 0.9177354126153656,
+      "weeklyChange": 0.13039299999999976,
+      "weeklyChangePercent": 0.9385255777784351,
       "direction": "up",
       "rangePercent": 1.1026828013440637,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 13.896271
-        },
         {
           "date": "2026-12-27",
           "rate": 13.893388
@@ -427,6 +423,10 @@
         {
           "date": "2027-01-01",
           "rate": 14.023802
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 14.023781
         }
       ],
       "statements": [
@@ -439,19 +439,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.069981,
-      "latestRate": 1.057211,
+      "weeklyStartLevel": 1.070175,
+      "latestRate": 1.056138,
       "high": 1.070175,
-      "low": 1.057211,
-      "weeklyChange": -0.01277000000000017,
-      "weeklyChangePercent": -1.1934791365454311,
+      "low": 1.056138,
+      "weeklyChange": -0.014037000000000077,
+      "weeklyChangePercent": -1.3116546359240382,
       "direction": "down",
-      "rangePercent": 1.2262452812163511,
+      "rangePercent": 1.3290876760423427,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.069981
-        },
         {
           "date": "2026-12-27",
           "rate": 1.070175
@@ -475,11 +471,15 @@
         {
           "date": "2027-01-01",
           "rate": 1.057211
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.056138
         }
       ],
       "statements": [
-        "EUR/USD closed the 6-day observation period 1.2% below the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "EUR/USD closed the 6-day observation period 1.3% below the period's starting level.",
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -487,19 +487,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.278885,
-      "latestRate": 1.269475,
-      "high": 1.278885,
-      "low": 1.269475,
-      "weeklyChange": -0.00941000000000014,
-      "weeklyChangePercent": -0.7357971983407531,
+      "weeklyStartLevel": 1.278748,
+      "latestRate": 1.268929,
+      "high": 1.278763,
+      "low": 1.268929,
+      "weeklyChange": -0.009819000000000022,
+      "weeklyChangePercent": -0.7678604384914012,
       "direction": "down",
-      "rangePercent": 0.7412513046732028,
+      "rangePercent": 0.7749842583785318,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.278885
-        },
         {
           "date": "2026-12-27",
           "rate": 1.278748
@@ -523,11 +519,15 @@
         {
           "date": "2027-01-01",
           "rate": 1.269475
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.268929
         }
       ],
       "statements": [
-        "GBP/USD closed the 6-day observation period 0.7% below the period's starting level.",
-        "The pair traded within a 0.7% high-low range during the period."
+        "GBP/USD closed the 6-day observation period 0.8% below the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -535,19 +535,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 161.894087,
-      "latestRate": 162.738457,
-      "high": 162.738457,
-      "low": 161.894087,
-      "weeklyChange": 0.8443699999999978,
-      "weeklyChangePercent": 0.5215570350015303,
+      "weeklyStartLevel": 161.918156,
+      "latestRate": 162.810658,
+      "high": 162.810658,
+      "low": 161.918156,
+      "weeklyChange": 0.892501999999979,
+      "weeklyChangePercent": 0.5512056350246349,
       "direction": "up",
-      "rangePercent": 0.5215570350015303,
+      "rangePercent": 0.5512056350246349,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 161.894087
-        },
         {
           "date": "2026-12-27",
           "rate": 161.918156
@@ -571,11 +567,15 @@
         {
           "date": "2027-01-01",
           "rate": 162.738457
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 162.810658
         }
       ],
       "statements": [
-        "USD/JPY closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "USD/JPY closed the 6-day observation period 0.6% above the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -583,19 +583,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.688591,
-      "latestRate": 6.676298,
+      "weeklyStartLevel": 6.690327,
+      "latestRate": 6.67949,
       "high": 6.691605,
       "low": 6.675404,
-      "weeklyChange": -0.012292999999999665,
-      "weeklyChangePercent": -0.18379057711855404,
+      "weeklyChange": -0.010836999999999541,
+      "weeklyChangePercent": -0.16198012443935164,
       "direction": "down",
       "rangePercent": 0.2426969214147891,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 6.688591
-        },
         {
           "date": "2026-12-27",
           "rate": 6.690327
@@ -619,6 +615,10 @@
         {
           "date": "2027-01-01",
           "rate": 6.676298
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 6.67949
         }
       ],
       "statements": [
@@ -631,19 +631,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.86365,
-      "latestRate": 0.872463,
-      "high": 0.872463,
+      "weeklyStartLevel": 0.863274,
+      "latestRate": 0.87315,
+      "high": 0.87315,
       "low": 0.86279,
-      "weeklyChange": 0.00881299999999996,
-      "weeklyChangePercent": 1.0204365194233729,
+      "weeklyChange": 0.009875999999999996,
+      "weeklyChangePercent": 1.1440168474899042,
       "direction": "up",
-      "rangePercent": 1.121130286628269,
+      "rangePercent": 1.2007556879426091,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.86365
-        },
         {
           "date": "2026-12-27",
           "rate": 0.863274
@@ -667,11 +663,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.872463
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.87315
         }
       ],
       "statements": [
-        "USD/CHF closed the 6-day observation period 1.0% above the period's starting level.",
-        "The pair traded within a 1.1% high-low range during the period."
+        "USD/CHF closed the 6-day observation period 1.1% above the period's starting level.",
+        "The pair traded within a 1.2% high-low range during the period."
       ]
     },
     {
@@ -679,19 +679,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.434862,
-      "latestRate": 1.444155,
-      "high": 1.444155,
+      "weeklyStartLevel": 1.434848,
+      "latestRate": 1.44472,
+      "high": 1.44472,
       "low": 1.434428,
-      "weeklyChange": 0.009292999999999996,
-      "weeklyChangePercent": 0.6476581023122777,
+      "weeklyChange": 0.009872000000000103,
+      "weeklyChangePercent": 0.6880171279466608,
       "direction": "up",
-      "rangePercent": 0.6781100201613494,
+      "rangePercent": 0.7174985429732247,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.434862
-        },
         {
           "date": "2026-12-27",
           "rate": 1.434848
@@ -715,10 +711,14 @@
         {
           "date": "2027-01-01",
           "rate": 1.444155
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.44472
         }
       ],
       "statements": [
-        "USD/CAD closed the 6-day observation period 0.6% above the period's starting level.",
+        "USD/CAD closed the 6-day observation period 0.7% above the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -727,19 +727,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 7.838221,
-      "latestRate": 7.842833,
+      "weeklyStartLevel": 7.838197,
+      "latestRate": 7.841727,
       "high": 7.842833,
       "low": 7.838197,
-      "weeklyChange": 0.0046119999999998385,
-      "weeklyChangePercent": 0.05883988216203445,
+      "weeklyChange": 0.003529999999999589,
+      "weeklyChangePercent": 0.0450358673046823,
       "direction": "up",
       "rangePercent": 0.05914625519108081,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 7.838221
-        },
         {
           "date": "2026-12-27",
           "rate": 7.838197
@@ -763,10 +759,14 @@
         {
           "date": "2027-01-01",
           "rate": 7.842833
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 7.841727
         }
       ],
       "statements": [
-        "USD/HKD closed the 6-day observation period 0.1% above the period's starting level.",
+        "USD/HKD closed the 6-day observation period 0.0% above the period's starting level.",
         "The pair traded within a 0.1% high-low range during the period."
       ]
     },
@@ -784,10 +784,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 3.6725
-        },
         {
           "date": "2026-12-27",
           "rate": 3.6725
@@ -811,6 +807,10 @@
         {
           "date": "2027-01-01",
           "rate": 3.6725
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 3.6725
         }
       ],
       "statements": [
@@ -823,19 +823,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.298868,
-      "latestRate": 1.30322,
-      "high": 1.30322,
-      "low": 1.298868,
-      "weeklyChange": 0.0043520000000001335,
-      "weeklyChangePercent": 0.3350609915711322,
+      "weeklyStartLevel": 1.299283,
+      "latestRate": 1.303331,
+      "high": 1.303331,
+      "low": 1.299283,
+      "weeklyChange": 0.0040480000000000516,
+      "weeklyChangePercent": 0.3115564507501485,
       "direction": "up",
-      "rangePercent": 0.3350609915711322,
+      "rangePercent": 0.3115564507501485,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.298868
-        },
         {
           "date": "2026-12-27",
           "rate": 1.299283
@@ -859,6 +855,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.30322
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.303331
         }
       ],
       "statements": [
@@ -881,10 +881,6 @@
       "rangePercent": 0,
       "observations": [
         {
-          "date": "2026-12-26",
-          "rate": 3.75
-        },
-        {
           "date": "2026-12-27",
           "rate": 3.75
         },
@@ -906,6 +902,10 @@
         },
         {
           "date": "2027-01-01",
+          "rate": 3.75
+        },
+        {
+          "date": "2027-01-02",
           "rate": 3.75
         }
       ],
@@ -929,10 +929,6 @@
       "rangePercent": 0,
       "observations": [
         {
-          "date": "2026-12-26",
-          "rate": 3.64
-        },
-        {
           "date": "2026-12-27",
           "rate": 3.64
         },
@@ -955,6 +951,10 @@
         {
           "date": "2027-01-01",
           "rate": 3.64
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 3.64
         }
       ],
       "statements": [
@@ -967,19 +967,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.311779,
-      "latestRate": 0.312347,
+      "weeklyStartLevel": 0.311721,
+      "latestRate": 0.312147,
       "high": 0.312347,
       "low": 0.311233,
-      "weeklyChange": 0.0005680000000000129,
-      "weeklyChangePercent": 0.18218032644918772,
+      "weeklyChange": 0.00042599999999998195,
+      "weeklyChangePercent": 0.13666066771246788,
       "direction": "up",
       "rangePercent": 0.357931196242045,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.311779
-        },
         {
           "date": "2026-12-27",
           "rate": 0.311721
@@ -1003,10 +999,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.312347
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.312147
         }
       ],
       "statements": [
-        "USD/KWD closed the 6-day observation period 0.2% above the period's starting level.",
+        "USD/KWD closed the 6-day observation period 0.1% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -1024,10 +1024,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.376
-        },
         {
           "date": "2026-12-27",
           "rate": 0.376
@@ -1050,6 +1046,10 @@
         },
         {
           "date": "2027-01-01",
+          "rate": 0.376
+        },
+        {
+          "date": "2027-01-02",
           "rate": 0.376
         }
       ],
@@ -1073,10 +1073,6 @@
       "rangePercent": 0,
       "observations": [
         {
-          "date": "2026-12-26",
-          "rate": 0.384497
-        },
-        {
           "date": "2026-12-27",
           "rate": 0.384497
         },
@@ -1099,6 +1095,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.384497
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.384497
         }
       ],
       "statements": [
@@ -1111,19 +1111,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.836651,
-      "latestRate": 0.832794,
+      "weeklyStartLevel": 0.836893,
+      "latestRate": 0.832306,
       "high": 0.836893,
-      "low": 0.832794,
-      "weeklyChange": -0.0038569999999999993,
-      "weeklyChangePercent": -0.46100464829421095,
+      "low": 0.832306,
+      "weeklyChange": -0.004587000000000008,
+      "weeklyChangePercent": -0.5480987414161675,
       "direction": "down",
-      "rangePercent": 0.4921985509021395,
+      "rangePercent": 0.5511194200210028,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.836651
-        },
         {
           "date": "2026-12-27",
           "rate": 0.836893
@@ -1147,11 +1143,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.832794
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.832306
         }
       ],
       "statements": [
         "EUR/GBP closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -1159,19 +1159,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.652061,
-      "latestRate": 0.647946,
-      "high": 0.652061,
+      "weeklyStartLevel": 0.652046,
+      "latestRate": 0.647929,
+      "high": 0.652046,
       "low": 0.647348,
-      "weeklyChange": -0.00411499999999998,
-      "weeklyChangePercent": -0.6310759269454821,
+      "weeklyChange": -0.004117000000000037,
+      "weeklyChangePercent": -0.6313971713652161,
       "direction": "down",
-      "rangePercent": 0.7280473562905836,
+      "rangePercent": 0.7257302100261342,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.652061
-        },
         {
           "date": "2026-12-27",
           "rate": 0.652046
@@ -1195,6 +1191,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.647946
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.647929
         }
       ],
       "statements": [
@@ -1207,19 +1207,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.53896,
-      "latestRate": 0.532909,
+      "weeklyStartLevel": 0.539105,
+      "latestRate": 0.532728,
       "high": 0.539106,
-      "low": 0.532909,
-      "weeklyChange": -0.006051000000000029,
-      "weeklyChangePercent": -1.1227178269259368,
+      "low": 0.532728,
+      "weeklyChange": -0.006376999999999966,
+      "weeklyChangePercent": -1.1828864506914176,
       "direction": "down",
-      "rangePercent": 1.1628627026377878,
+      "rangePercent": 1.197233860431589,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.53896
-        },
         {
           "date": "2026-12-27",
           "rate": 0.539105
@@ -1243,10 +1239,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.532909
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.532728
         }
       ],
       "statements": [
-        "NZD/USD closed the 6-day observation period 1.1% below the period's starting level.",
+        "NZD/USD closed the 6-day observation period 1.2% below the period's starting level.",
         "The pair traded within a 1.2% high-low range during the period."
       ]
     },
@@ -1255,19 +1255,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 276.446054,
-      "latestRate": 276.208039,
+      "weeklyStartLevel": 276.44303,
+      "latestRate": 276.22695,
       "high": 276.676918,
       "low": 276.208039,
-      "weeklyChange": -0.23801500000001852,
-      "weeklyChangePercent": -0.08609817233998882,
+      "weeklyChange": -0.21608000000003358,
+      "weeklyChangePercent": -0.0781643870710119,
       "direction": "down",
       "rangePercent": 0.16975573980307482,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 276.446054
-        },
         {
           "date": "2026-12-27",
           "rate": 276.44303
@@ -1291,6 +1287,10 @@
         {
           "date": "2027-01-01",
           "rate": 276.208039
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 276.22695
         }
       ],
       "statements": [
@@ -1303,19 +1303,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 124.935457,
-      "latestRate": 125.25188,
+      "weeklyStartLevel": 124.934647,
+      "latestRate": 125.24523,
       "high": 125.409098,
       "low": 124.934647,
-      "weeklyChange": 0.31642300000000034,
-      "weeklyChangePercent": 0.2532691740183896,
+      "weeklyChange": 0.31058300000000827,
+      "weeklyChangePercent": 0.24859637214967942,
       "direction": "up",
       "rangePercent": 0.37975934730099487,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 124.935457
-        },
         {
           "date": "2026-12-27",
           "rate": 124.934647
@@ -1339,10 +1335,14 @@
         {
           "date": "2027-01-01",
           "rate": 125.25188
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 125.24523
         }
       ],
       "statements": [
-        "USD/BDT closed the 6-day observation period 0.3% above the period's starting level.",
+        "USD/BDT closed the 6-day observation period 0.2% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -1351,19 +1351,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 333.242067,
-      "latestRate": 333.909095,
-      "high": 333.909095,
+      "weeklyStartLevel": 333.240176,
+      "latestRate": 334.056328,
+      "high": 334.056328,
       "low": 333.240176,
-      "weeklyChange": 0.6670279999999593,
-      "weeklyChangePercent": 0.20016320448521266,
+      "weeklyChange": 0.8161519999999882,
+      "weeklyChangePercent": 0.24491404661843302,
       "direction": "up",
-      "rangePercent": 0.20073179891729495,
+      "rangePercent": 0.24491404661843302,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 333.242067
-        },
         {
           "date": "2026-12-27",
           "rate": 333.240176
@@ -1387,6 +1383,10 @@
         {
           "date": "2027-01-01",
           "rate": 333.909095
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 334.056328
         }
       ],
       "statements": [
@@ -1399,19 +1399,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.533599,
-      "latestRate": 1.543339,
+      "weeklyStartLevel": 1.533635,
+      "latestRate": 1.543379,
       "high": 1.544765,
-      "low": 1.533599,
-      "weeklyChange": 0.009740000000000082,
-      "weeklyChangePercent": 0.6351073520522694,
+      "low": 1.533635,
+      "weeklyChange": 0.009743999999999975,
+      "weeklyChangePercent": 0.6353532620212746,
       "direction": "up",
-      "rangePercent": 0.728091241582709,
+      "rangePercent": 0.7257267863605005,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.533599
-        },
         {
           "date": "2026-12-27",
           "rate": 1.533635
@@ -1435,6 +1431,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.543339
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.543379
         }
       ],
       "statements": [
@@ -1447,19 +1447,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.934596,
-      "latestRate": 0.945885,
-      "high": 0.945885,
+      "weeklyStartLevel": 0.934427,
+      "latestRate": 0.946846,
+      "high": 0.946846,
       "low": 0.934427,
-      "weeklyChange": 0.011288999999999993,
-      "weeklyChangePercent": 1.2079015959837185,
+      "weeklyChange": 0.012418999999999958,
+      "weeklyChangePercent": 1.3290497813098248,
       "direction": "up",
-      "rangePercent": 1.2262060064617104,
+      "rangePercent": 1.3290497813098248,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.934596
-        },
         {
           "date": "2026-12-27",
           "rate": 0.934427
@@ -1483,11 +1479,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.945885
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.946846
         }
       ],
       "statements": [
-        "USD/EUR closed the 6-day observation period 1.2% above the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "USD/EUR closed the 6-day observation period 1.3% above the period's starting level.",
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -1495,19 +1495,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.781931,
-      "latestRate": 0.787727,
-      "high": 0.787727,
-      "low": 0.781931,
-      "weeklyChange": 0.005795999999999912,
-      "weeklyChangePercent": 0.7412418742830137,
+      "weeklyStartLevel": 0.782015,
+      "latestRate": 0.788066,
+      "high": 0.788066,
+      "low": 0.782006,
+      "weeklyChange": 0.006051000000000029,
+      "weeklyChangePercent": 0.7737703240986463,
       "direction": "up",
-      "rangePercent": 0.7412418742830137,
+      "rangePercent": 0.7749301156257197,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.781931
-        },
         {
           "date": "2026-12-27",
           "rate": 0.782015
@@ -1531,11 +1527,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.787727
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.788066
         }
       ],
       "statements": [
-        "USD/GBP closed the 6-day observation period 0.7% above the period's starting level.",
-        "The pair traded within a 0.7% high-low range during the period."
+        "USD/GBP closed the 6-day observation period 0.8% above the period's starting level.",
+        "The pair traded within a 0.8% high-low range during the period."
       ]
     },
     {
@@ -1543,19 +1543,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 82.168783,
-      "latestRate": 83.589797,
-      "high": 83.589797,
+      "weeklyStartLevel": 82.174129,
+      "latestRate": 83.71118,
+      "high": 83.71118,
       "low": 82.017339,
-      "weeklyChange": 1.4210139999999996,
-      "weeklyChangePercent": 1.7293842602001293,
+      "weeklyChange": 1.5370510000000053,
+      "weeklyChangePercent": 1.8704804282136116,
       "direction": "up",
-      "rangePercent": 1.9172263074762732,
+      "rangePercent": 2.065223062162492,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 82.168783
-        },
         {
           "date": "2026-12-27",
           "rate": 82.174129
@@ -1579,11 +1575,15 @@
         {
           "date": "2027-01-01",
           "rate": 83.589797
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 83.71118
         }
       ],
       "statements": [
-        "USD/RUB closed the 6-day observation period 1.7% above the period's starting level.",
-        "The pair traded within a 1.9% high-low range during the period."
+        "USD/RUB closed the 6-day observation period 1.9% above the period's starting level.",
+        "The pair traded within a 2.1% high-low range during the period."
       ]
     },
     {
@@ -1591,19 +1591,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 459.550885,
-      "latestRate": 452.954818,
-      "high": 459.550885,
+      "weeklyStartLevel": 459.514398,
+      "latestRate": 452.98325,
+      "high": 459.514398,
       "low": 452.527123,
-      "weeklyChange": -6.596067000000005,
-      "weeklyChangePercent": -1.4353289734171668,
+      "weeklyChange": -6.53114800000003,
+      "weeklyChangePercent": -1.4213152032724836,
       "direction": "down",
-      "rangePercent": 1.5521195621240091,
+      "rangePercent": 1.5440566200050754,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 459.550885
-        },
         {
           "date": "2026-12-27",
           "rate": 459.514398
@@ -1627,11 +1623,15 @@
         {
           "date": "2027-01-01",
           "rate": 452.954818
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 452.98325
         }
       ],
       "statements": [
         "USD/KZT closed the 6-day observation period 1.4% below the period's starting level.",
-        "The pair traded within a 1.6% high-low range during the period."
+        "The pair traded within a 1.5% high-low range during the period."
       ]
     },
     {
@@ -1639,19 +1639,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 12065.520342,
-      "latestRate": 12281.980561,
+      "weeklyStartLevel": 12061.923094,
+      "latestRate": 12282.806045,
       "high": 12303.855735,
       "low": 12045.508948,
-      "weeklyChange": 216.4602190000005,
-      "weeklyChangePercent": 1.7940396507103291,
+      "weeklyChange": 220.8829509999996,
+      "weeklyChangePercent": 1.8312415796273322,
       "direction": "up",
       "rangePercent": 2.1447560922105637,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 12065.520342
-        },
         {
           "date": "2026-12-27",
           "rate": 12061.923094
@@ -1675,6 +1671,10 @@
         {
           "date": "2027-01-01",
           "rate": 12281.980561
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 12282.806045
         }
       ],
       "statements": [
@@ -1687,19 +1687,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.648182,
-      "latestRate": 5.71724,
-      "high": 5.71724,
-      "low": 5.648182,
-      "weeklyChange": 0.06905800000000006,
-      "weeklyChangePercent": 1.2226589015722238,
+      "weeklyStartLevel": 5.648306,
+      "latestRate": 5.717397,
+      "high": 5.717397,
+      "low": 5.648306,
+      "weeklyChange": 0.06909100000000024,
+      "weeklyChangePercent": 1.2232163059154415,
       "direction": "up",
-      "rangePercent": 1.2226589015722238,
+      "rangePercent": 1.2232163059154415,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 5.648182
-        },
         {
           "date": "2026-12-27",
           "rate": 5.648306
@@ -1723,6 +1719,10 @@
         {
           "date": "2027-01-01",
           "rate": 5.71724
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 5.717397
         }
       ],
       "statements": [
@@ -1735,19 +1735,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 19.87252,
-      "latestRate": 20.021312,
-      "high": 20.021312,
+      "weeklyStartLevel": 19.862699,
+      "latestRate": 20.028411,
+      "high": 20.028411,
       "low": 19.861326,
-      "weeklyChange": 0.14879200000000026,
-      "weeklyChangePercent": 0.7487324204479364,
+      "weeklyChange": 0.1657119999999992,
+      "weeklyChangePercent": 0.8342874248862111,
       "direction": "up",
-      "rangePercent": 0.8055152007474402,
+      "rangePercent": 0.8412580308082158,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 19.87252
-        },
         {
           "date": "2026-12-27",
           "rate": 19.862699
@@ -1771,10 +1767,14 @@
         {
           "date": "2027-01-01",
           "rate": 20.021312
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 20.028411
         }
       ],
       "statements": [
-        "USD/MXN closed the 6-day observation period 0.7% above the period's starting level.",
+        "USD/MXN closed the 6-day observation period 0.8% above the period's starting level.",
         "The pair traded within a 0.8% high-low range during the period."
       ]
     },
@@ -1792,10 +1792,6 @@
       "direction": "down",
       "rangePercent": 0.07312109184340856,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1629.9277
-        },
         {
           "date": "2026-12-27",
           "rate": 1629.9277
@@ -1819,6 +1815,10 @@
         {
           "date": "2027-01-01",
           "rate": 1628.805
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1628.805
         }
       ],
       "statements": [
@@ -1831,19 +1831,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 17.734878,
-      "latestRate": 18.019028,
-      "high": 18.019028,
-      "low": 17.734878,
-      "weeklyChange": 0.28415000000000035,
-      "weeklyChangePercent": 1.6022100631309693,
+      "weeklyStartLevel": 17.737802,
+      "latestRate": 18.019336,
+      "high": 18.019336,
+      "low": 17.737802,
+      "weeklyChange": 0.2815340000000006,
+      "weeklyChangePercent": 1.5871977824535457,
       "direction": "up",
-      "rangePercent": 1.6022100631309693,
+      "rangePercent": 1.5871977824535457,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 17.734878
-        },
         {
           "date": "2026-12-27",
           "rate": 17.737802
@@ -1867,6 +1863,10 @@
         {
           "date": "2027-01-01",
           "rate": 18.019028
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 18.019336
         }
       ],
       "statements": [
@@ -1879,19 +1879,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1395.397551,
-      "latestRate": 1388.940184,
+      "weeklyStartLevel": 1395.269188,
+      "latestRate": 1388.621653,
       "high": 1396.687031,
       "low": 1387.9896,
-      "weeklyChange": -6.4573669999999765,
-      "weeklyChangePercent": -0.462761812601173,
+      "weeklyChange": -6.647535000000062,
+      "weeklyChangePercent": -0.47643387076645327,
       "direction": "down",
       "rangePercent": 0.6266207614235599,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1395.397551
-        },
         {
           "date": "2026-12-27",
           "rate": 1395.269188
@@ -1915,6 +1911,10 @@
         {
           "date": "2027-01-01",
           "rate": 1388.940184
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1388.621653
         }
       ],
       "statements": [
@@ -1927,19 +1927,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 129.986304,
-      "latestRate": 130.076109,
+      "weeklyStartLevel": 129.964789,
+      "latestRate": 130.068063,
       "high": 130.135953,
       "low": 129.922545,
-      "weeklyChange": 0.08980500000001257,
-      "weeklyChangePercent": 0.06908804792235078,
+      "weeklyChange": 0.10327399999999898,
+      "weeklyChangePercent": 0.07946306133732806,
       "direction": "up",
       "rangePercent": 0.16425786610013443,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 129.986304
-        },
         {
           "date": "2026-12-27",
           "rate": 129.964789
@@ -1963,6 +1959,10 @@
         {
           "date": "2027-01-01",
           "rate": 130.076109
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 130.068063
         }
       ],
       "statements": [
@@ -1975,19 +1975,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 53.877406,
-      "latestRate": 53.362408,
+      "weeklyStartLevel": 53.878254,
+      "latestRate": 53.339942,
       "high": 53.881803,
-      "low": 53.362408,
-      "weeklyChange": -0.5149979999999985,
-      "weeklyChangePercent": -0.95587007288361,
+      "low": 53.339942,
+      "weeklyChange": -0.5383119999999977,
+      "weeklyChangePercent": -0.9991266606375138,
       "direction": "down",
-      "rangePercent": 0.9733350114185173,
+      "rangePercent": 1.0158634968144458,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 53.877406
-        },
         {
           "date": "2026-12-27",
           "rate": 53.878254
@@ -2011,6 +2007,10 @@
         {
           "date": "2027-01-01",
           "rate": 53.362408
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 53.339942
         }
       ],
       "statements": [
@@ -2023,19 +2023,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 33.938962,
-      "latestRate": 34.070506,
-      "high": 34.070506,
+      "weeklyStartLevel": 33.931489,
+      "latestRate": 34.072413,
+      "high": 34.072413,
       "low": 33.931489,
-      "weeklyChange": 0.1315440000000052,
-      "weeklyChangePercent": 0.3875899327740348,
+      "weeklyChange": 0.14092399999999827,
+      "weeklyChangePercent": 0.4153192334117677,
       "direction": "up",
-      "rangePercent": 0.4096990851182588,
+      "rangePercent": 0.4153192334117677,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 33.938962
-        },
         {
           "date": "2026-12-27",
           "rate": 33.931489
@@ -2059,6 +2055,10 @@
         {
           "date": "2027-01-01",
           "rate": 34.070506
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 34.072413
         }
       ],
       "statements": [
@@ -2071,19 +2071,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 4.158549,
-      "latestRate": 4.179677,
+      "weeklyStartLevel": 4.158475,
+      "latestRate": 4.179382,
       "high": 4.179677,
       "low": 4.158475,
-      "weeklyChange": 0.021128000000000036,
-      "weeklyChangePercent": 0.5080618263726131,
+      "weeklyChange": 0.02090700000000023,
+      "weeklyChangePercent": 0.5027564191199955,
       "direction": "up",
       "rangePercent": 0.5098503658191939,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 4.158549
-        },
         {
           "date": "2026-12-27",
           "rate": 4.158475
@@ -2107,6 +2103,10 @@
         {
           "date": "2027-01-01",
           "rate": 4.179677
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 4.179382
         }
       ],
       "statements": [
@@ -2119,19 +2119,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 18430.876768,
-      "latestRate": 18496.743987,
-      "high": 18498.618612,
-      "low": 18430.876768,
-      "weeklyChange": 65.86721900000339,
-      "weeklyChangePercent": 0.3573743117547353,
+      "weeklyStartLevel": 18431.033576,
+      "latestRate": 18504.276371,
+      "high": 18504.276371,
+      "low": 18431.033576,
+      "weeklyChange": 73.2427949999983,
+      "weeklyChangePercent": 0.39738843021463277,
       "direction": "up",
-      "rangePercent": 0.36754542311093236,
+      "rangePercent": 0.39738843021463277,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 18430.876768
-        },
         {
           "date": "2026-12-27",
           "rate": 18431.033576
@@ -2155,6 +2151,10 @@
         {
           "date": "2027-01-01",
           "rate": 18496.743987
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 18504.276371
         }
       ],
       "statements": [
@@ -2167,19 +2167,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 64.107086,
-      "latestRate": 64.326339,
+      "weeklyStartLevel": 64.112743,
+      "latestRate": 64.338199,
       "high": 64.353166,
-      "low": 64.107086,
-      "weeklyChange": 0.21925300000000902,
-      "weeklyChangePercent": 0.3420105540283161,
+      "low": 64.112743,
+      "weeklyChange": 0.22545600000000832,
+      "weeklyChangePercent": 0.351655520338614,
       "direction": "up",
-      "rangePercent": 0.3838577220621232,
+      "rangePercent": 0.3750003333970705,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 64.107086
-        },
         {
           "date": "2026-12-27",
           "rate": 64.112743
@@ -2203,10 +2199,14 @@
         {
           "date": "2027-01-01",
           "rate": 64.326339
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 64.338199
         }
       ],
       "statements": [
-        "USD/PHP closed the 6-day observation period 0.3% above the period's starting level.",
+        "USD/PHP closed the 6-day observation period 0.4% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -2215,19 +2215,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 25963.438202,
-      "latestRate": 26007.244699,
+      "weeklyStartLevel": 25961.012891,
+      "latestRate": 25986.895809,
       "high": 26007.244699,
       "low": 25920.443186,
-      "weeklyChange": 43.80649699999776,
-      "weeklyChangePercent": 0.1687237901974912,
+      "weeklyChange": 25.882918000002974,
+      "weeklyChangePercent": 0.09969918395971329,
       "direction": "up",
       "rangePercent": 0.3348766546047378,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 25963.438202
-        },
         {
           "date": "2026-12-27",
           "rate": 25961.012891
@@ -2251,10 +2247,14 @@
         {
           "date": "2027-01-01",
           "rate": 26007.244699
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 25986.895809
         }
       ],
       "statements": [
-        "USD/VND closed the 6-day observation period 0.2% above the period's starting level.",
+        "USD/VND closed the 6-day observation period 0.1% above the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -2263,19 +2263,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.855426,
-      "latestRate": 1.876492,
-      "high": 1.876492,
+      "weeklyStartLevel": 1.854927,
+      "latestRate": 1.877131,
+      "high": 1.877131,
       "low": 1.854924,
-      "weeklyChange": 0.02106600000000003,
-      "weeklyChangePercent": 1.1353726853024604,
+      "weeklyChange": 0.022204000000000113,
+      "weeklyChangePercent": 1.1970282388471414,
       "direction": "up",
-      "rangePercent": 1.1627430557801846,
+      "rangePercent": 1.197191906514773,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.855426
-        },
         {
           "date": "2026-12-27",
           "rate": 1.854927
@@ -2299,10 +2295,14 @@
         {
           "date": "2027-01-01",
           "rate": 1.876492
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.877131
         }
       ],
       "statements": [
-        "USD/NZD closed the 6-day observation period 1.1% above the period's starting level.",
+        "USD/NZD closed the 6-day observation period 1.2% above the period's starting level.",
         "The pair traded within a 1.2% high-low range during the period."
       ]
     },
@@ -2311,19 +2311,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.97425,
-      "latestRate": 2.950087,
+      "weeklyStartLevel": 2.974063,
+      "latestRate": 2.948883,
       "high": 2.974679,
       "low": 2.948534,
-      "weeklyChange": -0.024163000000000157,
-      "weeklyChangePercent": -0.8124064890308533,
+      "weeklyChange": -0.025180000000000202,
+      "weeklyChangePercent": -0.8466532148108564,
       "direction": "down",
       "rangePercent": 0.8867118371366951,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 2.97425
-        },
         {
           "date": "2026-12-27",
           "rate": 2.974063
@@ -2347,6 +2343,10 @@
         {
           "date": "2027-01-01",
           "rate": 2.950087
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 2.948883
         }
       ],
       "statements": [
@@ -2359,19 +2359,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.344166,
-      "latestRate": 1.337774,
+      "weeklyStartLevel": 1.344087,
+      "latestRate": 1.337066,
       "high": 1.346194,
       "low": 1.33624,
-      "weeklyChange": -0.006391999999999953,
-      "weeklyChangePercent": -0.47553650367588185,
+      "weeklyChange": -0.007020999999999944,
+      "weeklyChangePercent": -0.5223620197204455,
       "direction": "down",
       "rangePercent": 0.7449260611865979,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.344166
-        },
         {
           "date": "2026-12-27",
           "rate": 1.344087
@@ -2395,6 +2391,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.337774
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.337066
         }
       ],
       "statements": [
@@ -2407,19 +2407,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.585312,
-      "latestRate": 3.566373,
-      "high": 3.585312,
+      "weeklyStartLevel": 3.585105,
+      "latestRate": 3.566246,
+      "high": 3.585105,
       "low": 3.560126,
-      "weeklyChange": -0.01893900000000004,
-      "weeklyChangePercent": -0.5282385466034766,
+      "weeklyChange": -0.01885899999999996,
+      "weeklyChangePercent": -0.5260375916465476,
       "direction": "down",
-      "rangePercent": 0.707446871262426,
+      "rangePercent": 0.7016324703114464,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 3.585312
-        },
         {
           "date": "2026-12-27",
           "rate": 3.585105
@@ -2443,6 +2439,10 @@
         {
           "date": "2027-01-01",
           "rate": 3.566373
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 3.566246
         }
       ],
       "statements": [
@@ -2455,19 +2455,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.071962,
+      "weeklyStartLevel": 0.071977,
       "latestRate": 0.071307,
       "high": 0.071977,
       "low": 0.071192,
-      "weeklyChange": -0.0006550000000000028,
-      "weeklyChangePercent": -0.9102026069314398,
+      "weeklyChange": -0.0006700000000000039,
+      "weeklyChangePercent": -0.9308529113466857,
       "direction": "down",
       "rangePercent": 1.1026519833689095,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.071962
-        },
         {
           "date": "2026-12-27",
           "rate": 0.071977
@@ -2491,6 +2487,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.071307
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.071307
         }
       ],
       "statements": [
@@ -2503,19 +2503,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.741799,
-      "latestRate": 1.738156,
+      "weeklyStartLevel": 1.741967,
+      "latestRate": 1.738099,
       "high": 1.741967,
       "low": 1.732611,
-      "weeklyChange": -0.003643000000000063,
-      "weeklyChangePercent": -0.20915157259821957,
+      "weeklyChange": -0.0038679999999999826,
+      "weeklyChangePercent": -0.2220478344308464,
       "direction": "down",
       "rangePercent": 0.5399942629938366,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.741799
-        },
         {
           "date": "2026-12-27",
           "rate": 1.741967
@@ -2539,6 +2535,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.738156
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.738099
         }
       ],
       "statements": [
@@ -2551,19 +2551,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.0165,
-      "latestRate": 0.016484,
+      "weeklyStartLevel": 0.016499,
+      "latestRate": 0.016476,
       "high": 0.016518,
       "low": 0.016423,
-      "weeklyChange": -0.000016000000000002124,
-      "weeklyChangePercent": -0.09696969696970983,
+      "weeklyChange": -0.000022999999999998716,
+      "weeklyChangePercent": -0.1394023880235088,
       "direction": "down",
       "rangePercent": 0.5784570419533662,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.0165
-        },
         {
           "date": "2026-12-27",
           "rate": 0.016499
@@ -2587,6 +2583,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.016484
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.016476
         }
       ],
       "statements": [
@@ -2599,19 +2599,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.013974,
-      "latestRate": 0.013919,
+      "weeklyStartLevel": 0.013978,
+      "latestRate": 0.013914,
       "high": 0.013978,
       "low": 0.013887,
-      "weeklyChange": -0.000054999999999999494,
-      "weeklyChangePercent": -0.3935880921711714,
+      "weeklyChange": -0.00006400000000000156,
+      "weeklyChangePercent": -0.4578623551295003,
       "direction": "down",
       "rangePercent": 0.6552891193202334,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.013974
-        },
         {
           "date": "2026-12-27",
           "rate": 0.013978
@@ -2635,10 +2631,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.013919
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.013914
         }
       ],
       "statements": [
-        "INR/SGD closed the 6-day observation period 0.4% below the period's starting level.",
+        "INR/SGD closed the 6-day observation period 0.5% below the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -2647,19 +2647,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.08433,
-      "latestRate": 0.083767,
-      "high": 0.08433,
+      "weeklyStartLevel": 0.084326,
+      "latestRate": 0.083715,
+      "high": 0.084326,
       "low": 0.083623,
-      "weeklyChange": -0.0005630000000000079,
-      "weeklyChangePercent": -0.6676153207636759,
+      "weeklyChange": -0.0006110000000000004,
+      "weeklyChangePercent": -0.72456893484809,
       "direction": "down",
-      "rangePercent": 0.8454611769489248,
+      "rangePercent": 0.8406778039534522,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.08433
-        },
         {
           "date": "2026-12-27",
           "rate": 0.084326
@@ -2683,6 +2679,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.083767
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.083715
         }
       ],
       "statements": [
@@ -2695,19 +2695,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.451934,
-      "latestRate": 0.453469,
+      "weeklyStartLevel": 0.451936,
+      "latestRate": 0.453414,
       "high": 0.453469,
-      "low": 0.451934,
-      "weeklyChange": 0.0015350000000000086,
-      "weeklyChangePercent": 0.3396513650223282,
+      "low": 0.451936,
+      "weeklyChange": 0.0014779999999999793,
+      "weeklyChangePercent": 0.32703745663102285,
       "direction": "up",
-      "rangePercent": 0.3396513650223282,
+      "rangePercent": 0.33920732139064086,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.451934
-        },
         {
           "date": "2026-12-27",
           "rate": 0.451936
@@ -2731,6 +2727,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.453469
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.453414
         }
       ],
       "statements": [
@@ -2743,19 +2743,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.205451,
-      "latestRate": 1.208904,
-      "high": 1.208904,
+      "weeklyStartLevel": 1.205457,
+      "latestRate": 1.209355,
+      "high": 1.209355,
       "low": 1.205024,
-      "weeklyChange": 0.0034529999999999283,
-      "weeklyChangePercent": 0.2864488062973881,
+      "weeklyChange": 0.003897999999999957,
+      "weeklyChangePercent": 0.3233628408147248,
       "direction": "up",
-      "rangePercent": 0.3219852882598092,
+      "rangePercent": 0.3594119287250596,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.205451
-        },
         {
           "date": "2026-12-27",
           "rate": 1.205457
@@ -2779,11 +2775,15 @@
         {
           "date": "2027-01-01",
           "rate": 1.208904
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.209355
         }
       ],
       "statements": [
         "PKR/LKR closed the 6-day observation period 0.3% above the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -2791,19 +2791,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.024195,
-      "latestRate": 0.024171,
+      "weeklyStartLevel": 0.024201,
+      "latestRate": 0.024181,
       "high": 0.024201,
       "low": 0.024145,
-      "weeklyChange": -0.000023999999999999716,
-      "weeklyChangePercent": -0.0991940483570974,
+      "weeklyChange": -0.000019999999999999185,
+      "weeklyChangePercent": -0.08264121317300602,
       "direction": "down",
       "rangePercent": 0.23193207703458477,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.024195
-        },
         {
           "date": "2026-12-27",
           "rate": 0.024201
@@ -2827,6 +2823,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.024171
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.024181
         }
       ],
       "statements": [
@@ -2839,19 +2839,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.585626,
-      "latestRate": 0.589188,
-      "high": 0.589188,
+      "weeklyStartLevel": 0.58572,
+      "latestRate": 0.589409,
+      "high": 0.589409,
       "low": 0.585315,
-      "weeklyChange": 0.003562000000000065,
-      "weeklyChangePercent": 0.6082380222189699,
+      "weeklyChange": 0.0036889999999999423,
+      "weeklyChangePercent": 0.6298231236768324,
       "direction": "up",
-      "rangePercent": 0.6616949847518029,
+      "rangePercent": 0.6994524315966498,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.585626
-        },
         {
           "date": "2026-12-27",
           "rate": 0.58572
@@ -2875,6 +2871,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.589188
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.589409
         }
       ],
       "statements": [
@@ -2888,18 +2888,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.005548,
-      "latestRate": 0.005588,
+      "latestRate": 0.005587,
       "high": 0.005588,
       "low": 0.005548,
-      "weeklyChange": 0.000040000000000000105,
-      "weeklyChangePercent": 0.7209805335255967,
+      "weeklyChange": 0.00003899999999999997,
+      "weeklyChangePercent": 0.7029560201874545,
       "direction": "up",
       "rangePercent": 0.7209805335255967,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.005548
-        },
         {
           "date": "2026-12-27",
           "rate": 0.005548
@@ -2923,6 +2919,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.005588
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.005587
         }
       ],
       "statements": [
@@ -2935,19 +2935,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.004698,
+      "weeklyStartLevel": 0.0047,
       "latestRate": 0.004718,
       "high": 0.004718,
       "low": 0.004697,
-      "weeklyChange": 0.000020000000000000052,
-      "weeklyChangePercent": 0.42571306939123144,
+      "weeklyChange": 0.000017999999999999787,
+      "weeklyChangePercent": 0.38297872340425076,
       "direction": "up",
       "rangePercent": 0.44709388971684455,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.004698
-        },
         {
           "date": "2026-12-27",
           "rate": 0.0047
@@ -2971,6 +2967,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.004718
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.004718
         }
       ],
       "statements": [
@@ -2984,18 +2984,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.028354,
-      "latestRate": 0.028395,
+      "latestRate": 0.028389,
       "high": 0.028395,
       "low": 0.02833,
-      "weeklyChange": 0.00004099999999999937,
-      "weeklyChangePercent": 0.14460040911335037,
+      "weeklyChange": 0.00003500000000000031,
+      "weeklyChangePercent": 0.12343937363335088,
       "direction": "up",
       "rangePercent": 0.2294387575008792,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.028354
-        },
         {
           "date": "2026-12-27",
           "rate": 0.028354
@@ -3019,6 +3015,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.028395
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.028389
         }
       ],
       "statements": [
@@ -3031,19 +3031,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.667314,
-      "latestRate": 2.665901,
+      "weeklyStartLevel": 2.667316,
+      "latestRate": 2.667218,
       "high": 2.667316,
       "low": 2.659433,
-      "weeklyChange": -0.0014130000000003307,
-      "weeklyChangePercent": -0.052974640406053826,
+      "weeklyChange": -0.00009799999999993148,
+      "weeklyChangePercent": -0.003674105355343404,
       "direction": "down",
       "rangePercent": 0.29641656699003455,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 2.667314
-        },
         {
           "date": "2026-12-27",
           "rate": 2.667316
@@ -3067,10 +3063,14 @@
         {
           "date": "2027-01-01",
           "rate": 2.665901
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 2.667218
         }
       ],
       "statements": [
-        "BDT/LKR closed the 6-day observation period 0.1% below the period's starting level.",
+        "BDT/LKR closed the 6-day observation period 0.0% below the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -3079,19 +3079,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.053536,
-      "latestRate": 0.053303,
+      "weeklyStartLevel": 0.053551,
+      "latestRate": 0.053331,
       "high": 0.053551,
       "low": 0.053278,
-      "weeklyChange": -0.0002329999999999971,
-      "weeklyChangePercent": -0.43522115959353913,
+      "weeklyChange": -0.00021999999999999797,
+      "weeklyChangePercent": -0.41082332729547155,
       "direction": "down",
       "rangePercent": 0.5124066218701948,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.053536
-        },
         {
           "date": "2026-12-27",
           "rate": 0.053551
@@ -3115,6 +3111,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.053303
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.053331
         }
       ],
       "statements": [
@@ -3127,19 +3127,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.295822,
-      "latestRate": 1.29929,
-      "high": 1.29929,
+      "weeklyStartLevel": 1.296023,
+      "latestRate": 1.299935,
+      "high": 1.299935,
       "low": 1.293368,
-      "weeklyChange": 0.0034680000000000266,
-      "weeklyChangePercent": 0.26762935032743895,
+      "weeklyChange": 0.003912000000000138,
+      "weeklyChangePercent": 0.30184649500820104,
       "direction": "up",
-      "rangePercent": 0.45787432501809094,
+      "rangePercent": 0.5077441223224937,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.295822
-        },
         {
           "date": "2026-12-27",
           "rate": 1.296023
@@ -3163,6 +3159,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.29929
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.299935
         }
       ],
       "statements": [
@@ -3176,18 +3176,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.012275,
-      "latestRate": 0.012322,
+      "latestRate": 0.012323,
       "high": 0.012329,
       "low": 0.012256,
-      "weeklyChange": 0.00004700000000000017,
-      "weeklyChangePercent": 0.38289205702647794,
+      "weeklyChange": 0.00004800000000000117,
+      "weeklyChangePercent": 0.39103869653768775,
       "direction": "up",
       "rangePercent": 0.5956266318537872,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.012275
-        },
         {
           "date": "2026-12-27",
           "rate": 0.012275
@@ -3211,6 +3207,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.012322
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.012323
         }
       ],
       "statements": [
@@ -3223,19 +3223,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.010396,
-      "latestRate": 0.010405,
-      "high": 0.010405,
+      "weeklyStartLevel": 0.0104,
+      "latestRate": 0.010406,
+      "high": 0.010406,
       "low": 0.010375,
-      "weeklyChange": 0.000008999999999998592,
-      "weeklyChangePercent": 0.08657175836858977,
+      "weeklyChange": 0.000006000000000000796,
+      "weeklyChangePercent": 0.05769230769231535,
       "direction": "up",
-      "rangePercent": 0.2891566265060123,
+      "rangePercent": 0.2987951807228894,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.010396
-        },
         {
           "date": "2026-12-27",
           "rate": 0.0104
@@ -3259,6 +3255,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.010405
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.010406
         }
       ],
       "statements": [
@@ -3272,18 +3272,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.062738,
-      "latestRate": 0.062616,
+      "latestRate": 0.062611,
       "high": 0.062738,
       "low": 0.062502,
-      "weeklyChange": -0.00012199999999999711,
-      "weeklyChangePercent": -0.19445949823073275,
+      "weeklyChange": -0.0001270000000000021,
+      "weeklyChangePercent": -0.2024291497975742,
       "direction": "down",
       "rangePercent": 0.3775879171866502,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.062738
-        },
         {
           "date": "2026-12-27",
           "rate": 0.062738
@@ -3307,6 +3303,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.062616
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.062611
         }
       ],
       "statements": [
@@ -3319,19 +3319,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.020071,
-      "latestRate": 0.019994,
+      "weeklyStartLevel": 0.020077,
+      "latestRate": 0.019995,
       "high": 0.020077,
       "low": 0.019994,
-      "weeklyChange": -0.00007699999999999721,
-      "weeklyChangePercent": -0.3836380847989498,
+      "weeklyChange": -0.00008200000000000221,
+      "weeklyChangePercent": -0.40842755391742896,
       "direction": "down",
       "rangePercent": 0.4151245373612071,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.020071
-        },
         {
           "date": "2026-12-27",
           "rate": 0.020077
@@ -3355,6 +3351,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.019994
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.019995
         }
       ],
       "statements": [
@@ -3367,19 +3367,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.485815,
-      "latestRate": 0.487374,
+      "weeklyStartLevel": 0.48589,
+      "latestRate": 0.487375,
       "high": 0.487453,
       "low": 0.485729,
-      "weeklyChange": 0.001558999999999977,
-      "weeklyChangePercent": 0.32090404783713494,
+      "weeklyChange": 0.001485000000000014,
+      "weeklyChangePercent": 0.30562472987713557,
       "direction": "up",
       "rangePercent": 0.3549304241665627,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.485815
-        },
         {
           "date": "2026-12-27",
           "rate": 0.48589
@@ -3403,6 +3399,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.487374
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.487375
         }
       ],
       "statements": [
@@ -3416,18 +3416,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.004602,
-      "latestRate": 0.004622,
+      "latestRate": 0.00462,
       "high": 0.004628,
       "low": 0.004602,
-      "weeklyChange": 0.000020000000000000052,
-      "weeklyChangePercent": 0.4345936549326391,
+      "weeklyChange": 0.000017999999999999787,
+      "weeklyChangePercent": 0.3911342894393695,
       "direction": "up",
       "rangePercent": 0.564971751412429,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.004602
-        },
         {
           "date": "2026-12-27",
           "rate": 0.004602
@@ -3451,6 +3447,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.004622
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.00462
         }
       ],
       "statements": [
@@ -3463,19 +3463,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.003898,
-      "latestRate": 0.003903,
+      "weeklyStartLevel": 0.003899,
+      "latestRate": 0.003902,
       "high": 0.003903,
       "low": 0.003895,
-      "weeklyChange": 0.000004999999999999796,
-      "weeklyChangePercent": 0.12827090815802453,
+      "weeklyChange": 0.0000029999999999999645,
+      "weeklyChangePercent": 0.07694280584765233,
       "direction": "up",
       "rangePercent": 0.20539152759948037,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.003898
-        },
         {
           "date": "2026-12-27",
           "rate": 0.003899
@@ -3499,6 +3495,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.003903
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.003902
         }
       ],
       "statements": [
@@ -3512,18 +3512,14 @@
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
       "weeklyStartLevel": 0.023521,
-      "latestRate": 0.023488,
+      "latestRate": 0.023474,
       "high": 0.023521,
-      "low": 0.023476,
-      "weeklyChange": -0.00003300000000000178,
-      "weeklyChangePercent": -0.14030015730624454,
+      "low": 0.023474,
+      "weeklyChange": -0.0000470000000000019,
+      "weeklyChangePercent": -0.1998214361634365,
       "direction": "down",
-      "rangePercent": 0.19168512523428138,
+      "rangePercent": 0.2002215216835729,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.023521
-        },
         {
           "date": "2026-12-27",
           "rate": 0.023521
@@ -3547,10 +3543,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.023488
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.023474
         }
       ],
       "statements": [
-        "LKR/HKD closed the 6-day observation period 0.1% below the period's starting level.",
+        "LKR/HKD closed the 6-day observation period 0.2% below the period's starting level.",
         "The pair traded within a 0.2% high-low range during the period."
       ]
     },
@@ -3559,19 +3559,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 24.204513,
-      "latestRate": 24.375553,
+      "weeklyStartLevel": 24.20183,
+      "latestRate": 24.374714,
       "high": 24.375553,
       "low": 24.20183,
-      "weeklyChange": 0.1710400000000014,
-      "weeklyChangePercent": 0.7066450789569756,
+      "weeklyChange": 0.17288399999999982,
+      "weeklyChangePercent": 0.714342675739809,
       "direction": "up",
       "rangePercent": 0.7178093557387972,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 24.204513
-        },
         {
           "date": "2026-12-27",
           "rate": 24.20183
@@ -3595,6 +3591,10 @@
         {
           "date": "2027-01-01",
           "rate": 24.375553
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 24.374714
         }
       ],
       "statements": [
@@ -3607,19 +3607,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.229286,
-      "latestRate": 0.231167,
+      "weeklyStartLevel": 0.229232,
+      "latestRate": 0.231062,
       "high": 0.231411,
       "low": 0.229232,
-      "weeklyChange": 0.0018810000000000215,
-      "weeklyChangePercent": 0.8203728095042967,
+      "weeklyChange": 0.0018299999999999983,
+      "weeklyChangePercent": 0.7983178613806093,
       "direction": "up",
       "rangePercent": 0.9505653660920004,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.229286
-        },
         {
           "date": "2026-12-27",
           "rate": 0.229232
@@ -3643,6 +3639,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.231167
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.231062
         }
       ],
       "statements": [
@@ -3655,19 +3655,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.194192,
-      "latestRate": 0.195201,
+      "weeklyStartLevel": 0.194203,
+      "latestRate": 0.195124,
       "high": 0.195201,
-      "low": 0.194192,
-      "weeklyChange": 0.0010090000000000099,
-      "weeklyChangePercent": 0.5195888605091918,
+      "low": 0.194203,
+      "weeklyChange": 0.0009210000000000051,
+      "weeklyChangePercent": 0.47424602091626045,
       "direction": "up",
-      "rangePercent": 0.5195888605091918,
+      "rangePercent": 0.5138952539353289,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.194192
-        },
         {
           "date": "2026-12-27",
           "rate": 0.194203
@@ -3691,6 +3687,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.195201
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.195124
         }
       ],
       "statements": [
@@ -3703,19 +3703,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.171879,
-      "latestRate": 1.174728,
+      "weeklyStartLevel": 1.171572,
+      "latestRate": 1.174001,
       "high": 1.174728,
       "low": 1.171368,
-      "weeklyChange": 0.0028490000000001015,
-      "weeklyChangePercent": 0.24311383683811227,
+      "weeklyChange": 0.0024290000000000145,
+      "weeklyChangePercent": 0.207328273465055,
       "direction": "up",
       "rangePercent": 0.28684410023152673,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.171879
-        },
         {
           "date": "2026-12-27",
           "rate": 1.171572
@@ -3739,6 +3735,10 @@
         {
           "date": "2027-01-01",
           "rate": 1.174728
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.174001
         }
       ],
       "statements": [
@@ -3751,19 +3751,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.009473,
-      "latestRate": 0.009484,
+      "weeklyStartLevel": 0.009472,
+      "latestRate": 0.00948,
       "high": 0.009509,
       "low": 0.009452,
-      "weeklyChange": 0.000010999999999998858,
-      "weeklyChangePercent": 0.11611949751925321,
+      "weeklyChange": 0.000008000000000001062,
+      "weeklyChangePercent": 0.08445945945947067,
       "direction": "up",
       "rangePercent": 0.603046974185355,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.009473
-        },
         {
           "date": "2026-12-27",
           "rate": 0.009472
@@ -3787,6 +3783,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.009484
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.00948
         }
       ],
       "statements": [
@@ -3799,19 +3799,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.008023,
-      "latestRate": 0.008008,
+      "weeklyStartLevel": 0.008024,
+      "latestRate": 0.008005,
       "high": 0.008025,
       "low": 0.007994,
-      "weeklyChange": -0.000015000000000001124,
-      "weeklyChangePercent": -0.18696248286178638,
+      "weeklyChange": -0.00001899999999999992,
+      "weeklyChangePercent": -0.23678963110667894,
       "direction": "down",
       "rangePercent": 0.3877908431323465,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.008023
-        },
         {
           "date": "2026-12-27",
           "rate": 0.008024
@@ -3835,6 +3831,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.008008
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.008005
         }
       ],
       "statements": [
@@ -3847,19 +3847,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.048416,
-      "latestRate": 0.048193,
-      "high": 0.048416,
-      "low": 0.048184,
-      "weeklyChange": -0.00022300000000000098,
-      "weeklyChangePercent": -0.46059153998678326,
+      "weeklyStartLevel": 0.048408,
+      "latestRate": 0.048165,
+      "high": 0.048408,
+      "low": 0.048165,
+      "weeklyChange": -0.00024300000000000016,
+      "weeklyChangePercent": -0.5019831432821025,
       "direction": "down",
-      "rangePercent": 0.48148763074880263,
+      "rangePercent": 0.5045157271877923,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.048416
-        },
         {
           "date": "2026-12-27",
           "rate": 0.048408
@@ -3883,6 +3879,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.048193
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.048165
         }
       ],
       "statements": [
@@ -3895,19 +3895,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.846941,
-      "latestRate": 0.844416,
+      "weeklyStartLevel": 0.847192,
+      "latestRate": 0.844466,
       "high": 0.847192,
       "low": 0.842948,
-      "weeklyChange": -0.0025249999999999995,
-      "weeklyChangePercent": -0.29813174707565215,
+      "weeklyChange": -0.002725999999999895,
+      "weeklyChangePercent": -0.3217688552299709,
       "direction": "down",
       "rangePercent": 0.503471151245381,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.846941
-        },
         {
           "date": "2026-12-27",
           "rate": 0.847192
@@ -3931,6 +3927,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.844416
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.844466
         }
       ],
       "statements": [
@@ -3943,19 +3943,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.110998,
-      "latestRate": 5.081731,
-      "high": 5.110998,
+      "weeklyStartLevel": 5.110862,
+      "latestRate": 5.080882,
+      "high": 5.110862,
       "low": 5.075874,
-      "weeklyChange": -0.029266999999999932,
-      "weeklyChangePercent": -0.5726278898954751,
+      "weeklyChange": -0.029980000000000118,
+      "weeklyChangePercent": -0.5865938074634008,
       "direction": "down",
-      "rangePercent": 0.6919793517333291,
+      "rangePercent": 0.6893000102051439,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 5.110998
-        },
         {
           "date": "2026-12-27",
           "rate": 5.110862
@@ -3979,6 +3975,10 @@
         {
           "date": "2027-01-01",
           "rate": 5.081731
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 5.080882
         }
       ],
       "statements": [
@@ -3991,19 +3991,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.034656,
-      "latestRate": 6.018042,
-      "high": 6.034656,
-      "low": 6.018042,
-      "weeklyChange": -0.016613999999999685,
-      "weeklyChangePercent": -0.27530981053434833,
+      "weeklyStartLevel": 6.03271,
+      "latestRate": 6.016681,
+      "high": 6.03271,
+      "low": 6.016681,
+      "weeklyChange": -0.016028999999999627,
+      "weeklyChangePercent": -0.26570148407597294,
       "direction": "down",
-      "rangePercent": 0.27606985793717764,
+      "rangePercent": 0.26640933763979885,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 6.034656
-        },
         {
           "date": "2026-12-27",
           "rate": 6.03271
@@ -4027,6 +4023,10 @@
         {
           "date": "2027-01-01",
           "rate": 6.018042
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 6.016681
         }
       ],
       "statements": [
@@ -4039,19 +4039,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.924089,
-      "latestRate": 0.922377,
-      "high": 0.924089,
+      "weeklyStartLevel": 0.923854,
+      "latestRate": 0.922167,
+      "high": 0.923854,
       "low": 0.920938,
-      "weeklyChange": -0.0017120000000000468,
-      "weeklyChangePercent": -0.18526354063299605,
+      "weeklyChange": -0.001686999999999994,
+      "weeklyChangePercent": -0.1826046106852375,
       "direction": "down",
-      "rangePercent": 0.34215115458369777,
+      "rangePercent": 0.3166336930390448,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.924089
-        },
         {
           "date": "2026-12-27",
           "rate": 0.923854
@@ -4075,6 +4071,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.922377
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.922167
         }
       ],
       "statements": [
@@ -4087,19 +4087,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 87.91904,
-      "latestRate": 88.372051,
-      "high": 88.372051,
+      "weeklyStartLevel": 87.940662,
+      "latestRate": 88.410555,
+      "high": 88.410555,
       "low": 87.398977,
-      "weeklyChange": 0.4530110000000036,
-      "weeklyChangePercent": 0.5152592657972649,
+      "weeklyChange": 0.469892999999999,
+      "weeklyChangePercent": 0.5343296142119092,
       "direction": "up",
-      "rangePercent": 1.1133700111844522,
+      "rangePercent": 1.1574254467532268,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 87.91904
-        },
         {
           "date": "2026-12-27",
           "rate": 87.940662
@@ -4123,11 +4119,15 @@
         {
           "date": "2027-01-01",
           "rate": 88.372051
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 88.410555
         }
       ],
       "statements": [
         "EUR/RUB closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 1.1% high-low range during the period."
+        "The pair traded within a 1.2% high-low range during the period."
       ]
     },
     {
@@ -4135,19 +4135,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 491.710734,
-      "latestRate": 478.868803,
+      "weeklyStartLevel": 491.760617,
+      "latestRate": 478.412804,
       "high": 491.760617,
-      "low": 478.868803,
-      "weeklyChange": -12.841930999999988,
-      "weeklyChangePercent": -2.61168408823062,
+      "low": 478.412804,
+      "weeklyChange": -13.34781300000003,
+      "weeklyChangePercent": -2.714290762328377,
       "direction": "down",
-      "rangePercent": 2.6921390408470627,
+      "rangePercent": 2.7900200179425028,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 491.710734
-        },
         {
           "date": "2026-12-27",
           "rate": 491.760617
@@ -4171,11 +4167,15 @@
         {
           "date": "2027-01-01",
           "rate": 478.868803
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 478.412804
         }
       ],
       "statements": [
-        "EUR/KZT closed the 6-day observation period 2.6% below the period's starting level.",
-        "The pair traded within a 2.7% high-low range during the period."
+        "EUR/KZT closed the 6-day observation period 2.7% below the period's starting level.",
+        "The pair traded within a 2.8% high-low range during the period."
       ]
     },
     {
@@ -4183,19 +4183,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 12909.878003,
-      "latestRate": 12984.644604,
+      "weeklyStartLevel": 12908.363194,
+      "latestRate": 12972.337682,
       "high": 13162.990994,
       "low": 12863.12795,
-      "weeklyChange": 74.76660099999935,
-      "weeklyChangePercent": 0.579142583552107,
+      "weeklyChange": 63.97448799999984,
+      "weeklyChangePercent": 0.4956049581075944,
       "direction": "up",
       "rangePercent": 2.3311829375062674,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 12909.878003
-        },
         {
           "date": "2026-12-27",
           "rate": 12908.363194
@@ -4219,10 +4215,14 @@
         {
           "date": "2027-01-01",
           "rate": 12984.644604
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 12972.337682
         }
       ],
       "statements": [
-        "EUR/UZS closed the 6-day observation period 0.6% above the period's starting level.",
+        "EUR/UZS closed the 6-day observation period 0.5% above the period's starting level.",
         "The pair traded within a 2.3% high-low range during the period."
       ]
     },
@@ -4231,19 +4231,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.104509,
-      "latestRate": 1.10757,
-      "high": 1.10757,
+      "weeklyStartLevel": 1.10391,
+      "latestRate": 1.107966,
+      "high": 1.107966,
       "low": 1.103304,
-      "weeklyChange": 0.0030609999999999804,
-      "weeklyChangePercent": 0.2771367186686555,
+      "weeklyChange": 0.0040560000000000596,
+      "weeklyChangePercent": 0.3674212571677093,
       "direction": "up",
-      "rangePercent": 0.38665680537729225,
+      "rangePercent": 0.4225489982815202,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.104509
-        },
         {
           "date": "2026-12-27",
           "rate": 1.10391
@@ -4267,10 +4263,14 @@
         {
           "date": "2027-01-01",
           "rate": 1.10757
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.107966
         }
       ],
       "statements": [
-        "GBP/CHF closed the 6-day observation period 0.3% above the period's starting level.",
+        "GBP/CHF closed the 6-day observation period 0.4% above the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -4279,19 +4279,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 105.084442,
-      "latestRate": 106.115186,
-      "high": 106.115186,
+      "weeklyStartLevel": 105.079991,
+      "latestRate": 106.223565,
+      "high": 106.223565,
       "low": 104.706494,
-      "weeklyChange": 1.0307439999999986,
-      "weeklyChangePercent": 0.9808721256758431,
+      "weeklyChange": 1.1435739999999868,
+      "weeklyChangePercent": 1.0882890159364276,
       "direction": "up",
-      "rangePercent": 1.3453721409103698,
+      "rangePercent": 1.4488795699720278,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 105.084442
-        },
         {
           "date": "2026-12-27",
           "rate": 105.079991
@@ -4315,11 +4311,15 @@
         {
           "date": "2027-01-01",
           "rate": 106.115186
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 106.223565
         }
       ],
       "statements": [
-        "GBP/RUB closed the 6-day observation period 1.0% above the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "GBP/RUB closed the 6-day observation period 1.1% above the period's starting level.",
+        "The pair traded within a 1.4% high-low range during the period."
       ]
     },
     {
@@ -4327,19 +4327,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 587.712835,
-      "latestRate": 575.014971,
-      "high": 587.712835,
-      "low": 575.014971,
-      "weeklyChange": -12.697864000000095,
-      "weeklyChangePercent": -2.1605558435694356,
+      "weeklyStartLevel": 587.603049,
+      "latestRate": 574.803697,
+      "high": 587.603049,
+      "low": 574.803697,
+      "weeklyChange": -12.799351999999999,
+      "weeklyChangePercent": -2.17823103909728,
       "direction": "down",
-      "rangePercent": 2.208266678329684,
+      "rangePercent": 2.2267344602691375,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 587.712835
-        },
         {
           "date": "2026-12-27",
           "rate": 587.603049
@@ -4363,6 +4359,10 @@
         {
           "date": "2027-01-01",
           "rate": 575.014971
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 574.803697
         }
       ],
       "statements": [
@@ -4375,19 +4375,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 15430.415653,
-      "latestRate": 15591.671431,
+      "weeklyStartLevel": 15424.158225,
+      "latestRate": 15586.011889,
       "high": 15733.710144,
       "low": 15387.07355,
-      "weeklyChange": 161.25577800000065,
-      "weeklyChangePercent": 1.045051420689689,
+      "weeklyChange": 161.8536640000002,
+      "weeklyChangePercent": 1.0493516835016792,
       "direction": "up",
       "rangePercent": 2.2527779104558934,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 15430.415653
-        },
         {
           "date": "2026-12-27",
           "rate": 15424.158225
@@ -4411,6 +4407,10 @@
         {
           "date": "2027-01-01",
           "rate": 15591.671431
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 15586.011889
         }
       ],
       "statements": [
@@ -4423,19 +4423,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 95.141299,
-      "latestRate": 95.808988,
-      "high": 95.808988,
+      "weeklyStartLevel": 95.188931,
+      "latestRate": 95.872622,
+      "high": 95.872622,
       "low": 94.642459,
-      "weeklyChange": 0.6676889999999958,
-      "weeklyChangePercent": 0.7017867182999002,
+      "weeklyChange": 0.6836910000000103,
+      "weeklyChangePercent": 0.718246326350708,
       "direction": "up",
-      "rangePercent": 1.232564128537697,
+      "rangePercent": 1.2998003359147765,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 95.141299
-        },
         {
           "date": "2026-12-27",
           "rate": 95.188931
@@ -4459,11 +4455,15 @@
         {
           "date": "2027-01-01",
           "rate": 95.808988
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 95.872622
         }
       ],
       "statements": [
         "CHF/RUB closed the 6-day observation period 0.7% above the period's starting level.",
-        "The pair traded within a 1.2% high-low range during the period."
+        "The pair traded within a 1.3% high-low range during the period."
       ]
     },
     {
@@ -4471,19 +4471,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 532.103149,
-      "latestRate": 519.16794,
+      "weeklyStartLevel": 532.292642,
+      "latestRate": 518.792017,
       "high": 532.292642,
-      "low": 519.16794,
-      "weeklyChange": -12.935208999999986,
-      "weeklyChangePercent": -2.430958926724936,
+      "low": 518.792017,
+      "weeklyChange": -13.500625000000014,
+      "weeklyChangePercent": -2.536316291969336,
       "direction": "down",
-      "rangePercent": 2.528026287601649,
+      "rangePercent": 2.602319341394186,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 532.103149
-        },
         {
           "date": "2026-12-27",
           "rate": 532.292642
@@ -4507,11 +4503,15 @@
         {
           "date": "2027-01-01",
           "rate": 519.16794
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 518.792017
         }
       ],
       "statements": [
-        "CHF/KZT closed the 6-day observation period 2.4% below the period's starting level.",
-        "The pair traded within a 2.5% high-low range during the period."
+        "CHF/KZT closed the 6-day observation period 2.5% below the period's starting level.",
+        "The pair traded within a 2.6% high-low range during the period."
       ]
     },
     {
@@ -4519,19 +4519,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 13970.381916,
-      "latestRate": 14077.365528,
+      "weeklyStartLevel": 13972.29975,
+      "latestRate": 14067.234776,
       "high": 14260.545133,
       "low": 13928.213411,
-      "weeklyChange": 106.983612,
-      "weeklyChangePercent": 0.7657887425215898,
+      "weeklyChange": 94.9350259999992,
+      "weeklyChangePercent": 0.6794516843943259,
       "direction": "up",
       "rangePercent": 2.386032667603552,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 13970.381916
-        },
         {
           "date": "2026-12-27",
           "rate": 13972.29975
@@ -4555,10 +4551,14 @@
         {
           "date": "2027-01-01",
           "rate": 14077.365528
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 14067.234776
         }
       ],
       "statements": [
-        "CHF/UZS closed the 6-day observation period 0.8% above the period's starting level.",
+        "CHF/UZS closed the 6-day observation period 0.7% above the period's starting level.",
         "The pair traded within a 2.4% high-low range during the period."
       ]
     },
@@ -4567,19 +4567,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 5.592767,
-      "latestRate": 5.418781,
-      "high": 5.592767,
-      "low": 5.418781,
-      "weeklyChange": -0.1739860000000002,
-      "weeklyChangePercent": -3.1109109319233252,
+      "weeklyStartLevel": 5.591959,
+      "latestRate": 5.411263,
+      "high": 5.591959,
+      "low": 5.411263,
+      "weeklyChange": -0.1806960000000002,
+      "weeklyChangePercent": -3.2313541640773864,
       "direction": "down",
-      "rangePercent": 3.2107959336241896,
+      "rangePercent": 3.3392573970254302,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 5.592767
-        },
         {
           "date": "2026-12-27",
           "rate": 5.591959
@@ -4603,11 +4599,15 @@
         {
           "date": "2027-01-01",
           "rate": 5.418781
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 5.411263
         }
       ],
       "statements": [
-        "RUB/KZT closed the 6-day observation period 3.1% below the period's starting level.",
-        "The pair traded within a 3.2% high-low range during the period."
+        "RUB/KZT closed the 6-day observation period 3.2% below the period's starting level.",
+        "The pair traded within a 3.3% high-low range during the period."
       ]
     },
     {
@@ -4615,19 +4615,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 146.838251,
-      "latestRate": 146.931575,
+      "weeklyStartLevel": 146.784922,
+      "latestRate": 146.728383,
       "high": 150.0153,
-      "low": 146.751251,
-      "weeklyChange": 0.09332399999999552,
-      "weeklyChangePercent": 0.0635556466822773,
-      "direction": "up",
-      "rangePercent": 2.2242052301141886,
+      "low": 146.728383,
+      "weeklyChange": -0.05653899999998657,
+      "weeklyChangePercent": -0.03851826143286473,
+      "direction": "down",
+      "rangePercent": 2.240137138293133,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 146.838251
-        },
         {
           "date": "2026-12-27",
           "rate": 146.784922
@@ -4651,10 +4647,14 @@
         {
           "date": "2027-01-01",
           "rate": 146.931575
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 146.728383
         }
       ],
       "statements": [
-        "RUB/UZS closed the 6-day observation period 0.1% above the period's starting level.",
+        "RUB/UZS closed the 6-day observation period 0.0% below the period's starting level.",
         "The pair traded within a 2.2% high-low range during the period."
       ]
     },
@@ -4663,19 +4663,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 26.255026,
-      "latestRate": 27.115244,
-      "high": 27.115244,
+      "weeklyStartLevel": 26.249282,
+      "latestRate": 27.115365,
+      "high": 27.115365,
       "low": 26.249282,
-      "weeklyChange": 0.8602179999999997,
-      "weeklyChangePercent": 3.2763936322135034,
+      "weeklyChange": 0.8660829999999997,
+      "weeklyChangePercent": 3.299454057448122,
       "direction": "up",
-      "rangePercent": 3.2989930924586797,
+      "rangePercent": 3.299454057448122,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 26.255026
-        },
         {
           "date": "2026-12-27",
           "rate": 26.249282
@@ -4699,6 +4695,10 @@
         {
           "date": "2027-01-01",
           "rate": 27.115244
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 27.115365
         }
       ],
       "statements": [
@@ -4711,19 +4711,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.518392,
-      "latestRate": 3.501919,
-      "high": 3.518392,
+      "weeklyStartLevel": 3.516576,
+      "latestRate": 3.503065,
+      "high": 3.516576,
       "low": 3.501919,
-      "weeklyChange": -0.01647299999999996,
-      "weeklyChangePercent": -0.4681968353725213,
+      "weeklyChange": -0.013511000000000273,
+      "weeklyChangePercent": -0.3842089578044175,
       "direction": "down",
-      "rangePercent": 0.47039922967949743,
+      "rangePercent": 0.4185419480005146,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 3.518392
-        },
         {
           "date": "2026-12-27",
           "rate": 3.516576
@@ -4747,11 +4743,15 @@
         {
           "date": "2027-01-01",
           "rate": 3.501919
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 3.503065
         }
       ],
       "statements": [
-        "BRL/MXN closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "BRL/MXN closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -4759,19 +4759,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 288.575634,
-      "latestRate": 284.893585,
-      "high": 288.575634,
-      "low": 284.893585,
-      "weeklyChange": -3.6820490000000063,
-      "weeklyChangePercent": -1.2759389796575848,
+      "weeklyStartLevel": 288.569298,
+      "latestRate": 284.885762,
+      "high": 288.569298,
+      "low": 284.885762,
+      "weeklyChange": -3.6835360000000037,
+      "weeklyChangePercent": -1.276482295770773,
       "direction": "down",
-      "rangePercent": 1.2924295926143814,
+      "rangePercent": 1.292987046506032,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 288.575634
-        },
         {
           "date": "2026-12-27",
           "rate": 288.569298
@@ -4795,6 +4791,10 @@
         {
           "date": "2027-01-01",
           "rate": 284.893585
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 284.885762
         }
       ],
       "statements": [
@@ -4807,19 +4807,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.139927,
-      "latestRate": 3.1517,
+      "weeklyStartLevel": 3.140376,
+      "latestRate": 3.151668,
       "high": 3.15821,
-      "low": 3.139927,
-      "weeklyChange": 0.011772999999999811,
-      "weeklyChangePercent": 0.37494502260720747,
+      "low": 3.140376,
+      "weeklyChange": 0.01129200000000008,
+      "weeklyChangePercent": 0.3595747770330712,
       "direction": "up",
-      "rangePercent": 0.5822746834560111,
+      "rangePercent": 0.5678937808721035,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 3.139927
-        },
         {
           "date": "2026-12-27",
           "rate": 3.140376
@@ -4843,6 +4839,10 @@
         {
           "date": "2027-01-01",
           "rate": 3.1517
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 3.151668
         }
       ],
       "statements": [
@@ -4855,19 +4855,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 247.052512,
-      "latestRate": 242.938933,
+      "weeklyStartLevel": 247.024362,
+      "latestRate": 242.876549,
       "high": 247.086676,
-      "low": 242.938933,
-      "weeklyChange": -4.113579000000016,
-      "weeklyChangePercent": -1.6650626082280091,
+      "low": 242.876549,
+      "weeklyChange": -4.147812999999985,
+      "weeklyChangePercent": -1.6791109048588433,
       "direction": "down",
-      "rangePercent": 1.7073191804954622,
+      "rangePercent": 1.7334431905156884,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 247.052512
-        },
         {
           "date": "2026-12-27",
           "rate": 247.024362
@@ -4891,6 +4887,10 @@
         {
           "date": "2027-01-01",
           "rate": 242.938933
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 242.876549
         }
       ],
       "statements": [
@@ -4903,19 +4903,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 23.013831,
-      "latestRate": 22.751557,
+      "weeklyStartLevel": 23.009516,
+      "latestRate": 22.749524,
       "high": 23.018023,
-      "low": 22.751557,
-      "weeklyChange": -0.26227400000000145,
-      "weeklyChangePercent": -1.1396364212459953,
+      "low": 22.749524,
+      "weeklyChange": -0.25999200000000044,
+      "weeklyChangePercent": -1.1299325027088811,
       "direction": "down",
-      "rangePercent": 1.171198964536806,
+      "rangePercent": 1.180240078869336,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 23.013831
-        },
         {
           "date": "2026-12-27",
           "rate": 23.009516
@@ -4939,6 +4935,10 @@
         {
           "date": "2027-01-01",
           "rate": 22.751557
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 22.749524
         }
       ],
       "statements": [
@@ -4951,19 +4951,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 9.538893,
-      "latestRate": 9.333596,
-      "high": 9.538893,
-      "low": 9.333596,
-      "weeklyChange": -0.20529699999999984,
-      "weeklyChangePercent": -2.1522099052793635,
+      "weeklyStartLevel": 9.538834,
+      "latestRate": 9.32941,
+      "high": 9.538885,
+      "low": 9.32941,
+      "weeklyChange": -0.20942400000000028,
+      "weeklyChangePercent": -2.19548846326501,
       "direction": "down",
-      "rangePercent": 2.199548812697698,
+      "rangePercent": 2.2453188358106377,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 9.538893
-        },
         {
           "date": "2026-12-27",
           "rate": 9.538834
@@ -4987,6 +4983,10 @@
         {
           "date": "2027-01-01",
           "rate": 9.333596
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 9.32941
         }
       ],
       "statements": [
@@ -4999,19 +4999,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 82.019175,
-      "latestRate": 81.35356,
+      "weeklyStartLevel": 82.059729,
+      "latestRate": 81.324724,
       "high": 82.065402,
-      "low": 81.35356,
-      "weeklyChange": -0.6656150000000025,
-      "weeklyChangePercent": -0.8115358390278888,
+      "low": 81.324724,
+      "weeklyChange": -0.735005000000001,
+      "weeklyChangePercent": -0.8956951344550516,
       "direction": "down",
-      "rangePercent": 0.8749979718158668,
+      "rangePercent": 0.9107660789601975,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 82.019175
-        },
         {
           "date": "2026-12-27",
           "rate": 82.059729
@@ -5035,10 +5031,14 @@
         {
           "date": "2027-01-01",
           "rate": 81.35356
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 81.324724
         }
       ],
       "statements": [
-        "MXN/ARS closed the 6-day observation period 0.8% below the period's starting level.",
+        "MXN/ARS closed the 6-day observation period 0.9% below the period's starting level.",
         "The pair traded within a 0.9% high-low range during the period."
       ]
     },
@@ -5047,19 +5047,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.892432,
-      "latestRate": 0.899992,
+      "weeklyStartLevel": 0.893021,
+      "latestRate": 0.899689,
       "high": 0.899992,
-      "low": 0.892432,
-      "weeklyChange": 0.007560000000000011,
-      "weeklyChangePercent": 0.8471233662620805,
+      "low": 0.893021,
+      "weeklyChange": 0.006668000000000007,
+      "weeklyChangePercent": 0.7466789694755227,
       "direction": "up",
-      "rangePercent": 0.8471233662620805,
+      "rangePercent": 0.7806087426835495,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.892432
-        },
         {
           "date": "2026-12-27",
           "rate": 0.893021
@@ -5083,10 +5079,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.899992
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.899689
         }
       ],
       "statements": [
-        "MXN/ZAR closed the 6-day observation period 0.8% above the period's starting level.",
+        "MXN/ZAR closed the 6-day observation period 0.7% above the period's starting level.",
         "The pair traded within a 0.8% high-low range during the period."
       ]
     },
@@ -5095,19 +5095,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 70.217444,
-      "latestRate": 69.373085,
+      "weeklyStartLevel": 70.2457,
+      "latestRate": 69.332592,
       "high": 70.272171,
-      "low": 69.373085,
-      "weeklyChange": -0.8443589999999972,
-      "weeklyChangePercent": -1.2024917910711719,
+      "low": 69.332592,
+      "weeklyChange": -0.913107999999994,
+      "weeklyChangePercent": -1.2998774302199196,
       "direction": "down",
-      "rangePercent": 1.2960155945205505,
+      "rangePercent": 1.3551765091949755,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 70.217444
-        },
         {
           "date": "2026-12-27",
           "rate": 70.2457
@@ -5131,11 +5127,15 @@
         {
           "date": "2027-01-01",
           "rate": 69.373085
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 69.332592
         }
       ],
       "statements": [
-        "MXN/NGN closed the 6-day observation period 1.2% below the period's starting level.",
-        "The pair traded within a 1.3% high-low range during the period."
+        "MXN/NGN closed the 6-day observation period 1.3% below the period's starting level.",
+        "The pair traded within a 1.4% high-low range during the period."
       ]
     },
     {
@@ -5143,19 +5143,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6.541008,
-      "latestRate": 6.496882,
+      "weeklyStartLevel": 6.543159,
+      "latestRate": 6.494178,
       "high": 6.546393,
-      "low": 6.496882,
-      "weeklyChange": -0.04412599999999944,
-      "weeklyChangePercent": -0.6746055042280861,
+      "low": 6.494178,
+      "weeklyChange": -0.048981000000000385,
+      "weeklyChangePercent": -0.7485833677586069,
       "direction": "down",
-      "rangePercent": 0.7620732529850451,
+      "rangePercent": 0.8040278538715808,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 6.541008
-        },
         {
           "date": "2026-12-27",
           "rate": 6.543159
@@ -5179,6 +5175,10 @@
         {
           "date": "2027-01-01",
           "rate": 6.496882
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 6.494178
         }
       ],
       "statements": [
@@ -5191,19 +5191,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 2.711151,
-      "latestRate": 2.66528,
+      "weeklyStartLevel": 2.712534,
+      "latestRate": 2.663214,
       "high": 2.712887,
-      "low": 2.66528,
-      "weeklyChange": -0.045870999999999995,
-      "weeklyChangePercent": -1.6919382210728946,
+      "low": 2.663214,
+      "weeklyChange": -0.04931999999999981,
+      "weeklyChangePercent": -1.8182260572586304,
       "direction": "down",
-      "rangePercent": 1.7861913194861228,
+      "rangePercent": 1.865152406077764,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 2.711151
-        },
         {
           "date": "2026-12-27",
           "rate": 2.712534
@@ -5227,11 +5223,15 @@
         {
           "date": "2027-01-01",
           "rate": 2.66528
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 2.663214
         }
       ],
       "statements": [
-        "MXN/EGP closed the 6-day observation period 1.7% below the period's starting level.",
-        "The pair traded within a 1.8% high-low range during the period."
+        "MXN/EGP closed the 6-day observation period 1.8% below the period's starting level.",
+        "The pair traded within a 1.9% high-low range during the period."
       ]
     },
     {
@@ -5239,19 +5239,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.010881,
+      "weeklyStartLevel": 0.010883,
       "latestRate": 0.011063,
       "high": 0.011063,
-      "low": 0.010881,
-      "weeklyChange": 0.00018199999999999987,
-      "weeklyChangePercent": 1.6726403823178007,
+      "low": 0.010883,
+      "weeklyChange": 0.0001799999999999996,
+      "weeklyChangePercent": 1.6539557107415197,
       "direction": "up",
-      "rangePercent": 1.6726403823178007,
+      "rangePercent": 1.6539557107415197,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.010881
-        },
         {
           "date": "2026-12-27",
           "rate": 0.010883
@@ -5275,6 +5271,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.011063
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.011063
         }
       ],
       "statements": [
@@ -5287,19 +5287,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.85611,
-      "latestRate": 0.852736,
+      "weeklyStartLevel": 0.856031,
+      "latestRate": 0.85254,
       "high": 0.856865,
       "low": 0.852152,
-      "weeklyChange": -0.003373999999999988,
-      "weeklyChangePercent": -0.3941082337550067,
+      "weeklyChange": -0.003491000000000022,
+      "weeklyChangePercent": -0.40781233389912536,
       "direction": "down",
       "rangePercent": 0.5530703442578281,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.85611
-        },
         {
           "date": "2026-12-27",
           "rate": 0.856031
@@ -5323,6 +5319,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.852736
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.85254
         }
       ],
       "statements": [
@@ -5335,19 +5335,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.07975,
-      "latestRate": 0.07986,
+      "weeklyStartLevel": 0.079737,
+      "latestRate": 0.079855,
       "high": 0.07986,
       "low": 0.079737,
-      "weeklyChange": 0.00010999999999999899,
-      "weeklyChangePercent": 0.13793103448275734,
+      "weeklyChange": 0.00011799999999999311,
+      "weeklyChangePercent": 0.14798650563727392,
       "direction": "up",
       "rangePercent": 0.15425712028292776,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.07975
-        },
         {
           "date": "2026-12-27",
           "rate": 0.079737
@@ -5371,6 +5367,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.07986
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.079855
         }
       ],
       "statements": [
@@ -5383,19 +5383,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.033055,
-      "latestRate": 0.032762,
+      "weeklyStartLevel": 0.033056,
+      "latestRate": 0.032748,
       "high": 0.033058,
-      "low": 0.032762,
-      "weeklyChange": -0.0002930000000000016,
-      "weeklyChangePercent": -0.8864014521252507,
+      "low": 0.032748,
+      "weeklyChange": -0.0003080000000000027,
+      "weeklyChangePercent": -0.9317521781219831,
       "direction": "down",
-      "rangePercent": 0.9034857456809647,
+      "rangePercent": 0.9466226945156888,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.033055
-        },
         {
           "date": "2026-12-27",
           "rate": 0.033056
@@ -5419,6 +5415,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.032762
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.032748
         }
       ],
       "statements": [
@@ -5431,19 +5431,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 78.680978,
-      "latestRate": 77.081859,
-      "high": 78.680978,
-      "low": 77.081859,
-      "weeklyChange": -1.5991190000000017,
-      "weeklyChangePercent": -2.032408646471072,
+      "weeklyStartLevel": 78.660771,
+      "latestRate": 77.062865,
+      "high": 78.660771,
+      "low": 77.062865,
+      "weeklyChange": -1.5979059999999947,
+      "weeklyChangePercent": -2.03138868293065,
       "direction": "down",
-      "rangePercent": 2.074572436038422,
+      "rangePercent": 2.0735097248201124,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 78.680978
-        },
         {
           "date": "2026-12-27",
           "rate": 78.660771
@@ -5467,6 +5463,10 @@
         {
           "date": "2027-01-01",
           "rate": 77.081859
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 77.062865
         }
       ],
       "statements": [
@@ -5479,19 +5479,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 7.329416,
-      "latestRate": 7.218819,
-      "high": 7.329416,
-      "low": 7.218819,
-      "weeklyChange": -0.11059700000000028,
-      "weeklyChangePercent": -1.5089469611221449,
+      "weeklyStartLevel": 7.326995,
+      "latestRate": 7.218249,
+      "high": 7.327455,
+      "low": 7.218249,
+      "weeklyChange": -0.10874600000000001,
+      "weeklyChangePercent": -1.4841828061845272,
       "direction": "down",
-      "rangePercent": 1.5320650095258004,
+      "rangePercent": 1.5129153898680894,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 7.329416
-        },
         {
           "date": "2026-12-27",
           "rate": 7.326995
@@ -5515,6 +5511,10 @@
         {
           "date": "2027-01-01",
           "rate": 7.218819
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 7.218249
         }
       ],
       "statements": [
@@ -5527,19 +5527,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 3.037935,
-      "latestRate": 2.961448,
-      "high": 3.037935,
-      "low": 2.961448,
-      "weeklyChange": -0.0764870000000002,
-      "weeklyChangePercent": -2.517729971181088,
+      "weeklyStartLevel": 3.037482,
+      "latestRate": 2.96015,
+      "high": 3.037482,
+      "low": 2.96015,
+      "weeklyChange": -0.07733199999999973,
+      "weeklyChangePercent": -2.5459245519808755,
       "direction": "down",
-      "rangePercent": 2.5827568135587793,
+      "rangePercent": 2.61243518064962,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 3.037935
-        },
         {
           "date": "2026-12-27",
           "rate": 3.037482
@@ -5563,6 +5559,10 @@
         {
           "date": "2027-01-01",
           "rate": 2.961448
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 2.96015
         }
       ],
       "statements": [
@@ -5575,19 +5575,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.093154,
-      "latestRate": 0.093651,
-      "high": 0.093651,
+      "weeklyStartLevel": 0.093147,
+      "latestRate": 0.093667,
+      "high": 0.093667,
       "low": 0.093147,
-      "weeklyChange": 0.0004969999999999974,
-      "weeklyChangePercent": 0.533525130429179,
+      "weeklyChange": 0.0005200000000000066,
+      "weeklyChangePercent": 0.5582573781227592,
       "direction": "up",
-      "rangePercent": 0.5410802280266723,
+      "rangePercent": 0.5582573781227592,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.093154
-        },
         {
           "date": "2026-12-27",
           "rate": 0.093147
@@ -5611,11 +5607,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.093651
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.093667
         }
       ],
       "statements": [
-        "NGN/KES closed the 6-day observation period 0.5% above the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "NGN/KES closed the 6-day observation period 0.6% above the period's starting level.",
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -5623,19 +5623,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.038611,
-      "latestRate": 0.03842,
+      "weeklyStartLevel": 0.038615,
+      "latestRate": 0.038412,
       "high": 0.038631,
-      "low": 0.03842,
-      "weeklyChange": -0.00019099999999999673,
-      "weeklyChangePercent": -0.4946776825256966,
+      "low": 0.038412,
+      "weeklyChange": -0.00020299999999999485,
+      "weeklyChangePercent": -0.525702447235517,
       "direction": "down",
-      "rangePercent": 0.5491931285788545,
+      "rangePercent": 0.5701343330209231,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.038611
-        },
         {
           "date": "2026-12-27",
           "rate": 0.038615
@@ -5659,11 +5655,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.03842
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.038412
         }
       ],
       "statements": [
         "NGN/EGP closed the 6-day observation period 0.5% below the period's starting level.",
-        "The pair traded within a 0.5% high-low range during the period."
+        "The pair traded within a 0.6% high-low range during the period."
       ]
     },
     {
@@ -5671,19 +5671,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.414485,
-      "latestRate": 0.41024,
+      "weeklyStartLevel": 0.41456,
+      "latestRate": 0.410093,
       "high": 0.41456,
-      "low": 0.41024,
-      "weeklyChange": -0.004244999999999999,
-      "weeklyChangePercent": -1.0241625149281637,
+      "low": 0.410093,
+      "weeklyChange": -0.004466999999999999,
+      "weeklyChangePercent": -1.077527981474334,
       "direction": "down",
-      "rangePercent": 1.053042121684865,
+      "rangePercent": 1.0892651179122783,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.414485
-        },
         {
           "date": "2026-12-27",
           "rate": 0.41456
@@ -5707,10 +5703,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.41024
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.410093
         }
       ],
       "statements": [
-        "KES/EGP closed the 6-day observation period 1.0% below the period's starting level.",
+        "KES/EGP closed the 6-day observation period 1.1% below the period's starting level.",
         "The pair traded within a 1.1% high-low range during the period."
       ]
     },
@@ -5719,19 +5719,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.12253,
-      "latestRate": 0.122677,
+      "weeklyStartLevel": 0.122555,
+      "latestRate": 0.122662,
       "high": 0.122677,
       "low": 0.122316,
-      "weeklyChange": 0.00014699999999999436,
-      "weeklyChangePercent": 0.11997061944013249,
+      "weeklyChange": 0.00010699999999999599,
+      "weeklyChangePercent": 0.08730773938231487,
       "direction": "up",
       "rangePercent": 0.295137185650283,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.12253
-        },
         {
           "date": "2026-12-27",
           "rate": 0.122555
@@ -5755,6 +5751,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.122677
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.122662
         }
       ],
       "statements": [
@@ -5767,19 +5767,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 543.05953,
-      "latestRate": 542.896075,
+      "weeklyStartLevel": 543.183754,
+      "latestRate": 543.08676,
       "high": 544.164564,
       "low": 542.201682,
-      "weeklyChange": -0.16345499999999902,
-      "weeklyChangePercent": -0.030098910150789367,
+      "weeklyChange": -0.09699399999999514,
+      "weeklyChangePercent": -0.01785657234512856,
       "direction": "down",
       "rangePercent": 0.3620206401351658,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 543.05953
-        },
         {
           "date": "2026-12-27",
           "rate": 543.183754
@@ -5803,6 +5799,10 @@
         {
           "date": "2027-01-01",
           "rate": 542.896075
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 543.08676
         }
       ],
       "statements": [
@@ -5815,19 +5815,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.888894,
-      "latestRate": 1.888036,
+      "weeklyStartLevel": 1.889476,
+      "latestRate": 1.888278,
       "high": 1.892849,
       "low": 1.885633,
-      "weeklyChange": -0.0008580000000000254,
-      "weeklyChangePercent": -0.045423406501371985,
+      "weeklyChange": -0.0011980000000000324,
+      "weeklyChangePercent": -0.06340382201203044,
       "direction": "down",
       "rangePercent": 0.38268316263027385,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.888894
-        },
         {
           "date": "2026-12-27",
           "rate": 1.889476
@@ -5851,10 +5847,14 @@
         {
           "date": "2027-01-01",
           "rate": 1.888036
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.888278
         }
       ],
       "statements": [
-        "THB/PHP closed the 6-day observation period 0.0% below the period's starting level.",
+        "THB/PHP closed the 6-day observation period 0.1% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -5863,19 +5863,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 765.003897,
-      "latestRate": 763.336027,
+      "weeklyStartLevel": 765.100903,
+      "latestRate": 762.696079,
       "high": 765.100903,
       "low": 762.280175,
-      "weeklyChange": -1.6678700000001072,
-      "weeklyChangePercent": -0.2180211115970442,
+      "weeklyChange": -2.4048239999999623,
+      "weeklyChangePercent": -0.314314620538353,
       "direction": "down",
       "rangePercent": 0.37003822118291757,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 765.003897
-        },
         {
           "date": "2026-12-27",
           "rate": 765.100903
@@ -5899,10 +5895,14 @@
         {
           "date": "2027-01-01",
           "rate": 763.336027
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 762.696079
         }
       ],
       "statements": [
-        "THB/VND closed the 6-day observation period 0.2% below the period's starting level.",
+        "THB/VND closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -5911,19 +5911,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.054669,
-      "latestRate": 0.055077,
-      "high": 0.055077,
+      "weeklyStartLevel": 0.054667,
+      "latestRate": 0.055092,
+      "high": 0.055092,
       "low": 0.05455,
-      "weeklyChange": 0.00040799999999999864,
-      "weeklyChangePercent": 0.74630960873621,
+      "weeklyChange": 0.00042500000000000177,
+      "weeklyChangePercent": 0.7774342839372963,
       "direction": "up",
-      "rangePercent": 0.966086159486709,
+      "rangePercent": 0.9935838680110005,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.054669
-        },
         {
           "date": "2026-12-27",
           "rate": 0.054667
@@ -5947,10 +5943,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.055077
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.055092
         }
       ],
       "statements": [
-        "THB/NZD closed the 6-day observation period 0.7% above the period's starting level.",
+        "THB/NZD closed the 6-day observation period 0.8% above the period's starting level.",
         "The pair traded within a 1.0% high-low range during the period."
       ]
     },
@@ -5959,19 +5959,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 4432.045112,
-      "latestRate": 4425.400333,
+      "weeklyStartLevel": 4432.161688,
+      "latestRate": 4427.51497,
       "high": 4440.95886,
       "low": 4425.400333,
-      "weeklyChange": -6.644779000000199,
-      "weeklyChangePercent": -0.14992579795745092,
+      "weeklyChange": -4.646717999999964,
+      "weeklyChangePercent": -0.10484089541635794,
       "direction": "down",
       "rangePercent": 0.3515733228467704,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 4432.045112
-        },
         {
           "date": "2026-12-27",
           "rate": 4432.161688
@@ -5995,6 +5991,10 @@
         {
           "date": "2027-01-01",
           "rate": 4425.400333
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 4427.51497
         }
       ],
       "statements": [
@@ -6007,19 +6007,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 15.415734,
-      "latestRate": 15.390266,
+      "weeklyStartLevel": 15.417369,
+      "latestRate": 15.39419,
       "high": 15.467011,
       "low": 15.390266,
-      "weeklyChange": -0.025468000000000046,
-      "weeklyChangePercent": -0.1652078324651946,
+      "weeklyChange": -0.023179000000000727,
+      "weeklyChangePercent": -0.15034342111160942,
       "direction": "down",
       "rangePercent": 0.49865934740828355,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 15.415734
-        },
         {
           "date": "2026-12-27",
           "rate": 15.417369
@@ -6043,6 +6039,10 @@
         {
           "date": "2027-01-01",
           "rate": 15.390266
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 15.39419
         }
       ],
       "statements": [
@@ -6055,19 +6055,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 6243.388788,
-      "latestRate": 6222.30969,
-      "high": 6243.388788,
-      "low": 6222.30969,
-      "weeklyChange": -21.079098000000158,
-      "weeklyChangePercent": -0.3376227032427467,
+      "weeklyStartLevel": 6242.916668,
+      "latestRate": 6217.880014,
+      "high": 6242.916668,
+      "low": 6217.880014,
+      "weeklyChange": -25.036653999999544,
+      "weeklyChangePercent": -0.40104097702172864,
       "direction": "down",
-      "rangePercent": 0.3387664557081883,
+      "rangePercent": 0.4026557917429692,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 6243.388788
-        },
         {
           "date": "2026-12-27",
           "rate": 6242.916668
@@ -6091,11 +6087,15 @@
         {
           "date": "2027-01-01",
           "rate": 6222.30969
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 6217.880014
         }
       ],
       "statements": [
-        "MYR/VND closed the 6-day observation period 0.3% below the period's starting level.",
-        "The pair traded within a 0.3% high-low range during the period."
+        "MYR/VND closed the 6-day observation period 0.4% below the period's starting level.",
+        "The pair traded within a 0.4% high-low range during the period."
       ]
     },
     {
@@ -6103,19 +6103,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.446171,
-      "latestRate": 0.448956,
-      "high": 0.448956,
+      "weeklyStartLevel": 0.446059,
+      "latestRate": 0.449141,
+      "high": 0.449141,
       "low": 0.445979,
-      "weeklyChange": 0.0027850000000000374,
-      "weeklyChangePercent": 0.6242001385119242,
+      "weeklyChange": 0.003082000000000029,
+      "weeklyChangePercent": 0.6909399877594734,
       "direction": "up",
-      "rangePercent": 0.6675202195619093,
+      "rangePercent": 0.7090019933674003,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.446171
-        },
         {
           "date": "2026-12-27",
           "rate": 0.446059
@@ -6139,10 +6135,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.448956
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.449141
         }
       ],
       "statements": [
-        "MYR/NZD closed the 6-day observation period 0.6% above the period's starting level.",
+        "MYR/NZD closed the 6-day observation period 0.7% above the period's starting level.",
         "The pair traded within a 0.7% high-low range during the period."
       ]
     },
@@ -6151,19 +6151,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.003478,
-      "latestRate": 0.003478,
+      "weeklyStartLevel": 0.003479,
+      "latestRate": 0.003477,
       "high": 0.003486,
       "low": 0.003477,
-      "weeklyChange": 0,
-      "weeklyChangePercent": 0,
-      "direction": "unchanged",
+      "weeklyChange": -0.0000019999999999998318,
+      "weeklyChangePercent": -0.0574877838459279,
+      "direction": "down",
       "rangePercent": 0.2588438308886941,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.003478
-        },
         {
           "date": "2026-12-27",
           "rate": 0.003479
@@ -6187,10 +6183,14 @@
         {
           "date": "2027-01-01",
           "rate": 0.003478
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.003477
         }
       ],
       "statements": [
-        "IDR/PHP closed the observation period unchanged from the period's starting level.",
+        "IDR/PHP closed the 6-day observation period 0.1% below the period's starting level.",
         "The pair traded within a 0.3% high-low range during the period."
       ]
     },
@@ -6199,19 +6199,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 1.408693,
-      "latestRate": 1.406044,
-      "high": 1.408693,
+      "weeklyStartLevel": 1.408549,
+      "latestRate": 1.404372,
+      "high": 1.408549,
       "low": 1.402677,
-      "weeklyChange": -0.0026489999999999014,
-      "weeklyChangePercent": -0.18804665033473592,
+      "weeklyChange": -0.004177000000000097,
+      "weeklyChangePercent": -0.29654630403344845,
       "direction": "down",
-      "rangePercent": 0.4288941787738747,
+      "rangePercent": 0.4186280947074843,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 1.408693
-        },
         {
           "date": "2026-12-27",
           "rate": 1.408549
@@ -6235,10 +6231,14 @@
         {
           "date": "2027-01-01",
           "rate": 1.406044
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 1.404372
         }
       ],
       "statements": [
-        "IDR/VND closed the 6-day observation period 0.2% below the period's starting level.",
+        "IDR/VND closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -6256,10 +6256,6 @@
       "direction": "unchanged",
       "rangePercent": 0,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.000101
-        },
         {
           "date": "2026-12-27",
           "rate": 0.000101
@@ -6283,6 +6279,10 @@
         {
           "date": "2027-01-01",
           "rate": 0.000101
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.000101
         }
       ],
       "statements": [
@@ -6295,19 +6295,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 405.001067,
-      "latestRate": 404.301645,
-      "high": 405.001067,
+      "weeklyStartLevel": 404.927502,
+      "latestRate": 403.910837,
+      "high": 404.927502,
       "low": 403.43051,
-      "weeklyChange": -0.69942199999997,
-      "weeklyChangePercent": -0.17269633514322816,
+      "weeklyChange": -1.016664999999989,
+      "weeklyChangePercent": -0.251073339049218,
       "direction": "down",
-      "rangePercent": 0.38930050183858206,
+      "rangePercent": 0.37106563903656603,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 405.001067
-        },
         {
           "date": "2026-12-27",
           "rate": 404.927502
@@ -6331,10 +6327,14 @@
         {
           "date": "2027-01-01",
           "rate": 404.301645
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 403.910837
         }
       ],
       "statements": [
-        "PHP/VND closed the 6-day observation period 0.2% below the period's starting level.",
+        "PHP/VND closed the 6-day observation period 0.3% below the period's starting level.",
         "The pair traded within a 0.4% high-low range during the period."
       ]
     },
@@ -6343,19 +6343,15 @@
       "kind": "DATA_OBSERVATION",
       "dataCompleteness": "COMPLETE",
       "observedDays": 7,
-      "weeklyStartLevel": 0.028943,
-      "latestRate": 0.029171,
-      "high": 0.029171,
+      "weeklyStartLevel": 0.028932,
+      "latestRate": 0.029176,
+      "high": 0.029176,
       "low": 0.028898,
-      "weeklyChange": 0.00022799999999999904,
-      "weeklyChangePercent": 0.78775524306395,
+      "weeklyChange": 0.00024400000000000116,
+      "weeklyChangePercent": 0.8433568367205901,
       "direction": "up",
-      "rangePercent": 0.9447020555055677,
+      "rangePercent": 0.9620042909543929,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.028943
-        },
         {
           "date": "2026-12-27",
           "rate": 0.028932
@@ -6379,11 +6375,15 @@
         {
           "date": "2027-01-01",
           "rate": 0.029171
+        },
+        {
+          "date": "2027-01-02",
+          "rate": 0.029176
         }
       ],
       "statements": [
         "PHP/NZD closed the 6-day observation period 0.8% above the period's starting level.",
-        "The pair traded within a 0.9% high-low range during the period."
+        "The pair traded within a 1.0% high-low range during the period."
       ]
     },
     {
@@ -6400,10 +6400,6 @@
       "direction": "up",
       "rangePercent": 1.4084507042253482,
       "observations": [
-        {
-          "date": "2026-12-26",
-          "rate": 0.000071
-        },
         {
           "date": "2026-12-27",
           "rate": 0.000071
@@ -6426,6 +6422,10 @@
         },
         {
           "date": "2027-01-01",
+          "rate": 0.000072
+        },
+        {
+          "date": "2027-01-02",
           "rate": 0.000072
         }
       ],
